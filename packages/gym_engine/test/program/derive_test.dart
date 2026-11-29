@@ -239,6 +239,15 @@ void main() {
       expect(legsHeavyForced(ord([...cyc(false), ...cyc(true)]), 1), isFalse);
       expect(legsHeavyForced(ord(cyc(true)), 1), isFalse);
     });
+    test('a trailing half cycle is not a cycle (3 displaced Legs)', () {
+      final legs3 = [
+        e(L, V, planned: H),
+        e(L, V, planned: H),
+        e(L, V, planned: H),
+      ];
+      expect(legsHeavyForced(ord(legs3), 1), isFalse);
+      expect(legsHeavyForced(ord([...legs3, e(L, V, planned: H)]), 1), isTrue);
+    });
   });
 
   group('swap history', () {

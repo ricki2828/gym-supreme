@@ -94,6 +94,19 @@ void main() {
       expect(r, 26667);
     });
 
+    test('outlier filter changes the answer (fails without it)', () {
+      // Median of last 5 = 28000; 40000 > 1.15 x 28000 is dropped twice.
+      // Kept 28000, 26667, 26667 -> second-highest 26667 (no filter: 40000).
+      final r = tmFromExposures([
+        ex(9, 20000, 10, 0), // 26667
+        ex(8, 20000, 10, 0), // 26667
+        ex(7, 21000, 10, 0), // 28000
+        ex(6, 30000, 10, 0), // 40000
+        ex(1, 30000, 10, 0), // 40000
+      ], nowMs: now);
+      expect(r, 26667);
+    });
+
     test('RIR enters the TM', () {
       expect(
         tmFromExposures([ex(3, 20000, 5, 20), ex(2, 20000, 5, 20)], nowMs: now),

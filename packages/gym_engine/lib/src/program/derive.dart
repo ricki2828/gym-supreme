@@ -138,13 +138,9 @@ bool legsHeavyForced(List<OrderedEntry> ordered, int blockNo) {
         o.entry,
   ];
   final cycles = <List<LedgerEntry>>[];
-  for (var i = 0; i < legs.length; i += exposuresPerStep) {
-    cycles.add(
-      legs.sublist(
-        i,
-        i + exposuresPerStep > legs.length ? legs.length : i + exposuresPerStep,
-      ),
-    );
+  // Only complete pairs count: a trailing single Legs exposure is not a cycle.
+  for (var i = 0; i + exposuresPerStep <= legs.length; i += exposuresPerStep) {
+    cycles.add(legs.sublist(i, i + exposuresPerStep));
   }
   if (cycles.length < legsDisplacedCyclesBeforeForce) return false;
   for (final c in cycles.sublist(
