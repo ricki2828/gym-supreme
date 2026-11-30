@@ -83,7 +83,7 @@ class BlockPhase {
 /// type has had one deload exposure or 8 days after the first, whichever is
 /// first.
 ///
-/// The raw step ignores repeat-cycle sessions ([countedEntries]). The 9-week
+/// The raw step applies the gap restart ([countedEntries]). The 9-week
 /// cap is elapsed milliseconds from the block start; the 7-day window and
 /// gaps are local calendar days.
 BlockPhase blockPhase(
@@ -93,7 +93,7 @@ BlockPhase blockPhase(
   required int nowMs,
   int? deloadAcceptedAtMs,
 }) {
-  final ordered = countedEntries(allEntries);
+  final ordered = allEntries;
   final s = deloadState(
     ordered,
     blockNo: blockNo,

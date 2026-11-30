@@ -45,17 +45,42 @@ void main() {
     );
   });
 
-  test('repeat step uses the last session step; none keeps the shown one', () {
-    expect(plan(4).step, 3);
-    expect(plan(5).step, 2);
-    expect(plan(9).step, 2);
-    expect(plan(5, shown: 2).step, 2);
+  test('5-20 days tag a repeat; the step is the one he is in', () {
+    expect((plan(4).tagRepeat, plan(4).step), (false, 3));
+    expect((plan(5).tagRepeat, plan(5).step), (true, 3));
+    expect((plan(9).tagRepeat, plan(9).step), (true, 3));
+    expect(plan(20).tagRepeat, isTrue);
+    expect(plan(21).tagRepeat, isFalse, reason: 'new block');
+  });
+
+  test('no repeat after a deload or from another block', () {
+    final afterDeload = plan(7, o: one(deload: true));
+    expect(
+      (afterDeload.kind, afterDeload.tagRepeat),
+      (GapKind.repeatStep, false),
+    );
+    final reentryAfterDeload = plan(12, o: one(deload: true));
+    expect(
+      (reentryAfterDeload.tagReentry, reentryAfterDeload.tagRepeat),
+      (true, false),
+    );
+    final other = planAfterGap(
+      one(),
+      blockNo: 2,
+      shownStep: 1,
+      nowMs: 107 * msPerDay + 7200000,
+      tzOffsetMs: 0,
+    );
+    expect(
+      (other.kind, other.tagRepeat, other.step),
+      (GapKind.repeatStep, false, 1),
+    );
   });
 
   test('re-entry: tag, TM -5% for the day, RIR +1, same step', () {
     final p = plan(12);
-    expect(p.tagReentry, isTrue);
-    expect(p.step, 2);
+    expect((p.tagReentry, p.tagRepeat), (true, true));
+    expect(p.step, 3);
     expect(p.rirPlus10, 10);
     expect(p.reentryTmG(30000), 28500);
     expect(p.copy, contains('Back after 12 days'));

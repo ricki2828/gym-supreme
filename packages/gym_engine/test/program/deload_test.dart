@@ -722,81 +722,125 @@ void main() {
     });
   });
 
-  group('gap: repeat the step = repeat the whole cycle', () {
-    test('3 days a week, 7-day gap: six pinned sessions, raw step frozen', () {
-      final sim = Sim();
-      for (final d in [0, 2, 4, 7, 9, 11]) {
-        sim.train(d * msPerDay);
-      }
-      var ph = sim.phase(11 * msPerDay);
-      expect((ph.rawStep, sim.ordered.last.entry.step), (2, 1));
-
-      GapPlan planAt(int day) => planAfterGap(
-        sim.ordered,
-        blockNo: 1,
-        shownStep: sim.phase(day * msPerDay).shownStep,
-        nowMs: day * msPerDay + 3600000,
-        tzOffsetMs: 0,
-      );
-
-      // Back after 7 days: step 1 again, whole cycle.
-      var plan = planAt(18);
-      expect(
-        (plan.kind, plan.days, plan.step, plan.tagRepeat),
-        (GapKind.repeatStep, 7, 1, true),
-      );
-      for (final d in [18, 20, 22, 25, 27, 29]) {
-        plan = planAt(d);
-        expect((plan.step, plan.tagRepeat), (1, true), reason: 'day $d');
-        expect(sim.phase(d * msPerDay).rawStep, 2, reason: 'day $d');
-        sim.train(
-          d * msPerDay,
-          step: plan.step,
-          tags: [if (plan.tagRepeat) repeatStepTag],
-        );
-      }
-      // Cycle done: raw step still 2, and step 2 is now prescribed, unpinned.
-      ph = sim.phase(30 * msPerDay);
-      expect(ph.rawStep, 2);
-      plan = planAt(32);
-      expect((plan.step, plan.tagRepeat, plan.kind), (2, false, GapKind.none));
-      // Step 2's own cycle then advances the raw step as usual.
-      for (final d in [32, 34, 36, 39, 41, 43]) {
-        sim.train(d * msPerDay, step: planAt(d).step);
-      }
-      expect(sim.phase(44 * msPerDay).rawStep, 3);
-    });
-
-    test('a 10-20 day gap: the re-entry session starts the same cycle', () {
-      final sim = Sim();
-      for (var i = 0; i < 6; i++) {
-        sim.train(i * msPerDay);
-      }
+  group('gap: repeat the step restarts the step in progress', () {
+    // Trains one session through the gap plan, as the app would.
+    GapPlan sessionAt(Sim sim, int day) {
+      final now = day * msPerDay + 3600000;
       final plan = planAfterGap(
         sim.ordered,
-        blockNo: 1,
-        shownStep: 2,
-        nowMs: 17 * msPerDay,
+        blockNo: sim.blockNo,
+        shownStep: sim.phase(now).shownStep,
+        nowMs: now,
         tzOffsetMs: 0,
       );
-      expect(
-        (plan.kind, plan.tagReentry, plan.tagRepeat, plan.step),
-        (GapKind.reentry, true, true, 1),
-      );
       sim.train(
-        17 * msPerDay,
-        step: 1,
-        tags: [LedgerTags.reentry, repeatStepTag],
+        now,
+        step: plan.step,
+        tags: [if (plan.tagRepeat) repeatStepTag],
       );
-      expect(sim.phase(17 * msPerDay).rawStep, 2);
-      expect(activeRepeatCycle(sim.ordered, 1)!.step, 1);
+      return plan;
+    }
+
+    int sessionsAtStep(Sim sim, int step) =>
+        sim.ordered.where((o) => o.entry.step == step).length;
+
+    test('mid-cycle: 3 of 6 step-2 sessions, 6-day gap = 3 extra, no more', () {
+      final sim = Sim();
+      var day = 0;
+      for (var i = 0; i < 9; i++) {
+        sessionAt(sim, day);
+        day += 2;
+      }
+      expect(sessionsAtStep(sim, 2), 3);
+      expect(sim.phase(day * msPerDay).rawStep, 2);
+      day += 6 - 2; // 6 days since the last session
+      final plan = sessionAt(sim, day);
+      expect(
+        (plan.kind, plan.days, plan.step, plan.tagRepeat),
+        (GapKind.repeatStep, 6, 2, true),
+      );
+      // The three earlier step-2 sessions are voided; the cycle counts on.
+      final ph = sim.phase((day + 1) * msPerDay);
+      expect((ph.rawStep, ph.shownStep), (2, 2));
+      for (var i = 0; i < 5; i++) {
+        day += 2;
+        sessionAt(sim, day);
+      }
+      expect(sim.phase((day + 1) * msPerDay).rawStep, 3);
+      // 3 voided + the 6 that count: at most one cycle's worth extra.
+      expect(sessionsAtStep(sim, 2), 9);
     });
 
-    test('repeat-tagged sessions are the only ones dropped from the count', () {
+    test(
+      'a gap right after a deload ends: no repeat, step 1 not stretched',
+      () {
+        final sim = Sim();
+        var day = 0;
+        for (var i = 0; i < 27; i++) {
+          final ph = sim.phase(day * msPerDay);
+          if (ph.kind == BlockPhaseKind.startNextBlock) break;
+          sessionAt(sim, day);
+          day += 2;
+        }
+        expect(sim.ordered.last.entry.isDeload, isTrue);
+        final end = sim.phase((day + 1) * msPerDay);
+        expect(end.kind, BlockPhaseKind.startNextBlock);
+        // Next block, first session after a 7-day break: no repeat tag.
+        final nextDay = day + 5; // 7 days after the last session
+        final plan = planAfterGap(
+          sim.ordered,
+          blockNo: 2,
+          shownStep: 1,
+          nowMs: nextDay * msPerDay,
+          tzOffsetMs: 0,
+        );
+        expect(
+          (plan.kind, plan.tagRepeat, plan.step),
+          (GapKind.repeatStep, false, 1),
+        );
+        // Same block, last session a deload: also no repeat.
+        final same = planAfterGap(
+          sim.ordered,
+          blockNo: 1,
+          shownStep: 4,
+          nowMs: nextDay * msPerDay,
+          tzOffsetMs: 0,
+        );
+        expect(same.tagRepeat, isFalse);
+      },
+    );
+
+    test('two 7-day gaps in one block still reach step 4 before the cap', () {
       final sim = Sim();
-      sim.train(0, tags: [repeatStepTag]);
-      sim.train(msPerDay);
-      expect(countedEntries(sim.ordered).length, 1);
+      // 3 days a week: Mon/Wed/Fri. Skip the 4 days after the 7th and 13th
+      // sessions so each gap is 7 days (both in the first session of a step).
+      var day = 0;
+      var n = 0;
+      var tagged = 0;
+      int? stepFourDay;
+      const week = [0, 2, 4];
+      var weekStart = 0;
+      var wi = 0;
+      while (day < 9 * 7) {
+        final plan = sessionAt(sim, day);
+        if (plan.tagRepeat) tagged++;
+        n++;
+        if (stepFourDay == null &&
+            sim.phase((day + 1) * msPerDay).rawStep >= 4) {
+          stepFourDay = day;
+        }
+        wi++;
+        if (wi == week.length) {
+          wi = 0;
+          weekStart += 7;
+        }
+        day = weekStart + week[wi];
+        if (n == 7 || n == 13) day += 4; // 7-day gap
+      }
+      expect(tagged, 2);
+      expect(stepFourDay, isNotNull);
+      expect(stepFourDay! < 9 * 7, isTrue);
+      expect(sim.phase(stepFourDay * msPerDay).capReached, isFalse);
     });
   });
 }

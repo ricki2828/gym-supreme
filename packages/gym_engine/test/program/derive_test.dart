@@ -168,17 +168,28 @@ void main() {
     });
   });
 
-  group('repeat-cycle sessions (gap pinned) do not count', () {
-    test('rawCycleStep / exposuresOf / deloadState skip repeat_step', () {
-      final es = [
+  group('gap restart (repeat_step) voids the step in progress', () {
+    LedgerEntry at(DayType t, int step, {List<String> tags = const []}) =>
+        LedgerEntry(
+          type: t,
+          variant: H,
+          plannedVariant: H,
+          step: step,
+          blockNo: 1,
+          tags: tags,
+        );
+    test('earlier sessions at the tagged session step are voided', () {
+      final o = ord([
+        // Step 1 complete (6), then 3 sessions at step 2.
         for (var i = 0; i < 2; i++)
-          for (final t in [P, U, L]) e(t, H),
-        for (var i = 0; i < 2; i++)
-          for (final t in [P, U, L]) e(t, H, tags: [repeatStepTag]),
-      ];
-      final o = ord(es);
+          for (final t in [P, U, L]) at(t, 1),
+        for (final t in [P, U, L]) at(t, 2),
+        // Gap, then the restart session at step 2.
+        at(P, 2, tags: [repeatStepTag]),
+      ]);
       expect(rawCycleStep(o, 1), 2);
-      expect(exposuresOf(P, o, 1), 2);
+      expect(exposuresOf(P, o, 1), 3, reason: '2 (step 1) + the restart');
+      expect(exposuresOf(U, o, 1), 2);
       expect(
         deloadState(
           o,
@@ -188,12 +199,38 @@ void main() {
         ).rawStep,
         2,
       );
-      expect(countedEntries(o).length, 6);
-      // A deload entry that also carries the tag is still a deload entry.
-      final d = ord([
-        e(P, H, tags: ['deload', repeatStepTag]),
+      expect(countedEntries(o).length, 9 - 3 + 1);
+    });
+    test('nothing in progress (boundary gap): nothing voided', () {
+      final o = ord([
+        for (var i = 0; i < 2; i++)
+          for (final t in [P, U, L]) at(t, 1),
+        at(P, 2, tags: [repeatStepTag]),
       ]);
-      expect(countedEntries(d).length, 1);
+      expect(countedEntries(o).length, 7);
+      expect(rawCycleStep(o, 1), 2);
+    });
+    test('deload entries and other blocks are never voided', () {
+      final d = LedgerEntry(
+        type: P,
+        variant: H,
+        plannedVariant: H,
+        step: 2,
+        blockNo: 1,
+        tags: const ['deload'],
+      );
+      final o = ord([
+        d,
+        LedgerEntry(
+          type: U,
+          variant: H,
+          plannedVariant: H,
+          step: 2,
+          blockNo: 0,
+        ),
+        at(P, 2, tags: [repeatStepTag]),
+      ]);
+      expect(countedEntries(o).length, 3);
     });
   });
 
