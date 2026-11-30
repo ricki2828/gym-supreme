@@ -3,7 +3,6 @@
 library;
 
 import 'derive.dart';
-import 'gaps.dart';
 import 'model.dart';
 import 'ramp.dart';
 
@@ -137,14 +136,14 @@ Program startNextBlock(
   Program prev, {
   required int rawStepAtEnd,
   required int nowMs,
-  required Map<String, Set<String>> leadMuscles,
+  required Map<String, Map<String, bool>> muscleIsLead,
 }) => prev.copyWith(
   blockNo: prev.blockNo + 1,
   blockStartedMs: nowMs,
   baselines: nextBlockBaselines(
     prev,
     rawStepAtEnd: rawStepAtEnd,
-    leadMuscles: leadMuscles,
+    muscleIsLead: muscleIsLead,
   ),
   rampAdds: const {},
   deloadSnoozeUntil: 0,

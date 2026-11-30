@@ -22,12 +22,6 @@ const int reentryTmMove10x = -50;
 /// CONSTANT (plan 1.7): re-entry RIR target, +1 (tenths).
 const int reentryRirPlus10 = 10;
 
-/// Ledger tag for a session inside a repeat cycle after a 5-20 day gap. Such
-/// sessions are pinned to the repeated step and do not count toward the raw
-/// cycle step ([countedEntries]) until the repeated step's whole cycle (two
-/// exposures per type) is done.
-const String repeatStepTag = 'repeat_step';
-
 enum GapKind {
   /// Under 5 days.
   none,
@@ -134,14 +128,6 @@ RepeatCycle? activeRepeatCycle(List<OrderedEntry> ordered, int blockNo) {
   }
   return step == null ? null : RepeatCycle(step, done);
 }
-
-/// Entries that count toward the raw cycle step: everything except
-/// non-deload repeat-cycle sessions. Feed this to `deloadState` /
-/// `rawCycleStep`.
-List<OrderedEntry> countedEntries(List<OrderedEntry> ordered) => [
-  for (final o in ordered)
-    if (o.entry.isDeload || !o.entry.hasTag(repeatStepTag)) o,
-];
 
 /// Plan for the next session. [ordered] is the live ledger order, [shownStep]
 /// the step derived from [countedEntries]. No entry = no gap. A gap is whole

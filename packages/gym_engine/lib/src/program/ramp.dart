@@ -121,13 +121,18 @@ Map<String, Map<String, num>> freezeInitialBaselines(
 /// step-2 level, i.e. what he trained at step 2 = frozen baseline plus entry
 /// 0 of `ramp_adds` (the add earned by completing step 1), if step 2
 /// completed ([rawStepAtEnd] >= 3), else the frozen baseline. Applies to the
-/// 9-week cap too. Clamped to the plan 1.6 baseline ranges (lead 4-8,
-/// secondary 2-4); [leadMuscles] names the lead muscles per variant key, any
-/// other muscle is secondary.
+/// 9-week cap too.
+///
+/// Clamped to the plan 1.6 ranges: lead 4-8, secondary 2-4. A priority muscle
+/// (`prev.priority`) uses the LEAD range on every variant, so a priority
+/// muscle that is secondary on a variant is not clamped back down at each
+/// block start. [muscleIsLead] classifies every muscle of every variant in
+/// `prev.baselines` (variant key -> muscle -> is lead); an unclassified one
+/// throws [ArgumentError] rather than silently becoming secondary.
 Map<String, Map<String, num>> nextBlockBaselines(
   Program prev, {
   required int rawStepAtEnd,
-  required Map<String, Set<String>> leadMuscles,
+  required Map<String, Map<String, bool>> muscleIsLead,
 }) {
   final step2Done = rawStepAtEnd >= 3;
   return {
@@ -138,7 +143,12 @@ Map<String, Map<String, num>> nextBlockBaselines(
             step2Done
                 ? m.value + _addsThrough(prev.rampAdds[v.key]?[m.key], 1)
                 : m.value,
-            lead: leadMuscles[v.key]?.contains(m.key) ?? false,
+            lead:
+                prev.priority.contains(m.key) ||
+                (muscleIsLead[v.key]?[m.key] ??
+                    (throw ArgumentError(
+                      'unclassified muscle ${v.key}/${m.key}',
+                    ))),
           ),
       },
   };

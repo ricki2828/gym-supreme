@@ -2,7 +2,7 @@ import 'package:gym_engine/gym_engine.dart';
 import 'package:test/test.dart';
 
 const lead = {
-  'push-h': {'chest'},
+  'push-h': {'chest': true},
 };
 const P = DayType.push, U = DayType.pull, L = DayType.legs;
 const H = Variant.heavy, V = Variant.volume;
@@ -146,7 +146,7 @@ void main() {
         prog(snoozes: 2, until: 40),
         rawStepAtEnd: ph.rawStep,
         nowMs: end,
-        leadMuscles: lead,
+        muscleIsLead: lead,
       );
       expect((next.blockNo, next.blockStartedMs), (2, end));
       expect((next.snoozes, next.deloadSnoozeUntil), (0, 0));
@@ -259,7 +259,7 @@ void main() {
         prog(),
         rawStepAtEnd: ph.rawStep,
         nowMs: nine,
-        leadMuscles: lead,
+        muscleIsLead: lead,
       );
       expect(next.baselines['push-h']!['chest'], 6); // step 2 not completed
     });
@@ -572,7 +572,7 @@ void main() {
         p2,
         rawStepAtEnd: 5,
         nowMs: 1,
-        leadMuscles: lead,
+        muscleIsLead: lead,
       );
       expect(canSnooze(next), isTrue);
       expect(next.deloadSnoozeUntil, 0);
@@ -670,7 +670,7 @@ void main() {
           acceptEarlyDeload(prog(), 5),
           rawStepAtEnd: 1,
           nowMs: 9,
-          leadMuscles: lead,
+          muscleIsLead: lead,
         );
         expect(next.deloadAcceptedAtMs, isNull);
       },

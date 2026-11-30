@@ -4,6 +4,7 @@ import 'package:test/test.dart';
 Program prog({
   Map<String, Map<String, num>> baselines = const {},
   Map<String, Map<String, List<int>>> rampAdds = const {},
+  List<String> priority = const [],
 }) => Program(
   blockNo: 1,
   blockStartedMs: 0,
@@ -11,6 +12,7 @@ Program prog({
   slots: const {},
   baselines: baselines,
   rampAdds: rampAdds,
+  priority: priority,
   snoozes: 1,
   deloadSnoozeUntil: 9,
 );
@@ -183,7 +185,7 @@ void main() {
 
   group('next block baselines (step-2 level, N3-W4)', () {
     const lead = {
-      'push-h': {'chest'},
+      'push-h': {'chest': true, 'triceps': false},
     };
     final p = prog(
       baselines: {
@@ -199,7 +201,7 @@ void main() {
     test('step 2 completed (raw >= 3): baseline + entry 0 (what he trained '
         'at step 2)', () {
       for (final raw in [3, 4, 5]) {
-        expect(nextBlockBaselines(p, rawStepAtEnd: raw, leadMuscles: lead), {
+        expect(nextBlockBaselines(p, rawStepAtEnd: raw, muscleIsLead: lead), {
           'push-h': {'chest': 7, 'triceps': 3},
         });
       }
@@ -207,7 +209,7 @@ void main() {
     test('step 2 not completed: the frozen baseline', () {
       for (final raw in [1, 2]) {
         expect(
-          nextBlockBaselines(p, rawStepAtEnd: raw, leadMuscles: lead),
+          nextBlockBaselines(p, rawStepAtEnd: raw, muscleIsLead: lead),
           p.baselines,
         );
       }
@@ -229,11 +231,63 @@ void main() {
         nextBlockBaselines(
           big,
           rawStepAtEnd: 4,
-          leadMuscles: {
-            'x': {'lead'},
+          muscleIsLead: {
+            'x': {'lead': true, 'sec': false, 'lo': false},
           },
         )['x'],
         {'lead': 8, 'sec': 4, 'lo': 2},
+      );
+    });
+    test('a priority muscle keeps the LEAD range where it is secondary', () {
+      final pr = prog(
+        baselines: {
+          'push-v': {'side_delts': 7, 'triceps': 3},
+        },
+        rampAdds: {
+          'push-v': {
+            'side_delts': [1, 0, 0, 0],
+            'triceps': [0, 0, 0, 0],
+          },
+        },
+        priority: ['side_delts'],
+      );
+      final isLead = {
+        'push-v': {'side_delts': false, 'triceps': false},
+      };
+      expect(
+        nextBlockBaselines(pr, rawStepAtEnd: 4, muscleIsLead: isLead)['push-v'],
+        {'side_delts': 8, 'triceps': 3},
+      );
+      expect(
+        nextBlockBaselines(
+          prog(
+            baselines: {
+              'push-v': {'side_delts': 1},
+            },
+            priority: ['side_delts'],
+          ),
+          rawStepAtEnd: 1,
+          muscleIsLead: {
+            'push-v': {'side_delts': false},
+          },
+        )['push-v'],
+        {'side_delts': 4},
+      );
+    });
+    test('an unclassified muscle throws, not silently secondary', () {
+      expect(
+        () => nextBlockBaselines(
+          p,
+          rawStepAtEnd: 4,
+          muscleIsLead: {
+            'push-h': {'chest': true},
+          },
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => nextBlockBaselines(p, rawStepAtEnd: 4, muscleIsLead: {}),
+        throwsArgumentError,
       );
     });
   });

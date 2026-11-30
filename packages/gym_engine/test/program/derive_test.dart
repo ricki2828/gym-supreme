@@ -168,6 +168,35 @@ void main() {
     });
   });
 
+  group('repeat-cycle sessions (gap pinned) do not count', () {
+    test('rawCycleStep / exposuresOf / deloadState skip repeat_step', () {
+      final es = [
+        for (var i = 0; i < 2; i++)
+          for (final t in [P, U, L]) e(t, H),
+        for (var i = 0; i < 2; i++)
+          for (final t in [P, U, L]) e(t, H, tags: [repeatStepTag]),
+      ];
+      final o = ord(es);
+      expect(rawCycleStep(o, 1), 2);
+      expect(exposuresOf(P, o, 1), 2);
+      expect(
+        deloadState(
+          o,
+          blockNo: 1,
+          blockStartedMs: 0,
+          nowMs: 30 * msPerDay,
+        ).rawStep,
+        2,
+      );
+      expect(countedEntries(o).length, 6);
+      // A deload entry that also carries the tag is still a deload entry.
+      final d = ord([
+        e(P, H, tags: ['deload', repeatStepTag]),
+      ]);
+      expect(countedEntries(d).length, 1);
+    });
+  });
+
   group('deload completion', () {
     final base = [
       for (var i = 0; i < 8; i++)

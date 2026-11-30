@@ -48,10 +48,27 @@ Variant owedVariant(DayType type, List<OrderedEntry> ordered) {
   return Variant.heavy;
 }
 
-/// Non-deload exposures of [type] in [blockNo].
+/// Ledger tag for a session inside a repeat cycle after a 5-20 day gap (see
+/// `planAfterGap`). Such sessions are pinned to the repeated step and do not
+/// count toward the raw cycle step until the repeated step's whole cycle (two
+/// exposures per type) is done.
+const String repeatStepTag = 'repeat_step';
+
+/// Entries that count toward the raw cycle step: everything except
+/// non-deload repeat-cycle sessions. [exposuresOf], [rawCycleStep] and
+/// [deloadState] already apply it.
+List<OrderedEntry> countedEntries(List<OrderedEntry> ordered) => [
+  for (final o in ordered)
+    if (o.entry.isDeload || !o.entry.hasTag(repeatStepTag)) o,
+];
+
+/// Non-deload, non-repeat-cycle exposures of [type] in [blockNo].
 int exposuresOf(DayType type, List<OrderedEntry> ordered, int blockNo) => [
   for (final o in ordered)
-    if (o.entry.type == type && o.entry.blockNo == blockNo && !o.entry.isDeload)
+    if (o.entry.type == type &&
+        o.entry.blockNo == blockNo &&
+        !o.entry.isDeload &&
+        !o.entry.hasTag(repeatStepTag))
       o,
 ].length;
 
