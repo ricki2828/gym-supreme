@@ -238,42 +238,49 @@ void main() {
         {'lead': 8, 'sec': 4, 'lo': 2},
       );
     });
-    test('a priority muscle keeps the LEAD range where it is secondary', () {
-      final pr = prog(
-        baselines: {
-          'push-v': {'side_delts': 7, 'triceps': 3},
-        },
-        rampAdds: {
-          'push-v': {
-            'side_delts': [1, 0, 0, 0],
-            'triceps': [0, 0, 0, 0],
+    test(
+      'a priority muscle that is secondary clamps to 2-8 (floor stays 2)',
+      () {
+        final pr = prog(
+          baselines: {
+            'push-v': {'side_delts': 7, 'triceps': 3},
           },
-        },
-        priority: ['side_delts'],
-      );
-      final isLead = {
-        'push-v': {'side_delts': false, 'triceps': false},
-      };
-      expect(
-        nextBlockBaselines(pr, rawStepAtEnd: 4, muscleIsLead: isLead)['push-v'],
-        {'side_delts': 8, 'triceps': 3},
-      );
-      expect(
-        nextBlockBaselines(
-          prog(
-            baselines: {
-              'push-v': {'side_delts': 1},
+          rampAdds: {
+            'push-v': {
+              'side_delts': [1, 0, 0, 0],
+              'triceps': [0, 0, 0, 0],
             },
-            priority: ['side_delts'],
-          ),
-          rawStepAtEnd: 1,
-          muscleIsLead: {
-            'push-v': {'side_delts': false},
           },
-        )['push-v'],
-        {'side_delts': 4},
-      );
-    });
+          priority: ['side_delts'],
+        );
+        final isLead = {
+          'push-v': {'side_delts': false, 'triceps': false},
+        };
+        expect(
+          nextBlockBaselines(
+            pr,
+            rawStepAtEnd: 4,
+            muscleIsLead: isLead,
+          )['push-v'],
+          {'side_delts': 8, 'triceps': 3},
+        );
+        expect(
+          nextBlockBaselines(
+            prog(
+              baselines: {
+                'push-v': {'side_delts': 1},
+              },
+              priority: ['side_delts'],
+            ),
+            rawStepAtEnd: 1,
+            muscleIsLead: {
+              'push-v': {'side_delts': false},
+            },
+          )['push-v'],
+          {'side_delts': 2},
+        );
+      },
+    );
     test('an unclassified muscle throws, not silently secondary', () {
       expect(
         () => nextBlockBaselines(

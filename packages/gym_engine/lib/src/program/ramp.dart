@@ -124,9 +124,9 @@ Map<String, Map<String, num>> freezeInitialBaselines(
 /// 9-week cap too.
 ///
 /// Clamped to the plan 1.6 ranges: lead 4-8, secondary 2-4. A priority muscle
-/// (`prev.priority`) uses the LEAD range on every variant, so a priority
-/// muscle that is secondary on a variant is not clamped back down at each
-/// block start. [muscleIsLead] classifies every muscle of every variant in
+/// (`prev.priority`) that is secondary on a variant clamps to 2-8 (lead
+/// ceiling, secondary floor), so it can carry its adds without jumping up at
+/// a block start and is not clamped back down. [muscleIsLead] classifies every muscle of every variant in
 /// `prev.baselines` (variant key -> muscle -> is lead); an unclassified one
 /// throws [ArgumentError] rather than silently becoming secondary.
 Map<String, Map<String, num>> nextBlockBaselines(
@@ -144,20 +144,21 @@ Map<String, Map<String, num>> nextBlockBaselines(
                 ? m.value + _addsThrough(prev.rampAdds[v.key]?[m.key], 1)
                 : m.value,
             lead:
-                prev.priority.contains(m.key) ||
-                (muscleIsLead[v.key]?[m.key] ??
-                    (throw ArgumentError(
-                      'unclassified muscle ${v.key}/${m.key}',
-                    ))),
+                muscleIsLead[v.key]?[m.key] ??
+                (throw ArgumentError('unclassified muscle ${v.key}/${m.key}')),
+            priority: prev.priority.contains(m.key),
           ),
       },
   };
 }
 
-num _clampBaseline(num v, {required bool lead}) => v.clamp(
-  lead ? leadBaselineMin : secondaryBaselineMin,
-  lead ? leadBaselineMax : secondaryBaselineMax,
-);
+/// Lead 4-8, secondary 2-4; a priority muscle that is secondary on the
+/// variant gets 2-8 (low floor kept, lead ceiling).
+num _clampBaseline(num v, {required bool lead, required bool priority}) =>
+    v.clamp(
+      lead ? leadBaselineMin : secondaryBaselineMin,
+      lead || priority ? leadBaselineMax : secondaryBaselineMax,
+    );
 
 int _addsThrough(List<int>? adds, int step) {
   if (adds == null) return 0;
