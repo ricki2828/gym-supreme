@@ -282,6 +282,7 @@ class Program {
     this.deloadSnoozeUntil = 0,
     this.snoozes = 0,
     this.longRunDays = const [],
+    this.deloadAcceptedAtMs,
   });
 
   final int blockNo;
@@ -303,6 +304,12 @@ class Program {
   /// Weekdays 1 (Mon) .. 7 (Sun).
   final List<int> longRunDays;
 
+  /// When he accepted a proposed early deload (plan 1.7, D4); null = none.
+  /// Additive (P1b): old blobs without the key parse as null. Once set, the
+  /// deload phase starts at the next session even if the trigger has left
+  /// its window. Cleared when the next block starts.
+  final int? deloadAcceptedAtMs;
+
   Program copyWith({
     int? blockNo,
     int? blockStartedMs,
@@ -314,6 +321,8 @@ class Program {
     int? deloadSnoozeUntil,
     int? snoozes,
     List<int>? longRunDays,
+    int? deloadAcceptedAtMs,
+    bool clearDeloadAccepted = false,
   }) => Program(
     blockNo: blockNo ?? this.blockNo,
     blockStartedMs: blockStartedMs ?? this.blockStartedMs,
@@ -325,6 +334,9 @@ class Program {
     deloadSnoozeUntil: deloadSnoozeUntil ?? this.deloadSnoozeUntil,
     snoozes: snoozes ?? this.snoozes,
     longRunDays: longRunDays ?? this.longRunDays,
+    deloadAcceptedAtMs: clearDeloadAccepted
+        ? null
+        : (deloadAcceptedAtMs ?? this.deloadAcceptedAtMs),
   );
 
   Map<String, Object?> toJson() => {
@@ -342,6 +354,7 @@ class Program {
     'deload_snooze_until': deloadSnoozeUntil,
     'snoozes': snoozes,
     'long_run_days': longRunDays,
+    if (deloadAcceptedAtMs != null) 'deload_accepted_at_ms': deloadAcceptedAtMs,
   };
 
   String encode() => jsonEncode(toJson());
@@ -410,6 +423,12 @@ class Program {
       ),
       snoozes: Json.integer(Json.req(m, 'snoozes', at), '$at.snoozes'),
       longRunDays: days,
+      deloadAcceptedAtMs: m['deload_accepted_at_ms'] == null
+          ? null
+          : Json.integer(
+              m['deload_accepted_at_ms'],
+              '$at.deload_accepted_at_ms',
+            ),
     );
   }
 }

@@ -1,6 +1,9 @@
 import 'package:gym_engine/gym_engine.dart';
 import 'package:test/test.dart';
 
+const lead = {
+  'push-h': {'chest'},
+};
 const P = DayType.push, U = DayType.pull, L = DayType.legs;
 const H = Variant.heavy, V = Variant.volume;
 
@@ -14,7 +17,7 @@ Program prog({int snoozes = 0, int until = 0}) => Program(
   },
   rampAdds: const {
     'push-h': {
-      'chest': [0, 1, 1, 0],
+      'chest': [1, 1, 0, 0],
     },
   },
   snoozes: snoozes,
@@ -39,7 +42,7 @@ class Sim {
   );
 
   /// Trains one session at [nowMs]; false when the block is over.
-  bool train(int nowMs, {List<String> tags = const []}) {
+  bool train(int nowMs, {List<String> tags = const [], int? step}) {
     final ph = phase(nowMs);
     if (ph.kind == BlockPhaseKind.startNextBlock) return false;
     final type = DayType.values[n % 3];
@@ -49,7 +52,7 @@ class Sim {
       type: type,
       variant: owed,
       plannedVariant: owed,
-      step: ph.shownStep,
+      step: step ?? ph.shownStep,
       blockNo: blockNo,
       tags: [if (ph.tagNextAsDeload) LedgerTags.deload, ...tags],
     );
@@ -109,6 +112,8 @@ void main() {
   group('block lifecycle: step 4 then one deload', () {
     for (final (name, days) in [
       ('3 days a week', [0, 2, 4]),
+      ('4 days a week', [0, 1, 3, 4]),
+      ('5 days a week', [0, 1, 2, 4, 5]),
       ('6 days a week', [0, 1, 2, 3, 4, 5]),
     ]) {
       test(name, () {
@@ -127,9 +132,9 @@ void main() {
         expect(sim.phase(last).kind, BlockPhaseKind.startNextBlock);
         expect(sim.phase(last).scheduled, isTrue);
         expect(sim.phase(last).capReached, isFalse);
-        // Block length: 8 weeks at 3 days, 4 weeks at 6 days (plus deload).
-        final weeks = days.length == 3 ? 8 : 4;
-        expect(sim.ordered[23].key.startedAtMs ~/ msPerDay ~/ 7, weeks - 1);
+        // The 24th accumulation session lands in week 24 / days - 1.
+        final week = (24 / days.length).ceil() - 1;
+        expect(sim.ordered[23].key.startedAtMs ~/ msPerDay ~/ 7, week);
       });
     }
 
@@ -141,6 +146,7 @@ void main() {
         prog(snoozes: 2, until: 40),
         rawStepAtEnd: ph.rawStep,
         nowMs: end,
+        leadMuscles: lead,
       );
       expect((next.blockNo, next.blockStartedMs), (2, end));
       expect((next.snoozes, next.deloadSnoozeUntil), (0, 0));
@@ -156,6 +162,35 @@ void main() {
       expect(
         (p2.kind, p2.rawStep, p2.deloadExposures.values.sum),
         (BlockPhaseKind.accumulating, 1, 0),
+      );
+    });
+
+    test('a block skipping one type waits for it until the 9-week cap', () {
+      final sim = Sim();
+      // Push and Pull only, every other day; Legs never trained.
+      for (var i = 0; i < 31; i++) {
+        final id = 'w$i';
+        final t = i.isEven ? P : U;
+        final v = owedVariant(t, sim.ordered);
+        sim.ledger[id] = LedgerEntry(
+          type: t,
+          variant: v,
+          plannedVariant: v,
+          step: 1,
+          blockNo: 1,
+        );
+        sim.keys[id] = WorkoutKey(startedAtMs: i * 2 * msPerDay);
+      }
+      final before = 9 * 7 * msPerDay - 1;
+      var ph = sim.phase(before);
+      expect(
+        (ph.kind, ph.rawStep, ph.capReached),
+        (BlockPhaseKind.accumulating, 1, false),
+      );
+      ph = sim.phase(9 * 7 * msPerDay);
+      expect(
+        (ph.kind, ph.rawStep, ph.capReached),
+        (BlockPhaseKind.deload, 1, true),
       );
     });
 
@@ -224,6 +259,7 @@ void main() {
         prog(),
         rawStepAtEnd: ph.rawStep,
         nowMs: nine,
+        leadMuscles: lead,
       );
       expect(next.baselines['push-h']!['chest'], 6); // step 2 not completed
     });
@@ -532,7 +568,12 @@ void main() {
 
     test('a new block clears the snoozes', () {
       final p2 = snoozeEarlyDeload(snoozeEarlyDeload(prog(), 10)!, 13)!;
-      final next = startNextBlock(p2, rawStepAtEnd: 5, nowMs: 1);
+      final next = startNextBlock(
+        p2,
+        rawStepAtEnd: 5,
+        nowMs: 1,
+        leadMuscles: lead,
+      );
       expect(canSnooze(next), isTrue);
       expect(next.deloadSnoozeUntil, 0);
     });
@@ -549,6 +590,213 @@ void main() {
         );
         expect(state(prog(), 10, phase: ph), ProposalState.none);
       }
+    });
+  });
+
+  group('accepted early deload is stored (D4)', () {
+    test('accept on Sunday, train on Tuesday: deload starts though the '
+        'trigger has left its window', () {
+      // Wrecked twice on days 22 and 23 (Sat, Sun = day 23): trigger holds.
+      final es = [x('a', 22, wrecked: true), x('b', 23, wrecked: true)];
+      final sunday = 23 * msPerDay + 12 * 3600000;
+      final tuesday = 25 * msPerDay + 12 * 3600000;
+      expect(
+        earlyTriggers(es, blockNo: 1, nowMs: sunday, tzOffsetMs: 0),
+        isNotEmpty,
+      );
+      final accepted = acceptEarlyDeload(prog(), sunday);
+      // Tuesday of the NEXT week (day 30): the window has moved on.
+      final nextTue = 30 * msPerDay + 12 * 3600000;
+      expect(
+        earlyTriggers(es, blockNo: 1, nowMs: nextTue, tzOffsetMs: 0),
+        isEmpty,
+      );
+      final sim = Sim();
+      for (var i = 0; i < 4; i++) {
+        sim.train(i * msPerDay);
+      }
+      BlockPhase at(int t, Program p) => blockPhase(
+        sim.ordered,
+        blockNo: 1,
+        blockStartedMs: 0,
+        nowMs: t,
+        deloadAcceptedAtMs: p.deloadAcceptedAtMs,
+      );
+      expect(at(tuesday, prog()).kind, BlockPhaseKind.accumulating);
+      expect(at(nextTue, accepted).kind, BlockPhaseKind.deload);
+      expect(at(nextTue, accepted).tagNextAsDeload, isTrue);
+      // And the home card does not re-propose or snooze it.
+      expect(
+        proposeEarlyDeload(
+          program: accepted,
+          phase: at(nextTue, accepted),
+          exposures: es,
+          sessionCount: 4,
+          nowMs: nextTue,
+          tzOffsetMs: 0,
+        ).state,
+        ProposalState.none,
+      );
+    });
+
+    test('Program round-trips the field; old blobs parse as null', () {
+      final p = acceptEarlyDeload(prog(), 12345);
+      expect(Program.fromJson(p.toJson()).deloadAcceptedAtMs, 12345);
+      expect(Program.fromJson(p.toJson()).encode(), p.encode());
+      final old = prog().toJson();
+      expect(old.containsKey('deload_accepted_at_ms'), isFalse);
+      expect(Program.fromJson(old).deloadAcceptedAtMs, isNull);
+      final bad = {...p.toJson(), 'deload_accepted_at_ms': 'x'};
+      expect(
+        () => Program.fromJson(bad),
+        throwsA(isA<ProgramFormatException>()),
+      );
+    });
+
+    test(
+      'an acceptance from an older block is ignored; next block clears it',
+      () {
+        final sim = Sim();
+        sim.train(0);
+        final ph = blockPhase(
+          sim.ordered,
+          blockNo: 2,
+          blockStartedMs: 100 * msPerDay,
+          nowMs: 101 * msPerDay,
+          deloadAcceptedAtMs: 50 * msPerDay,
+        );
+        expect(ph.kind, BlockPhaseKind.accumulating);
+        final next = startNextBlock(
+          acceptEarlyDeload(prog(), 5),
+          rawStepAtEnd: 1,
+          nowMs: 9,
+          leadMuscles: lead,
+        );
+        expect(next.deloadAcceptedAtMs, isNull);
+      },
+    );
+  });
+
+  group('trigger refinements', () {
+    test('trigger 2 judges each type on its own latest Volume session', () {
+      expect(
+        kinds([
+          x('a', 1, type: P, variant: V, volDown: 3),
+          x('b', 2, type: U, variant: V),
+        ]),
+        [DeloadTriggerKind.volumeRepsDown],
+      );
+      expect(
+        kinds([
+          x('a', 1, type: P, variant: V, volDown: 3),
+          x('b', 2, type: U, variant: V),
+          x('c', 3, type: P, variant: V),
+        ]),
+        isEmpty,
+      );
+    });
+
+    test('condo: below_range / calibration sessions fire no miss proposal', () {
+      for (final tag in [LedgerTags.belowRange, LedgerTags.calibration]) {
+        expect(
+          kinds([
+            x('a', 1, tags: [tag], missed: {'bench'}),
+            x('b', 2, tags: [tag], missed: {'row'}),
+          ]),
+          isEmpty,
+          reason: tag,
+        );
+      }
+      // They do not eat the 4-session window either.
+      expect(
+        kinds([
+          x('a', 1, missed: {'bench'}),
+          x('b', 2, tags: [LedgerTags.belowRange]),
+          x('c', 3, tags: [LedgerTags.belowRange]),
+          x('d', 4, tags: [LedgerTags.belowRange]),
+          x('e', 5, tags: [LedgerTags.belowRange]),
+          x('f', 6, missed: {'row'}),
+        ]),
+        [DeloadTriggerKind.mainMisses],
+      );
+    });
+  });
+
+  group('gap: repeat the step = repeat the whole cycle', () {
+    test('3 days a week, 7-day gap: six pinned sessions, raw step frozen', () {
+      final sim = Sim();
+      for (final d in [0, 2, 4, 7, 9, 11]) {
+        sim.train(d * msPerDay);
+      }
+      var ph = sim.phase(11 * msPerDay);
+      expect((ph.rawStep, sim.ordered.last.entry.step), (2, 1));
+
+      GapPlan planAt(int day) => planAfterGap(
+        sim.ordered,
+        blockNo: 1,
+        shownStep: sim.phase(day * msPerDay).shownStep,
+        nowMs: day * msPerDay + 3600000,
+        tzOffsetMs: 0,
+      );
+
+      // Back after 7 days: step 1 again, whole cycle.
+      var plan = planAt(18);
+      expect(
+        (plan.kind, plan.days, plan.step, plan.tagRepeat),
+        (GapKind.repeatStep, 7, 1, true),
+      );
+      for (final d in [18, 20, 22, 25, 27, 29]) {
+        plan = planAt(d);
+        expect((plan.step, plan.tagRepeat), (1, true), reason: 'day $d');
+        expect(sim.phase(d * msPerDay).rawStep, 2, reason: 'day $d');
+        sim.train(
+          d * msPerDay,
+          step: plan.step,
+          tags: [if (plan.tagRepeat) repeatStepTag],
+        );
+      }
+      // Cycle done: raw step still 2, and step 2 is now prescribed, unpinned.
+      ph = sim.phase(30 * msPerDay);
+      expect(ph.rawStep, 2);
+      plan = planAt(32);
+      expect((plan.step, plan.tagRepeat, plan.kind), (2, false, GapKind.none));
+      // Step 2's own cycle then advances the raw step as usual.
+      for (final d in [32, 34, 36, 39, 41, 43]) {
+        sim.train(d * msPerDay, step: planAt(d).step);
+      }
+      expect(sim.phase(44 * msPerDay).rawStep, 3);
+    });
+
+    test('a 10-20 day gap: the re-entry session starts the same cycle', () {
+      final sim = Sim();
+      for (var i = 0; i < 6; i++) {
+        sim.train(i * msPerDay);
+      }
+      final plan = planAfterGap(
+        sim.ordered,
+        blockNo: 1,
+        shownStep: 2,
+        nowMs: 17 * msPerDay,
+        tzOffsetMs: 0,
+      );
+      expect(
+        (plan.kind, plan.tagReentry, plan.tagRepeat, plan.step),
+        (GapKind.reentry, true, true, 1),
+      );
+      sim.train(
+        17 * msPerDay,
+        step: 1,
+        tags: [LedgerTags.reentry, repeatStepTag],
+      );
+      expect(sim.phase(17 * msPerDay).rawStep, 2);
+      expect(activeRepeatCycle(sim.ordered, 1)!.step, 1);
+    });
+
+    test('repeat-tagged sessions are the only ones dropped from the count', () {
+      final sim = Sim();
+      sim.train(0, tags: [repeatStepTag]);
+      sim.train(msPerDay);
+      expect(countedEntries(sim.ordered).length, 1);
     });
   });
 }

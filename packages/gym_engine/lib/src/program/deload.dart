@@ -3,6 +3,7 @@
 library;
 
 import 'derive.dart';
+import 'gaps.dart';
 import 'model.dart';
 import 'ramp.dart';
 
@@ -77,15 +78,23 @@ class BlockPhase {
 }
 
 /// Phase of [blockNo]. Scheduled: raw step >= 5 or the 9-week cap. An early
-/// deload has no stored flag: the first deload-tagged session of the block
-/// starts it. It ends when each type has had one deload exposure or 8 days
-/// after the first, whichever is first.
+/// deload starts at the next session once he accepted it
+/// ([deloadAcceptedAtMs], from `Program.deloadAcceptedAtMs`, whatever the
+/// triggers say by then) or a deload-tagged session exists. It ends when each
+/// type has had one deload exposure or 8 days after the first, whichever is
+/// first.
+///
+/// The raw step ignores repeat-cycle sessions ([countedEntries]). The 9-week
+/// cap is elapsed milliseconds from the block start; the 7-day window and
+/// gaps are local calendar days.
 BlockPhase blockPhase(
-  List<OrderedEntry> ordered, {
+  List<OrderedEntry> allEntries, {
   required int blockNo,
   required int blockStartedMs,
   required int nowMs,
+  int? deloadAcceptedAtMs,
 }) {
+  final ordered = countedEntries(allEntries);
   final s = deloadState(
     ordered,
     blockNo: blockNo,
@@ -98,7 +107,9 @@ BlockPhase blockPhase(
       firstMs ??= o.key.startedAtMs;
     }
   }
-  final active = s.inDeload || firstMs != null;
+  final accepted =
+      deloadAcceptedAtMs != null && deloadAcceptedAtMs >= blockStartedMs;
+  final active = s.inDeload || firstMs != null || accepted;
   var kind = BlockPhaseKind.accumulating;
   if (active) {
     final everyType = s.deloadExposures.values.every((c) => c >= 1);
@@ -120,20 +131,33 @@ BlockPhase blockPhase(
 
 /// The one `program` write that starts block N+1: block number up, new start
 /// time, baselines frozen from [nextBlockBaselines], fresh ramp adds, snooze
-/// state cleared. Slots (TMs from plan 1.3) are the caller's to re-set; they
-/// are carried over unchanged here.
+/// state and the accepted-deload mark cleared. Slots (TMs from plan 1.3) are
+/// the caller's to re-set; they are carried over unchanged here.
 Program startNextBlock(
   Program prev, {
   required int rawStepAtEnd,
   required int nowMs,
+  required Map<String, Set<String>> leadMuscles,
 }) => prev.copyWith(
   blockNo: prev.blockNo + 1,
   blockStartedMs: nowMs,
-  baselines: nextBlockBaselines(prev, rawStepAtEnd: rawStepAtEnd),
+  baselines: nextBlockBaselines(
+    prev,
+    rawStepAtEnd: rawStepAtEnd,
+    leadMuscles: leadMuscles,
+  ),
   rampAdds: const {},
   deloadSnoozeUntil: 0,
   snoozes: 0,
+  clearDeloadAccepted: true,
 );
+
+/// He accepted the proposed early deload: store it so the deload phase starts
+/// at the next session, even if the trigger has left its window by then
+/// (accept on Sunday, train on Tuesday). Pass the result to [blockPhase] via
+/// `deloadAcceptedAtMs`.
+Program acceptEarlyDeload(Program p, int nowMs) =>
+    p.copyWith(deloadAcceptedAtMs: nowMs);
 
 // ----------------------------------------------------------- early triggers
 
@@ -225,9 +249,15 @@ List<DeloadTriggerHit> earlyTriggers(
   final hits = <DeloadTriggerHit>[];
 
   // 1. misses on 2+ distinct main slots within the last 4 qualifying.
-  final last4 = q.length > earlyMissWindow
-      ? q.sublist(q.length - earlyMissWindow)
-      : q;
+  // Sessions that move no TM (calibration, below_range) count no miss (plan
+  // 1.3: "no TM move and no miss"), so they are not in this window.
+  final qm = [
+    for (final e in q)
+      if (e.movesTm) e,
+  ];
+  final last4 = qm.length > earlyMissWindow
+      ? qm.sublist(qm.length - earlyMissWindow)
+      : qm;
   final missed = <String>{};
   final missUuids = <String>[];
   for (final e in last4) {
@@ -252,21 +282,30 @@ List<DeloadTriggerHit> earlyTriggers(
     );
   }
 
-  // 2. Volume reps down on 3+ lifts in the latest qualifying Volume session.
-  for (var i = q.length - 1; i >= 0; i--) {
-    if (q[i].variant != Variant.volume) continue;
-    if (q[i].volumeLiftsDown >= earlyVolumeLifts) {
-      hits.add(
-        DeloadTriggerHit(
-          kind: DeloadTriggerKind.volumeRepsDown,
-          exposureUuids: [q[i].uuid],
-          detail:
-              'Reps down on ${q[i].volumeLiftsDown} lifts vs last Volume '
-              'day at the same load',
-        ),
-      );
+  // 2. Volume reps down on 3+ lifts in the latest qualifying Volume session
+  // of any type (Push-V, Pull-V and Legs-V each judged on their own latest).
+  final volUuids = <String>[];
+  var volLifts = 0;
+  for (final t in DayType.values) {
+    for (var i = q.length - 1; i >= 0; i--) {
+      if (q[i].variant != Variant.volume || q[i].type != t) continue;
+      if (q[i].volumeLiftsDown >= earlyVolumeLifts) {
+        volUuids.add(q[i].uuid);
+        if (q[i].volumeLiftsDown > volLifts) volLifts = q[i].volumeLiftsDown;
+      }
+      break;
     }
-    break;
+  }
+  if (volUuids.isNotEmpty) {
+    hits.add(
+      DeloadTriggerHit(
+        kind: DeloadTriggerKind.volumeRepsDown,
+        exposureUuids: volUuids..sort(),
+        detail:
+            'Reps down on $volLifts lifts vs last Volume day at the same '
+            'load',
+      ),
+    );
   }
 
   // 3. "Wrecked" twice within the 7-day window.
@@ -346,7 +385,8 @@ class EarlyDeloadProposal {
 }
 
 /// Decision for the home card. [sessionCount] is the finished-session count
-/// the snooze was measured against (live ledger entries).
+/// the snooze was measured against: live ledger entries, so deleting a
+/// workout lowers it and pushes the snooze end out by one session.
 EarlyDeloadProposal proposeEarlyDeload({
   required Program program,
   required BlockPhase phase,

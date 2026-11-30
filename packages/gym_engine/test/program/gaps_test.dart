@@ -18,6 +18,7 @@ List<OrderedEntry> one({bool deload = false, int step = 2}) => [
 
 GapPlan plan(int days, {int shown = 3, List<OrderedEntry>? o}) => planAfterGap(
   o ?? one(),
+  blockNo: 1,
   shownStep: shown,
   nowMs: (100 + days) * msPerDay + 7200000,
   tzOffsetMs: 0,
@@ -74,6 +75,7 @@ void main() {
   test('no history = no gap', () {
     final p = planAfterGap(
       const [],
+      blockNo: 1,
       shownStep: 1,
       nowMs: 5 * msPerDay,
       tzOffsetMs: 0,

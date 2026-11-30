@@ -22,6 +22,12 @@ const int reentryTmMove10x = -50;
 /// CONSTANT (plan 1.7): re-entry RIR target, +1 (tenths).
 const int reentryRirPlus10 = 10;
 
+/// Ledger tag for a session inside a repeat cycle after a 5-20 day gap. Such
+/// sessions are pinned to the repeated step and do not count toward the raw
+/// cycle step ([countedEntries]) until the repeated step's whole cycle (two
+/// exposures per type) is done.
+const String repeatStepTag = 'repeat_step';
+
 enum GapKind {
   /// Under 5 days.
   none,
@@ -61,6 +67,7 @@ GapKind gapKindForDays(int days) {
 class GapPlan {
   const GapPlan({
     required this.kind,
+    required this.tagRepeat,
     required this.days,
     required this.step,
     required this.tagReentry,
@@ -74,6 +81,10 @@ class GapPlan {
   /// Step the next session uses.
   final int step;
 
+  /// Tag the next session [repeatStepTag]: it repeats [step] and does not
+  /// count toward the raw step.
+  final bool tagRepeat;
+
   /// Tag the next session `reentry` (TM -5% for the day only, RIR +1; it
   /// moves no TM and counts no miss).
   final bool tagReentry;
@@ -85,7 +96,8 @@ class GapPlan {
     GapKind.none => null,
     GapKind.repeatStep => 'Back after $days days. Same step as last time.',
     GapKind.reentry =>
-      'Back after $days days. Today is a re-entry: same lifts, a bit lighter.',
+      'Back after $days days. Today is a re-entry: same lifts, lighter or '
+          'fewer reps.',
     GapKind.newBlock =>
       'Back after $days days. New block: training maxes are re-set.',
   };
@@ -94,12 +106,56 @@ class GapPlan {
   int reentryTmG(int tmG) => tagReentry ? tmMove(tmG, reentryTmMove10x) : tmG;
 }
 
+/// A repeat cycle in flight: pinned to [step] until each type has done
+/// [exposuresPerStep] pinned exposures.
+class RepeatCycle {
+  const RepeatCycle(this.step, this.doneByType);
+  final int step;
+  final Map<DayType, int> doneByType;
+}
+
+/// The repeat cycle still running in [blockNo], or null. It starts at the
+/// first [repeatStepTag] session and ends when every type has
+/// [exposuresPerStep] of them.
+RepeatCycle? activeRepeatCycle(List<OrderedEntry> ordered, int blockNo) {
+  int? step;
+  var done = {for (final t in DayType.values) t: 0};
+  for (final o in ordered) {
+    final e = o.entry;
+    if (e.blockNo != blockNo || e.isDeload || !e.hasTag(repeatStepTag)) {
+      continue;
+    }
+    step ??= e.step;
+    done[e.type] = done[e.type]! + 1;
+    if (done.values.every((c) => c >= exposuresPerStep)) {
+      step = null;
+      done = {for (final t in DayType.values) t: 0};
+    }
+  }
+  return step == null ? null : RepeatCycle(step, done);
+}
+
+/// Entries that count toward the raw cycle step: everything except
+/// non-deload repeat-cycle sessions. Feed this to `deloadState` /
+/// `rawCycleStep`.
+List<OrderedEntry> countedEntries(List<OrderedEntry> ordered) => [
+  for (final o in ordered)
+    if (o.entry.isDeload || !o.entry.hasTag(repeatStepTag)) o,
+];
+
 /// Plan for the next session. [ordered] is the live ledger order, [shownStep]
-/// the step derived from it. No entry = no gap. A gap is whole local days
-/// since the last session of any type. A last session that was itself a
-/// deload does not pin the step.
+/// the step derived from [countedEntries]. No entry = no gap. A gap is whole
+/// local days since the last session of any type; a last session that was
+/// itself a deload does not pin the step.
+///
+/// After a 5-20 day gap "repeat the step" means repeat that step's whole
+/// cycle: sessions are pinned to the step and tagged [repeatStepTag], so the
+/// raw step cannot advance until each type has done two of them. A repeat
+/// cycle already in flight keeps its step whatever the next gap is. The
+/// caller skips this while a deload phase is running.
 GapPlan planAfterGap(
   List<OrderedEntry> ordered, {
+  required int blockNo,
   required int shownStep,
   required int nowMs,
   required int tzOffsetMs,
@@ -109,6 +165,7 @@ GapPlan planAfterGap(
       kind: GapKind.none,
       days: 0,
       step: shownStep,
+      tagRepeat: false,
       tagReentry: false,
       newBlock: false,
       rirPlus10: 0,
@@ -117,18 +174,27 @@ GapPlan planAfterGap(
   final last = ordered.last;
   final days = daysBetween(last.key.startedAtMs, nowMs, tzOffsetMs);
   final kind = gapKindForDays(days);
+  final cycle = activeRepeatCycle(ordered, blockNo);
   var step = shownStep;
-  if ((kind == GapKind.repeatStep || kind == GapKind.reentry) &&
-      !last.entry.isDeload &&
-      last.entry.step >= 1 &&
-      last.entry.step < step) {
-    step = last.entry.step;
+  var repeat = false;
+  if (kind == GapKind.newBlock) {
+    step = 1;
+  } else if (cycle != null) {
+    step = cycle.step;
+    repeat = true;
+  } else if (kind == GapKind.repeatStep || kind == GapKind.reentry) {
+    repeat = true;
+    if (!last.entry.isDeload &&
+        last.entry.step >= 1 &&
+        last.entry.step < step) {
+      step = last.entry.step;
+    }
   }
-  if (kind == GapKind.newBlock) step = 1;
   return GapPlan(
     kind: kind,
     days: days,
     step: step,
+    tagRepeat: repeat,
     tagReentry: kind == GapKind.reentry,
     newBlock: kind == GapKind.newBlock,
     rirPlus10: kind == GapKind.reentry ? reentryRirPlus10 : 0,

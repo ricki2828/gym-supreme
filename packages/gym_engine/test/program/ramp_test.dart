@@ -182,41 +182,59 @@ void main() {
   });
 
   group('next block baselines (step-2 level, N3-W4)', () {
+    const lead = {
+      'push-h': {'chest'},
+    };
     final p = prog(
       baselines: {
         'push-h': {'chest': 6, 'triceps': 3},
       },
       rampAdds: {
         'push-h': {
-          'chest': [0, 1, 1, 1],
-          'triceps': [0, 0, 1, 0],
+          'chest': [1, 1, 1, 1],
+          'triceps': [0, 1, 1, 0],
         },
       },
     );
-    test('step 2 completed (raw >= 3): baseline + adds through step 2', () {
+    test('step 2 completed (raw >= 3): baseline + entry 0 (what he trained '
+        'at step 2)', () {
       for (final raw in [3, 4, 5]) {
-        expect(nextBlockBaselines(p, rawStepAtEnd: raw), {
+        expect(nextBlockBaselines(p, rawStepAtEnd: raw, leadMuscles: lead), {
           'push-h': {'chest': 7, 'triceps': 3},
         });
       }
     });
     test('step 2 not completed: the frozen baseline', () {
       for (final raw in [1, 2]) {
-        expect(nextBlockBaselines(p, rawStepAtEnd: raw), p.baselines);
+        expect(
+          nextBlockBaselines(p, rawStepAtEnd: raw, leadMuscles: lead),
+          p.baselines,
+        );
       }
     });
-    test('capped at 10', () {
+    test('clamped to plan 1.6 ranges: lead 4-8, secondary 2-4', () {
       final big = prog(
         baselines: {
-          'x': {'m': 9.5},
+          'x': {'lead': 8, 'sec': 4, 'lo': 1},
         },
         rampAdds: {
           'x': {
-            'm': [1, 1, 0, 0],
+            'lead': [1, 1, 0, 0],
+            'sec': [1, 0, 0, 0],
+            'lo': [0, 0, 0, 0],
           },
         },
       );
-      expect(nextBlockBaselines(big, rawStepAtEnd: 4)['x']!['m'], 10);
+      expect(
+        nextBlockBaselines(
+          big,
+          rawStepAtEnd: 4,
+          leadMuscles: {
+            'x': {'lead'},
+          },
+        )['x'],
+        {'lead': 8, 'sec': 4, 'lo': 2},
+      );
     });
   });
 

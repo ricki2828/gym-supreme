@@ -118,28 +118,36 @@ Map<String, Map<String, num>> freezeInitialBaselines(
 };
 
 /// Baselines for the next block (plan 1.6, N3-W4): the previous block's
-/// step-2 level (frozen baseline plus the adds accrued through step 2, i.e.
-/// entries 0 and 1) if step 2
+/// step-2 level, i.e. what he trained at step 2 = frozen baseline plus entry
+/// 0 of `ramp_adds` (the add earned by completing step 1), if step 2
 /// completed ([rawStepAtEnd] >= 3), else the frozen baseline. Applies to the
-/// 9-week cap too.
+/// 9-week cap too. Clamped to the plan 1.6 baseline ranges (lead 4-8,
+/// secondary 2-4); [leadMuscles] names the lead muscles per variant key, any
+/// other muscle is secondary.
 Map<String, Map<String, num>> nextBlockBaselines(
   Program prev, {
   required int rawStepAtEnd,
+  required Map<String, Set<String>> leadMuscles,
 }) {
   final step2Done = rawStepAtEnd >= 3;
   return {
     for (final v in prev.baselines.entries)
       v.key: {
         for (final m in v.value.entries)
-          m.key: step2Done
-              ? (m.value + _addsThrough(prev.rampAdds[v.key]?[m.key], 2)).clamp(
-                  0,
-                  sessionSetCap,
-                )
-              : m.value,
+          m.key: _clampBaseline(
+            step2Done
+                ? m.value + _addsThrough(prev.rampAdds[v.key]?[m.key], 1)
+                : m.value,
+            lead: leadMuscles[v.key]?.contains(m.key) ?? false,
+          ),
       },
   };
 }
+
+num _clampBaseline(num v, {required bool lead}) => v.clamp(
+  lead ? leadBaselineMin : secondaryBaselineMin,
+  lead ? leadBaselineMax : secondaryBaselineMax,
+);
 
 int _addsThrough(List<int>? adds, int step) {
   if (adds == null) return 0;
