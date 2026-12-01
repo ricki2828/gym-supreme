@@ -1159,5 +1159,201 @@
   "unilateral": false,
   "cue": "Upright torso, lower until the upper arms are level, press up.",
   "shoulders": "front-delts"
+ },
+ {
+  "seed": "Cable_Incline_Pushdown",
+  "equip": [
+   [
+    "overhead-cable-bench"
+   ],
+   [
+    "cable-stack",
+    "adjustable-bench"
+   ]
+  ],
+  "load": "stack",
+  "unilateral": false,
+  "cue": "Lie back on the bench facing the high cable, arms straight, sweep the bar down to the thighs, lats only."
+ },
+ {
+  "seed": "Cable_Lying_Triceps_Extension",
+  "equip": [
+   [
+    "cable-stack",
+    "adjustable-bench"
+   ],
+   [
+    "overhead-cable-bench"
+   ]
+  ],
+  "load": "stack",
+  "unilateral": false,
+  "cue": "Lie on the bench, upper arms fixed, extend to lockout and bring the handle back past the forehead."
+ },
+ {
+  "seed": "Flat_Bench_Cable_Flyes",
+  "equip": [
+   [
+    "cable-stack",
+    "adjustable-bench"
+   ],
+   [
+    "overhead-cable-bench"
+   ]
+  ],
+  "load": "stack",
+  "unilateral": false,
+  "cue": "Soft elbows, open to chest height, hug the handles together over the chest."
+ },
+ {
+  "seed": "Goblet_Squat",
+  "equip": [
+   [
+    "kettlebells"
+   ]
+  ],
+  "load": "dumbbell",
+  "unilateral": false,
+  "cue": "Hold the bell at the chest, elbows inside the knees, sit between the heels, stand tall.",
+  "shoulders": "front-delts"
+ },
+ {
+  "seed": "One-Arm_Kettlebell_Row",
+  "equip": [
+   [
+    "kettlebells"
+   ]
+  ],
+  "load": "dumbbell",
+  "unilateral": true,
+  "cue": "Hand and knee on a bench or hinge over, pull the bell to the hip, no twist."
+ },
+ {
+  "seed": "Kettlebell_Overhead_Triceps_Extension",
+  "equip": [
+   [
+    "kettlebells"
+   ]
+  ],
+  "load": "dumbbell",
+  "unilateral": false,
+  "cue": "Hold the bell by the horns overhead, elbows in, lower behind the head, extend.",
+  "mechanic": "isolation",
+  "shoulders": "front-delts"
+ },
+ {
+  "seed": "Two-Arm_Kettlebell_Military_Press",
+  "equip": [
+   [
+    "kettlebells"
+   ]
+  ],
+  "load": "dumbbell",
+  "unilateral": false,
+  "cue": "Bells at the shoulders, ribs down, press straight up, lower with control.",
+  "shoulders": "front-delts"
+ },
+ {
+  "seed": "One-Arm_Kettlebell_Floor_Press",
+  "equip": [
+   [
+    "kettlebells"
+   ]
+  ],
+  "load": "dumbbell",
+  "unilateral": true,
+  "cue": "Lie on the floor, upper arm at 45 degrees, press the bell up until the arm is straight."
+ },
+ {
+  "seed": "Trap_Bar_Deadlift",
+  "equip": [
+   [
+    "trap-bar"
+   ]
+  ],
+  "load": "barbell",
+  "unilateral": false,
+  "cue": "Stand inside the bar, chest up, push the floor away, lock out tall."
+ },
+ {
+  "seed": "Leverage_Iso_Row",
+  "equip": [
+   [
+    "seated-row"
+   ]
+  ],
+  "load": "stack",
+  "unilateral": false,
+  "cue": "Chest on the pad, pull the handles to the ribs, pause, reach back slowly."
+ },
+ {
+  "seed": "Leverage_High_Row",
+  "equip": [
+   [
+    "seated-row"
+   ]
+  ],
+  "load": "stack",
+  "unilateral": false,
+  "cue": "Chest on the pad, pull the handles to the lower chest, squeeze the shoulder blades."
+ },
+ {
+  "seed": "Machine_Bench_Press",
+  "equip": [
+   [
+    "chest-press"
+   ]
+  ],
+  "load": "stack",
+  "unilateral": false,
+  "cue": "Back on the pad, handles at mid-chest, press to just short of lockout, slow return.",
+  "shoulders": "front-delts"
+ },
+ {
+  "seed": "Band_Pull_Apart",
+  "equip": [
+   [
+    "bands"
+   ]
+  ],
+  "load": "bodyweight",
+  "unilateral": false,
+  "cue": "Arms straight at chest height, pull the band apart to the chest, hold a beat.",
+  "shoulders": "rear-delts"
+ },
+ {
+  "seed": "Lateral_Raise_-_With_Bands",
+  "equip": [
+   [
+    "bands"
+   ]
+  ],
+  "load": "bodyweight",
+  "unilateral": false,
+  "cue": "Stand on the band, raise the arms out to shoulder height, lower slowly.",
+  "shoulders": "side-delts"
+ },
+ {
+  "seed": "Shoulder_Press_-_With_Bands",
+  "equip": [
+   [
+    "bands"
+   ]
+  ],
+  "load": "bodyweight",
+  "unilateral": false,
+  "cue": "Stand on the band, press from the shoulders to overhead, lower with control.",
+  "shoulders": "front-delts"
+ },
+ {
+  "seed": "Hip_Extension_with_Bands",
+  "equip": [
+   [
+    "bands"
+   ]
+  ],
+  "load": "bodyweight",
+  "unilateral": true,
+  "cue": "Band around the ankle and anchor, drive the leg back, squeeze the glute, no lean."
  }
 ]

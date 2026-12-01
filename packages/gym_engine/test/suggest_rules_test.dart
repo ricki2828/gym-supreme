@@ -222,4 +222,25 @@ void main() {
     );
     expect(b.items.map((i) => i.exerciseId), a.items.map((i) => i.exerciseId));
   });
+
+  test('B78 the condo overhead cable bench gets a lats lift on a pull day', () {
+    expect(gym.equipmentIds, contains('overhead-cable-bench'));
+    final offered = {
+      for (final e in catalog.exercises)
+        if (e.availableWith(gym.equipmentIds) && e.primary.contains('lats'))
+          e.id,
+    };
+    expect(offered, contains('cable-incline-pushdown'));
+    final picked = <String>{};
+    for (var seed = 0; seed < 40; seed++) {
+      final p = engine.suggest(
+        gymId: gym.id,
+        muscleIds: const ['lats', 'traps', 'biceps'],
+        minutes: 60,
+        seed: seed,
+      );
+      picked.addAll(p.items.map((i) => i.exerciseId));
+    }
+    expect(picked, contains('cable-incline-pushdown'));
+  });
 }
