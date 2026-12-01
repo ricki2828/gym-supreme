@@ -10,6 +10,8 @@ library;
 import 'cut2/rotation.dart';
 import 'import.dart';
 import 'model.dart';
+import 'program/model.dart' show Variant;
+import 'program/program_store.dart' show ProgramDay, ProgramFinish;
 import 'snapshot.dart';
 import 'starting_weights.dart';
 
@@ -57,11 +59,18 @@ enum LoadUnit {
 }
 
 class PlannedSet {
-  const PlannedSet({required this.loadG, required this.reps});
+  const PlannedSet({
+    required this.loadG,
+    required this.reps,
+    this.warmup = false,
+  });
 
   /// Null = cold start (no history and no safe guess) or plain bodyweight.
   final int? loadG;
   final int reps;
+
+  /// A program warm-up (P2, plan 1.3): before the top set, not a working set.
+  final bool warmup;
 }
 
 /// One exercise in a suggested session.
@@ -364,6 +373,7 @@ class DeletedWorkout {
     required this.uuid,
     required this.deletedAtMs,
     this.rotationBefore,
+    this.ledgerEntryBefore,
   });
 
   final String uuid;
@@ -371,6 +381,29 @@ class DeletedWorkout {
 
   /// The rotation before the delete moved it back; null when it did not.
   final Rotation? rotationBefore;
+
+  /// The program ledger entry the delete removed (JSON); null when it had
+  /// none. Pass it back to [GymApi.undoDelete].
+  final String? ledgerEntryBefore;
+}
+
+/// What [GymApi.finishWorkout] did with the program (P2).
+enum ProgramWrite {
+  /// No program input, or this is not a program type (push/pull/legs).
+  none,
+
+  /// Program off: nothing stored, or the block ended (plain session).
+  inactive,
+
+  /// A program blob is unreadable: nothing program-related was written
+  /// (the raw text went to its `_bak` key once).
+  corrupt,
+
+  /// The ledger already had this workout (a retry): nothing written again.
+  already,
+
+  /// Ledger entry and program written.
+  written,
 }
 
 /// The engine's face to the app. One instance per open database.
@@ -397,11 +430,30 @@ abstract interface class GymApi {
     int? minutes,
     String? typeId,
     int seed,
+    ProgramDay? program,
+  });
+
+  /// Today's program plan for [typeId] at [gymId] (P2), or null for a plain
+  /// suggestion: program off or unreadable, not a push/pull/legs type, or
+  /// the block has ended. [variant] overrides the owed variant (run swap).
+  /// Pass the result to [suggest] as `program`.
+  ProgramDay? programDay({
+    required String gymId,
+    required String typeId,
+    Variant? variant,
   });
 
   // Live logging helpers (item 4).
   LoadSteps loadSteps({required String gymId, required String exerciseId});
-  LastTime? lastTime({required String gymId, required String exerciseId});
+
+  /// Last time at this gym. With [variant] (program on), only sessions of
+  /// that variant count; with none, a pre-program session, its reps capped
+  /// at the variant's range top. A session of the other variant never.
+  LastTime? lastTime({
+    required String gymId,
+    required String exerciseId,
+    Variant? variant,
+  });
 
   /// The bar and plates behind a barbell lift's loads; null for any other
   /// lift (0.3 P1).
@@ -434,6 +486,22 @@ abstract interface class GymApi {
   /// Upsert by workout uuid in one transaction, with HR samples (R2). Safe to
   /// call twice.
   void saveFinished(SessionSnapshot snapshot, {List<HrSample> hr});
+
+  /// The finish (B5): stores the workout, then with [rotation]
+  /// (`Features.rotation`) advances the rotation, then with [program]
+  /// writes the program ledger entry and the program, all in ONE store
+  /// transaction: if any write throws, none of them stays. Each step is
+  /// idempotent on its own (the workout by uuid, the rotation by
+  /// `rotation_last_uuid`, ledger and program together by the ledger entry),
+  /// so a retry or the recovery path completes what is missing and never
+  /// applies anything twice. A deleted workout moves neither. An unreadable
+  /// program blob never blocks the save: the program part is skipped.
+  ProgramWrite finishWorkout(
+    SessionSnapshot snapshot, {
+    List<HrSample> hr,
+    bool rotation,
+    ProgramFinish? program,
+  });
   bool isStored(String workoutUuid);
 
   /// [hrText] is the service's `hr.jsonl`, stored in the same transaction
@@ -457,15 +525,22 @@ abstract interface class GymApi {
   /// leaves it out from now on; its rows stay for undo. With [rotation]
   /// (`Features.rotation`), applies `rotationAfterDelete`; if that throws,
   /// the delete stands and `rotationBefore` is null. Null when the uuid is
-  /// unknown or already deleted (nothing changes).
+  /// unknown or already deleted (nothing changes). Its program ledger entry,
+  /// if any, is removed in the same transaction as the soft delete (P2); an
+  /// unreadable ledger is left alone and never blocks the delete.
   DeletedWorkout? deleteWorkout(String uuid, {bool rotation});
 
   /// Undoes [deleteWorkout]. [rotationBefore] (from its result) is saved
   /// back only while the rotation is still what the delete left; a change he
   /// made since is kept. False when the uuid is not deleted (nothing
   /// changes, the rotation included). A rotation error never fails the
-  /// restore.
-  bool undoDelete(String uuid, {Rotation? rotationBefore});
+  /// restore. [ledgerEntryBefore] (from its result) puts the program ledger
+  /// entry back when the ledger is readable and has none for [uuid].
+  bool undoDelete(
+    String uuid, {
+    Rotation? rotationBefore,
+    String? ledgerEntryBefore,
+  });
 
   /// Applies [edits] in order, all or nothing, and stamps `edited_at_ms`.
   /// Keeps HR and the as-finished `snapshot_json`. Throws [ArgumentError]
@@ -482,7 +557,7 @@ abstract interface class GymApi {
   /// confirm). Throws [ImportRefused] for a file it would refuse.
   ImportCounts previewImport(String text);
 
-  /// Imports an export bundle (`export_format` 1 or 2) in one transaction:
+  /// Imports an export bundle (`export_format` 1, 2 or 3) in one transaction:
   /// all of it or, on [ImportRefused], none of it. Idempotent by workout
   /// uuid: a stored uuid, deleted or not, is skipped and left as it is.
   /// Unknown gym ids are added with their kit; known ones are kept as they

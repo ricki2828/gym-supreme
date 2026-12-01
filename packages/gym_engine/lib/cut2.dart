@@ -11,3 +11,6 @@ export 'src/cut2/rotation.dart';
 export 'src/cut2/rotation_store.dart';
 export 'src/cut2/timer_session.dart';
 export 'src/cut2/timers.dart';
+// Programs P2: stored program state, today's plan, variant-aware history
+// and ghosts.
+export 'src/program/program_store.dart';

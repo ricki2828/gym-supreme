@@ -306,6 +306,60 @@ class Session {
     ).copyWith(rev: s.rev + 1);
   }
 
+  /// Coach re-plan (programs P2, plan 2.2): sets plan AND target of every
+  /// listed set that is still pending, in ONE rev, so a Done after it (app or
+  /// lock screen) logs the new numbers as `tap_unchanged`. Never touches a
+  /// done or skipped set, never carries forward, and leaves a set he typed a
+  /// value for (`entry: typed`) as he typed it. Unknown ids are ignored. No-op
+  /// (same snapshot, same rev) when nothing changes.
+  static SessionSnapshot replan(
+    SessionSnapshot s,
+    Map<String, ({int? loadG, int reps})> plan,
+  ) {
+    if (s.finished || plan.isEmpty) return s;
+    var changed = false;
+    final exercises = [
+      for (final ex in s.exercises)
+        () {
+          var exChanged = false;
+          final sets = [
+            for (final x in ex.sets)
+              () {
+                final p = plan[x.setId];
+                if (p == null ||
+                    x.state != SetState.pending ||
+                    x.kind == SetKind.timed ||
+                    x.entry == SetEntry.typed) {
+                  return x;
+                }
+                if (x.planLoadG == p.loadG &&
+                    x.targetLoadG == p.loadG &&
+                    x.planReps == p.reps &&
+                    x.targetReps == p.reps) {
+                  return x;
+                }
+                exChanged = true;
+                return SnapshotSet(
+                  setId: x.setId,
+                  setOrdinal: x.setOrdinal,
+                  kind: x.kind,
+                  planLoadG: p.loadG,
+                  planReps: p.reps,
+                  targetLoadG: p.loadG,
+                  targetReps: p.reps,
+                  block: x.block,
+                  entry: x.entry,
+                );
+              }(),
+          ];
+          if (!exChanged) return ex;
+          changed = true;
+          return ex.withSets(sets);
+        }(),
+    ];
+    return changed ? s.copyWith(rev: s.rev + 1, exercises: exercises) : s;
+  }
+
   /// Adds a set to an exercise, copying the last set's targets.
   static SessionSnapshot addSet(SessionSnapshot s, int exerciseIndex) {
     if (s.finished ||

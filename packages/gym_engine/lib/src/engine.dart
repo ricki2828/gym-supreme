@@ -15,6 +15,11 @@ import 'cut2/rotation.dart';
 import 'cut2/rotation_store.dart';
 import 'import.dart';
 import 'model.dart';
+import 'program/derive.dart';
+import 'program/ledger.dart';
+import 'program/model.dart';
+import 'program/prescribe.dart';
+import 'program/program_store.dart';
 import 'snapshot.dart';
 import 'starting_weights.dart';
 import 'store.dart';
@@ -31,6 +36,11 @@ const int workSecondsPerSet = 45;
 
 /// Most lifts a suggestion holds, however long the budget.
 const int maxSuggestedLifts = 9;
+
+/// CONSTANT (programs plan 1.5): a load step above this percent is coarse,
+/// and the range top then extends by [coarseExtraReps] before the load moves.
+const int coarseStepPct = 10;
+const int coarseExtraReps = 3;
 
 /// Stable 32-bit FNV-1a of `seed:id` for tie-breaks (same on every
 /// platform, unlike String.hashCode).
@@ -83,8 +93,12 @@ bool isFreshPattern(Exercise e, Iterable<Exercise> chosen) {
 
 /// Export bundle format version. 2 (0.2.1): deleted workouts left out,
 /// `deleted_workout_uuids`, per-workout `edited_at_ms`,
-/// `counters.workouts_deleted`.
-const int exportFormat = 2;
+/// `counters.workouts_deleted`. 3 (programs P2, W2): additive `program` and
+/// `program_ledger` (the raw stored text, null when absent).
+const int exportFormat = 3;
+
+/// Seconds a program warm-up set costs in the time budget (work + rest).
+const int warmupSecondsPerSet = workSecondsPerSet + 60;
 
 class GymEngine implements GymApi {
   GymEngine({
@@ -210,10 +224,17 @@ class GymEngine implements GymApi {
     int? minutes,
     String? typeId,
     int seed = 0,
+    ProgramDay? program,
   }) {
     final g = store.gym(gymId);
     final kit = g?.equipmentIds ?? const <String>{};
     final settings = store.settings();
+    // Programs (P2): null = today's suggestion, unchanged.
+    final prog = program;
+    final variant = prog?.variant;
+    final ledger = prog == null
+        ? Ledger.empty
+        : ProgramState.read(store).ledgerOrEmpty;
     final budgetS = (minutes ?? settings.defaultMinutes) * 60;
     final picked = [
       for (final m in {...muscleIds})
@@ -265,7 +286,8 @@ class GymEngine implements GymApi {
     // muscle's target, so every picked muscle gets a direct lift (P1-4:
     // presses no longer use up the triceps).
     final target = <String, double>{
-      for (var i = 0; i < picked.length; i++) picked[i]: i == 0 ? 9 : 6,
+      for (var i = 0; i < picked.length; i++)
+        picked[i]: prog?.setTargets[picked[i]]?.toDouble() ?? (i == 0 ? 9 : 6),
     };
     final need = {...target};
     final secondaryGot = <String, double>{};
@@ -293,6 +315,25 @@ class GymEngine implements GymApi {
 
     Exercise? rotatedOut; // the seed rotation's lift stays out, fill too
     bool fresh(Exercise e) => e != rotatedOut && isFreshPattern(e, chosen);
+
+    // The program's main (Heavy) or lead (Volume) lift goes first with its
+    // own sets; nothing below trims, rotates or adds to it (plan 1.6: never
+    // the main lift).
+    final mainSpec = prog?.main;
+    final mainEx = mainSpec == null
+        ? null
+        : catalog.exercise(mainSpec.exerciseId);
+    final mainRx = mainEx != null && mainEx.availableWith(kit)
+        ? mainSpec!.rx
+        : null;
+    final main = mainEx != null && mainEx.availableWith(kit) ? mainEx : null;
+    final warmupCount = main == null ? 0 : mainSpec!.warmups.length;
+    if (main != null) {
+      chosen.add(main);
+      final n = mainRx == null ? 3 : 1 + mainRx.backOffSets;
+      setsOf[main.id] = n;
+      credit(main, n);
+    }
 
     for (final m in picked) {
       while ((need[m] ?? 0) > 0) {
@@ -324,7 +365,7 @@ class GymEngine implements GymApi {
     // progression and ghost.
     final iso = [
       for (var i = 0; i < chosen.length; i++)
-        if (!chosen[i].isCompound) i,
+        if (!chosen[i].isCompound && chosen[i] != main) i,
     ];
     if (iso.isNotEmpty && seed != 0) {
       final slot = iso[seed.abs() % iso.length];
@@ -348,15 +389,19 @@ class GymEngine implements GymApi {
 
     // Compounds first, then isolation, keeping pick order inside each.
     List<Exercise> ordered() => [
-      ...chosen.where((e) => e.isCompound),
-      ...chosen.where((e) => !e.isCompound),
+      ?main,
+      ...chosen.where((e) => e.isCompound && e != main),
+      ...chosen.where((e) => !e.isCompound && e != main),
     ];
 
-    int restOf(Exercise e) =>
-        e.isCompound ? settings.restCompoundS : settings.restIsolationS;
+    int restOf(Exercise e) => e == main && mainRx != null
+        ? mainRestS
+        : e.isCompound
+        ? settings.restCompoundS
+        : settings.restIsolationS;
     int setCost(Exercise e) => workSecondsPerSet + restOf(e);
     int estimate() {
-      var t = 0;
+      var t = warmupCount * warmupSecondsPerSet;
       for (final e in chosen) {
         t += setsOf[e.id]! * setCost(e);
       }
@@ -373,7 +418,7 @@ class GymEngine implements GymApi {
     final lead = picked.isEmpty ? null : picked.first;
     bool trimTo(int floor) {
       for (final e in ordered().reversed) {
-        if (setsOf[e.id]! > floor) {
+        if (e != main && setsOf[e.id]! > floor) {
           setsOf[e.id] = setsOf[e.id]! - 1;
           return true;
         }
@@ -383,7 +428,7 @@ class GymEngine implements GymApi {
 
     bool drop(bool Function(Exercise) which) {
       for (final e in ordered().reversed) {
-        if (which(e)) {
+        if (e != main && which(e)) {
           chosen.remove(e);
           setsOf.remove(e.id);
           return true;
@@ -392,7 +437,7 @@ class GymEngine implements GymApi {
       return false;
     }
 
-    while (chosen.isNotEmpty && estimate() > budgetS) {
+    while (chosen.any((e) => e != main) && estimate() > budgetS) {
       if (trimTo(3)) continue;
       if (drop((e) => covered(e) && !e.primary.contains(lead))) continue;
       if (trimTo(2)) continue;
@@ -423,7 +468,17 @@ class GymEngine implements GymApi {
           if (!uncovered.contains(m)) m,
       ];
       final shares = {for (final m in byNeed) m: share(m)};
-      byNeed.sort((a, b) => shares[a]!.compareTo(shares[b]!));
+      // Backlog item 1 (program path): a picked muscle with no lift of its
+      // own goes before any other, so each gets a primary lift when time
+      // allows. The plain path already does this through the secondary cap.
+      final direct = {
+        for (final m in byNeed)
+          m: prog != null && !chosen.any((e) => e.primary.contains(m)),
+      };
+      byNeed.sort((a, b) {
+        if (direct[a] != direct[b]) return direct[a]! ? -1 : 1;
+        return shares[a]!.compareTo(shares[b]!);
+      });
       Exercise? next;
       for (final m in byNeed) {
         for (final e in poolFor(m)) {
@@ -439,7 +494,13 @@ class GymEngine implements GymApi {
         continue;
       }
       final more = ordered()
-          .where((e) => e.isCompound && setsOf[e.id]! < 4 && setCost(e) <= room)
+          .where(
+            (e) =>
+                e != main &&
+                e.isCompound &&
+                setsOf[e.id]! < 4 &&
+                setCost(e) <= room,
+          )
           .firstOrNull;
       if (more != null) {
         setsOf[more.id] = setsOf[more.id]! + 1;
@@ -447,7 +508,7 @@ class GymEngine implements GymApi {
       }
       // Then 4th sets on the rest.
       final iso4 = ordered()
-          .where((e) => setsOf[e.id]! < 4 && setCost(e) <= room)
+          .where((e) => e != main && setsOf[e.id]! < 4 && setCost(e) <= room)
           .firstOrNull;
       if (iso4 != null) {
         setsOf[iso4.id] = setsOf[iso4.id]! + 1;
@@ -474,16 +535,21 @@ class GymEngine implements GymApi {
 
     final items = [
       for (final e in ordered())
-        _plannedItem(
-          e,
-          gymId: gymId,
-          sets: setsOf[e.id]!,
-          restS: restOf(e),
-          status: status,
-          picked: picked,
-          starts: starts,
-          workouts: workouts,
-        ),
+        if (e == main && mainRx != null)
+          _mainItem(e, mainSpec!, mainRx, prog!, gymId: gymId)
+        else
+          _plannedItem(
+            e,
+            gymId: gymId,
+            sets: setsOf[e.id]!,
+            restS: restOf(e),
+            status: status,
+            picked: picked,
+            starts: starts,
+            workouts: workouts,
+            variant: variant,
+            ledger: ledger,
+          ),
     ];
     return SessionPlan(
       gymId: gymId,
@@ -492,6 +558,41 @@ class GymEngine implements GymApi {
       items: items,
       uncovered: uncovered,
       estimatedMinutes: (estimate() / 60).ceil(),
+    );
+  }
+
+  /// The Heavy main (plan 1.3): warm-ups, the top set, the back-offs.
+  PlannedItem _mainItem(
+    Exercise e,
+    ProgramMain m,
+    MainPrescription rx,
+    ProgramDay day, {
+    required String gymId,
+  }) {
+    final unit = unitFor(e);
+    final top = rx.topReps, back = rx.backOffReps;
+    final what = day.deload ? 'deload' : 'step ${day.step} of 4';
+    final backLine = rx.backOffSets == 0
+        ? ''
+        : ', then ${rx.backOffSets} x $back @ ${_kg(rx.backOffLoadG, unit)}';
+    return PlannedItem(
+      exerciseId: e.id,
+      name: e.name,
+      unit: unit,
+      sets: [
+        for (final w in m.warmups)
+          PlannedSet(loadG: w.loadG, reps: w.reps, warmup: true),
+        PlannedSet(loadG: rx.topLoadG, reps: top),
+        for (var i = 0; i < rx.backOffSets; i++)
+          PlannedSet(loadG: rx.backOffLoadG, reps: back),
+      ],
+      repLo: min(top, back),
+      repHi: max(top, back),
+      restS: mainRestS,
+      primary: e.primary,
+      reason:
+          '${_title(day.type.name)} · Heavy · $what: 1 x $top @ '
+          '${_kg(rx.topLoadG, unit)}$backLine.',
     );
   }
 
@@ -504,11 +605,15 @@ class GymEngine implements GymApi {
     required List<String> picked,
     required Map<String, int> starts,
     required List<WorkoutRecord> workouts,
+    Variant? variant,
+    Ledger ledger = Ledger.empty,
   }) {
-    final (lo, hi) = repRange(e);
+    final (lo, hi) = repRange(e, variant: variant);
     final unit = unitFor(e);
     final steps = loadSteps(gymId: gymId, exerciseId: e.id);
-    final last = lastTime(gymId: gymId, exerciseId: e.id);
+    final last = variant == null
+        ? lastTime(gymId: gymId, exerciseId: e.id)
+        : _lastTimeFor(gymId, e, variant, ledger, workouts);
     final lead = e.primary.firstWhere(
       picked.contains,
       orElse: () => e.primary.first,
@@ -564,7 +669,7 @@ class GymEngine implements GymApi {
       );
     }
 
-    final p = progress(e, last, steps);
+    final p = progress(e, last, steps, variant: variant);
     final lastLine = 'You did ${_describe(last.sets, unit)} last time.';
     return PlannedItem(
       exerciseId: e.id,
@@ -588,19 +693,23 @@ class GymEngine implements GymApi {
   /// Double progression (plan 5.6): all sets at the top of the range → the
   /// next load this gym has; else one more rep. At the gym's top weight: more
   /// reps, and a pointer to a harder variant if there is one (B7).
+  ///
+  /// With [variant] (program on): the variant's rep range, and where the
+  /// next load is a coarse step (more than 10% up) the range top extends by
+  /// 3 reps before the load moves (plan 1.5).
   ({int? loadG, List<int> reps, String note}) progress(
     Exercise e,
     LastTime last,
-    LoadSteps steps,
-  ) {
-    final (_, hi) = repRange(e);
+    LoadSteps steps, {
+    Variant? variant,
+  }) {
+    var (_, hi) = repRange(e, variant: variant);
     final loads = [for (final s in last.sets) s.loadG ?? 0];
     final top = loads.reduce(max);
     final topSets = [
       for (final s in last.sets)
         if ((s.loadG ?? 0) == top) s,
     ];
-    final allAtTop = topSets.every((s) => s.reps >= hi);
     final logged = top == 0 && last.sets.every((s) => s.loadG == null)
         ? null
         : top;
@@ -612,6 +721,13 @@ class GymEngine implements GymApi {
             (l) => l <= logged,
             orElse: () => steps.loadsG.first,
           );
+    if (variant != null && lastLoad != null && lastLoad > 0) {
+      final up = steps.next(lastLoad);
+      if (up != null && (up - lastLoad) * 100 > coarseStepPct * lastLoad) {
+        hi += coarseExtraReps;
+      }
+    }
+    final allAtTop = topSets.every((s) => s.reps >= hi);
     final harder = catalog.exercises.where((x) => x.harderThan == e.id);
     final harderNote = harder.isEmpty ? '' : ', or try ${harder.first.name}';
     if (allAtTop) {
@@ -619,7 +735,7 @@ class GymEngine implements GymApi {
       if (up != null) {
         return (
           loadG: up,
-          reps: [for (final _ in topSets) _lo(e)],
+          reps: [for (final _ in topSets) _lo(e, variant)],
           note: 'Up to ${_kg(up, unitFor(e))}.',
         );
       }
@@ -641,10 +757,15 @@ class GymEngine implements GymApi {
     );
   }
 
-  int _lo(Exercise e) => repRange(e).$1;
+  int _lo(Exercise e, [Variant? variant]) => repRange(e, variant: variant).$1;
 
-  /// Rep range per exercise: compounds 8-12, isolation 10-15.
-  (int, int) repRange(Exercise e) => e.isCompound ? (8, 12) : (10, 15);
+  /// Rep range per exercise: compounds 8-12, isolation 10-15. With
+  /// [variant] (program on, plan 1.5): Heavy accessories 6-10; Volume
+  /// compounds 8-12, isolations 10-15.
+  (int, int) repRange(Exercise e, {Variant? variant}) => switch (variant) {
+    Variant.heavy => (6, 10),
+    _ => e.isCompound ? (8, 12) : (10, 15),
+  };
 
   LoadUnit unitFor(Exercise e) => switch (e.load) {
     'dumbbell' => LoadUnit.ea,
@@ -736,8 +857,58 @@ class GymEngine implements GymApi {
   }
 
   @override
-  LastTime? lastTime({required String gymId, required String exerciseId}) {
-    final ws = store.workouts();
+  LastTime? lastTime({
+    required String gymId,
+    required String exerciseId,
+    Variant? variant,
+  }) {
+    if (variant != null) {
+      final e = catalog.exercise(exerciseId);
+      if (e != null) {
+        return _lastTimeFor(
+          gymId,
+          e,
+          variant,
+          ProgramState.read(store).ledgerOrEmpty,
+          store.workouts(),
+        );
+      }
+    }
+    return _lastTimeIn(store.workouts(), gymId, exerciseId);
+  }
+
+  /// Variant-aware last time (plan 1.5): same-variant sessions first; with
+  /// none, a pre-program ("any") session with its load kept and its reps
+  /// capped at the variant's range top (Epley at a kept load keeps the reps,
+  /// so only the range moves them); never the other variant.
+  LastTime? _lastTimeFor(
+    String gymId,
+    Exercise e,
+    Variant variant,
+    Ledger ledger,
+    List<WorkoutRecord> workouts,
+  ) {
+    final split = historyForVariant(workouts, ledger, variant);
+    final same = _lastTimeIn(split.same, gymId, e.id);
+    if (same != null) return same;
+    final any = _lastTimeIn(split.any, gymId, e.id);
+    if (any == null) return null;
+    final (_, hi) = repRange(e, variant: variant);
+    return LastTime(
+      workoutUuid: any.workoutUuid,
+      atMs: any.atMs,
+      sets: [
+        for (final s in any.sets)
+          PlannedSet(loadG: s.loadG, reps: min(s.reps, hi)),
+      ],
+    );
+  }
+
+  LastTime? _lastTimeIn(
+    List<WorkoutRecord> ws,
+    String gymId,
+    String exerciseId,
+  ) {
     for (final w in ws.reversed) {
       if (w.gymId != gymId) continue;
       final sets = w.doneSets.where((s) => s.exerciseId == exerciseId).toList()
@@ -877,6 +1048,117 @@ class GymEngine implements GymApi {
       snapshot.toRecord(),
       snapshotJson: snapshot.encode(),
       hr: hr,
+    );
+  }
+
+  @override
+  ProgramWrite finishWorkout(
+    SessionSnapshot snapshot, {
+    List<HrSample> hr = const [],
+    bool rotation = false,
+    ProgramFinish? program,
+  }) {
+    if (!snapshot.finished) {
+      throw ArgumentError('finishWorkout needs a finished snapshot');
+    }
+    return store.transaction(() {
+      saveFinished(snapshot, hr: hr);
+      if (rotation) {
+        rotationAfterFinish(
+          store,
+          snapshot.typeId,
+          workoutUuid: snapshot.workoutUuid,
+        );
+      }
+      if (program == null) return ProgramWrite.none;
+      return _programFinish(snapshot, program);
+    });
+  }
+
+  /// The ledger + program part of [finishWorkout], inside its transaction.
+  /// Re-derives the day from the stored state as of the session's start, so
+  /// the live and the recovery paths write the same entry.
+  ProgramWrite _programFinish(SessionSnapshot s, ProgramFinish input) {
+    final type = DayType.tryParse(s.typeId);
+    if (type == null) return ProgramWrite.none;
+    final st = ProgramState.read(store);
+    if (st.corrupt) {
+      backUpCorruptBlobs(store, st);
+      return ProgramWrite.corrupt;
+    }
+    final prog = st.program.program;
+    final ledger = st.ledger.ledger!;
+    if (prog == null) return ProgramWrite.inactive;
+    if (ledger.has(s.workoutUuid)) return ProgramWrite.already;
+    // A workout he deleted (a stale journal recovered) moves nothing.
+    if (store.workout(s.workoutUuid) == null) return ProgramWrite.inactive;
+    final all = store.workouts();
+    final before = orderedEntries(
+      ledger,
+      workoutKeys(all, beforeMs: s.startedAtMs),
+    );
+    final day = planProgramDay(
+      program: prog,
+      ordered: before,
+      type: type,
+      loadsFor: (id) => loadSteps(gymId: s.gymId, exerciseId: id).loadsG,
+      nowMs: s.startedAtMs,
+      tzOffsetMs: s.tzOffsetMin * 60000,
+      variant: input.variant,
+    );
+    if (day == null) return ProgramWrite.inactive;
+    final out = programAfterFinish(
+      day: day,
+      program: prog,
+      done: s,
+      input: input,
+    );
+    final nextLedger = ledger.withEntry(s.workoutUuid, out.entry);
+    final keys = workoutKeys(all);
+    final next = rampOnStepComplete(
+      program: out.program,
+      before: orderedEntries(ledger, keys),
+      after: orderedEntries(nextLedger, keys),
+      workouts: {for (final w in all) w.uuid: w},
+      catalog: catalog,
+      nowMs: s.endedAtMs ?? s.startedAtMs,
+      tzOffsetMs: s.tzOffsetMin * 60000,
+    );
+    store.saveSetting(
+      programLedgerSettingKey,
+      st.ledger.encodeForWrite(nextLedger),
+    );
+    store.saveSetting(programSettingKey, st.program.encodeForWrite(next));
+    return ProgramWrite.written;
+  }
+
+  @override
+  ProgramDay? programDay({
+    required String gymId,
+    required String typeId,
+    Variant? variant,
+  }) {
+    final type = DayType.tryParse(typeId);
+    if (type == null) return null;
+    final st = ProgramState.read(store);
+    if (st.corrupt) {
+      try {
+        backUpCorruptBlobs(store, st);
+      } on Object {
+        // The backup is best effort; the session runs without the program.
+      }
+      return null;
+    }
+    final prog = st.program.program;
+    if (prog == null) return null;
+    return planProgramDay(
+      program: prog,
+      ordered: orderedEntries(st.ledger.ledger!, workoutKeys(store.workouts())),
+      type: type,
+      loadsFor: (id) => loadSteps(gymId: gymId, exerciseId: id).loadsG,
+      nowMs: _now(),
+      tzOffsetMs: _tz() * 60000,
+      variant: variant,
     );
   }
 
@@ -1102,11 +1384,28 @@ class GymEngine implements GymApi {
     final w = store.workout(uuid);
     if (w == null) return null;
     final at = _now();
-    if (!store.deleteWorkout(uuid, at)) return null;
-    // Two writes, not one transaction (HistoryStore has no transaction hook
-    // and MemoryStore cannot roll back). The delete is what matters: a
-    // rotation failure is cosmetic (he can tap the right row) and never
-    // undoes it.
+    // The soft delete and the program ledger entry's removal are one
+    // transaction (plan 1.9, B5). An unreadable ledger never blocks the
+    // delete: it is left alone. Nothing else rewinds (TMs stay).
+    final String? entryBefore;
+    try {
+      entryBefore = store.transaction(() {
+        if (!store.deleteWorkout(uuid, at)) throw const _NotDeleted();
+        final lp = LedgerParse.parse(store.setting(programLedgerSettingKey));
+        final l = lp.ledger;
+        final e = l?.entries[uuid];
+        if (l == null || e == null) return null;
+        store.saveSetting(
+          programLedgerSettingKey,
+          lp.encodeForWrite(l.without(uuid)),
+        );
+        return jsonEncode(e.toJson());
+      });
+    } on _NotDeleted {
+      return null;
+    }
+    // The rotation stays a separate, cosmetic write: a failure (he can tap
+    // the right row) never undoes the delete.
     Rotation? before;
     if (rotation) {
       try {
@@ -1115,12 +1414,39 @@ class GymEngine implements GymApi {
         before = null;
       }
     }
-    return DeletedWorkout(uuid: uuid, deletedAtMs: at, rotationBefore: before);
+    return DeletedWorkout(
+      uuid: uuid,
+      deletedAtMs: at,
+      rotationBefore: before,
+      ledgerEntryBefore: entryBefore,
+    );
   }
 
   @override
-  bool undoDelete(String uuid, {Rotation? rotationBefore}) {
-    if (!store.restoreWorkout(uuid)) return false;
+  bool undoDelete(
+    String uuid, {
+    Rotation? rotationBefore,
+    String? ledgerEntryBefore,
+  }) {
+    final ok = store.transaction(() {
+      if (!store.restoreWorkout(uuid)) return false;
+      if (ledgerEntryBefore != null) {
+        final lp = LedgerParse.parse(store.setting(programLedgerSettingKey));
+        final l = lp.ledger;
+        if (l != null && !l.has(uuid)) {
+          final e = LedgerEntry.fromJson(
+            Json.decode(ledgerEntryBefore, 'ledger entry'),
+            'ledger entry',
+          );
+          store.saveSetting(
+            programLedgerSettingKey,
+            lp.encodeForWrite(l.withEntry(uuid, e)),
+          );
+        }
+      }
+      return true;
+    });
+    if (!ok) return false;
     if (rotationBefore == null) return true;
     try {
       // Put the rotation back only if it is still what the delete left
@@ -1278,6 +1604,10 @@ class GymEngine implements GymApi {
               ..sort((a, b) => a.key.compareTo(b.key))))
           {'exercise_id': e.key, 'load_g': e.value},
       ],
+      // Format 3 (W2): the program blobs as stored (raw text, so a corrupt
+      // one travels untouched); null when absent.
+      'program': store.setting(programSettingKey),
+      'program_ledger': store.setting(programLedgerSettingKey),
     };
     final json = const JsonEncoder.withIndent(' ').convert(bundle);
     return ExportFiles(json: json, csv: _csv(gyms, workouts));
@@ -1433,6 +1763,17 @@ class GymEngine implements GymApi {
       }
     }
     if (write && startAdded > 0) saveStartingWeights(store, merged);
+    // Program (format 3, W2): both keys restored, or neither, and only
+    // while this phone has neither (a corrupt blob counts as present).
+    // The file's blobs were strictly parsed already (parseImportBundle).
+    final programRestored =
+        b.program != null &&
+        store.setting(programSettingKey) == null &&
+        store.setting(programLedgerSettingKey) == null;
+    if (write && programRestored) {
+      store.saveSetting(programSettingKey, b.program!);
+      store.saveSetting(programLedgerSettingKey, b.programLedger!);
+    }
     return ImportCounts(
       exportFormat: b.exportFormat,
       workoutsInFile: b.workouts.length,
@@ -1447,6 +1788,8 @@ class GymEngine implements GymApi {
       endsClamped: clamped,
       startingWeightsAdded: startAdded,
       startingWeightsKept: startKept,
+      programRestored: programRestored,
+      programUnreadable: b.programUnreadable,
     );
   }
 
@@ -1460,6 +1803,9 @@ class GymEngine implements GymApi {
     return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-'
         '${h.substring(16, 20)}-${h.substring(20)}';
   }
+
+  String _title(String s) =>
+      s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
 
   String _muscleName(String id) => catalog.muscles
       .firstWhere((m) => m.id == id, orElse: () => Muscle(id, id))
@@ -1486,6 +1832,10 @@ class GymEngine implements GymApi {
       _ => s,
     };
   }
+}
+
+class _NotDeleted implements Exception {
+  const _NotDeleted();
 }
 
 /// Parses the service's `hr.jsonl` (R2): `{"t_ms":wall,"e_ms":..,"bpm":n}`

@@ -809,7 +809,7 @@ void stats(HistoryStore Function() make) {
       ]);
       final x = r.engine.export(appVersion: '0.2.1');
       final j = jsonDecode(x.json) as Map<String, Object?>;
-      expect(j['export_format'], 2);
+      expect(j['export_format'], exportFormat);
       final ws = (j['workouts'] as List).cast<Map<String, Object?>>();
       expect(ws.map((w) => w['uuid']), ['w1', 'w3', 'w4', 'w5', 'w6']);
       expect(j['deleted_workout_uuids'], ['w2']);

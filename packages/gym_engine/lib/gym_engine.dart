@@ -20,6 +20,8 @@ export 'src/starting_weights.dart'
     show StartingWeightLift, startingWeightMaxG, startingWeightsSettingKey;
 export 'src/store.dart';
 export 'src/program/program.dart';
+export 'src/program/program_store.dart'
+    show ProgramDay, ProgramFinish, ProgramMain;
 export 'src/strength/strength.dart';
 
 /// Bumped when the Kotlin/Dart journal contract changes.

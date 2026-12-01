@@ -474,8 +474,10 @@ void main() {
 
         test('a format 2 file without the key (0.2.x) imports, none added', () {
           final j = decode(r.engine.export(appVersion: 'x').json)
-            ..remove('starting_weights');
-          expect(j['export_format'], 2);
+            ..remove('starting_weights')
+            ..remove('program')
+            ..remove('program_ledger')
+            ..['export_format'] = 2;
           final dst = GymEngine(catalog: d.catalog, store: fresh());
           final c = dst.importBundle(jsonEncode(j));
           expect(c.workoutsAdded, 6);

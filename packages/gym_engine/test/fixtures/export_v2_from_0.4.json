@@ -1,0 +1,400 @@
+{
+ "export_format": 2,
+ "schema_version": 0,
+ "snapshot_schema": 1,
+ "app_version": "0.4.0+1",
+ "exported_at_ms": 1794798000000,
+ "counters": {
+  "sessions_total": 5,
+  "sessions_last_14_days": 4,
+  "first_session_at_ms": 1793581200000,
+  "done_sets": 10,
+  "tap_unchanged_sets": 10,
+  "cold_start_sets": 0,
+  "median_swaps_per_session": 0.0,
+  "one_tap_rate": 1.0,
+  "one_tap_rate_incl_cold": 1.0,
+  "app_versions": {
+   "0.2.1": 5
+  },
+  "workouts_deleted": 1,
+  "native": {}
+ },
+ "settings": {
+  "bodyweight_g": 82000,
+  "default_minutes": 50,
+  "rest_compound_s": 120,
+  "rest_isolation_s": 75
+ },
+ "gyms": [
+  {
+   "id": "1b387003-271c-4351-a292-cdded8c981c0",
+   "name": "Condo gym",
+   "preset_id": "condo",
+   "created_at_ms": 1794798000000,
+   "kit": [
+    {
+     "equipment_id": "adjustable-bench",
+     "source": "preset",
+     "confirmed": false,
+     "weights_g": []
+    },
+    {
+     "equipment_id": "dumbbells",
+     "source": "preset",
+     "confirmed": true,
+     "weights_g": [
+      2000,
+      4000,
+      6000,
+      8000,
+      10000,
+      12000,
+      14000,
+      16000,
+      18000,
+      20000,
+      22000,
+      24000,
+      25000
+     ]
+    },
+    {
+     "equipment_id": "cable-stack",
+     "source": "preset",
+     "confirmed": false,
+     "weights_g": []
+    },
+    {
+     "equipment_id": "overhead-cable-bench",
+     "source": "preset",
+     "confirmed": false,
+     "weights_g": []
+    },
+    {
+     "equipment_id": "leg-extension",
+     "source": "preset",
+     "confirmed": false,
+     "weights_g": []
+    }
+   ]
+  },
+  {
+   "id": "7ede554b-d14e-4bce-be91-98777f3c38dd",
+   "name": "Hotel",
+   "preset_id": "condo",
+   "created_at_ms": 1794798000000,
+   "kit": [
+    {
+     "equipment_id": "adjustable-bench",
+     "source": "preset",
+     "confirmed": false,
+     "weights_g": []
+    },
+    {
+     "equipment_id": "dumbbells",
+     "source": "preset",
+     "confirmed": true,
+     "weights_g": [
+      2000,
+      4000,
+      6000,
+      8000,
+      10000,
+      12000,
+      14000,
+      16000,
+      18000,
+      20000,
+      22000,
+      24000
+     ]
+    },
+    {
+     "equipment_id": "cable-stack",
+     "source": "preset",
+     "confirmed": false,
+     "weights_g": []
+    },
+    {
+     "equipment_id": "overhead-cable-bench",
+     "source": "preset",
+     "confirmed": false,
+     "weights_g": []
+    },
+    {
+     "equipment_id": "leg-extension",
+     "source": "preset",
+     "confirmed": false,
+     "weights_g": []
+    }
+   ]
+  }
+ ],
+ "workouts": [
+  {
+   "uuid": "w1",
+   "gym_id": "1b387003-271c-4351-a292-cdded8c981c0",
+   "type_id": "push",
+   "muscles": [
+    "chest"
+   ],
+   "started_at_ms": 1793581200000,
+   "tz_offset_min": 480,
+   "ended_at_ms": 1793583600000,
+   "paused_ms": 0,
+   "app_version": "0.2.1",
+   "swaps": 0,
+   "edited_at_ms": null,
+   "sets": [
+    {
+     "set_id": "w1:0",
+     "exercise_id": "dumbbell-bench-press",
+     "exercise_name": "dumbbell-bench-press",
+     "exercise_position": 0,
+     "set_ordinal": 1,
+     "kind": "reps",
+     "load_g": 20000,
+     "reps": 10,
+     "completion": "tap_unchanged",
+     "skipped": false,
+     "source": "app",
+     "started_at_ms": 1793581200000,
+     "ended_at_ms": 1793581320000,
+     "offset_ms": 120000,
+     "block": null
+    },
+    {
+     "set_id": "w1:1",
+     "exercise_id": "dumbbell-bench-press",
+     "exercise_name": "dumbbell-bench-press",
+     "exercise_position": 0,
+     "set_ordinal": 2,
+     "kind": "reps",
+     "load_g": 20000,
+     "reps": 10,
+     "completion": "tap_unchanged",
+     "skipped": false,
+     "source": "app",
+     "started_at_ms": 1793581320000,
+     "ended_at_ms": 1793581440000,
+     "offset_ms": 240000,
+     "block": null
+    }
+   ]
+  },
+  {
+   "uuid": "w3",
+   "gym_id": "1b387003-271c-4351-a292-cdded8c981c0",
+   "type_id": "push",
+   "muscles": [
+    "chest"
+   ],
+   "started_at_ms": 1794186000000,
+   "tz_offset_min": 480,
+   "ended_at_ms": 1794188400000,
+   "paused_ms": 0,
+   "app_version": "0.2.1",
+   "swaps": 0,
+   "edited_at_ms": null,
+   "sets": [
+    {
+     "set_id": "w3:0",
+     "exercise_id": "dumbbell-bench-press",
+     "exercise_name": "dumbbell-bench-press",
+     "exercise_position": 0,
+     "set_ordinal": 1,
+     "kind": "reps",
+     "load_g": 22000,
+     "reps": 10,
+     "completion": "tap_unchanged",
+     "skipped": false,
+     "source": "app",
+     "started_at_ms": 1794186000000,
+     "ended_at_ms": 1794186120000,
+     "offset_ms": 120000,
+     "block": null
+    },
+    {
+     "set_id": "w3:1",
+     "exercise_id": "dumbbell-bench-press",
+     "exercise_name": "dumbbell-bench-press",
+     "exercise_position": 0,
+     "set_ordinal": 2,
+     "kind": "reps",
+     "load_g": 22000,
+     "reps": 8,
+     "completion": "tap_unchanged",
+     "skipped": false,
+     "source": "app",
+     "started_at_ms": 1794186120000,
+     "ended_at_ms": 1794186240000,
+     "offset_ms": 240000,
+     "block": null
+    }
+   ]
+  },
+  {
+   "uuid": "w4",
+   "gym_id": "7ede554b-d14e-4bce-be91-98777f3c38dd",
+   "type_id": "pull",
+   "muscles": [
+    "chest"
+   ],
+   "started_at_ms": 1794358800000,
+   "tz_offset_min": 480,
+   "ended_at_ms": 1794361200000,
+   "paused_ms": 0,
+   "app_version": "0.2.1",
+   "swaps": 0,
+   "edited_at_ms": null,
+   "sets": [
+    {
+     "set_id": "w4:0",
+     "exercise_id": "one-arm-dumbbell-row",
+     "exercise_name": "one-arm-dumbbell-row",
+     "exercise_position": 0,
+     "set_ordinal": 1,
+     "kind": "reps",
+     "load_g": 22000,
+     "reps": 10,
+     "completion": "tap_unchanged",
+     "skipped": false,
+     "source": "app",
+     "started_at_ms": 1794358800000,
+     "ended_at_ms": 1794358920000,
+     "offset_ms": 120000,
+     "block": null
+    },
+    {
+     "set_id": "w4:1",
+     "exercise_id": "one-arm-dumbbell-row",
+     "exercise_name": "one-arm-dumbbell-row",
+     "exercise_position": 0,
+     "set_ordinal": 2,
+     "kind": "reps",
+     "load_g": 22000,
+     "reps": 10,
+     "completion": "tap_unchanged",
+     "skipped": false,
+     "source": "app",
+     "started_at_ms": 1794358920000,
+     "ended_at_ms": 1794359040000,
+     "offset_ms": 240000,
+     "block": null
+    }
+   ]
+  },
+  {
+   "uuid": "w5",
+   "gym_id": "1b387003-271c-4351-a292-cdded8c981c0",
+   "type_id": "push",
+   "muscles": [
+    "chest"
+   ],
+   "started_at_ms": 1794531600000,
+   "tz_offset_min": 480,
+   "ended_at_ms": 1794534000000,
+   "paused_ms": 0,
+   "app_version": "0.2.1",
+   "swaps": 0,
+   "edited_at_ms": 1794798000000,
+   "sets": [
+    {
+     "set_id": "w5:0",
+     "exercise_id": "dumbbell-bench-press",
+     "exercise_name": "dumbbell-bench-press",
+     "exercise_position": 0,
+     "set_ordinal": 1,
+     "kind": "reps",
+     "load_g": 23000,
+     "reps": 9,
+     "completion": "tap_unchanged",
+     "skipped": false,
+     "source": "app",
+     "started_at_ms": 1794531600000,
+     "ended_at_ms": 1794531720000,
+     "offset_ms": 120000,
+     "block": null
+    },
+    {
+     "set_id": "w5:1",
+     "exercise_id": "dumbbell-bench-press",
+     "exercise_name": "dumbbell-bench-press",
+     "exercise_position": 0,
+     "set_ordinal": 2,
+     "kind": "reps",
+     "load_g": 22000,
+     "reps": 10,
+     "completion": "tap_unchanged",
+     "skipped": false,
+     "source": "app",
+     "started_at_ms": 1794531720000,
+     "ended_at_ms": 1794531840000,
+     "offset_ms": 240000,
+     "block": null
+    }
+   ]
+  },
+  {
+   "uuid": "w6",
+   "gym_id": "1b387003-271c-4351-a292-cdded8c981c0",
+   "type_id": "push",
+   "muscles": [
+    "chest"
+   ],
+   "started_at_ms": 1794790800000,
+   "tz_offset_min": 480,
+   "ended_at_ms": 1794793200000,
+   "paused_ms": 0,
+   "app_version": "0.2.1",
+   "swaps": 0,
+   "edited_at_ms": null,
+   "sets": [
+    {
+     "set_id": "w6:0",
+     "exercise_id": "dumbbell-bench-press",
+     "exercise_name": "dumbbell-bench-press",
+     "exercise_position": 0,
+     "set_ordinal": 1,
+     "kind": "reps",
+     "load_g": 24000,
+     "reps": 8,
+     "completion": "tap_unchanged",
+     "skipped": false,
+     "source": "app",
+     "started_at_ms": 1794790800000,
+     "ended_at_ms": 1794790920000,
+     "offset_ms": 120000,
+     "block": null
+    },
+    {
+     "set_id": "w6:1",
+     "exercise_id": "dumbbell-bench-press",
+     "exercise_name": "dumbbell-bench-press",
+     "exercise_position": 0,
+     "set_ordinal": 2,
+     "kind": "reps",
+     "load_g": 22000,
+     "reps": 10,
+     "completion": "tap_unchanged",
+     "skipped": false,
+     "source": "app",
+     "started_at_ms": 1794790920000,
+     "ended_at_ms": 1794791040000,
+     "offset_ms": 240000,
+     "block": null
+    }
+   ]
+  }
+ ],
+ "deleted_workout_uuids": [
+  "w2"
+ ],
+ "starting_weights": [
+  {
+   "exercise_id": "seated-dumbbell-press",
+   "load_g": 14000
+  }
+ ]
+}
