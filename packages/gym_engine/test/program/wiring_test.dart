@@ -138,6 +138,17 @@ class _ThrowingLedgerStore extends MemoryStore {
   }
 }
 
+/// MemoryStore whose workouts() read throws while armed (a failure inside
+/// the program computation, after the save).
+class _ThrowingWorkoutsStore extends MemoryStore {
+  bool armed = false;
+  @override
+  List<WorkoutRecord> workouts() {
+    if (armed) throw StateError('program maths bug');
+    return super.workouts();
+  }
+}
+
 void main() {
   for (final (name, make) in <(String, HistoryStore Function())>[
     ('memory store', MemoryStore.new),
@@ -429,6 +440,72 @@ void cases(HistoryStore Function() make) {
       }
     });
 
+    test('set targets are the plan: no fill past them; deload is lighter', () {
+      final r = Rig(make());
+      num chestSets(SessionPlan p) {
+        num n = 0;
+        for (final i in p.items) {
+          final ex = d.catalog.exercise(i.exerciseId)!;
+          final work = i.sets.where((s) => !s.warmup).length;
+          if (ex.primary.contains('chest')) {
+            n += work;
+          } else if (ex.secondary.contains('chest')) {
+            n += work / 2;
+          }
+        }
+        return n;
+      }
+
+      SessionPlan plan(ProgramDay? dayPlan) => r.engine.suggest(
+        gymId: r.gym,
+        muscleIds: workoutType('push')!.muscles,
+        typeId: 'push',
+        minutes: 75,
+        program: dayPlan,
+      );
+      final dayPlan = r.engine.programDay(gymId: r.gym, typeId: 'push')!;
+      expect(dayPlan.setTargets['chest'], 6);
+      final heavy = plan(dayPlan);
+      // Target 6: the main's 4 working sets plus at most one more chest lift.
+      expect(chestSets(heavy), lessThanOrEqualTo(6 + 3));
+      expect(chestSets(heavy), lessThan(chestSets(plan(null))));
+      final deload = ProgramDay(
+        type: DayType.push,
+        variant: Variant.heavy,
+        plannedVariant: Variant.heavy,
+        step: 1,
+        blockNo: 1,
+        deload: true,
+        setTargets: {
+          for (final e in dayPlan.setTargets.entries) e.key: e.value * 0.5,
+        },
+      );
+      final light = plan(deload);
+      final lightSets = light.items.fold<int>(0, (a, i) => a + i.sets.length);
+      final fullSets = heavy.items.fold<int>(0, (a, i) => a + i.sets.length);
+      expect(lightSets, lessThan(fullSets));
+    });
+
+    test('backlog item 1 on the program path: a tight budget still gives '
+        'triceps its own lift', () {
+      final r = Rig(make());
+      final dayPlan = r.engine.programDay(gymId: r.gym, typeId: 'push')!;
+      for (final minutes in [30, 40]) {
+        final plan = r.engine.suggest(
+          gymId: r.gym,
+          muscleIds: const ['chest', 'triceps'],
+          typeId: 'push',
+          minutes: minutes,
+          program: dayPlan,
+        );
+        expect(
+          plan.items.any((i) => i.primary.contains('triceps')),
+          isTrue,
+          reason: '$minutes min: ${plan.items.map((i) => i.exerciseId)}',
+        );
+      }
+    });
+
     test('backlog item 1 holds on the plain path too (pinned)', () {
       final r = Rig(make(), withProgram: false);
       for (final t in workoutTypes.where((t) => t.muscles.isNotEmpty)) {
@@ -590,6 +667,69 @@ void cases(HistoryStore Function() make) {
       },
     );
 
+    test('a plain session (not the prescribed top set) moves no TM', () {
+      final r = Rig(make());
+      // Planned without a ProgramDay: the bench is a cold start, no warm-ups.
+      final plan = r.engine.suggest(
+        gymId: r.gym,
+        muscleIds: workoutType('push')!.muscles,
+        typeId: 'push',
+        minutes: 60,
+      );
+      var s = Session.start(
+        plan,
+        nowMs: r.now,
+        tzOffsetMin: 480,
+        workoutUuid: 'plain',
+      );
+      var t = r.now;
+      for (final ex in s.exercises) {
+        for (final x in ex.sets) {
+          t += minute;
+          s = Session.done(s, x.setId, nowMs: t, loadG: 20000, reps: 10);
+        }
+      }
+      s = Session.finish(s, nowMs: t + minute);
+      expect(
+        r.engine.finishWorkout(s, program: const ProgramFinish()),
+        ProgramWrite.written,
+      );
+      expect(r.ledger.entries['plain']!.main, isEmpty);
+      expect(r.program.slots['push-h']!.tmG, 30000);
+    });
+
+    test('a failure working out the entry never costs the workout', () {
+      final store = _ThrowingWorkoutsStore();
+      final r = Rig(store);
+      final s = r.session('push', topReps: 9);
+      store.armed = true;
+      expect(
+        r.engine.finishWorkout(
+          s,
+          rotation: true,
+          program: const ProgramFinish(),
+        ),
+        ProgramWrite.failed,
+      );
+      store.armed = false;
+      expect(store.hasWorkout(s.workoutUuid), isTrue);
+      expect(store.setting(rotationLastSettingKey), jsonEncode(s.workoutUuid));
+      expect(store.setting(programLedgerSettingKey), isNull);
+      expect(r.program.slots['push-h']!.tmG, 30000);
+    });
+
+    test('a stale journal from before the block gets no entry', () {
+      final r = Rig(make());
+      r.now = t0 - 2 * day; // the block started at t0 - 1 day
+      final s = r.session('push', topReps: 9);
+      expect(
+        r.engine.finishWorkout(s, program: const ProgramFinish()),
+        ProgramWrite.inactive,
+      );
+      expect(r.store.hasWorkout(s.workoutUuid), isTrue);
+      expect(r.store.setting(programLedgerSettingKey), isNull);
+    });
+
     test('no program input or a non-program type writes no ledger', () {
       final r = Rig(make());
       expect(r.engine.finishWorkout(r.session('push')), ProgramWrite.none);
@@ -649,8 +789,14 @@ void cases(HistoryStore Function() make) {
     });
 
     test('ramp: no add while the trailing 7-day total is over 20', () {
-      // Daily: both push sessions (8 + 14 chest sets) are in the window.
+      // A non-program chest day (16 sets) inside the window puts chest over
+      // the weekly cap; it counts though it has no ledger entry.
       final r = Rig(make());
+      r.store.upsertWorkout(
+        d.rec('extra', r.gym, null, t0 + 4 * day, [
+          for (var i = 0; i < 16; i++) d.done(bench, 20000, 10),
+        ]),
+      );
       for (final t in ['push', 'pull', 'legs', 'push', 'pull', 'legs']) {
         r.finish(t);
         r.now += day;

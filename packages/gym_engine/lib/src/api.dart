@@ -402,6 +402,10 @@ enum ProgramWrite {
   /// The ledger already had this workout (a retry): nothing written again.
   already,
 
+  /// Working out the entry failed (a program bug, not a store error): the
+  /// workout and rotation are saved, the program part is skipped.
+  failed,
+
   /// Ledger entry and program written.
   written,
 }

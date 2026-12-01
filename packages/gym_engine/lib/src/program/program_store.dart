@@ -312,9 +312,15 @@ List<String> warmupSetIdsOf(SnapshotExercise ex, List<WarmupSet> ramp) {
       ]..sort((a, b) => a.setOrdinal.compareTo(b.setOrdinal));
       final top = working.firstOrNull;
       final slot = program.slots[main.slotId];
+      // Only the prescribed top set, lifted at its load, moves the TM (a
+      // plain session, a changed load or a plan that differs from today's
+      // derivation writes the entry with no main result).
       if (top != null &&
           top.state == SetState.done &&
           top.reps != null &&
+          top.planLoadG == rx.topLoadG &&
+          top.planReps == rx.topReps &&
+          top.loadG == rx.topLoadG &&
           slot != null) {
         final target10 = main.rirTarget10 ?? rx.topK10;
         final chip10 = input.topRir10[top.setId] ?? target10;
@@ -457,13 +463,15 @@ Program rampOnStepComplete({
   if (rawAfter <= rawBefore || rawBefore > accumulationSteps) return program;
   final completed = rawBefore;
   final lead = muscleIsLeadFor(program, catalog);
+  // Every stored session counts toward the weekly total (mixed picks and
+  // pre-program sessions too); ledger warm-ups are left out.
+  final warm = {for (final o in after) o.uuid: o.entry.warmupSetIds};
   final sessions = [
-    for (final o in after)
-      if (workouts[o.uuid] case final w?)
-        MuscleSets(
-          w.startedAtMs,
-          fractionalSetsOf(w, catalog, warmupIds: o.entry.warmupSetIds),
-        ),
+    for (final w in workouts.values)
+      MuscleSets(
+        w.startedAtMs,
+        fractionalSetsOf(w, catalog, warmupIds: warm[w.uuid] ?? const []),
+      ),
   ];
   var next = program;
   for (final v in program.baselines.entries) {

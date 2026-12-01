@@ -479,6 +479,12 @@ class GymEngine implements GymApi {
         if (direct[a] != direct[b]) return direct[a]! ? -1 : 1;
         return shares[a]!.compareTo(shares[b]!);
       });
+      // Program path: the session's set targets (ramp, deload halving) are
+      // the plan, not a floor. Fill only a muscle still under its target or
+      // with no lift of its own; never 4th sets or extra core moves.
+      if (prog != null) {
+        byNeed.removeWhere((m) => !direct[m]! && shares[m]! >= 1);
+      }
       Exercise? next;
       for (final m in byNeed) {
         for (final e in poolFor(m)) {
@@ -493,6 +499,7 @@ class GymEngine implements GymApi {
         add(next);
         continue;
       }
+      if (prog != null) break;
       final more = ordered()
           .where(
             (e) =>
@@ -1092,6 +1099,35 @@ class GymEngine implements GymApi {
     if (ledger.has(s.workoutUuid)) return ProgramWrite.already;
     // A workout he deleted (a stale journal recovered) moves nothing.
     if (store.workout(s.workoutUuid) == null) return ProgramWrite.inactive;
+    // A stale journal of a session from before this block: no entry.
+    if (s.startedAtMs < prog.blockStartedMs) return ProgramWrite.inactive;
+    // Working out the entry must never cost him the workout: a bug in the
+    // program maths skips the program part (the session then counts as
+    // "any"). Only the writes below roll the finish back.
+    final Ledger nextLedger;
+    final Program next;
+    try {
+      (nextLedger, next) = _programAfter(s, input, prog, ledger, type);
+    } on _NoDay {
+      return ProgramWrite.inactive;
+    } on Object {
+      return ProgramWrite.failed;
+    }
+    store.saveSetting(
+      programLedgerSettingKey,
+      st.ledger.encodeForWrite(nextLedger),
+    );
+    store.saveSetting(programSettingKey, st.program.encodeForWrite(next));
+    return ProgramWrite.written;
+  }
+
+  (Ledger, Program) _programAfter(
+    SessionSnapshot s,
+    ProgramFinish input,
+    Program prog,
+    Ledger ledger,
+    DayType type,
+  ) {
     final all = store.workouts();
     final before = orderedEntries(
       ledger,
@@ -1106,7 +1142,7 @@ class GymEngine implements GymApi {
       tzOffsetMs: s.tzOffsetMin * 60000,
       variant: input.variant,
     );
-    if (day == null) return ProgramWrite.inactive;
+    if (day == null) throw const _NoDay();
     final out = programAfterFinish(
       day: day,
       program: prog,
@@ -1124,12 +1160,7 @@ class GymEngine implements GymApi {
       nowMs: s.endedAtMs ?? s.startedAtMs,
       tzOffsetMs: s.tzOffsetMin * 60000,
     );
-    store.saveSetting(
-      programLedgerSettingKey,
-      st.ledger.encodeForWrite(nextLedger),
-    );
-    store.saveSetting(programSettingKey, st.program.encodeForWrite(next));
-    return ProgramWrite.written;
+    return (nextLedger, next);
   }
 
   @override
@@ -1836,6 +1867,10 @@ class GymEngine implements GymApi {
 
 class _NotDeleted implements Exception {
   const _NotDeleted();
+}
+
+class _NoDay implements Exception {
+  const _NoDay();
 }
 
 /// Parses the service's `hr.jsonl` (R2): `{"t_ms":wall,"e_ms":..,"bpm":n}`
