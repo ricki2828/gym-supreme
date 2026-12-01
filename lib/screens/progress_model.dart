@@ -43,7 +43,10 @@ DateTime? _parseIso(String s) {
   if (m == null) return null;
   final y = int.parse(m[1]!), mo = int.parse(m[2]!), d = int.parse(m[3]!);
   if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
-  return DateTime.utc(y, mo, d);
+  final out = DateTime.utc(y, mo, d);
+  // 2026-02-31 would roll over to March: reject it (B54).
+  if (out.year != y || out.month != mo || out.day != d) return null;
+  return out;
 }
 
 /// "3 Aug" (this year) or "3 Aug 2025".
@@ -568,7 +571,11 @@ ProgressView buildProgress({
         bwDate: bwAt?.date,
         trend: trend,
         ignored: ignored,
-        firstAtGym: verdicts.any((v) => v.reason == eng.RejectReason.coldStart),
+        // Only while it is still his first counted session there (B50): the
+        // note must not linger once real history exists.
+        firstAtGym:
+            sessions <= 1 &&
+            verdicts.any((v) => v.reason == eng.RejectReason.coldStart),
         sessions: sessions,
       ),
     );

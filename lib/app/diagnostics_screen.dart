@@ -184,7 +184,8 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
         appVersion: s.appVersion,
         native: s.withAppCounters(_native),
       );
-      final stamp = DateTime.now().toUtc().toIso8601String().substring(0, 10);
+      // Local date, so an evening export is not stamped tomorrow (B65).
+      final stamp = DateTime.now().toIso8601String().substring(0, 10);
       await s.port.shareFile(
         'gym-supreme-$stamp.${csv ? 'csv' : 'json'}',
         csv ? eng.ExportFiles.csvMime : eng.ExportFiles.jsonMime,
@@ -237,6 +238,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       gate: gateViewOf(
         s.engine.counters(),
         nowMs: DateTime.now().millisecondsSinceEpoch,
+        tzOffsetMin: DateTime.now().timeZoneOffset.inMinutes,
       ),
       native: _native,
       device: _device,

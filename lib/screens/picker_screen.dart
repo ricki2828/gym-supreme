@@ -352,9 +352,9 @@ class PickerScreen extends StatelessWidget {
             _sheetHead('NOTHING PICKED'),
             const SizedBox(height: 8),
             Text(
-              'Pick one muscle or more and a session appears here. '
-              'Most rested right now: '
-              '${rested.take(3).map((g) => g.label.toLowerCase()).join(', ')}.',
+              'Pick one muscle or more and a session appears here.'
+              '${rested.isEmpty ? '' : ' Most rested right now: '
+                        '${rested.take(3).map((g) => g.label.toLowerCase()).join(', ')}.'}',
               style: LitType.body(14, const Color(0xFFA5A9B1)),
             ),
             const SizedBox(height: 14),

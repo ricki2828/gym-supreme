@@ -512,7 +512,8 @@ class Session {
     ).copyWith(rev: s.rev + 1);
   }
 
-  /// Changes the running rest's end, e.g. +30 s (min: now). A rest that has
+  /// Changes the running rest's end, e.g. +30 s. A cut that reaches now clears
+  /// the rest. A rest that has
   /// already ended is left alone: re-arming it would fire a fresh alert (new
   /// end, new id) straight away for a rest he already heard end.
   static SessionSnapshot extendRest(
@@ -522,7 +523,12 @@ class Session {
   }) {
     final r = s.rest;
     if (s.finished || r == null || r.endsAtWallMs <= nowMs) return s;
-    final end = max(nowMs, r.endsAtWallMs + deltaMs);
+    // Shortened to (or past) now: the rest is over, so clear it as Skip does
+    // instead of keeping a rest that ends this instant and re-fires an alert.
+    if (r.endsAtWallMs + deltaMs <= nowMs) {
+      return s.copyWith(rev: s.rev + 1, rest: null, setReadyAtMs: nowMs);
+    }
+    final end = r.endsAtWallMs + deltaMs;
     return s.copyWith(
       rev: s.rev + 1,
       rest: Rest(
