@@ -78,6 +78,10 @@ class _WeightListScreenState extends State<WeightListScreen> {
       ?..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
+          // Floating, clear of the Save button below (a fixed snackbar sat on
+          // top of it and swallowed the tap).
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 100),
           content: Text('Removed ${kg(g)} $_unit'),
           action: SnackBarAction(
             label: 'Undo',
