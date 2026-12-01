@@ -602,7 +602,7 @@ ProgressView buildProgress({
   pbRows.sort((a, b) => b.$1.compareTo(a.$1));
 
   // Weekly volume and hard sets.
-  final weekly = analysis.weekly(weeks: trendWeeks);
+  final weekly = analysis.weekly(weeks: trendWeeks, tzOffsetMin: tzOffsetMin);
   final weeks = [
     for (final w in weekly)
       WeekVolume(

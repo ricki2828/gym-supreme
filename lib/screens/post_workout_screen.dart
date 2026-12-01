@@ -134,7 +134,13 @@ class PostWorkoutScreen extends StatelessWidget {
                     caption:
                         '${view.gymName.toUpperCase()} · ${clock(view.durationS)}',
                     musclesLit: view.musclesLit,
-                    headline: lit == 1 ? '1 MUSCLE LIT' : '$lit MUSCLES LIT',
+                    // Under 2 weighted sets a muscle is not lit (as on the
+                    // Body tab): say so instead of "0 MUSCLES LIT".
+                    headline: lit == 0
+                        ? 'LIGHT SESSION'
+                        : lit == 1
+                        ? '1 MUSCLE LIT'
+                        : '$lit MUSCLES LIT',
                   ),
                   for (final pb in view.pbs) ...[
                     const SizedBox(height: 12),

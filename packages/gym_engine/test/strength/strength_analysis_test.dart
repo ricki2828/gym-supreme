@@ -182,6 +182,18 @@ void main() {
     });
   });
 
+  test('B56 weekly() puts "this week" in the device timezone', () {
+    final sunNight = DateTime.utc(2026, 11, 22, 20).millisecondsSinceEpoch;
+    final a = analyse([
+      w('a', monday, [s(bench, 1, 100, 5)]),
+    ], at: sunNight);
+    expect(a.weekly(weeks: 1).single.weekStart, DateTime.utc(2026, 11, 16));
+    expect(
+      a.weekly(weeks: 1, tzOffsetMin: 600).single.weekStart,
+      DateTime.utc(2026, 11, 23),
+    );
+  });
+
   group('typo guard', () {
     final base = monday - 30 * day;
     WorkoutRecord prior() => w('p', base, [s(bench, 1, 100, 5)]);
@@ -246,6 +258,19 @@ void main() {
       expect(a.verdicts[1].reason, RejectReason.typoUnconfirmed);
       expect(a.bestFor(bench)!.best.loadG, 110000);
     });
+
+    test(
+      'a later workout over 90 days after the parked set does not confirm',
+      () {
+        final a = analyse([
+          w('p0', monday - 250 * day, [s(bench, 1, 100, 5)]),
+          w('t1', monday - 200 * day, [s(bench, 1, 150, 5)]),
+          w('t2', monday, [s(bench, 1, 155, 5)]),
+        ]);
+        expect(a.verdicts[1].reason, RejectReason.typoUnconfirmed);
+        // Inside the window it still confirms (see the 7-day case above).
+      },
+    );
 
     test('explicit confirm by set id accepts it', () {
       final typed = s(bench, 1, 1000, 5);

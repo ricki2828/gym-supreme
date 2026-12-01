@@ -63,6 +63,28 @@ void main() {
       await tester.scrollUntilVisible(find.text('volume'), 200);
     });
 
+    testWidgets('a light session says so, not "0 MUSCLES LIT"', (tester) async {
+      phone(tester);
+      await tester.pumpWidget(
+        app(
+          const PostWorkoutScreen(
+            view: PostWorkoutView(
+              type: WorkoutType.push,
+              gymName: 'Condo gym',
+              durationS: 300,
+              volumeKg: 200,
+              setCount: 1,
+              musclesLit: [],
+              setsPerGroup: [('Chest', 1)],
+              weeklyStreak: 0,
+            ),
+          ),
+        ),
+      );
+      expect(find.text('LIGHT SESSION'), findsOneWidget);
+      expect(find.textContaining('0 MUSCLES'), findsNothing);
+    });
+
     testWidgets('slot renders', (tester) async {
       phone(tester);
       await tester.pumpWidget(

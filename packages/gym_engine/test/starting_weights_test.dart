@@ -342,6 +342,113 @@ void main() {
           workoutUuid: 'live',
         );
 
+        test(
+          'B76 a stack lift trained only at another gym keeps its ghost',
+          () {
+            r.engine.setStartingWeight(pushdown, 30000);
+            r.store.upsertWorkout(
+              d.rec('far', r.g2, 'push', d.monday, [
+                d.done(pushdown, 40000, 10),
+              ]),
+              snapshotJson: '{}',
+              hr: const [],
+            );
+            SessionSnapshot at(String gym) => Session.start(
+              SessionPlan(
+                gymId: gym,
+                muscles: const ['triceps'],
+                estimatedMinutes: 10,
+                uncovered: const [],
+                items: [
+                  PlannedItem(
+                    exerciseId: pushdown,
+                    name: 'Triceps pushdown',
+                    unit: LoadUnit.kg,
+                    sets: const [PlannedSet(loadG: 30000, reps: 10)],
+                    repLo: 8,
+                    repHi: 12,
+                    restS: 60,
+                    reason: '',
+                    primary: const ['triceps'],
+                  ),
+                ],
+              ),
+              nowMs: r.now,
+              tzOffsetMin: 480,
+              workoutUuid: 'live',
+            );
+            final starts = r.engine.startingWeights();
+            expect(
+              ghostsForSession(
+                at(r.g1),
+                r.store.workouts(),
+                startingWeights: starts,
+                gymScoped: r.engine.startingWeightGymScoped,
+              )[pushdown],
+              isNotNull,
+              reason: 'no history at this gym',
+            );
+            expect(
+              ghostsForSession(
+                at(r.g2),
+                r.store.workouts(),
+                startingWeights: starts,
+                gymScoped: r.engine.startingWeightGymScoped,
+              )[pushdown]?.workoutUuid,
+              'far',
+            );
+          },
+        );
+
+        test(
+          'B76 scoping follows the catalogue, not the snapshot load kind',
+          () {
+            const bb = 'barbell-bench-press-medium-grip';
+            r.engine.setStartingWeight(bb, 40000);
+            r.store.upsertWorkout(
+              d.rec('far2', r.g2, 'push', d.monday, [d.done(bb, 60000, 5)]),
+              snapshotJson: '{}',
+              hr: const [],
+            );
+            // A barbell lift an old build stored as 'stack' in the snapshot.
+            final s = Session.start(
+              SessionPlan(
+                gymId: r.g1,
+                muscles: const ['chest'],
+                estimatedMinutes: 10,
+                uncovered: const [],
+                items: [
+                  PlannedItem(
+                    exerciseId: bb,
+                    name: 'Bench',
+                    unit: LoadUnit.kg,
+                    sets: const [PlannedSet(loadG: 40000, reps: 5)],
+                    repLo: 5,
+                    repHi: 8,
+                    restS: 120,
+                    reason: '',
+                    primary: const ['chest'],
+                  ),
+                ],
+              ),
+              nowMs: r.now,
+              tzOffsetMin: 480,
+              workoutUuid: 'live',
+            );
+            expect(s.exercises.single.loadKind, 'stack');
+            expect(r.engine.startingWeightGymScoped(bb), isFalse);
+            // Barbell history anywhere retires the starting weight: no ghost
+            // from the starting weight (the engine plan came from history).
+            final g = ghostsForSession(
+              s,
+              r.store.workouts(),
+              startingWeights: r.engine.startingWeights(),
+              gymScoped: r.engine.startingWeightGymScoped,
+            );
+            expect(g[bb], isNull);
+          },
+        );
+
         test('a starting-weight ghost only for a lift with no history', () {
           r.engine.setStartingWeight(incline, 20000);
           r.engine.setStartingWeight(d.bench, 5000);

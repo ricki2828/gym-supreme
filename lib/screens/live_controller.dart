@@ -414,6 +414,7 @@ class LiveController extends ChangeNotifier {
         st.workouts(),
         // S1: a lift with no history at all shows his starting weight.
         startingWeights: engine.startingWeights(),
+        gymScoped: engine.startingWeightGymScoped,
       );
       _ghostFor = s.workoutUuid;
     }

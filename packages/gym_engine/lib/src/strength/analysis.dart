@@ -24,6 +24,12 @@ const double typoLow = 0.4;
 /// A later workout within this share of a parked value confirms it.
 const double typoConfirmBand = 0.10;
 
+/// A parked value is only confirmed by a later workout within this many
+/// days of it (B51). 90 matches the best-e1RM window: a value older than the
+/// window no longer informs any best, so a typo from last year cannot be
+/// revived by one coincidental later set.
+const int typoConfirmMaxAgeDays = 90;
+
 /// Why a set does not count as an e1RM candidate.
 enum RejectReason {
   workoutDeleted,
@@ -464,8 +470,13 @@ class StrengthAnalysis {
         if (p.confirmed) continue;
         final a = p.point.e1rm.grams;
         final earlier = p.point.startedAtMs < w.startedAtMs;
+        final fresh =
+            w.startedAtMs - p.point.startedAtMs <=
+            typoConfirmMaxAgeDays * 86400000;
         final hit =
-            earlier && refs.any((b) => (b - a).abs() <= typoConfirmBand * a);
+            earlier &&
+            fresh &&
+            refs.any((b) => (b - a).abs() <= typoConfirmBand * a);
         if (hit) {
           _confirm(group, p);
           changed = true;
@@ -639,7 +650,7 @@ class StrengthAnalysis {
   /// Weekly volume and hard sets for the last [weeks] weeks, ending with the
   /// week that holds [nowMs]; empty weeks are included. Oldest first. Volume
   /// leaves out sets parked by the typo guard.
-  List<WeeklyStrength> weekly({int weeks = 12}) {
+  List<WeeklyStrength> weekly({int weeks = 12, int? tzOffsetMin}) {
     final byWeek = <int, _WeekAcc>{};
     for (final w in _live) {
       final key = _weekStart(w).millisecondsSinceEpoch;
@@ -661,7 +672,7 @@ class StrengthAnalysis {
     }
     // `nowMs` has no stored offset: the newest workout's offset is the best
     // local guess, else UTC.
-    final offset = _live.isEmpty ? 0 : _live.last.tzOffsetMin;
+    final offset = tzOffsetMin ?? (_live.isEmpty ? 0 : _live.last.tzOffsetMin);
     final thisWeek = _mondayOf(
       DateTime.fromMillisecondsSinceEpoch(nowMs + offset * 60000, isUtc: true),
     );
