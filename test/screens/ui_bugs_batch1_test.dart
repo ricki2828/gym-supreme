@@ -289,7 +289,11 @@ void main() {
         (e) => !kit.contains(e.id) && e.id != 'bodyweight',
       );
       final tile = find.byKey(Key('kit.${off.id}'));
-      await tester.scrollUntilVisible(tile, 200);
+      await tester.scrollUntilVisible(
+        tile,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.ensureVisible(tile);
       await tester.pumpAndSettle();
       await tester.tap(tile);
@@ -312,6 +316,14 @@ void main() {
   });
 
   group('live screen', () {
+    /// Leave through Pause so the controller's 1 s ticker is disposed.
+    Future<void> leave(WidgetTester tester) async {
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('live.pause')));
+      await tester.pumpAndSettle();
+    }
+
     Future<void> startChest(WidgetTester tester) async {
       await tester.tap(find.text('LIGHT SOMETHING UP'));
       await tester.pumpAndSettle();
@@ -336,6 +348,10 @@ void main() {
         expect(sub, matches(RegExp(r'^[A-Z]')), reason: sub);
         expect(sub, isNot(matches(RegExp(r'[a-z]-[a-z]'))), reason: sub);
       }
+      // Close the sheet (tap the barrier), then leave.
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      await leave(tester);
     });
 
     testWidgets('B7: the error banner can be dismissed and stays out of '
@@ -355,6 +371,7 @@ void main() {
       await tester.tap(find.byKey(const Key('live.error_dismiss')));
       await tester.pumpAndSettle();
       expect(banner, findsNothing);
+      await leave(tester);
     });
   });
 
