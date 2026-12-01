@@ -60,7 +60,9 @@ WorkoutRecord rec(String uuid, String gym, String? type, int at, List<S> sets) {
           startedAtMs: at + i * 2 * min,
           endedAtMs: at + (i + 1) * 2 * min,
           offsetMs: (i + 1) * 2 * min,
-          blockJson: sets[i].timed ? '{"type":"emom"}' : null,
+          blockJson: sets[i].timed
+              ? (sets[i].ex == 'bad-block' ? '{oops' : '{"type":"emom"}')
+              : null,
         ),
     ],
   );
@@ -147,6 +149,86 @@ void main() {
 
   group('memory store only', memoryOnly);
   group('sqlite only', sqliteOnly);
+
+  group('batch 1 engine bugs', () {
+    Rig rig() => Rig(MemoryStore());
+
+    test('B41 a loaded lift cannot be edited to 0 kg', () {
+      final r = rig();
+      expect(
+        () => r.engine.editWorkout('w6', [
+          WorkoutEdit.setValues(r.sid('w6', 0), loadG: 0, reps: 8),
+        ]),
+        throwsArgumentError,
+      );
+      expect(r.w('w6').sets.first.loadG, 24000);
+    });
+
+    test('B41 reps on a set already stored at 0 kg still edit', () {
+      final r = rig();
+      r.store.upsertWorkout(
+        rec('z', r.g1, 'push', monday + day, [done(bench, 0, 10)]),
+        snapshotJson: '{}',
+        hr: const [],
+      );
+      r.engine.editWorkout('z', [
+        WorkoutEdit.setValues(r.sid('z', 0), loadG: 0, reps: 12),
+      ]);
+      expect(r.w('z').sets.first.reps, 12);
+      expect(
+        () => r.engine.editWorkout('z', [
+          WorkoutEdit.setValues(r.sid('z', 0), loadG: 0, reps: 12),
+        ]),
+        returnsNormally,
+      );
+    });
+
+    test('B44 duration never negative', () {
+      final w = rec('x', 'g', 'push', monday, [done(bench, 1000, 5)]);
+      final back = WorkoutRecord(
+        uuid: 'x',
+        gymId: 'g',
+        typeId: 'push',
+        muscles: const ['chest'],
+        startedAtMs: monday,
+        tzOffsetMin: 480,
+        endedAtMs: monday - 5000,
+        appVersion: '0.2.1',
+        sets: w.sets,
+        pausedMs: 1000,
+      );
+      expect(back.durationMs, 0);
+    });
+
+    test('B47 a workout ending in the future is not negative days', () {
+      final r = Rig(MemoryStore());
+      r.now = monday - 3 * day; // clock went back before w6 ended
+      final st = r.engine.muscleStatus(gymId: r.g1);
+      expect(st['chest']!.daysSince, greaterThanOrEqualTo(0));
+      expect(st['chest']!.resting, isFalse);
+    });
+
+    test('B71 a malformed block does not break export', () {
+      final r = rig();
+      r.store.upsertWorkout(
+        rec('bad', r.g1, 'push', monday + day, [
+          done(bench, 20000, 10),
+          timed('bad-block'),
+        ]),
+        snapshotJson: '{}',
+        hr: const [],
+      );
+      final j = jsonDecode(
+        r.engine.export(appVersion: '0.2.1').json,
+      ) as Map<String, Object?>;
+      final w = (j['workouts'] as List).cast<Map<String, Object?>>().firstWhere(
+        (w) => w['uuid'] == 'bad',
+      );
+      final sets = (w['sets'] as List).cast<Map<String, Object?>>();
+      expect(sets.last['block'], isNull);
+      expect(sets.first['block'], isNull);
+    });
+  });
 
   test('guard: workout / set_row SQL only in the allowed store members', () {
     // Soft delete is one filter in SqliteStore.workouts()/workout(). A new

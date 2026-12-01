@@ -206,6 +206,17 @@ class SnapshotExercise {
     repHi: repHi,
   );
 
+  SnapshotExercise withRestS(int restS) => SnapshotExercise(
+    exerciseId: exerciseId,
+    name: name,
+    loadKind: loadKind,
+    restS: restS,
+    sets: sets,
+    unilateral: unilateral,
+    repLo: repLo,
+    repHi: repHi,
+  );
+
   bool get anyLogged => sets.any((s) => s.state != SetState.pending);
 
   Map<String, Object?> toJson() => {

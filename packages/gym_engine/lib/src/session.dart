@@ -187,7 +187,7 @@ class Session {
       // redo starts clean (cut 2 re-arms it).
       block: _definitionOnly(set.block),
     );
-    final next = _replaceSet(s, at.e, at.s, back);
+    final next = _uncarry(_replaceSet(s, at.e, at.s, back), at.e, at.s, set);
     final clears = s.rest?.setId == setId;
     // Restore readiness when this set was the last thing logged: it owns the
     // running rest, or nothing is running and no done set ended after it.
@@ -488,6 +488,30 @@ class Session {
       ? s
       : s.copyWith(rev: s.rev + 1, rest: null, setReadyAtMs: nowMs);
 
+  /// Changes the planned rest after exercise [exerciseIndex]'s sets (what the
+  /// set screen's "THEN REST" -15/+15 edit), clamped to 0..600 s. One rev. A
+  /// rest already running is left alone; the next Done uses the new value.
+  /// No-op (same snapshot) when nothing changes.
+  static SessionSnapshot setExerciseRest(
+    SessionSnapshot s,
+    int exerciseIndex,
+    int restS,
+  ) {
+    if (s.finished ||
+        exerciseIndex < 0 ||
+        exerciseIndex >= s.exercises.length) {
+      return s;
+    }
+    final ex = s.exercises[exerciseIndex];
+    final v = restS.clamp(0, 600);
+    if (v == ex.restS) return s;
+    return _replaceExercise(
+      s,
+      exerciseIndex,
+      ex.withRestS(v),
+    ).copyWith(rev: s.rev + 1);
+  }
+
   /// Changes the running rest's end, e.g. +30 s (min: now). A rest that has
   /// already ended is left alone: re-arming it would fire a fresh alert (new
   /// end, new id) straight away for a rest he already heard end.
@@ -707,6 +731,49 @@ SessionSnapshot _carryForward(
           return x.copyWith(
             targetLoadG: l ? toLoadG : x.targetLoadG,
             targetReps: rr ? toReps : x.targetReps,
+          );
+        }(),
+  ];
+  return changed ? _replaceExercise(s, e, ex.withSets(sets)) : s;
+}
+
+/// Reverses [_carryForward] for an undone [done] set: later pending sets of
+/// the same kind, planned like it, that took its logged value go back to the
+/// target it had before Done (null included: a cold start carries nothing).
+/// Not when a later set of the lift is already done (it confirmed the value).
+SessionSnapshot _uncarry(SessionSnapshot s, int e, int i, SnapshotSet done) {
+  if (done.kind == SetKind.timed) return s;
+  final loadMoved = done.loadG != null && done.loadG != done.targetLoadG;
+  final repsMoved = done.reps != null && done.reps != done.targetReps;
+  if (!loadMoved && !repsMoved) return s;
+  final ex = s.exercises[e];
+  // A later set already logged on the carried value confirmed it: leave it.
+  for (var k = i + 1; k < ex.sets.length; k++) {
+    if (ex.sets[k].state == SetState.done) return s;
+  }
+  var changed = false;
+  final sets = [
+    for (var k = 0; k < ex.sets.length; k++)
+      if (k <= i ||
+          ex.sets[k].state != SetState.pending ||
+          ex.sets[k].kind != done.kind)
+        ex.sets[k]
+      else
+        () {
+          final x = ex.sets[k];
+          final l =
+              loadMoved &&
+              x.targetLoadG == done.loadG &&
+              x.planLoadG == done.planLoadG;
+          final rr =
+              repsMoved &&
+              x.targetReps == done.reps &&
+              x.planReps == done.planReps;
+          if (!l && !rr) return x;
+          changed = true;
+          return x.copyWith(
+            targetLoadG: l ? done.targetLoadG : x.targetLoadG,
+            targetReps: rr ? done.targetReps : x.targetReps,
           );
         }(),
   ];

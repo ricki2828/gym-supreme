@@ -174,8 +174,13 @@ class GymEngine implements GymApi {
         m.id: MuscleStatus(
           muscleId: m.id,
           lastTrainedAtMs: last[m.id],
-          daysSince: last[m.id] == null ? null : _dayDiff(last[m.id]!, now, tz),
-          resting: last[m.id] != null && now - last[m.id]! < restingMs,
+          daysSince: last[m.id] == null
+              ? null
+              : max(0, _dayDiff(last[m.id]!, now, tz)),
+          resting:
+              last[m.id] != null &&
+              now - last[m.id]! >= 0 &&
+              now - last[m.id]! < restingMs,
           // Same pool as suggest (timed moves are not suggested).
           uncoveredAtGym: !catalog.exercises.any(
             (e) =>
@@ -844,11 +849,11 @@ class GymEngine implements GymApi {
   }
 
   /// Every total the bar makes from its plates, ascending. Without a plate
-  /// list: the bar up to 140 kg in 2.5 kg steps (a pair of 1.25s).
+  /// list: the bar up to 300 kg in 2.5 kg steps (a pair of 1.25s).
   List<int> _barbellLoads(BarSetup bar) {
     final pairs = bar.pairs;
     if (pairs == null) {
-      return [for (var g = bar.barG; g <= 140000; g += 2500) g];
+      return [for (var g = bar.barG; g <= 300000; g += 2500) g];
     }
     return barSteps(barG: bar.barG, pairs: pairs);
   }
@@ -1531,6 +1536,15 @@ class GymEngine implements GymApi {
           if (loadG != null && loadG < 0) {
             throw ArgumentError('load must be >= 0, got $loadG');
           }
+          if (loadG == 0 &&
+              s.loadG != 0 &&
+              const {
+                'dumbbell',
+                'stack',
+                'barbell',
+              }.contains(catalog.exercise(s.exerciseId)?.load)) {
+            throw ArgumentError('a loaded lift needs a load > 0, got 0');
+          }
           sets[i] = _setWith(s, loadG: loadG, reps: reps);
         case RemoveSetEdit():
           sets.removeAt(i);
@@ -1693,7 +1707,7 @@ class GymEngine implements GymApi {
           'started_at_ms': s.startedAtMs,
           'ended_at_ms': s.endedAtMs,
           'offset_ms': s.offsetMs,
-          'block': s.blockJson == null ? null : jsonDecode(s.blockJson!),
+          'block': _decodeBlock(s.blockJson),
         },
     ],
   };
@@ -1948,4 +1962,16 @@ int _weekKey(int ms, int tzOffsetMin) {
   // 1970-01-01 was a Thursday: shift by 3 days so weeks start Monday.
   final day = ((ms + tzOffsetMin * 60000) / 86400000).floor();
   return ((day + 3) / 7).floor();
+}
+
+/// A stored block that no longer parses (or is not an object) exports as null rather than failing
+/// the whole backup.
+Object? _decodeBlock(String? json) {
+  if (json == null) return null;
+  try {
+    final v = jsonDecode(json);
+    return v is Map ? v : null;
+  } on FormatException {
+    return null;
+  }
 }

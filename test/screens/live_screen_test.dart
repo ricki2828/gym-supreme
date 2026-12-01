@@ -260,6 +260,31 @@ void main() {
     expect(skipped, isTrue);
   });
 
+  testWidgets('set screen: THEN REST +15 / -15 change the shown rest', (
+    tester,
+  ) async {
+    phone(tester);
+    var restS = 90;
+    await tester.pumpWidget(
+      app(
+        StatefulBuilder(
+          builder: (context, set) => LiveScreen(
+            view: liveView(restS: restS),
+            onRestPlanDelta: (d) => set(() => restS += d),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('THEN REST 1:30'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('15 seconds more rest'));
+    await tester.pump();
+    expect(find.text('THEN REST 1:45'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('15 seconds less rest'));
+    await tester.tap(find.bySemanticsLabel('15 seconds less rest'));
+    await tester.pump();
+    expect(find.text('THEN REST 1:15'), findsOneWidget);
+  });
+
   testWidgets('all done shows only Finish', (tester) async {
     phone(tester);
     var finished = false;

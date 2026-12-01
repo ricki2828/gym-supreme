@@ -6,6 +6,8 @@
 /// UUIDs.
 library;
 
+import 'dart:math';
+
 /// Where a gym item came from (plan 4.2). A later camera scan adds `scan`.
 enum KitSource { preset, manual, scan }
 
@@ -367,7 +369,7 @@ class WorkoutRecord {
   final int swaps;
   final List<SetRecord> sets;
 
-  int get durationMs => endedAtMs - startedAtMs - pausedMs;
+  int get durationMs => max(0, endedAtMs - startedAtMs - pausedMs);
 
   /// Local time as a UTC-based DateTime shifted by the stored offset.
   DateTime get localStart => DateTime.fromMillisecondsSinceEpoch(

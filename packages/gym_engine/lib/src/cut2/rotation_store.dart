@@ -60,7 +60,10 @@ Rotation rotationAfterFinish(
   }
   final after = before.completed(typeId);
   if (after != before) saveRotation(store, after);
-  if (workoutUuid != null) {
+  // Only a workout of a rotation type owns rotation_last_uuid, so a Mixed
+  // session (null or outside type) cannot hide the Push that delete would
+  // roll back. A repeat of the same type still claims it (rule R3).
+  if (workoutUuid != null && typeId != null && before.order.contains(typeId)) {
     store.saveSetting(rotationLastSettingKey, jsonEncode(workoutUuid));
   }
   return after;
