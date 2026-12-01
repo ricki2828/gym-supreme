@@ -68,7 +68,14 @@ void main() {
   testWidgets('B38: a BigButton with no onTap is dimmed', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: Scaffold(body: BigButton(label: 'GO')),
+        home: Scaffold(
+          body: BigButton(
+            label: 'GO',
+            colour: Colors.black,
+            ink: Colors.white,
+            onTap: null,
+          ),
+        ),
       ),
     );
     final o = tester.widget<Opacity>(
