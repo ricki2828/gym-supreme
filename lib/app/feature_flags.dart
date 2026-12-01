@@ -25,6 +25,11 @@ abstract final class Features {
   /// behaviour byte-identical. Not in [featuresLogLine] yet (the emulator
   /// smoke checks that line).
   static bool get program => _on('program');
+
+  /// F2 rest-screen planner (Plan Next on the rest screen; slice 1 is the
+  /// engine + LiveController only, the UI is slice 2). Dart only, so not in
+  /// [featuresLogLine] (the emulator smoke compares that line with Kotlin's).
+  static bool get planner => _on('planner');
 }
 
 /// One startup log line (`GymSupreme/features ghost=1 ...`); the CI emulator

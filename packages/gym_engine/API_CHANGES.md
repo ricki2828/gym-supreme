@@ -4,6 +4,10 @@ API v0 (C1, 23-Nov-2026): `lib/src/api.dart` (`GymApi` + view types), `GymEngine
 
 Breaking changes after C1 are listed here, newest first, with an hc ping to t5t and the UI lane.
 
+## Rest-screen planner, F2 slice 1 (additive; no schema change)
+- `Session.insertNext(s, item, {loadKind})` (right after the current exercise) and `Session.queueEnd(...)` (end of queue): one rev each; a lift that still has sets to do is a no-op.
+- `GymApi.planNextCandidates({gymId, session, filter})` -> `List<PlanCandidate>` (kit, equipment any-of, `PlanScope.todays|anyRested`, `includePlanned`, `limit`), `planNextEquipment({gymId})`, `plannedAdd({gymId, exerciseId, muscles})` -> `PlannedAdd(item, loadKind)` (3 sets, as suggest prescribes). Types in `plan_next.dart`.
+
 ## 0.4.1 programs P2: engine wiring (additive API; no schema change)
 - `GymApi.finishWorkout(snapshot, {hr, rotation, program})` → `ProgramWrite`: save + rotation + program ledger + program in ONE store transaction (B5); each step idempotent per workout uuid. Both finish call sites (`LiveController._complete`, `flows` recovery) use it; `saveFinished` and `rotationAfterFinish` stay for other callers. A rotation write failure now fails the finish (rolled back, Finish retries) instead of being swallowed.
 - `GymApi.programDay({gymId, typeId, variant})` → `ProgramDay?`; `suggest(..., program: ProgramDay?)`: Heavy main first (warm-ups, top set, back-offs, 180 s rest, never trimmed), variant rep ranges, ramp set targets, each picked muscle a primary lift when time allows. `program: null` = unchanged (goldens byte-identical).

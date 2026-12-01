@@ -7,9 +7,11 @@
 /// call ever shows up in a frame.
 library;
 
+import 'catalog.dart' show Equipment;
 import 'cut2/rotation.dart';
 import 'import.dart';
 import 'model.dart';
+import 'plan_next.dart';
 import 'program/model.dart' show Variant;
 import 'program/program_store.dart' show ProgramDay, ProgramFinish;
 import 'snapshot.dart';
@@ -463,6 +465,29 @@ abstract interface class GymApi {
     required String gymId,
     required String exerciseId,
     Variant? variant,
+  });
+
+  /// Rest-screen planner: lifts that could go into [session] next at
+  /// [gymId], by kit, equipment and muscle scope, best first. See
+  /// [PlanNextFilter]; never more than `filter.limit`.
+  List<PlanCandidate> planNextCandidates({
+    required String gymId,
+    required SessionSnapshot session,
+    PlanNextFilter filter = const PlanNextFilter(),
+  });
+
+  /// Equipment at [gymId] (taxonomy order, bodyweight first) that unlocks at
+  /// least one plannable lift: the planner's filter chips.
+  List<Equipment> planNextEquipment({required String gymId});
+
+  /// The prescription for adding [exerciseId] to a running session at
+  /// [gymId]: 3 sets, rep range and load as suggest would give (last time,
+  /// else starting weight, else none). Null for a lift the catalog does not
+  /// know or a timed one.
+  PlannedAdd? plannedAdd({
+    required String gymId,
+    required String exerciseId,
+    List<String> muscles = const [],
   });
 
   /// The bar and plates behind a barbell lift's loads; null for any other

@@ -15,6 +15,7 @@ import 'cut2/rotation.dart';
 import 'cut2/rotation_store.dart';
 import 'import.dart';
 import 'model.dart';
+import 'plan_next.dart';
 import 'program/derive.dart';
 import 'program/ledger.dart';
 import 'program/model.dart';
@@ -971,6 +972,161 @@ class GymEngine implements GymApi {
   @override
   int? startingLoad({required String gymId, required String exerciseId}) =>
       _startingLoad(gymId, exerciseId, startingWeights(), store.workouts());
+
+  // ------------------------------------------------- rest-screen planner
+
+  /// The equipment ids [e] needs here: its first usable set minus bodyweight.
+  List<String> _usedKit(Exercise e, Set<String> kit) {
+    final have = {...kit, bodyweight};
+    for (final set in e.equipmentSets) {
+      if (have.containsAll(set)) return [for (final i in set) i];
+    }
+    return const [];
+  }
+
+  bool _plannable(Exercise e, Set<String> kit) =>
+      e.load != 'timed' && e.load != 'distance' && e.availableWith(kit);
+
+  @override
+  List<Equipment> planNextEquipment({required String gymId}) {
+    final kit = store.gym(gymId)?.equipmentIds ?? const <String>{};
+    final have = {...kit, bodyweight};
+    final unlocked = <String>{};
+    for (final e in catalog.exercises) {
+      if (!_plannable(e, kit)) continue;
+      for (final set in e.equipmentSets) {
+        if (have.containsAll(set)) unlocked.addAll(set);
+      }
+    }
+    return [
+      for (final q in catalog.equipment)
+        if (unlocked.contains(q.id)) q,
+    ];
+  }
+
+  @override
+  List<PlanCandidate> planNextCandidates({
+    required String gymId,
+    required SessionSnapshot session,
+    PlanNextFilter filter = const PlanNextFilter(),
+  }) {
+    final kit = store.gym(gymId)?.equipmentIds ?? const <String>{};
+    final status = muscleStatus(gymId: gymId);
+    final workouts = store.workouts();
+    final today = session.muscles.toSet();
+    final pending = <String>{};
+    final logged = <String>{};
+    for (final x in session.exercises) {
+      if (x.sets.any((q) => q.state == SetState.pending)) {
+        pending.add(x.exerciseId);
+      }
+      if (x.anyLogged) logged.add(x.exerciseId);
+    }
+    final have = {...kit, bodyweight};
+    bool equipmentOk(Exercise e) {
+      if (filter.equipment.isEmpty) return true;
+      if (filter.equipment.contains(bodyweight) && e.load == bodyweight) {
+        return true;
+      }
+      return e.equipmentSets.any(
+        (set) => have.containsAll(set) && set.any(filter.equipment.contains),
+      );
+    }
+
+    final rows = <(Exercise, bool)>[];
+    for (final e in catalog.exercises) {
+      if (!_plannable(e, kit) || !equipmentOk(e)) continue;
+      final inSession = pending.contains(e.id) || logged.contains(e.id);
+      if (inSession && !filter.includePlanned) continue;
+      final todays = e.primary.any(today.contains);
+      final rested = e.primary.every((m) => !(status[m]?.resting ?? false));
+      if (!(todays || (filter.scope == PlanScope.anyRested && rested))) {
+        continue;
+      }
+      rows.add((e, todays));
+    }
+    final historyCount = <String, int>{};
+    for (final w in workouts.where((w) => w.gymId == gymId)) {
+      for (final id in {for (final q in w.doneSets) q.exerciseId}) {
+        historyCount[id] = (historyCount[id] ?? 0) + 1;
+      }
+    }
+    int days(Exercise e) =>
+        e.primary.map((m) => status[m]?.daysSince ?? 1 << 20).reduce(min);
+    // Today's muscles, then rested ones (longest rested first); in each:
+    // lifts he has history on, compounds before isolation, then by name.
+    rows.sort((a, b) {
+      if (a.$2 != b.$2) return a.$2 ? -1 : 1;
+      if (!a.$2) {
+        final d = days(b.$1).compareTo(days(a.$1));
+        if (d != 0) return d;
+      }
+      final ha = (historyCount[a.$1.id] ?? 0) > 0;
+      final hb = (historyCount[b.$1.id] ?? 0) > 0;
+      if (ha != hb) return ha ? -1 : 1;
+      if (a.$1.isCompound != b.$1.isCompound) return a.$1.isCompound ? -1 : 1;
+      return a.$1.name.compareTo(b.$1.name);
+    });
+    final out = <PlanCandidate>[];
+    for (final (e, todays) in rows.take(max(0, filter.limit))) {
+      final unit = unitFor(e);
+      final last = _lastTimeIn(workouts, gymId, e.id);
+      final kitNames = [
+        for (final id in _usedKit(e, kit))
+          if (id != bodyweight) catalog.equipmentById(id)?.name ?? id,
+      ];
+      out.add(
+        PlanCandidate(
+          exerciseId: e.id,
+          name: e.name,
+          primary: e.primary,
+          unit: unit,
+          equipment: kitNames.isEmpty ? 'Bodyweight' : kitNames.join(' + '),
+          todaysMuscle: todays,
+          inPlan: pending.contains(e.id),
+          done: logged.contains(e.id) && !pending.contains(e.id),
+          last: last,
+          lastLine: last == null ? null : _lastLine(last.sets, unit),
+        ),
+      );
+    }
+    return out;
+  }
+
+  /// "3 × 10 · 18 kg ea", "10, 10, 8 · 22 kg", "3 × 8" (bodyweight).
+  String _lastLine(List<PlannedSet> sets, LoadUnit unit) {
+    final reps = sets.map((s) => s.reps).toSet();
+    final work = reps.length == 1
+        ? '${sets.length} \u00d7 ${reps.first}'
+        : sets.map((s) => s.reps).join(', ');
+    final loads = [for (final s in sets) s.loadG].whereType<int>();
+    if (loads.isEmpty || unit == LoadUnit.bodyweight) return work;
+    final top = loads.reduce(max);
+    final same = loads.toSet().length == 1 && loads.length == sets.length;
+    return '$work \u00b7 ${same ? '' : 'up to '}${_kg(top, unit)}';
+  }
+
+  @override
+  PlannedAdd? plannedAdd({
+    required String gymId,
+    required String exerciseId,
+    List<String> muscles = const [],
+  }) {
+    final e = catalog.exercise(exerciseId);
+    if (e == null || e.load == 'timed' || e.load == 'distance') return null;
+    final settings = store.settings();
+    final item = _plannedItem(
+      e,
+      gymId: gymId,
+      sets: 3,
+      restS: e.isCompound ? settings.restCompoundS : settings.restIsolationS,
+      status: muscleStatus(gymId: gymId),
+      picked: muscles,
+      starts: startingWeights(),
+      workouts: store.workouts(),
+    );
+    return PlannedAdd(item, e.load);
+  }
 
   @override
   bool startingWeightGymScoped(String exerciseId) {
