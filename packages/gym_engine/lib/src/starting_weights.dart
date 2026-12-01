@@ -58,9 +58,14 @@ bool validStartingWeight(int loadG) => loadG > 0 && loadG <= startingWeightMaxG;
 
 /// True when [exerciseId] has a done, non-skipped, non-timed set in any of
 /// [workouts]: then history drives its suggestion and ghost, not the
-/// starting weight.
-bool hasLoggedHistory(String exerciseId, Iterable<WorkoutRecord> workouts) {
+/// starting weight. With [gymId], only workouts at that gym count.
+bool hasLoggedHistory(
+  String exerciseId,
+  Iterable<WorkoutRecord> workouts, {
+  String? gymId,
+}) {
   for (final w in workouts) {
+    if (gymId != null && w.gymId != gymId) continue;
     for (final s in w.sets) {
       if (s.exerciseId == exerciseId && !s.skipped && s.kind != SetKind.timed) {
         return true;

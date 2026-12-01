@@ -969,6 +969,11 @@ class GymEngine implements GymApi {
   int? startingLoad({required String gymId, required String exerciseId}) =>
       _startingLoad(gymId, exerciseId, startingWeights(), store.workouts());
 
+  /// A stack (machine) weight means nothing at another gym's machine, so only
+  /// history at this gym retires its starting weight (B76). Dumbbells and
+  /// bars weigh the same anywhere.
+  bool _gymScopedLoad(Exercise e) => e.load == 'stack';
+
   /// [startingLoad] with the stored weights and history read once by the
   /// caller (suggest builds every item from one read).
   int? _startingLoad(
@@ -985,7 +990,13 @@ class GymEngine implements GymApi {
     if (e == null) return null;
     final unit = unitFor(e);
     if (unit != LoadUnit.kg && unit != LoadUnit.ea) return null;
-    if (hasLoggedHistory(exerciseId, workouts)) return null;
+    if (hasLoggedHistory(
+      exerciseId,
+      workouts,
+      gymId: _gymScopedLoad(e) ? gymId : null,
+    )) {
+      return null;
+    }
     final steps = loadSteps(gymId: gymId, exerciseId: exerciseId);
     if (steps.loadsG.isEmpty) return typed;
     // Same rule as progression: the load must exist at this gym, so snap
@@ -1013,7 +1024,11 @@ class GymEngine implements GymApi {
       unit: unitFor(e),
       typeId: typeId,
       loadG: stored[e.id],
-      hasHistory: hasLoggedHistory(e.id, workouts),
+      hasHistory: hasLoggedHistory(
+        e.id,
+        workouts,
+        gymId: _gymScopedLoad(e) ? gymId : null,
+      ),
     );
     // First the lifts his next session of each type would plan (the
     // picker's seed: stored sessions + 1), then every other loaded lift this
@@ -1270,7 +1285,9 @@ class GymEngine implements GymApi {
       setsPerMuscle: weighted,
       musclesLit: [
         for (final m in catalog.muscles)
-          if ((weighted[m.id] ?? 0) > 0) m.id,
+          // Same bar as the Body tab's lit/resting (hardSetThreshold), so the
+          // headline count never exceeds what the body map shows.
+          if ((weighted[m.id] ?? 0) >= hardSetThreshold) m.id,
       ],
       pbs: _pbs(w, earlier),
       weeklyStreak: weeklyStreak([
@@ -1320,7 +1337,8 @@ class GymEngine implements GymApi {
             kind: 'load',
             loadG: nowTop,
             reps: best,
-            wasLoadG: prevTop,
+            // Bodyweight (0) to weighted: there was no earlier load.
+            wasLoadG: prevTop == 0 ? null : prevTop,
             wasReps: wasReps,
           ),
         );
