@@ -455,6 +455,45 @@ class Session {
     return s.copyWith(rev: s.rev + 1, exercises: list, nextSetN: n);
   }
 
+  /// Rest-screen planner (F2): [item] becomes the exercise done right after
+  /// the current one (the first with a set pending) finishes. With nothing
+  /// pending it is simply appended and becomes current. One rev, like every
+  /// transition: never chain this with another (Kotlin takes rev + 1 only).
+  /// A lift that already has sets to do is left alone (same snapshot): move
+  /// it with [reorder] instead.
+  static SessionSnapshot insertNext(
+    SessionSnapshot s,
+    PlannedItem item, {
+    String? loadKind,
+  }) {
+    if (s.finished || _hasPending(s, item.exerciseId)) return s;
+    final cur = s.current;
+    return addExercise(
+      s,
+      item,
+      at: cur == null ? null : cur.exercise + 1,
+      loadKind: loadKind,
+    );
+  }
+
+  /// Rest-screen planner (F2): [item] goes to the end of the queue. One rev.
+  /// A lift that already has sets to do is left alone (same snapshot).
+  static SessionSnapshot queueEnd(
+    SessionSnapshot s,
+    PlannedItem item, {
+    String? loadKind,
+  }) {
+    if (s.finished || _hasPending(s, item.exerciseId)) return s;
+    return addExercise(s, item, loadKind: loadKind);
+  }
+
+  static bool _hasPending(SessionSnapshot s, String exerciseId) =>
+      s.exercises.any(
+        (e) =>
+            e.exerciseId == exerciseId &&
+            e.sets.any((x) => x.state == SetState.pending),
+      );
+
   /// Swaps an exercise that has nothing logged yet for another.
   static SessionSnapshot swap(
     SessionSnapshot s,

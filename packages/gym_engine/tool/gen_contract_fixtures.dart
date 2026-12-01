@@ -243,6 +243,42 @@ Map<String, (SessionSnapshot, List<Map<String, Object?>>)> lockCases() {
     loadG: 30000,
   );
   final doLater = Session.reorder(benchHalf, 0, 1);
+  // F2 (rest-screen planner): bench set 0 logged, then a cable fly slotted
+  // NEXT (Session.insertNext, one rev) and a curl queued at the END
+  // (Session.queueEnd, one more rev). The lock screen finishes the bench,
+  // then logs the slotted lift's sets, which no start plan ever held.
+  final slotted = Session.queueEnd(
+    Session.insertNext(
+      Session.done(fresh, '$uuid:0', nowMs: t0 + 60000),
+      PlannedItem(
+        exerciseId: 'cable-fly',
+        name: 'Cable Fly',
+        unit: LoadUnit.kg,
+        sets: const [
+          PlannedSet(loadG: 15000, reps: 12),
+          PlannedSet(loadG: 15000, reps: 12),
+        ],
+        repLo: 10,
+        repHi: 15,
+        restS: 90,
+        reason: '',
+        primary: const ['chest'],
+      ),
+      loadKind: 'stack',
+    ),
+    PlannedItem(
+      exerciseId: 'dumbbell-curl',
+      name: 'Dumbbell Curl',
+      unit: LoadUnit.ea,
+      sets: const [PlannedSet(loadG: 12000, reps: 10)],
+      repLo: 8,
+      repHi: 12,
+      restS: 90,
+      reason: '',
+      primary: const ['biceps'],
+    ),
+    loadKind: 'dumbbell',
+  );
   // The pushdown (set 3) given a weight and dragged ahead of the bench.
   final pulledForward = Session.reorder(
     Session.retarget(fresh, '$uuid:3', loadG: 30000),
@@ -307,6 +343,17 @@ Map<String, (SessionSnapshot, List<Map<String, Object?>>)> lockCases() {
         _step('done', 3, 460000),
         _step('done', 4, 560000),
         _step('done', 1, 700000),
+      ],
+    ),
+    // Set ids of the planner's lifts continue the plan's (5, 6, then 7).
+    'lockscreen_v1_after_planner_insert': (
+      slotted,
+      [
+        _step('done', 1, 230000),
+        _step('done', 2, 380000),
+        _step('done', 5, 520000),
+        _step('done', 6, 640000),
+        _step('done', 7, 760000),
       ],
     ),
     'lockscreen_v1_after_drag_to_front': (
