@@ -97,6 +97,18 @@ bool isFreshPattern(Exercise e, Iterable<Exercise> chosen) {
 /// `program_ledger` (the raw stored text, null when absent).
 const int exportFormat = 3;
 
+/// Setting rows carried in the export's `app_settings` (B70): the body
+/// profile (`profile`), confirmed strength flags (`strength_confirmed`; both
+/// keys are owned by lib/screens/progress_model.dart) and the rotation with
+/// the uuid it last advanced for. Additive in any format, so no format bump:
+/// an older app that reads the file ignores the key rather than refusing it.
+const List<String> exportedSettingKeys = [
+  'profile',
+  'strength_confirmed',
+  rotationSettingKey,
+  rotationLastSettingKey,
+];
+
 /// The format written when the phone has no program (keys absent).
 const int exportFormatNoProgram = 2;
 
@@ -1629,6 +1641,10 @@ class GymEngine implements GymApi {
     final rawProgram = store.setting(programSettingKey);
     final rawLedger = store.setting(programLedgerSettingKey);
     final withProgram = rawProgram != null || rawLedger != null;
+    final appSettings = <String, String>{
+      for (final k in exportedSettingKeys)
+        if (store.setting(k) != null) k: store.setting(k)!,
+    };
     final bundle = {
       'export_format': withProgram ? exportFormat : exportFormatNoProgram,
       'schema_version': store.schemaVersion,
@@ -1671,6 +1687,7 @@ class GymEngine implements GymApi {
       ],
       // Format 3 (W2): the program blobs as stored (raw text, so a corrupt
       // one travels untouched); null when absent.
+      if (appSettings.isNotEmpty) 'app_settings': appSettings,
       if (withProgram) 'program': rawProgram,
       if (withProgram) 'program_ledger': rawLedger,
     };
@@ -1839,7 +1856,15 @@ class GymEngine implements GymApi {
       store.saveSetting(programSettingKey, b.program!);
       store.saveSetting(programLedgerSettingKey, b.programLedger!);
     }
+    // App settings (B70): each key only where this phone has none of its own.
+    var appRestored = 0;
+    for (final e in b.appSettings.entries) {
+      if (store.setting(e.key) != null) continue;
+      appRestored++;
+      if (write) store.saveSetting(e.key, e.value);
+    }
     return ImportCounts(
+      appSettingsRestored: appRestored,
       exportFormat: b.exportFormat,
       workoutsInFile: b.workouts.length,
       workoutsAdded: added,

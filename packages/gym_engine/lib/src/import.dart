@@ -7,6 +7,7 @@ import 'dart:convert';
 
 import 'api.dart';
 import 'model.dart';
+import 'engine.dart' show exportedSettingKeys;
 import 'program/ledger.dart';
 import 'program/model.dart';
 import 'snapshot.dart';
@@ -48,10 +49,15 @@ class ImportCounts {
     this.startingWeightsKept = 0,
     this.programRestored = false,
     this.programUnreadable = false,
+    this.appSettingsRestored = 0,
   });
 
   final int exportFormat;
   final int workoutsInFile;
+
+  /// `app_settings` keys (profile, confirmed strength flags, rotation)
+  /// restored because this phone had none of its own.
+  final int appSettingsRestored;
 
   /// New uuids: inserted.
   final int workoutsAdded;
@@ -105,6 +111,7 @@ class ImportCounts {
       gymsAdded == 0 &&
       startingWeightsAdded == 0 &&
       !settingsRestored &&
+      appSettingsRestored == 0 &&
       !programRestored;
 }
 
@@ -131,9 +138,15 @@ class ImportBundle {
     this.program,
     this.programLedger,
     this.programUnreadable = false,
+    this.appSettings = const {},
   });
 
   final int exportFormat;
+
+  /// `app_settings` (additive, any format): allowlisted setting keys
+  /// ([exportedSettingKeys]) to their stored JSON text. Empty when the file
+  /// has none (every export before this one).
+  final Map<String, String> appSettings;
 
   /// Format 3: the program and its ledger as stored, strictly parsed first;
   /// both null when the file has no program (or it is unreadable). A file
@@ -289,8 +302,28 @@ ImportBundle parseImportBundle(String text) {
         programLedger = rawLedger ?? l.ledger!.encode();
       }
     }
+    final appSettings = <String, String>{};
+    final rawApp = root['app_settings'];
+    if (rawApp != null) {
+      if (rawApp is! Map<String, Object?>) {
+        throw const _Bad('app_settings: not an object');
+      }
+      for (final e in rawApp.entries) {
+        final v = e.value;
+        if (v is! String) throw _Bad('app_settings.${e.key}: not a string');
+        // Unknown keys (a newer app) and text that is not JSON are left out.
+        if (!exportedSettingKeys.contains(e.key)) continue;
+        try {
+          jsonDecode(v);
+        } on FormatException {
+          continue;
+        }
+        appSettings[e.key] = v;
+      }
+    }
     return ImportBundle(
       exportFormat: format,
+      appSettings: appSettings,
       gyms: gyms,
       workouts: workouts,
       settings: settings,
