@@ -61,7 +61,11 @@ WorkoutRecord rec(String uuid, String gym, String? type, int at, List<S> sets) {
           endedAtMs: at + (i + 1) * 2 * min,
           offsetMs: (i + 1) * 2 * min,
           blockJson: sets[i].timed
-              ? (sets[i].ex == 'bad-block' ? '{oops' : '{"type":"emom"}')
+              ? switch (sets[i].ex) {
+                  'bad-block' => '{oops',
+                  'list-block' => '[1]', // valid JSON, not an object
+                  _ => '{"type":"emom"}',
+                }
               : null,
         ),
     ],
@@ -214,6 +218,7 @@ void main() {
         rec('bad', r.g1, 'push', monday + day, [
           done(bench, 20000, 10),
           timed('bad-block'),
+          timed('list-block'),
         ]),
         snapshotJson: '{}',
         hr: const [],
@@ -225,8 +230,8 @@ void main() {
         (w) => w['uuid'] == 'bad',
       );
       final sets = (w['sets'] as List).cast<Map<String, Object?>>();
-      expect(sets.last['block'], isNull);
-      expect(sets.first['block'], isNull);
+      // [done, bad-block '{oops', list-block '[1]']: none export a block.
+      expect(sets.map((s) => s['block']), [null, null, null]);
     });
   });
 
