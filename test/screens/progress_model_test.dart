@@ -175,6 +175,12 @@ void main() {
         final c = confirmationOf(flag);
         final after = view(ws, ignoredFlags: [c]);
         expect(after.flagged, isEmpty);
+        expect(after.cards.single.hasTypoFlag, isFalse, reason: 'no note');
+        expect(
+          after.cards.single.ignored.single.canConfirm,
+          isTrue,
+          reason: 'Yes stays in the lift sheet',
+        );
         // Still excluded from the numbers (ignore is not confirm).
         expect(after.cards.single.bestKg, lessThan(150));
         // Changed since: the ignore no longer applies.
