@@ -102,8 +102,7 @@ class LiveController extends ChangeNotifier {
   /// Starts a session from [plan] at rev 0.
   Future<void> start(eng.SessionPlan plan) => _enqueue(() async {
     final loadKinds = <String, String>{
-      for (final i in plan.items)
-        if (_barKind(plan.gymId, i) case final k?) i.exerciseId: k,
+      for (final i in plan.items) i.exerciseId: ?_barKind(plan.gymId, i),
     };
     final s = eng.Session.start(
       plan,
