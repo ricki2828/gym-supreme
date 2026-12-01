@@ -475,7 +475,7 @@ class E2eDriver {
     _log('ok');
   }
 
-  /// The export's visible workouts and tombstones (export_format 2).
+  /// The export's visible workouts and tombstones (export_format 2+).
   void _exportCheck() {
     final f = s.engine.export(appVersion: s.appVersion);
     final m = jsonDecode(f.json) as Map<String, Object?>;
