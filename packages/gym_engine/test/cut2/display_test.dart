@@ -8,10 +8,10 @@ import 'package:test/test.dart';
 void main() {
   group('loadReps', () {
     test('forms', () {
-      expect(loadReps(22500, 10), '22.5 × 10');
-      expect(loadReps(22500, 10, perHand: true), '22.5 ea × 10');
-      expect(loadReps(null, 8), '× 8');
-      expect(loadReps(0, 8), '× 8');
+      expect(loadReps(22500, 10), '10 × 22.5 kg');
+      expect(loadReps(22500, 10, perHand: true), '10 × 22.5 kg ea');
+      expect(loadReps(null, 8), '8 reps');
+      expect(loadReps(0, 8), '8 reps');
       expect(loadReps(40000, null), '40 kg');
       expect(loadReps(22500, null, perHand: true), '22.5 kg ea');
       expect(loadReps(null, null), '');
@@ -27,7 +27,7 @@ void main() {
         loadDeltaG: 2500,
         repsDelta: -1,
       );
-      expect(ghostSetText(l), 'Last time 22.5 × 10 · +2.5 kg, −1 rep');
+      expect(ghostSetText(l), 'Last time 10 × 22.5 kg · +2.5 kg, −1 rep');
       expect(ghostSetSemantics(l), contains('Ahead of last time'));
     });
 
@@ -37,7 +37,7 @@ void main() {
         ghostLoadG: 20000,
         ghostReps: 8,
       );
-      expect(ghostSetText(l, perHand: true), 'Last time 20 ea × 8');
+      expect(ghostSetText(l, perHand: true), 'Last time 8 × 20 kg ea');
       expect(ghostSetSemantics(l), 'Last time 20 kilos for 8 reps');
     });
 
@@ -49,7 +49,7 @@ void main() {
         loadDeltaG: 0,
         repsDelta: 0,
       );
-      expect(ghostSetText(level), 'Last time 20 × 8 · level');
+      expect(ghostSetText(level), 'Last time 8 × 20 kg · level');
       expect(
         ghostSetText(const SetGhostLine(verdict: GhostVerdict.newSet)),
         'New set — none last time',
@@ -62,7 +62,7 @@ void main() {
         ghostReps: 8,
         repsDelta: 3,
       );
-      expect(ghostSetText(l), 'Last time × 8 · +3 reps');
+      expect(ghostSetText(l), 'Last time 8 reps · +3 reps');
       expect(ghostSetSemantics(l), 'Ahead of last time, 8 reps');
     });
 

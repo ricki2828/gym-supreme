@@ -3,6 +3,7 @@
 /// dumbbells (design review 18).
 library;
 
+import '../set_format.dart';
 import 'ghost.dart';
 import 'plates.dart';
 import 'rotation.dart';
@@ -10,18 +11,22 @@ import 'timers.dart';
 
 // ---- ghost ----------------------------------------------------------------
 
-/// "22.5 × 10" / "× 8" (bodyweight) / "22.5 kg" (no reps). [perHand] adds
-/// " ea" for dumbbells.
-String loadReps(int? loadG, int? reps, {bool perHand = false}) {
-  final kg = loadG == null || loadG == 0 ? null : formatKg(loadG);
-  final ea = perHand ? ' ea' : '';
-  if (kg != null && reps != null) return '$kg$ea × $reps';
-  if (reps != null) return '× $reps';
-  if (kg != null) return '$kg kg$ea';
-  return '';
-}
+/// "10 × 22.5 kg" / "8 reps" (bodyweight) / "22.5 kg" (no reps), in the one
+/// set notation (formatSet). [perHand] reads "kg ea" for dumbbells.
+String loadReps(int? loadG, int? reps, {bool perHand = false}) =>
+    (loadG == null || loadG == 0) && reps == null
+    ? ''
+    : formatSet(
+        reps: reps,
+        loadG: loadG,
+        unit: loadG == null || loadG == 0
+            ? SetUnit.bodyweight
+            : perHand
+            ? SetUnit.kgEach
+            : SetUnit.kg,
+      );
 
-/// The line under the current or a done set: "Last time 22.5 × 10 · +2.5 kg".
+/// The line under the current or a done set: "Last time 10 × 22.5 kg · +2.5 kg".
 /// Null when there is nothing to say (new set with no ghost values).
 String? ghostSetText(SetGhostLine l, {bool perHand = false}) {
   if (l.verdict == GhostVerdict.newSet) return 'New set — none last time';

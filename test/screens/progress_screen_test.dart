@@ -49,6 +49,20 @@ void main() {
     expect(find.textContaining('× bodyweight'), findsWidgets);
   });
 
+  testWidgets('personal bests: one row per lift, set + e1RM + age (U29)', (
+    tester,
+  ) async {
+    final v = firstData();
+    await pumpScreen(tester, v);
+    expect(v.pbs.map((p) => p.lift).toSet().length, v.pbs.length);
+    await tester.scrollUntilVisible(find.text('Current best per lift'), 300);
+    for (final p in v.pbs) {
+      await tester.scrollUntilVisible(find.text(p.setText).first, 300);
+      expect(find.text(p.setText), findsWidgets);
+    }
+    expect(find.textContaining('e1RM '), findsWidgets);
+  });
+
   testWidgets('rough e1RM is labelled', (tester) async {
     await pumpScreen(tester, roughE1rm());
     expect(find.byKey(const Key('progress.rough')), findsOneWidget);

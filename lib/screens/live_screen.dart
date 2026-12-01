@@ -596,13 +596,7 @@ class LiveScreen extends StatelessWidget {
 
   String _doneSub() {
     if (view.blockTitle != null) return view.blockTitle!;
-    final load = loadLabel(view.loadG, view.unit);
-    final work = view.unit == LoadUnit.timed
-        ? clock(view.reps)
-        : '${view.reps}';
-    final what = view.unit == LoadUnit.timed
-        ? work
-        : (load.isEmpty ? '$work reps' : '$work × $load');
+    final what = setText(view.reps, view.loadG, view.unit);
     if (view.coldStart) {
       if (view.loadG == null) return 'Set a weight first';
       // "starting weight" only while the load is still it; once he has
@@ -1468,12 +1462,7 @@ class _RestScreen extends StatelessWidget {
     const ink = Lit.ink;
     final left = view.restLeftS!;
     final choose = view.atExerciseEnd && onPickNext != null;
-    final load = loadLabel(view.loadG, view.unit);
-    final next =
-        view.blockTitle ??
-        (view.unit == LoadUnit.timed
-            ? clock(view.reps)
-            : (load.isEmpty ? '${view.reps} reps' : '${view.reps} × $load'));
+    final next = view.blockTitle ?? setText(view.reps, view.loadG, view.unit);
     return Scaffold(
       backgroundColor: bg,
       bottomNavigationBar: finishBar,

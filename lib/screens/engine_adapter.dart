@@ -120,13 +120,7 @@ LiveView? liveViewOf(
       undoLabel = 'skip: ${ex.name} set ${ex.sets.indexOf(last) + 1}';
     } else {
       final unit = unitOfKind(ex.loadKind);
-      final load = loadLabel(last.loadG, unit);
-      final work = unit == LoadUnit.timed
-          ? clock(last.reps ?? 0)
-          : '${last.reps ?? 0}';
-      undoLabel = load.isEmpty
-          ? '${ex.name} $work'
-          : '${ex.name} $work × $load';
+      undoLabel = '${ex.name} ${setText(last.reps ?? 0, last.loadG, unit)}';
     }
   }
   final c = s.current;

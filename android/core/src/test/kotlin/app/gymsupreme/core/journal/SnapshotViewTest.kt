@@ -2,6 +2,7 @@ package app.gymsupreme.core.journal
 
 import app.gymsupreme.core.json.Json
 import app.gymsupreme.core.rest.RestSpec
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -34,7 +35,7 @@ class SnapshotViewTest {
         assertEquals(SnapshotView.Current("Dumbbell bench press", 3, 3, 22500, 10, "dumbbell", false), v.current)
         assertEquals(2, v.setsDone)
         assertEquals(4, v.setsTotal)
-        assertEquals("22.5 kg ea x 10", v.doneLine())
+        assertEquals("10 × 22.5 kg ea", v.doneLine())
     }
 
     @Test
@@ -50,11 +51,31 @@ class SnapshotViewTest {
     @Test
     fun `done line for stack, bodyweight and cold start`() {
         fun line(kind: String, load: Long?, reps: Long?) = SnapshotView.of(snap("active", "null", ex("E", kind, set("a", "pending", load, reps)))).doneLine()
-        assertEquals("40 kg x 10", line("stack", 40000, 10))
-        assertEquals("Bodyweight x 12", line("bodyweight", null, 12))
+        assertEquals("10 × 40 kg", line("stack", 40000, 10))
+        assertEquals("12 reps", line("bodyweight", null, 12))
         assertEquals("Set starting weight in the app", line("dumbbell", null, 10))
         assertEquals("2.5 kg ea", line("dumbbell", 2500, null))
-        assertEquals("Bodyweight +10 kg x 8", line("bodyweight", 10000, 8))
+        assertEquals("8 × bodyweight + 10 kg", line("bodyweight", 10000, 8))
+    }
+
+    @Test
+    fun `timed done line shows the target duration (B81)`() {
+        val v = SnapshotView.of(snap("active", "null", ex("Plank", "timed", set("a", "pending", null, 45))))
+        assertEquals("0:45", v.doneLine())
+    }
+
+    @Test
+    fun `shared set-format vectors match gym_engine formatSet (U40)`() {
+        @Suppress("UNCHECKED_CAST")
+        val vectors = Json.parse(File("src/test/fixtures/contract/setformat_v1_vectors.json").readText(Charsets.UTF_8)) as List<Map<String, Any?>>
+        assertTrue(vectors.size > 10)
+        for (v in vectors) {
+            assertEquals(
+                v["expected"],
+                SnapshotView.formatSet(v["reps"] as Long?, v["loadG"] as Long?, v["kind"] as String, v["unilateral"] as Boolean),
+                v.toString(),
+            )
+        }
     }
 
     @Test
@@ -65,7 +86,7 @@ class SnapshotViewTest {
         assertEquals("2.05 kg", SnapshotView.kg(2050))
         assertEquals("0.5 kg", SnapshotView.kg(500))
         assertEquals("0 kg", SnapshotView.kg(0))
-        assertEquals("21.25 kg ea x 8", SnapshotView.of(snap("active", "null", ex("E", "dumbbell", set("a", "pending", 21250, 8)))).doneLine())
+        assertEquals("8 × 21.25 kg ea", SnapshotView.of(snap("active", "null", ex("E", "dumbbell", set("a", "pending", 21250, 8)))).doneLine())
     }
 
     @Test

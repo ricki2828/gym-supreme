@@ -80,7 +80,7 @@ class ProgressScreen extends StatelessWidget {
                 const _SetsHeader(),
                 for (final m in view.muscles) _MuscleRow(m: m),
               ],
-              _Heading('PERSONAL BESTS', 'Newest first'),
+              _Heading('PERSONAL BESTS', 'Current best per lift'),
               if (view.pbs.isEmpty)
                 const _Quiet('Your first best shows up after a counted set.')
               else
@@ -630,16 +630,20 @@ class _PbRow extends StatelessWidget {
             children: [
               Text(p.lift, style: LitType.body(14, Lit.ink, FontWeight.w700)),
               Text(
-                p.gainKg == null
-                    ? '${p.date} · first best'
-                    : '${p.date} · +${kgText(p.gainKg!)} kg',
+                'e1RM ${kgText(p.kg)} kg · ${p.ago}',
                 style: LitType.body(12, Lit.inkSecondary),
               ),
             ],
           ),
         ),
         const SizedBox(width: 8),
-        Text('${kgText(p.kg)} kg', style: LitType.display(26)),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(p.setText, style: LitType.display(22)),
+          ),
+        ),
       ],
     ),
   );

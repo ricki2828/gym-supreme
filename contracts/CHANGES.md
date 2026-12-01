@@ -2,6 +2,8 @@
 
 - 2026-12-02: rest-screen planner (F2 slice 1), no Pigeon or schema change: the app may insert an exercise right after the current one (`Session.insertNext`) or append one (`Session.queueEnd`), each ONE rev, for a catalogue lift that no start plan held (set ids continue `next_set_n`; `load_kind` is the catalogue load). Kotlin LockReducer needs nothing new (it reads the snapshot). Guard: vector `lockscreen_v1_after_planner_insert.json`. Lane f2.
 
+- 2026-12-02: set notation (U40), no Pigeon or schema change: the lock-screen line is now `10 × 22.5 kg ea` (was `22.5 kg ea x 10`), timed sets show the duration (`0:45`), weighted bodyweight reads `8 × bodyweight + 10 kg`. Guard: shared vectors `setformat_v1_vectors.json` (Dart `formatSet`, Kotlin `SnapshotView.formatSet`). Lane design-a.
+
 - 2026-12-01: session_snapshot semantics only (no key or schema change): `exercises[].rest_s` may change mid-session (`Session.setExerciseRest`); undo reverses carry-forward on later pending sets (not past a later done set). Lane bugs-engine.
 
 - 2026-11-23: Pigeon v1, `WorkoutApi` + `WorkoutEvents` (live session, export share, native counters). Lane A.

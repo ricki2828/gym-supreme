@@ -127,7 +127,7 @@ class PostWorkoutScreen extends StatelessWidget {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 8),
                   _LitCard(
                     colour: colour,
                     ink: onColour,
@@ -143,10 +143,10 @@ class PostWorkoutScreen extends StatelessWidget {
                         : '$lit MUSCLES LIT',
                   ),
                   for (final pb in view.pbs) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
                     _PbCard(pb: pb),
                   ],
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 12),
                   Wrap(
                     spacing: 28,
                     runSpacing: 12,
@@ -168,7 +168,7 @@ class PostWorkoutScreen extends StatelessWidget {
                     ],
                   ),
                   ?totalExtra,
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 12),
                   Text(
                     _weekLine(),
                     style: LitType.body(15, Lit.inkSecondary, FontWeight.w600),
@@ -271,12 +271,12 @@ class _LitCard extends StatelessWidget {
       child: CustomPaint(
         painter: _Rays(colour),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(caption, style: LitType.cap(14, ink)),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Center(
                 child: BodyMap(
                   fills: {for (final m in musclesLit) m: Lit.ink},
@@ -285,7 +285,7 @@ class _LitCard extends StatelessWidget {
                   width: 260,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Center(child: Text(headline, style: LitType.display(64, ink))),
             ],
           ),
@@ -329,15 +329,13 @@ class _PbCard extends StatelessWidget {
   final PbView pb;
   @override
   Widget build(BuildContext context) {
-    final load = pb.loadG == null ? null : kg(pb.loadG!);
-    final big = load == null ? '${pb.reps} REPS' : '$load × ${pb.reps}';
+    // The one set notation (U40): "10 × 24 kg ea", "0:45", "15 reps".
+    final big = setText(pb.reps, pb.loadG, pb.unit);
     final was = pb.wasReps == null
         ? 'first time'
-        : pb.wasLoadG == null
-        ? 'was ${pb.wasReps} reps'
-        : 'was ${kg(pb.wasLoadG!)} × ${pb.wasReps}';
+        : 'was ${setText(pb.wasReps, pb.wasLoadG, pb.unit)}';
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
       decoration: BoxDecoration(
         color: Lit.pb,
         borderRadius: BorderRadius.circular(28),
@@ -349,24 +347,16 @@ class _PbCard extends StatelessWidget {
             'PB · ${pb.exercise.toUpperCase()}',
             style: LitType.cap(14, Lit.pbInk),
           ),
-          const SizedBox(height: 6),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(big, style: LitType.display(80, Lit.pbInk)),
-                ),
-              ),
-              Text(
-                was,
-                textAlign: TextAlign.right,
-                style: LitType.body(16, Lit.pbInk, FontWeight.w700),
-              ),
-            ],
+          const SizedBox(height: 4),
+          // Full width: the set text is long ("10 × 24 kg ea"), so the
+          // "was" line sits under it instead of squeezing it.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(big, style: LitType.display(60, Lit.pbInk)),
           ),
+          const SizedBox(height: 2),
+          Text(was, style: LitType.body(16, Lit.pbInk, FontWeight.w700)),
         ],
       ),
     );
