@@ -179,19 +179,21 @@ class _GymRootState extends State<GymRoot> {
           // The workout is stored either way; a failed delete only leaves a
           // journal that the next open deletes. Not a restore failure.
           final uuid = r.snapshot?.workoutUuid;
-          // Cut 2: a workout finished while the app was dead (lock screen)
-          // still moves the rotation; idempotent per workout uuid.
-          final st = widget.deps.store;
+          // A workout finished while the app was dead (lock screen) still
+          // moves the rotation and the program ledger (P2, B5): one
+          // transaction, each step idempotent per workout uuid. A failure
+          // here is not retried (the journal is deleted below): only the
+          // rotation pointer stays a step behind.
+          // `program` stays null until P4 can tell a ProgramDay session
+          // apart after process death.
           final snap = r.snapshot;
-          if (Features.rotation &&
-              st != null &&
-              snap != null &&
-              snap.finished) {
+          if (snap != null && snap.finished) {
             try {
-              c2.rotationAfterFinish(st, snap.typeId, workoutUuid: uuid);
+              _engine.finishWorkout(snap, rotation: Features.rotation);
             } on Object {
-              // Cosmetic: the pointer stays one step behind; he can tap a row in
-              // the rotation editor to correct it.
+              // The workout is stored (recover saved it); the rotation just
+              // stays a step behind. Recovery still finishes: Health Connect
+              // and the journal delete below run.
             }
           }
           // H1: a workout finished while the app was dead goes to Health
@@ -1781,6 +1783,7 @@ bool deleteWorkoutWithUndo(
               final ok = deps.engine.undoDelete(
                 uuid,
                 rotationBefore: d!.rotationBefore,
+                ledgerEntryBefore: d.ledgerEntryBefore,
               );
               deps.persist?.call();
               if (ok) deps.healthSync(uuid);

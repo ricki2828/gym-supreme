@@ -4,6 +4,16 @@ API v0 (C1, 23-Nov-2026): `lib/src/api.dart` (`GymApi` + view types), `GymEngine
 
 Breaking changes after C1 are listed here, newest first, with an hc ping to t5t and the UI lane.
 
+## 0.4.1 programs P2: engine wiring (additive API; no schema change)
+- `GymApi.finishWorkout(snapshot, {hr, rotation, program})` → `ProgramWrite`: save + rotation + program ledger + program in ONE store transaction (B5); each step idempotent per workout uuid. Both finish call sites (`LiveController._complete`, `flows` recovery) use it; `saveFinished` and `rotationAfterFinish` stay for other callers. A rotation write failure now fails the finish (rolled back, Finish retries) instead of being swallowed.
+- `GymApi.programDay({gymId, typeId, variant})` → `ProgramDay?`; `suggest(..., program: ProgramDay?)`: Heavy main first (warm-ups, top set, back-offs, 180 s rest, never trimmed), variant rep ranges, ramp set targets, each picked muscle a primary lift when time allows. `program: null` = unchanged (goldens byte-identical).
+- `lastTime(..., variant:)`: same-variant sessions, else pre-program ("any", reps capped at the variant's range top), never the other variant. `progress(..., variant:)`, `repRange(e, variant:)`.
+- `PlannedSet.warmup` (default false). `DeletedWorkout.ledgerEntryBefore`; `undoDelete(..., ledgerEntryBefore:)` puts the entry back.
+- `Session.replan(s, {setId: (loadG:, reps:)})`: plan + target of many pending sets, one rev.
+- Program ledger entries may carry an optional `main` map (slot → `{s10, miss, tm_move_g}`), written only when non-empty.
+- Export `export_format` 3: top-level `program` and `program_ledger` (raw stored text or null). Import reads 1, 2 and 3; restores both keys only when the phone has neither (`ImportCounts.programRestored`); an unreadable program in the file is skipped (`programUnreadable`), the rest imports.
+- Cut 2 barrel: `program_store.dart` (setting keys, `ProgramState`, `planProgramDay`, `programAfterFinish`, `triggerExposures`, `historyForVariant`, `variantGhostsForSession`).
+
 ## 0.3 S1: starting weights (additive API; no schema change)
 - `GymApi.startingWeights()`, `setStartingWeight(exerciseId, loadG?)` (null clears; ArgumentError for an unknown, bodyweight or timed lift, or outside 1 g..500 kg), `startingLoad({gymId, exerciseId})`, `startingWeightLifts({gymId})` → `List<StartingWeightLift>`.
 - Stored as the setting row `starting_weights` (`{"<exercise id>": grams}`): no table, no migration, schema stays v2, so 0.2.x can still open the db and the install-over is unchanged.

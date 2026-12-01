@@ -5,6 +5,50 @@ import 'dart:convert';
 
 import 'model.dart';
 
+/// What the main top set did to its slot this session (P2, additive key
+/// `main`): the surplus, whether it was a miss, and the TM change in grams.
+/// Stored because none of it can be re-derived later (the TM moves on).
+class MainResult {
+  const MainResult({
+    required this.s10,
+    required this.miss,
+    required this.tmMoveG,
+  });
+
+  /// Surplus in tenths (plan 1.3).
+  final int s10;
+
+  /// Counted as a miss (never on a TM-frozen exposure).
+  final bool miss;
+
+  /// New TM minus old TM, grams (0 = held; negative = cut).
+  final int tmMoveG;
+
+  Map<String, Object?> toJson() => {
+    's10': s10,
+    'miss': miss,
+    'tm_move_g': tmMoveG,
+  };
+
+  static MainResult fromJson(Object? v, String at) {
+    final m = Json.obj(v, at);
+    return MainResult(
+      s10: Json.integer(Json.req(m, 's10', at), '$at.s10'),
+      miss: Json.boolean(Json.req(m, 'miss', at), '$at.miss'),
+      tmMoveG: Json.integer(Json.req(m, 'tm_move_g', at), '$at.tm_move_g'),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is MainResult &&
+      other.s10 == s10 &&
+      other.miss == miss &&
+      other.tmMoveG == tmMoveG;
+  @override
+  int get hashCode => Object.hash(s10, miss, tmMoveG);
+}
+
 class LedgerEntry {
   const LedgerEntry({
     required this.type,
@@ -17,6 +61,7 @@ class LedgerEntry {
     this.warmupSetIds = const [],
     this.topRir = const {},
     this.wrecked = false,
+    this.main = const {},
   });
 
   final DayType type;
@@ -38,6 +83,10 @@ class LedgerEntry {
   final Map<String, int> topRir;
   final bool wrecked;
 
+  /// Slot id -> the main top set's result (P2). Optional key `main`, written
+  /// only when non-empty, so P1 blobs and encodings are unchanged.
+  final Map<String, MainResult> main;
+
   bool get displaced => variant != plannedVariant;
   bool hasTag(String t) => tags.contains(t);
   bool get isDeload => hasTag(LedgerTags.deload);
@@ -53,6 +102,8 @@ class LedgerEntry {
     'warmup_set_ids': warmupSetIds,
     'top_rir': topRir,
     'wrecked': wrecked,
+    if (main.isNotEmpty)
+      'main': {for (final e in main.entries) e.key: e.value.toJson()},
   };
 
   static LedgerEntry fromJson(Object? v, String at) {
@@ -89,6 +140,12 @@ class LedgerEntry {
           e.key: Json.integer(e.value, '$at.top_rir.${e.key}'),
       },
       wrecked: Json.boolean(Json.req(m, 'wrecked', at), '$at.wrecked'),
+      main: m['main'] == null
+          ? const {}
+          : {
+              for (final e in Json.obj(m['main'], '$at.main').entries)
+                e.key: MainResult.fromJson(e.value, '$at.main.${e.key}'),
+            },
     );
   }
 }

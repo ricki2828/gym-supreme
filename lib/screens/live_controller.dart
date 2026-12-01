@@ -610,20 +610,15 @@ class LiveController extends ChangeNotifier {
 
   /// Store, then delete the journal (B1). Never deletes before the save.
   Future<void> _complete(eng.SessionSnapshot done) async {
-    engine.saveFinished(done);
+    // P2 (B5): the save, the rotation and the program ledger are one
+    // transaction; a failure rolls all back and Finish can be tapped again.
+    // `program` stays null until a session is started from a ProgramDay
+    // (P4 passes ProgramFinish(day: <the started day>) behind
+    // Features.program); a plain session never writes the ledger.
+    engine.finishWorkout(done, rotation: Features.rotation);
     // H1: stored, so Health Connect may have it; fire and forget.
     onStored?.call(done.workoutUuid);
     await port.deleteJournal(done.workoutUuid);
-    final st = store;
-    if (Features.rotation && st != null) {
-      try {
-        c2.rotationAfterFinish(st, done.typeId, workoutUuid: done.workoutUuid);
-      } on Object {
-        // Cosmetic: the workout is stored; the rotation pointer just stays
-        // one step behind (he can tap the right row in the editor). No
-        // error banner.
-      }
-    }
     finishedUuid = done.workoutUuid;
     lastError = null;
     _keepAwake(false);

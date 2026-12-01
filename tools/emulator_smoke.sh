@@ -379,7 +379,7 @@ kept_uuid="$(e2e_field kept <<< "$dl")"
 grep -q '"in_history":false' <<< "$dl" && grep -q '"kept_in_history":true' <<< "$dl" \
   || { echo "::error::API $sdk: the deleted workout is still in history (or the kept one is gone): $dl" >&2; exit 1; }
 ex="$(e2e_lines | grep '"step":"export"')"
-has_uuid "$deleted_uuid" "$ex" && grep -q '"format":2' <<< "$ex" \
+has_uuid "$deleted_uuid" "$ex" && grep -qE '"format":[23]' <<< "$ex" \
   || { echo "::error::API $sdk: export lacks the tombstone: $ex" >&2; exit 1; }
 fatal_check "$PKG" "e2e delete"
 adb shell am force-stop "$PKG"

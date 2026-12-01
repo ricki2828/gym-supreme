@@ -1,5 +1,5 @@
 /// Import (0.3 I1): the counterpart of `GymEngine.export`. Parses an export
-/// bundle (`export_format` 1 or 2) strictly into records before anything is
+/// bundle (`export_format` 1, 2 or 3) strictly into records before anything is
 /// written; the engine then applies it in one store transaction.
 library;
 
@@ -7,6 +7,8 @@ import 'dart:convert';
 
 import 'api.dart';
 import 'model.dart';
+import 'program/ledger.dart';
+import 'program/model.dart';
 import 'snapshot.dart';
 import 'starting_weights.dart';
 
@@ -15,7 +17,7 @@ import 'starting_weights.dart';
 const int importMaxSchemaVersion = 2;
 
 /// The newest `export_format` this build reads.
-const int importMaxExportFormat = 2;
+const int importMaxExportFormat = 3;
 
 /// A file import refuses as a whole: nothing is written. [message] is
 /// written for him (the Diagnostics result line).
@@ -44,6 +46,8 @@ class ImportCounts {
     this.endsClamped = 0,
     this.startingWeightsAdded = 0,
     this.startingWeightsKept = 0,
+    this.programRestored = false,
+    this.programUnreadable = false,
   });
 
   final int exportFormat;
@@ -87,12 +91,21 @@ class ImportCounts {
   /// his own kept.
   final int startingWeightsKept;
 
+  /// The file's program and program ledger (format 3) were restored: this
+  /// phone had neither. Both or neither, never one.
+  final bool programRestored;
+
+  /// The file carries a program that does not parse: it is not restored
+  /// (everything else imports).
+  final bool programUnreadable;
+
   /// Nothing to add: importing would change nothing.
   bool get isNoOp =>
       workoutsAdded == 0 &&
       gymsAdded == 0 &&
       startingWeightsAdded == 0 &&
-      !settingsRestored;
+      !settingsRestored &&
+      !programRestored;
 }
 
 /// One workout of the file, ready for `HistoryStore.upsertWorkout`.
@@ -115,9 +128,19 @@ class ImportBundle {
     required this.settings,
     required this.deletedInFile,
     this.startingWeights = const {},
+    this.program,
+    this.programLedger,
+    this.programUnreadable = false,
   });
 
   final int exportFormat;
+
+  /// Format 3: the program and its ledger as stored, strictly parsed first;
+  /// both null when the file has no program (or it is unreadable). A file
+  /// with a program and no ledger gets an empty ledger.
+  final String? program;
+  final String? programLedger;
+  final bool programUnreadable;
   final List<Gym> gyms;
 
   /// `starting_weights` (0.3 S1, optional in format 2): exercise id to
@@ -242,6 +265,30 @@ ImportBundle parseImportBundle(String text) {
       }
       starting[id] = g;
     }
+    final rawProgram = root['program'];
+    final rawLedger = root['program_ledger'];
+    if (rawProgram != null && rawProgram is! String) {
+      throw const _Bad('program: not a string');
+    }
+    if (rawLedger != null && rawLedger is! String) {
+      throw const _Bad('program_ledger: not a string');
+    }
+    String? program, programLedger;
+    var unreadable = false;
+    if (rawProgram == null && rawLedger != null) {
+      // A ledger without its program is not restorable.
+      unreadable = true;
+    } else if (rawProgram is String) {
+      final p = ProgramParse.parse(rawProgram);
+      final l = LedgerParse.parse(rawLedger as String?);
+      if (p.corrupt || l.corrupt) {
+        unreadable = true;
+      } else {
+        // Validated, then kept byte for byte.
+        program = rawProgram;
+        programLedger = rawLedger ?? l.ledger!.encode();
+      }
+    }
     return ImportBundle(
       exportFormat: format,
       gyms: gyms,
@@ -249,6 +296,9 @@ ImportBundle parseImportBundle(String text) {
       settings: settings,
       deletedInFile: deletedInFile,
       startingWeights: starting,
+      program: program,
+      programLedger: programLedger,
+      programUnreadable: unreadable,
     );
   } on _Bad catch (e) {
     throw ImportRefused('This export is damaged: ${e.what}. Nothing imported.');
