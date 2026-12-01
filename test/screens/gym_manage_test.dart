@@ -279,4 +279,39 @@ void main() {
     expect(find.byKey(const Key('gym.rename')), findsNothing);
     expect(find.byKey(const Key('gym.delete')), findsNothing);
   });
+
+  testWidgets('U16 picker gym chip opens a switcher and re-plans', (
+    tester,
+  ) async {
+    phone(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PickerFlow(deps: deps, gym: home),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Condo gym'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel(RegExp(r'Change gym')));
+    await tester.pumpAndSettle();
+    expect(find.text('SWITCH GYM'), findsOneWidget);
+    await tester.tap(find.byKey(Key('gym_switch.${away.id}')));
+    await tester.pumpAndSettle();
+    expect(find.text('Basement'), findsOneWidget);
+    expect(find.text('Condo gym'), findsNothing);
+  });
+
+  testWidgets('U16 with one gym the chip has no chevron or button', (
+    tester,
+  ) async {
+    engine.deleteGym(away.id);
+    phone(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PickerFlow(deps: deps, gym: home),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel(RegExp(r'Change gym')), findsNothing);
+    expect(find.byIcon(Icons.arrow_drop_down), findsNothing);
+  });
 }

@@ -90,7 +90,15 @@ class _TimerPickerScreenState extends State<TimerPickerScreen> {
             children: [
               for (final p in timerPresets)
                 ChoiceChip(
-                  label: Text(p.block.title, style: LitType.body(14)),
+                  label: Text(
+                    p.block.title,
+                    style: LitType.body(
+                      14,
+                      p.block == b ? Colors.white : Lit.ink,
+                    ),
+                  ),
+                  selectedColor: Lit.ink,
+                  checkmarkColor: Colors.white,
                   selected: p.block == b,
                   onSelected: (_) => _set(() {
                     if (p.block.type == TimerType.amrap) {

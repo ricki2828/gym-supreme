@@ -166,6 +166,23 @@ void main() {
       expect(pbs.where((l) => l.contains('Hotel gym')).length, 1);
     });
 
+    test(
+      'U27 ignoring a flagged set drops its row; an edit brings it back',
+      () {
+        final ws = typoWorkouts();
+        final flag = view(ws).flagged.single.$2;
+        expect(flag.workoutUuid, isNotNull);
+        final c = confirmationOf(flag);
+        final after = view(ws, ignoredFlags: [c]);
+        expect(after.flagged, isEmpty);
+        // Still excluded from the numbers (ignore is not confirm).
+        expect(after.cards.single.bestKg, lessThan(150));
+        // Changed since: the ignore no longer applies.
+        final stale = Confirmation(c.setId, c.loadG + 1000, c.reps);
+        expect(view(ws, ignoredFlags: [stale]).flagged, hasLength(1));
+      },
+    );
+
     test('typo flag: listed, confirm clears it (two parked sets too)', () {
       final ws = typoWorkouts();
       final v = view(ws);

@@ -672,4 +672,48 @@ void main() {
     await tester.tap(find.byKey(const Key('live.undo')));
     expect(undone, 1);
   });
+
+  testWidgets('U9 all done: summary card with sets, volume and time', (
+    tester,
+  ) async {
+    phone(tester);
+    await tester.pumpWidget(
+      app(
+        LiveScreen(
+          view: liveView(allDone: true, doneSets: 15, volumeKg: 6420),
+          onFinish: () {},
+        ),
+      ),
+    );
+    expect(find.byKey(const Key('live.allDoneSummary')), findsOneWidget);
+    expect(find.text('15 sets'), findsOneWidget);
+    expect(find.text('6,420 kg'), findsOneWidget);
+    expect(find.text('FINISH'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('U9 all done at 1.3x does not overflow', (tester) async {
+    phone(tester, textScale: 1.3);
+    await tester.pumpWidget(
+      app(
+        LiveScreen(
+          view: liveView(allDone: true, doneSets: 15, volumeKg: 6420),
+          onFinish: () {},
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('FINISH'), findsOneWidget);
+  });
+
+  testWidgets('U1 steppers: space between -/+ and the value at 1.3x', (
+    tester,
+  ) async {
+    phone(tester, textScale: 1.3);
+    await tester.pumpWidget(app(LiveScreen(view: liveView(loadG: 62500))));
+    expect(tester.takeException(), isNull);
+    final minus = tester.getRect(find.bySemanticsLabel('Less kilograms'));
+    final value = tester.getRect(find.text('62.5').first);
+    expect(value.left - minus.right, greaterThanOrEqualTo(8));
+  });
 }

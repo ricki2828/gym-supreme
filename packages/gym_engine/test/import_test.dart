@@ -251,6 +251,7 @@ void cases(HistoryStore Function() make) {
   const appSettings = {
     'profile': '{"sex":"m","birthYear":1990,"bodyweight":[[1,82000]]}',
     'strength_confirmed': '[{"id":"w6:0","g":24000,"r":8}]',
+    'strength_ignored': '[{"id":"w6:1","g":60000,"r":10}]',
     'rotation': '{"order":["push","pull","legs"],"next":2}',
     'rotation_last_uuid': '"w6"',
   };
@@ -265,7 +266,7 @@ void cases(HistoryStore Function() make) {
     expect(j['export_format'], 2, reason: 'additive key, no format bump');
     final dst = engineOn(make());
     final c = dst.importBundle(file);
-    expect(c.appSettingsRestored, 3, reason: "last uuid rides with rotation");
+    expect(c.appSettingsRestored, 4, reason: "last uuid rides with rotation");
     for (final e in appSettings.entries) {
       expect(dst.store.setting(e.key), e.value, reason: e.key);
     }
@@ -337,6 +338,22 @@ void cases(HistoryStore Function() make) {
       {'id': 'b', 'g': 2000, 'r': 6},
     ]);
     expect(dst.importBundle(jsonEncode(j)).appSettingsRestored, 0);
+  });
+
+  test('U27 ignored strength flags merge by set id; own wins', () {
+    final j = decode(source().engine.export(appVersion: 'x').json);
+    j['app_settings'] = {
+      'strength_ignored':
+          '[{"id":"a","g":1000,"r":5},{"id":"b","g":2000,"r":6}]',
+    };
+    final dst = engineOn(make());
+    dst.store.saveSetting('strength_ignored', '[{"id":"a","g":9000,"r":3}]');
+    final c = dst.importBundle(jsonEncode(j));
+    expect(c.appSettingsRestored, 1);
+    expect(jsonDecode(dst.store.setting('strength_ignored')!), [
+      {'id': 'a', 'g': 9000, 'r': 3},
+      {'id': 'b', 'g': 2000, 'r': 6},
+    ]);
   });
 
   test('B70 own profile and rotation are kept and counted', () {

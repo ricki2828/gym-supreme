@@ -74,6 +74,7 @@ ProgressView view(
   List<eng.WorkoutRecord> ws, {
   Profile profile = const Profile(),
   List<Confirmation> confirmed = const [],
+  List<Confirmation> ignoredFlags = const [],
   int? legacyG,
 }) => buildProgress(
   workouts: ws,
@@ -84,6 +85,7 @@ ProgressView view(
   tzOffsetMin: 0,
   legacyBodyweightG: legacyG,
   confirmed: confirmed,
+  ignoredFlags: ignoredFlags,
 );
 
 /// Weighed in on [date] (82.5 kg).

@@ -28,6 +28,9 @@ ThemeData runSoloTheme({Brightness brightness = Brightness.light}) {
     onPrimary: onButton,
     secondary: t.inkSecondary,
     onSecondary: t.bgBase,
+    // Selected ChoiceChip / FilterChip: ink fill, base-coloured text (B60).
+    secondaryContainer: t.inkPrimary,
+    onSecondaryContainer: t.bgBase,
     tertiary: t.accentArc,
     onTertiary: t.accentArcInk,
     error: t.semDanger,

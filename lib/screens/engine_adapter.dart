@@ -111,10 +111,14 @@ LiveView? liveViewOf(
       ((endMs - s.startedAtMs - s.pausedTotalMs - pausedNow) / 1000).floor();
   var doneSets = 0;
   var leftSets = 0;
+  var volumeG = 0;
   String? undoLabel;
   for (final e in s.exercises) {
     for (final x in e.sets) {
-      if (x.state == eng.SetState.done) doneSets++;
+      if (x.state == eng.SetState.done) {
+        doneSets++;
+        volumeG += (x.loadG ?? 0) * (x.reps ?? 0);
+      }
       if (x.state == eng.SetState.pending) leftSets++;
     }
   }
@@ -161,6 +165,7 @@ LiveView? liveViewOf(
       allDone: true,
       undoLabel: s.finished ? null : undoLabel,
       doneSets: doneSets,
+      volumeKg: volumeG / 1000,
     );
   }
   final ex = s.exercises[c.exercise];

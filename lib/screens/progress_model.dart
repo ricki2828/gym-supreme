@@ -12,6 +12,9 @@ const int trendWeeks = 12;
 const String profileKey = 'profile';
 const String confirmedKey = 'strength_confirmed';
 
+/// Flagged sets he chose to ignore (same entry shape as [confirmedKey]).
+const String ignoredKey = 'strength_ignored';
+
 const _months = [
   'Jan',
   'Feb',
@@ -229,10 +232,18 @@ class Confirmation {
 
 /// Stored under `strength_confirmed`. Old id-only entries (plain strings)
 /// are read as unconfirmed; nothing throws.
-List<Confirmation> loadConfirmed(eng.HistoryStore? store) {
+List<Confirmation> loadConfirmed(eng.HistoryStore? store) =>
+    _loadFlags(store, confirmedKey);
+
+/// Stored under `strength_ignored`: the typo-flagged sets he said to leave
+/// out, as they were then (an edit brings the flag back).
+List<Confirmation> loadIgnored(eng.HistoryStore? store) =>
+    _loadFlags(store, ignoredKey);
+
+List<Confirmation> _loadFlags(eng.HistoryStore? store, String key) {
   if (store == null) return [];
   try {
-    final t = store.setting(confirmedKey);
+    final t = store.setting(key);
     if (t == null) return [];
     final out = <Confirmation>[];
     for (final x in jsonDecode(t) as List) {
@@ -249,6 +260,9 @@ List<Confirmation> loadConfirmed(eng.HistoryStore? store) {
 void saveConfirmed(eng.HistoryStore store, List<Confirmation> list) => store
     .saveSetting(confirmedKey, jsonEncode([for (final c in list) c.toJson()]));
 
+void saveIgnored(eng.HistoryStore store, List<Confirmation> list) => store
+    .saveSetting(ignoredKey, jsonEncode([for (final c in list) c.toJson()]));
+
 /// One set the strength numbers ignored, with the reason in plain words.
 class IgnoredSet {
   const IgnoredSet({
@@ -260,9 +274,13 @@ class IgnoredSet {
     this.light = false,
     this.loadG,
     this.reps,
+    this.workoutUuid,
   });
   final String setId;
   final String when;
+
+  /// The workout the set belongs to (Edit opens it).
+  final String? workoutUuid;
 
   /// "5 × 60 kg", "10 × 60 kg ea".
   final String what;
@@ -452,6 +470,7 @@ ProgressView buildProgress({
   required int tzOffsetMin,
   int? legacyBodyweightG,
   List<Confirmation> confirmed = const [],
+  List<Confirmation> ignoredFlags = const [],
 }) {
   final today = todayIso(nowMs, tzOffsetMin);
   final bw = profile.bodyweight(today, legacyG: legacyBodyweightG);
@@ -463,6 +482,13 @@ ProgressView buildProgress({
   };
   final confirmedIds = {
     for (final c in confirmed)
+      if (setsById[c.setId]?.loadG == c.loadG &&
+          setsById[c.setId]?.reps == c.reps)
+        c.setId,
+  };
+  // An ignore holds only while the set is as it was (an edit voids it).
+  final ignoredIds = {
+    for (final c in ignoredFlags)
       if (setsById[c.setId]?.loadG == c.loadG &&
           setsById[c.setId]?.reps == c.reps)
         c.setId,
@@ -516,6 +542,7 @@ ProgressView buildProgress({
       light: typo && light,
       loadG: s.loadG,
       reps: s.reps,
+      workoutUuid: v.workoutUuid,
     );
   }
 
@@ -552,7 +579,9 @@ ProgressView buildProgress({
         if (v.rejected) ignoredOf(v),
     ];
     for (final i in ignored) {
-      if (i.canConfirm) flagged.add((nameOf(ex), i));
+      if (i.canConfirm && !ignoredIds.contains(i.setId)) {
+        flagged.add((nameOf(ex), i));
+      }
     }
     final trend = List<double?>.filled(trendWeeks, null);
     var sessions = 0;
@@ -693,6 +722,7 @@ class ProgressInput {
     required this.tzOffsetMin,
     this.legacyBodyweightG,
     this.confirmed = const [],
+    this.ignoredFlags = const [],
   });
   final List<eng.WorkoutRecord> workouts;
   final eng.Catalog catalog;
@@ -702,6 +732,7 @@ class ProgressInput {
   final int tzOffsetMin;
   final int? legacyBodyweightG;
   final List<Confirmation> confirmed;
+  final List<Confirmation> ignoredFlags;
 }
 
 ProgressView buildProgressFrom(ProgressInput i) => buildProgress(
@@ -713,6 +744,7 @@ ProgressView buildProgressFrom(ProgressInput i) => buildProgress(
   tzOffsetMin: i.tzOffsetMin,
   legacyBodyweightG: i.legacyBodyweightG,
   confirmed: i.confirmed,
+  ignoredFlags: i.ignoredFlags,
 );
 
 /// How the tab runs the analysis: on a background isolate. Tests swap in
