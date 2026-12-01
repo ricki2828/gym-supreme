@@ -56,6 +56,21 @@ class _WeightListScreenState extends State<WeightListScreen> {
 
   String get _unit => widget.row.perHand ? 'kg ea' : 'kg';
 
+  ScaffoldMessengerState? _messenger;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.maybeOf(context);
+  }
+
+  @override
+  void dispose() {
+    // The Undo only makes sense on this screen (Save or Back leaves it).
+    _messenger?.hideCurrentSnackBar();
+    super.dispose();
+  }
+
   /// Tap on a weight removes it from the draft; the snackbar puts it back.
   void _remove(int g) {
     setState(() => _w.remove(g));

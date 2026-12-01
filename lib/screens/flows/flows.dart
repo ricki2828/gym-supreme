@@ -896,11 +896,17 @@ class _BodyTab extends StatelessWidget {
       return null;
     }
 
-    // The streak as of his latest workout (the Body tab never passed one).
     final latest = deps.engine.history(limit: 1);
     final streak = latest.isEmpty
         ? 0
-        : deps.engine.summary(latest.first.uuid).weeklyStreak;
+        : liveWeeklyStreak(
+            latestStartedAtMs: latest.first.startedAtMs,
+            latestTzOffsetMin: latest.first.tzOffsetMin,
+            nowMs: deps.nowMs(),
+            nowTzOffsetMin: deps.tzOffsetMin(),
+            streakAsOfLatest: () =>
+                deps.engine.summary(latest.first.uuid).weeklyStreak,
+          );
     return BodyScreen(
       muscles: bodyMusclesOf(deps.catalog.muscles, status, lastTypeOf: home),
       weeklyStreak: streak,

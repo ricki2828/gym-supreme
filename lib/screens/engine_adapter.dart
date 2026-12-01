@@ -478,7 +478,7 @@ WorkoutDetailView workoutDetailOf(
                 loadG: s.loadG,
                 // A timer set logs no reps: show the time the block ran.
                 reps: s.kind == eng.SetKind.timed
-                    ? (s.reps ?? timedSeconds(s.blockJson))
+                    ? (s.skipped ? null : (s.reps ?? timedSeconds(s.blockJson)))
                     : s.reps,
                 skipped: s.skipped,
                 timed: s.kind == eng.SetKind.timed,
@@ -514,4 +514,24 @@ int? timedSeconds(String? blockJson) {
   } on Object {
     return null;
   }
+}
+
+/// Local Monday-start week number (same rule as the engine's streak).
+int weekOfMs(int ms, int tzOffsetMin) =>
+    (((ms + tzOffsetMin * 60000) / 86400000).floor() + 3) ~/ 7;
+
+/// The Body tab's streak: the engine's streak as of his latest workout, but 0
+/// once a whole week has passed without a workout (the streak counts back
+/// from the latest workout's week and would otherwise never lapse).
+int liveWeeklyStreak({
+  required int latestStartedAtMs,
+  required int latestTzOffsetMin,
+  required int nowMs,
+  required int nowTzOffsetMin,
+  required int Function() streakAsOfLatest,
+}) {
+  final gap =
+      weekOfMs(nowMs, nowTzOffsetMin) -
+      weekOfMs(latestStartedAtMs, latestTzOffsetMin);
+  return gap > 1 ? 0 : streakAsOfLatest();
 }

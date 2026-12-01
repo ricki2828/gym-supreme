@@ -101,13 +101,9 @@ class LiveController extends ChangeNotifier {
 
   /// Starts a session from [plan] at rev 0.
   Future<void> start(eng.SessionPlan plan) => _enqueue(() async {
-    // The plan only carries a load unit; a bar lift is `barbell`, not `stack`.
     final loadKinds = <String, String>{
       for (final i in plan.items)
-        if (i.unit == eng.LoadUnit.kg &&
-            engine.barSetup(gymId: plan.gymId, exerciseId: i.exerciseId) !=
-                null)
-          i.exerciseId: 'barbell',
+        if (_barKind(plan.gymId, i) case final k?) i.exerciseId: k,
     };
     final s = eng.Session.start(
       plan,
@@ -201,6 +197,13 @@ class LiveController extends ChangeNotifier {
     });
   }
 
+  /// The plan only carries a load unit; a bar lift is `barbell`, not `stack`.
+  String? _barKind(String gymId, eng.PlannedItem item) =>
+      item.unit == eng.LoadUnit.kg &&
+          engine.barSetup(gymId: gymId, exerciseId: item.exerciseId) != null
+      ? 'barbell'
+      : null;
+
   int? _stepLoad(eng.SessionSnapshot s, eng.SnapshotSet set, int delta) {
     final steps = _stepsFor(s);
     if (steps == null || steps.loadsG.isEmpty) return null;
@@ -210,7 +213,10 @@ class LiveController extends ChangeNotifier {
       final c = s.current;
       final kind = c == null ? '' : s.exercises[c.exercise].loadKind;
       final n = steps.loadsG.length;
-      g = steps.loadsG[kind == 'stack' ? (n - 1) ~/ 3 : (n - 1) ~/ 2];
+      // A new bar lift starts at the empty bar, not half way up the plates.
+      g = kind == 'barbell'
+          ? steps.loadsG.first
+          : steps.loadsG[kind == 'stack' ? (n - 1) ~/ 3 : (n - 1) ~/ 2];
       left--;
     }
     for (; left > 0; left--) {
@@ -316,7 +322,12 @@ class LiveController extends ChangeNotifier {
           s.exercises[c.exercise].exerciseId != replacingId) {
         return s;
       }
-      final next = eng.Session.swap(s, c.exercise, item);
+      final next = eng.Session.swap(
+        s,
+        c.exercise,
+        item,
+        loadKind: _barKind(s.gymId, item),
+      );
       swapped = !identical(next, s);
       return next;
     });
