@@ -16,6 +16,7 @@ void main() {
         debugShowCheckedModeBanner: false,
         theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
         home: GymSetupScreen(
+          onSave: () {}, // the app always passes it
           gyms: const [condo],
           currentGymId: 'condo',
           kit: condo.kit,
@@ -40,6 +41,7 @@ void main() {
         debugShowCheckedModeBanner: false,
         theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
         home: GymSetupScreen(
+          onSave: () {}, // the app always passes it
           gyms: const [condo],
           currentGymId: 'condo',
           kit: {...condo.kit, 'barbell', 'plates', 'squat-rack'},

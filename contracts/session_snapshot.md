@@ -37,7 +37,7 @@ One JSON object, used three ways: the Pigeon event payload, one journal line (fs
 | exercises | object[] | in current order (drag reorder changes it) |
 
 ## rest
-`{set_id, ends_at_wall_ms, duration_ms}`. The set whose Done started it. Kotlin re-anchors to elapsedRealtime on receipt. Null when skipped, on pause, on finish, and after the last pending set.
+`{set_id, ends_at_wall_ms, duration_ms}`. The set whose Done started it. Kotlin re-anchors to elapsedRealtime on receipt. Null when skipped, when a rest cut (-15 s) reaches now, on pause, on finish, and after the last pending set.
 
 ## exercises[]
 `exercise_id, name (as logged), load_kind (dumbbell|stack|barbell|bodyweight|timed|...), unilateral (bool), rest_s (int), rep_lo (int|null), rep_hi (int|null), sets[]`.

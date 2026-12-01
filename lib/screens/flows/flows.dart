@@ -703,8 +703,9 @@ String whenLabel(int atMs, int nowMs) {
   if (mins < 60) return mins <= 1 ? 'just now' : '$mins minutes ago';
   final at = DateTime.fromMillisecondsSinceEpoch(atMs);
   final now = DateTime.fromMillisecondsSinceEpoch(nowMs);
-  // Calendar dates compared in UTC so a 23 h or 25 h DST day still counts
-  // as one day (B32); a time in the future reads as today.
+  // `at` and `now` are device-local fields; they are rebuilt as UTC dates only
+  // so the subtraction is whole calendar days even across a 23 h or 25 h DST
+  // day (B32).
   final days = DateTime.utc(
     now.year,
     now.month,

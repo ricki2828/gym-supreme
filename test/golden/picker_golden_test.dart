@@ -35,6 +35,8 @@ void main() {
       tester,
       'b2',
       PickerScreen(
+        // The app always passes it; without one START would read as dimmed.
+        onStart: () {},
         gym: condo,
         days: storyDays,
         selected: pushSelection,
@@ -49,6 +51,8 @@ void main() {
       tester,
       's1_first_run',
       PickerScreen(
+        // The app always passes it; without one START would read as dimmed.
+        onStart: () {},
         gym: condo,
         days: firstRunDays,
         selected: pushSelection,
@@ -62,6 +66,8 @@ void main() {
       tester,
       's2_all_resting',
       PickerScreen(
+        // The app always passes it; without one START would read as dimmed.
+        onStart: () {},
         gym: condo,
         days: allRestingDays,
         selected: const {'abs', 'obliques'},
@@ -75,6 +81,8 @@ void main() {
       tester,
       's3_none',
       PickerScreen(
+        // The app always passes it; without one START would read as dimmed.
+        onStart: () {},
         gym: condo,
         days: storyDays,
         selected: const {},
@@ -89,6 +97,8 @@ void main() {
       tester,
       's4_no_kit',
       PickerScreen(
+        // The app always passes it; without one START would read as dimmed.
+        onStart: () {},
         gym: const GymView(id: 'hotel', name: 'Hotel room', kit: {'bands'}),
         days: {
           ...storyDays,
@@ -143,6 +153,8 @@ void main() {
       tester,
       's5_long_names',
       PickerScreen(
+        // The app always passes it; without one START would read as dimmed.
+        onStart: () {},
         gym: condo,
         days: storyDays,
         selected: pushSelection,
@@ -157,6 +169,8 @@ void main() {
       tester,
       's6_large_font',
       PickerScreen(
+        // The app always passes it; without one START would read as dimmed.
+        onStart: () {},
         gym: condo,
         days: storyDays,
         selected: pushSelection,

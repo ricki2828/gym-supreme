@@ -571,10 +571,10 @@ ProgressView buildProgress({
         bwDate: bwAt?.date,
         trend: trend,
         ignored: ignored,
-        // Only while it is still his first counted session there (B50): the
+        // Only while this is his only session with the lift there (B50): the
         // note must not linger once real history exists.
         firstAtGym:
-            sessions <= 1 &&
+            {for (final v in verdicts) v.startedAtMs}.length <= 1 &&
             verdicts.any((v) => v.reason == eng.RejectReason.coldStart),
         sessions: sessions,
       ),
