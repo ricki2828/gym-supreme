@@ -1465,7 +1465,7 @@ class _GymFlowState extends State<GymFlow> {
               name: e.name,
               weightsG: own.isNotEmpty
                   ? own
-                  : (eng.defaultWeightsG[e.load] ?? const <int>[]),
+                  : eng.defaultWeightsFor(e.id, e.load),
               // Pairs only for dumbbells; a wall ball or kettlebell is one.
               perHand: e.id == 'dumbbells',
               fromDefaults: own.isEmpty,

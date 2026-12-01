@@ -302,4 +302,34 @@ void main() {
     final steps = engine.loadSteps(gymId: kb.id, exerciseId: 'goblet-squat');
     expect(steps.loadsG, [8000, 12000, 16000, 20000, 24000, 28000, 32000]);
   });
+
+  test('B78 the setup list and the engine agree on default weights', () {
+    for (final q in catalog.equipment) {
+      expect(
+        defaultWeightsFor(q.id, q.load),
+        q.id == 'kettlebells'
+            ? defaultKettlebellWeightsG
+            : (defaultWeightsG[q.load] ?? const <int>[]),
+        reason: q.id,
+      );
+    }
+    expect(
+      defaultWeightsFor('kettlebells', 'dumbbell'),
+      isNot(defaultWeightsG['dumbbell']),
+    );
+    // The engine's steps for a kettlebell lift with nothing entered are that
+    // same list.
+    final g = engine.gymFromPreset('condo');
+    final kb = g.copyWith(
+      kit: {
+        ...g.kit,
+        'kettlebells': const KitItem(equipmentId: 'kettlebells'),
+      },
+    );
+    engine.saveGym(kb);
+    expect(
+      engine.loadSteps(gymId: kb.id, exerciseId: 'goblet-squat').loadsG,
+      defaultWeightsFor('kettlebells', 'dumbbell'),
+    );
+  });
 }

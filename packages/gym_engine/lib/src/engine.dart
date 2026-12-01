@@ -814,9 +814,7 @@ class GymEngine implements GymApi {
         loads.addAll(_barbellLoads(bar));
       } else if (eq.load == e.load) {
         final w = item?.weightsG ?? const <int>[];
-        final fallback =
-            defaultWeightsG[id == 'kettlebells' ? id : eq.load] ?? const [];
-        loads.addAll(w.isNotEmpty ? w : fallback);
+        loads.addAll(w.isNotEmpty ? w : defaultWeightsFor(id, eq.load));
       }
     }
     if (loads.isEmpty) loads.addAll(defaultWeightsG[e.load] ?? const []);
