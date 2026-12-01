@@ -1537,6 +1537,7 @@ class GymEngine implements GymApi {
             throw ArgumentError('load must be >= 0, got $loadG');
           }
           if (loadG == 0 &&
+              s.loadG != 0 &&
               const {
                 'dumbbell',
                 'stack',
@@ -1963,12 +1964,13 @@ int _weekKey(int ms, int tzOffsetMin) {
   return ((day + 3) / 7).floor();
 }
 
-/// A stored block that no longer parses exports as null rather than failing
+/// A stored block that no longer parses (or is not an object) exports as null rather than failing
 /// the whole backup.
 Object? _decodeBlock(String? json) {
   if (json == null) return null;
   try {
-    return jsonDecode(json);
+    final v = jsonDecode(json);
+    return v is Map ? v : null;
   } on FormatException {
     return null;
   }

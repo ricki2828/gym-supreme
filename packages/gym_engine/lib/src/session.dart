@@ -740,12 +740,17 @@ SessionSnapshot _carryForward(
 /// Reverses [_carryForward] for an undone [done] set: later pending sets of
 /// the same kind, planned like it, that took its logged value go back to the
 /// target it had before Done (null included: a cold start carries nothing).
+/// Not when a later set of the lift is already done (it confirmed the value).
 SessionSnapshot _uncarry(SessionSnapshot s, int e, int i, SnapshotSet done) {
   if (done.kind == SetKind.timed) return s;
   final loadMoved = done.loadG != null && done.loadG != done.targetLoadG;
   final repsMoved = done.reps != null && done.reps != done.targetReps;
   if (!loadMoved && !repsMoved) return s;
   final ex = s.exercises[e];
+  // A later set already logged on the carried value confirmed it: leave it.
+  for (var k = i + 1; k < ex.sets.length; k++) {
+    if (ex.sets[k].state == SetState.done) return s;
+  }
   var changed = false;
   final sets = [
     for (var k = 0; k < ex.sets.length; k++)

@@ -204,8 +204,17 @@ class WorkoutDetailScreen extends StatelessWidget {
           decimals: true,
           max: 500,
         );
-        if (v != null && (v * 1000).round() > 0) {
-          onEditSet!(s.setId, (v * 1000).round(), s.reps!);
+        if (v != null) {
+          final g = (v * 1000).round();
+          if (g > 0 || g == s.loadG) {
+            onEditSet!(s.setId, g, s.reps!);
+          } else if (context.mounted) {
+            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+              const SnackBar(
+                content: Text('A loaded lift needs more than 0 kg.'),
+              ),
+            );
+          }
         }
       case _SetAction.remove:
         await _confirmRemove(context, lift, index);

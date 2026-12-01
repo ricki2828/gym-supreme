@@ -277,4 +277,13 @@ void main() {
     final d = Session.done(s, 'u:0', nowMs: t0, loadG: 1000);
     expect(d.rest!.durationMs, 105000);
   });
+
+  test('undo keeps the carry when a later set is already done on it', () {
+    final s0 = start([item('a', three)]);
+    var s = Session.done(s0, 'u:0', nowMs: t0, loadG: 220000);
+    s = Session.done(s, 'u:1', nowMs: t0 + 1000);
+    s = Session.undo(s, 'u:0');
+    expect(s.exercises[0].sets[0].state, SetState.pending);
+    expect(s.exercises[0].sets[2].targetLoadG, 220000);
+  });
 }

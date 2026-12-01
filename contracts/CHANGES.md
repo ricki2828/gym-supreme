@@ -1,5 +1,7 @@
 # Contract changes
 
+- 2026-12-01: session_snapshot semantics only (no key or schema change): `exercises[].rest_s` may change mid-session (`Session.setExerciseRest`); undo reverses carry-forward on later pending sets (not past a later done set). Lane bugs-engine.
+
 - 2026-11-23: Pigeon v1, `WorkoutApi` + `WorkoutEvents` (live session, export share, native counters). Lane A.
 - 2026-11-23: `HostInfo` gains `release`, `notificationsEnabled`, `batterySaver`; `GymHostApi.openNotificationSettings()` (Diagnostics, plan 6.2 banner). Additive. Native lane, with its Kotlin implementation.
 - 2026-11-23: `GymHostApi.takeLaunchCommand()` (CI e2e; the `gym_e2e` launch extra, once; dogfood/debug only, null on play). Additive. Native lane.

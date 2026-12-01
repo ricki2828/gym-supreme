@@ -164,6 +164,25 @@ void main() {
       expect(r.w('w6').sets.first.loadG, 24000);
     });
 
+    test('B41 reps on a set already stored at 0 kg still edit', () {
+      final r = rig();
+      r.store.upsertWorkout(
+        rec('z', r.g1, 'push', monday + day, [done(bench, 0, 10)]),
+        snapshotJson: '{}',
+        hr: const [],
+      );
+      r.engine.editWorkout('z', [
+        WorkoutEdit.setValues(r.sid('z', 0), loadG: 0, reps: 12),
+      ]);
+      expect(r.w('z').sets.first.reps, 12);
+      expect(
+        () => r.engine.editWorkout('z', [
+          WorkoutEdit.setValues(r.sid('z', 0), loadG: 0, reps: 12),
+        ]),
+        returnsNormally,
+      );
+    });
+
     test('B44 duration never negative', () {
       final w = rec('x', 'g', 'push', monday, [done(bench, 1000, 5)]);
       final back = WorkoutRecord(
@@ -207,6 +226,7 @@ void main() {
       );
       final sets = (w['sets'] as List).cast<Map<String, Object?>>();
       expect(sets.last['block'], isNull);
+      expect(sets.first['block'], isNull);
     });
   });
 
