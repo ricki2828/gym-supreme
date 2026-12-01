@@ -52,6 +52,26 @@ class LockReducerTest {
     }
 
     @Test
+    fun `a lock-screen Done after a coach replan logs the replanned load (programs P2)`() {
+        // Session.replan set plan AND target of the pending back-offs (25 kg top set missed: 3 x 10 @ 20 kg);
+        // Kotlin reads target_* from the journal head, so Done logs 20 kg x 10 as tap_unchanged.
+        val v = vectors().single { it["case"] == "lockscreen_v1_after_replan" }
+        var s = v["before"] as Map<String, Any?>
+        for (step in v["steps"] as List<Map<String, Any?>>) {
+            s = applied(LockReducer.apply(s, LockReducer.Action.DONE, step["set_id"] as String?, step["now_ms"] as Long))
+        }
+        val sets = ((s["exercises"] as List<Map<String, Any?>>)[0]["sets"] as List<Map<String, Any?>>)
+        for (i in 1..2) {
+            assertEquals("done", sets[i]["state"], "set $i")
+            assertEquals(20000L, sets[i]["load_g"], "set $i load")
+            assertEquals(10L, sets[i]["reps"], "set $i reps")
+            assertEquals("tap_unchanged", sets[i]["completion"], "set $i completion")
+        }
+        assertEquals("pending", sets[3]["state"])
+        assertEquals(20000L, sets[3]["target_load_g"])
+    }
+
+    @Test
     fun `the input snapshot is never mutated`() {
         val before = fixture("resting")
         val bytes = JsonWriter.write(before)
