@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/app/feature_flags.dart';
 import 'package:gym_supreme/screens/view_models.dart';
+
+/// How a test opens the muscle picker from Today: the old button, or the
+/// rotation hero's "Pick muscles" (F1) when the rotation flag is on.
+final String kPickEntry = Features.rotation
+    ? 'Pick muscles'
+    : 'LIGHT SOMETHING UP';
 
 /// Shared UI fixtures: Ricki's condo gym (plan Q14) and the jam's day story
 /// (pull Saturday, legs yesterday, today Tuesday).

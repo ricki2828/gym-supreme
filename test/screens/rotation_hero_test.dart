@@ -1,0 +1,212 @@
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_engine/cut2.dart' as c2;
+import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:gym_supreme/app/feature_flags.dart';
+import 'package:gym_supreme/screens/flows/flows.dart';
+import 'package:gym_supreme/screens/live_screen.dart';
+import 'package:gym_supreme/screens/picker_screen.dart';
+import 'package:gym_supreme/screens/view_models.dart';
+import 'package:gym_supreme/widgets/cut2/rotation_hero.dart';
+
+import 'fixtures.dart';
+import 'flaky_port.dart';
+
+/// F1: Today leads with the rotation's next workout. The flow tests need
+/// `--dart-define=GS_FEATURES=all` (CI runs the suite both ways); the card
+/// widget tests run either way.
+void main() {
+  final catalog = eng.Catalog.fromJson(
+    File('assets/exercises_taxonomy.json').readAsStringSync(),
+    File('assets/exercises.json').readAsStringSync(),
+  );
+  late int now;
+  late eng.GymEngine engine;
+  late eng.MemoryStore store;
+  late GymDeps deps;
+
+  setUp(() {
+    now = DateTime.utc(2026, 12, 1, 1).millisecondsSinceEpoch;
+    store = eng.MemoryStore();
+    engine = eng.GymEngine(
+      catalog: catalog,
+      store: store,
+      nowMs: () => now,
+      tzOffsetMin: () => 480,
+      random: Random(5),
+    );
+    engine.saveGym(engine.gymFromPreset('condo', name: 'Condo gym'));
+    deps = GymDeps(
+      engine: engine,
+      port: FlakyPort(),
+      catalog: catalog,
+      appVersion: 'test',
+      nowMs: () => now,
+      tzOffsetMin: () => 480,
+      store: store,
+    );
+  });
+
+  Future<void> pumpRoot(WidgetTester tester, {double textScale = 1}) async {
+    phone(tester, textScale: textScale);
+    await tester.pumpWidget(MaterialApp(home: GymRoot(deps: deps)));
+    await tester.pumpAndSettle();
+  }
+
+  group('flag on', () {
+    final skip = Features.rotation ? null : 'needs GS_FEATURES=rotation|all';
+
+    testWidgets('Today shows the next type with the planned lifts', (
+      tester,
+    ) async {
+      await pumpRoot(tester);
+      expect(find.byKey(const Key('today.hero')), findsOneWidget);
+      expect(find.text('PUSH DAY'), findsOneWidget);
+      expect(find.text('START PUSH'), findsOneWidget);
+      final plan = engine.suggest(
+        gymId: engine.gyms().single.id,
+        muscleIds: eng.workoutType('push')!.muscles,
+        typeId: 'push',
+        minutes: 45,
+        seed: engine.counters().sessionsTotal + 1,
+      );
+      expect(plan.items, isNotEmpty);
+      for (final i in plan.items) {
+        expect(find.text(i.name), findsWidgets);
+      }
+      expect(find.text('LIGHT SOMETHING UP'), findsNothing);
+    }, skip: skip);
+
+    testWidgets('START goes straight to the live screen', (tester) async {
+      await pumpRoot(tester);
+      await tester.tap(find.byKey(const Key('today.hero.start')));
+      await tester.pumpAndSettle();
+      expect(find.byType(LiveScreen), findsOneWidget);
+      expect(find.byType(PickerScreen), findsNothing);
+    }, skip: skip);
+
+    testWidgets('Do Pull instead swaps the card; the pointer stays', (
+      tester,
+    ) async {
+      await pumpRoot(tester);
+      await tester.tap(find.byKey(const Key('today.hero.alt.pull')));
+      await tester.pumpAndSettle();
+      expect(find.text('PULL DAY'), findsOneWidget);
+      expect(find.text('START PULL'), findsOneWidget);
+      expect(c2.loadRotation(store).nextId, 'push', reason: 'not skipped');
+      await tester.tap(find.byKey(const Key('today.hero.start')));
+      await tester.pumpAndSettle();
+      expect(find.byType(LiveScreen), findsOneWidget);
+    }, skip: skip);
+
+    testWidgets('Pick muscles opens the picker', (tester) async {
+      await pumpRoot(tester);
+      await tester.tap(find.byKey(const Key('today.hero.pick')));
+      await tester.pumpAndSettle();
+      expect(find.byType(PickerScreen), findsOneWidget);
+    }, skip: skip);
+
+    testWidgets('an empty rotation keeps the old button', (tester) async {
+      c2.saveRotation(store, c2.Rotation(const []));
+      await pumpRoot(tester);
+      expect(find.byKey(const Key('today.hero')), findsNothing);
+      expect(find.text('LIGHT SOMETHING UP'), findsOneWidget);
+    }, skip: skip);
+
+    for (final scale in [1.3]) {
+      testWidgets('START is on screen at 320x580 and ${scale}x text', (
+        tester,
+      ) async {
+        phone(tester, textScale: scale);
+        tester.view.physicalSize = const Size(320 * 2.625, 580 * 2.625);
+        await tester.pumpWidget(MaterialApp(home: GymRoot(deps: deps)));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final start = find.byKey(const Key('today.hero.start'));
+        expect(start, findsOneWidget);
+        // The page scrolls; START is reachable and tappable.
+        await tester.ensureVisible(start);
+        await tester.pumpAndSettle();
+        final r = tester.getRect(start);
+        expect(r.bottom, lessThanOrEqualTo(580));
+        expect(r.top, greaterThanOrEqualTo(0));
+      }, skip: skip);
+    }
+  });
+
+  testWidgets('flag off: Today is unchanged', (tester) async {
+    await pumpRoot(tester);
+    expect(find.byKey(const Key('today.hero')), findsNothing);
+    expect(find.text('LIGHT SOMETHING UP'), findsOneWidget);
+  }, skip: Features.rotation ? 'only meaningful with the flag off' : null);
+
+  group('RotationHeroCard', () {
+    Future<void> pumpCard(
+      WidgetTester tester, {
+      required Size logical,
+      double textScale = 1,
+      void Function(String)? onAlt,
+      VoidCallback? onStart,
+    }) async {
+      tester.view.physicalSize = logical * 2.625;
+      tester.view.devicePixelRatio = 2.625;
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: RotationHeroCard(
+                type: WorkoutType.push,
+                title: 'Push',
+                dayLine: 'ROTATION · DAY 1 OF 3',
+                muscleLine: 'Chest · Front delts · Triceps',
+                plan: pushPlan,
+                gymName: 'Condo gym',
+                alternatives: const [('pull', 'Pull'), ('legs', 'Legs')],
+                onStart: onStart ?? () {},
+                onAlternative: onAlt ?? (_) {},
+                onPickMuscles: () {},
+                onGymTap: () {},
+                onRotation: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('1.3x text on a 320x580 phone: no overflow, START reachable', (
+      tester,
+    ) async {
+      await pumpCard(tester, logical: const Size(320, 580), textScale: 1.3);
+      expect(tester.takeException(), isNull);
+      final start = find.byKey(const Key('today.hero.start'));
+      await tester.ensureVisible(start);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(start).bottom, lessThanOrEqualTo(580));
+    });
+
+    testWidgets('taps: START and Do Legs instead', (tester) async {
+      var started = 0;
+      String? alt;
+      await pumpCard(
+        tester,
+        logical: const Size(412, 915),
+        onStart: () => started++,
+        onAlt: (id) => alt = id,
+      );
+      await tester.tap(find.byKey(const Key('today.hero.start')));
+      await tester.tap(find.byKey(const Key('today.hero.alt.legs')));
+      expect(started, 1);
+      expect(alt, 'legs');
+      expect(find.text('5 lifts · 45 min'), findsNothing);
+      expect(find.textContaining('lifts · 45 min'), findsOneWidget);
+    });
+  });
+}

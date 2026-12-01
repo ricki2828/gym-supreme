@@ -16,6 +16,7 @@ import 'package:gym_supreme/screens/starting_weights_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/screens/weight_list_screen.dart';
 import 'package:gym_supreme/widgets/session_log_sheet.dart';
+import 'package:gym_supreme/widgets/cut2/rotation_hero.dart';
 import 'package:gym_supreme/screens/workout_detail_screen.dart';
 
 import 'diagnostics_fixtures.dart';
@@ -118,6 +119,23 @@ void main() {
         stepLoad: (g, d) => g,
         onSave: (_, _, _) async => true,
         onDelete: (_) async => true,
+    // F1: Today's rotation hero (START, Do X instead, Pick muscles, chip).
+    'rotation hero': Scaffold(
+      body: SingleChildScrollView(
+        child: RotationHeroCard(
+          type: WorkoutType.push,
+          title: 'Push',
+          dayLine: 'ROTATION · DAY 1 OF 3',
+          muscleLine: 'Chest · Triceps',
+          plan: pushPlan,
+          gymName: 'Condo gym',
+          alternatives: const [('pull', 'Pull'), ('legs', 'Legs')],
+          onStart: noop,
+          onAlternative: noop1,
+          onPickMuscles: noop,
+          onGymTap: noop,
+          onRotation: noop,
+        ),
       ),
     ),
     // F5: the lift page (range chips, show more, left-out toggle).

@@ -86,7 +86,7 @@ void main() {
     expect(find.text('GYM SUPREME'), findsOneWidget);
 
     // Item 2-3: pick chest, a suggestion appears.
-    await tapText(tester, 'LIGHT SOMETHING UP');
+    await tapText(tester, kPickEntry);
     expect(find.byType(PickerScreen), findsOneWidget);
     await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
     await tester.pumpAndSettle();
@@ -125,7 +125,7 @@ void main() {
       'picker is a Push session', (tester) async {
     await pumpRoot(tester);
     await tapText(tester, 'SAVE · 5 ON THE FLOOR');
-    await tapText(tester, 'LIGHT SOMETHING UP');
+    await tapText(tester, kPickEntry);
     for (final row in ['Chest', 'Shoulders', 'Triceps']) {
       final f = find.bySemanticsLabel(RegExp('^$row, '));
       await tester.ensureVisible(f.first);
@@ -138,7 +138,7 @@ void main() {
   testWidgets('review P1-3: Back + Biceps is a Pull session', (tester) async {
     await pumpRoot(tester);
     await tapText(tester, 'SAVE · 5 ON THE FLOOR');
-    await tapText(tester, 'LIGHT SOMETHING UP');
+    await tapText(tester, kPickEntry);
     for (final row in ['Back', 'Biceps, forearms']) {
       final f = find.bySemanticsLabel(RegExp('^${RegExp.escape(row)}, '));
       await tester.ensureVisible(f.first);
@@ -153,7 +153,7 @@ void main() {
   ) async {
     engine.saveGym(engine.gymFromPreset('condo'));
     await pumpRoot(tester);
-    await tapText(tester, 'LIGHT SOMETHING UP');
+    await tapText(tester, kPickEntry);
     await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
     await tester.pumpAndSettle();
     await tapText(tester, 'START PUSH');
@@ -196,7 +196,7 @@ void main() {
   });
 
   Future<void> startChest(WidgetTester tester) async {
-    await tapText(tester, 'LIGHT SOMETHING UP');
+    await tapText(tester, kPickEntry);
     await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
     await tester.pumpAndSettle();
     await tapText(tester, 'START PUSH');
@@ -252,7 +252,7 @@ void main() {
   testWidgets('picker minutes feed the suggestion', (tester) async {
     engine.saveGym(engine.gymFromPreset('condo'));
     await pumpRoot(tester);
-    await tapText(tester, 'LIGHT SOMETHING UP');
+    await tapText(tester, kPickEntry);
     await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
     await tester.pumpAndSettle();
     final at30 = engine.suggest(
@@ -275,7 +275,7 @@ void main() {
   ) async {
     engine.saveGym(engine.gymFromPreset('condo'));
     await pumpRoot(tester);
-    await tapText(tester, 'LIGHT SOMETHING UP');
+    await tapText(tester, kPickEntry);
     final chest = find.bySemanticsLabel(RegExp(r'^Chest, '));
     await tester.tap(chest);
     await tester.pumpAndSettle();
@@ -458,7 +458,7 @@ void main() {
   ) async {
     engine.saveGym(engine.gymFromPreset('condo'));
     await pumpRoot(tester);
-    await tapText(tester, 'LIGHT SOMETHING UP');
+    await tapText(tester, kPickEntry);
     await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
     await tester.pumpAndSettle();
     await tapText(tester, 'START PUSH');
@@ -482,7 +482,7 @@ void main() {
   ) async {
     await pumpRoot(tester);
     await tapText(tester, 'SAVE · 5 ON THE FLOOR');
-    await tapText(tester, 'LIGHT SOMETHING UP');
+    await tapText(tester, kPickEntry);
     await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
     await tester.pumpAndSettle();
     await tapText(tester, 'START PUSH');

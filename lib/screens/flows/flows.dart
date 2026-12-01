@@ -11,6 +11,7 @@ import '../../app/workout_port.dart';
 import '../../widgets/cut2/amrap_entry.dart';
 import '../../widgets/cut2/ghost_lines.dart';
 import '../../widgets/cut2/rotation_chip.dart';
+import '../../widgets/cut2/rotation_hero.dart';
 import '../../widgets/cut2/timer_panel.dart';
 import '../../widgets/session_log_sheet.dart';
 import '../cut2/rotation_screen.dart';
@@ -259,6 +260,18 @@ class _GymRootState extends State<GymRoot> {
       ),
     );
     if (plan == null || !mounted) return;
+    await _startPlan(plan);
+  }
+
+  /// Switch the gym Today plans for (the hero's chip).
+  Future<void> _switchGym() async {
+    final id = await showGymSwitcher(context, _engine.gyms(), _gymId!);
+    if (id == null || id == _gymId || !mounted) return;
+    setState(() => _gymId = id);
+  }
+
+  /// Start a session from a plan: the picker's Start, or the hero's.
+  Future<void> _startPlan(eng.SessionPlan plan) async {
     await _askNotifications();
     if (!mounted) return;
     final c = widget.deps.liveController();
@@ -379,6 +392,8 @@ class _GymRootState extends State<GymRoot> {
         gym: gym,
         pending: _pending,
         onStart: _openPicker,
+        onStartPlan: _startPlan,
+        onSwitchGym: _switchGym,
         onResume: _resume,
         onDiscard: _discardPending,
         onHistoryChanged: () {
@@ -457,6 +472,8 @@ class _Today extends StatefulWidget {
     required this.pending,
     required this.onStart,
     required this.onResume,
+    this.onStartPlan,
+    this.onSwitchGym,
     this.onDiscard,
     this.onHistoryChanged,
     this.onOpenDiagnostics,
@@ -476,6 +493,10 @@ class _Today extends StatefulWidget {
   final eng.SessionSnapshot? pending;
   final VoidCallback onStart;
   final VoidCallback onResume;
+
+  /// F1: start straight from the rotation hero's plan.
+  final Future<void> Function(eng.SessionPlan plan)? onStartPlan;
+  final VoidCallback? onSwitchGym;
   final VoidCallback? onDiscard;
 
   /// A workout was deleted, restored or edited: rebuild Today's list.
@@ -514,6 +535,18 @@ class _TodayState extends State<_Today> {
     final rows = [for (final r in fetched.take(_limit)) historyRowOf(r)];
     final p = pending;
     final pv = p == null ? null : liveViewOf(p, nowMs: deps.nowMs());
+    // F1: with rotation on and nothing paused, Today leads with the next
+    // workout; anything the hero cannot show falls back to the old button.
+    final hero = p == null && onStartPlan != null && deps.store != null
+        ? RotationHero.maybe(
+            deps: deps,
+            gym: gym,
+            onStartPlan: onStartPlan!,
+            onPickMuscles: onStart,
+            onSwitchGym: onSwitchGym,
+            onChanged: onHistoryChanged,
+          )
+        : null;
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
@@ -521,7 +554,7 @@ class _TodayState extends State<_Today> {
           Row(
             children: [
               Expanded(child: Text('GYM SUPREME', style: LitType.display(40))),
-              GymChip(name: gym.name),
+              if (hero == null) GymChip(name: gym.name),
             ],
           ),
           const SizedBox(height: 16),
@@ -596,18 +629,21 @@ class _TodayState extends State<_Today> {
             ),
             const SizedBox(height: 16),
           ],
-          BigButton(
-            label: 'LIGHT SOMETHING UP',
-            colour: Lit.ink,
-            ink: Colors.white,
-            height: 72,
-            fontSize: 36,
-            radius: 20,
-            onTap: p == null ? onStart : null,
-            semanticLabel: p == null
-                ? 'Pick muscles and start a session'
-                : 'Finish or resume the paused session first',
-          ),
+          if (hero != null)
+            hero
+          else
+            BigButton(
+              label: 'LIGHT SOMETHING UP',
+              colour: Lit.ink,
+              ink: Colors.white,
+              height: 72,
+              fontSize: 36,
+              radius: 20,
+              onTap: p == null ? onStart : null,
+              semanticLabel: p == null
+                  ? 'Pick muscles and start a session'
+                  : 'Finish or resume the paused session first',
+            ),
           const SizedBox(height: 24),
           Text('HISTORY', style: LitType.display(32)),
           const SizedBox(height: 8),
@@ -1069,6 +1105,167 @@ class _BodyTab extends StatelessWidget {
   }
 }
 
+/// Today's rotation hero (F1). [maybe] is null (so Today keeps its button)
+/// when the flag is off, the rotation is empty, or the type has no lifts here.
+class RotationHero extends StatefulWidget {
+  const RotationHero._({
+    required this.deps,
+    required this.gym,
+    required this.onStartPlan,
+    required this.onPickMuscles,
+    this.onSwitchGym,
+    this.onChanged,
+  });
+  final GymDeps deps;
+  final eng.Gym gym;
+  final Future<void> Function(eng.SessionPlan plan) onStartPlan;
+  final VoidCallback onPickMuscles;
+  final VoidCallback? onSwitchGym;
+  final VoidCallback? onChanged;
+
+  static Widget? maybe({
+    required GymDeps deps,
+    required eng.Gym gym,
+    required Future<void> Function(eng.SessionPlan plan) onStartPlan,
+    required VoidCallback onPickMuscles,
+    VoidCallback? onSwitchGym,
+    VoidCallback? onChanged,
+  }) {
+    final st = deps.store;
+    if (!Features.rotation || st == null) return null;
+    final r = c2.loadRotation(st);
+    final id = r.nextId;
+    if (id == null || (eng.workoutType(id)?.muscles.isEmpty ?? true)) {
+      return null;
+    }
+    return RotationHero._(
+      deps: deps,
+      gym: gym,
+      onStartPlan: onStartPlan,
+      onPickMuscles: onPickMuscles,
+      onSwitchGym: onSwitchGym,
+      onChanged: onChanged,
+    );
+  }
+
+  @override
+  State<RotationHero> createState() => _RotationHeroState();
+}
+
+class _RotationHeroState extends State<RotationHero> {
+  /// "Do X instead": shown for [_forNext]; resets when the pointer moves.
+  String? _override;
+  String? _forNext;
+
+  eng.GymApi get _engine => widget.deps.engine;
+
+  /// Same plan the picker would build for that type's muscles (same seed).
+  eng.SessionPlan _plan(eng.WorkoutType t) => _engine.suggest(
+    gymId: widget.gym.id,
+    muscleIds: t.muscles,
+    typeId: t.id,
+    minutes: _nearestBudget(_engine.settings().defaultMinutes),
+    seed: _engine.counters().sessionsTotal + 1,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final st = widget.deps.store!;
+    final r = c2.loadRotation(st);
+    if (_forNext != r.nextId) {
+      _forNext = r.nextId;
+      _override = null;
+    }
+    final order = r.order;
+    final shown = _override != null && order.contains(_override)
+        ? _override!
+        : r.nextId!;
+    final t = eng.workoutType(shown);
+    final vt = workoutTypeOf(shown);
+    if (t == null || vt == null || t.muscles.isEmpty) {
+      return _fallback();
+    }
+    final plan = _plan(t);
+    if (plan.items.isEmpty) return _fallback();
+    final names = {for (final m in widget.deps.catalog.muscles) m.id: m.name};
+    return RotationHeroCard(
+      type: vt,
+      title: t.name,
+      dayLine: 'ROTATION · DAY ${order.indexOf(shown) + 1} OF ${order.length}',
+      muscleLine: [for (final m in t.muscles) names[m] ?? m].join(' · '),
+      plan: planViewOf(plan, muscleNames: const []),
+      gymName: widget.gym.name,
+      alternatives: [
+        for (final id in order)
+          if (id != shown && (eng.workoutType(id)?.muscles.isNotEmpty ?? false))
+            (id, eng.workoutType(id)!.name),
+      ],
+      onStart: () => widget.onStartPlan(plan),
+      onAlternative: (id) => setState(() => _override = id),
+      onPickMuscles: widget.onPickMuscles,
+      onGymTap: _engine.gyms().length > 1 ? widget.onSwitchGym : null,
+      onRotation: () async {
+        await openRotationEditor(context, st);
+        if (mounted) setState(() => _override = null);
+        widget.onChanged?.call();
+      },
+    );
+  }
+
+  Widget _fallback() => BigButton(
+    label: 'LIGHT SOMETHING UP',
+    colour: Lit.ink,
+    ink: Colors.white,
+    height: 72,
+    fontSize: 36,
+    radius: 20,
+    onTap: widget.onPickMuscles,
+    semanticLabel: 'Pick muscles and start a session',
+  );
+}
+
+/// The chip closest to his default, so one is always selected.
+int _nearestBudget(int m) =>
+    const [30, 45, 60].reduce((a, b) => (a - m).abs() <= (b - m).abs() ? a : b);
+
+/// "SWITCH GYM" sheet (U16): the saved gyms, a tick on the current one.
+/// Pops the chosen gym id, or null.
+Future<String?> showGymSwitcher(
+  BuildContext context,
+  List<eng.Gym> gyms,
+  String currentId,
+) => showModalBottomSheet<String>(
+  context: context,
+  backgroundColor: Lit.ink,
+  builder: (ctx) => SafeArea(
+    child: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+            child: Text('SWITCH GYM', style: LitType.display(24, Colors.white)),
+          ),
+          for (final g in gyms)
+            ListTile(
+              key: Key('gym_switch.${g.id}'),
+              minVerticalPadding: 12,
+              title: Text(
+                g.name,
+                style: LitType.body(16, Colors.white, FontWeight.w700),
+              ),
+              trailing: g.id == currentId
+                  ? const Icon(Icons.check, color: Colors.white)
+                  : null,
+              onTap: () => Navigator.of(ctx).pop(g.id),
+            ),
+        ],
+      ),
+    ),
+  ),
+);
+
 /// Muscle picker over the engine: selection order (first = lead muscle),
 /// suggestion on every change, local reorder before Start.
 class PickerFlow extends StatefulWidget {
@@ -1094,41 +1291,7 @@ class _PickerFlowState extends State<PickerFlow> {
   late eng.Gym _gym = widget.gym;
 
   Future<void> _switchGym() async {
-    final gyms = _engine.gyms();
-    final id = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Lit.ink,
-      builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                child: Text(
-                  'SWITCH GYM',
-                  style: LitType.display(24, Colors.white),
-                ),
-              ),
-              for (final g in gyms)
-                ListTile(
-                  key: Key('gym_switch.${g.id}'),
-                  minVerticalPadding: 12,
-                  title: Text(
-                    g.name,
-                    style: LitType.body(16, Colors.white, FontWeight.w700),
-                  ),
-                  trailing: g.id == _gym.id
-                      ? const Icon(Icons.check, color: Colors.white)
-                      : null,
-                  onTap: () => Navigator.of(ctx).pop(g.id),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
+    final id = await showGymSwitcher(context, _engine.gyms(), _gym.id);
     if (id == null || id == _gym.id || !mounted) return;
     final g = _engine.gym(id);
     if (g == null) return;
@@ -1145,13 +1308,6 @@ class _PickerFlowState extends State<PickerFlow> {
 
   /// Time budget; starts at his default (settings), 45 unless changed.
   late int _minutes = _nearestBudget(_engine.settings().defaultMinutes);
-
-  /// The chip closest to his default, so one is always selected.
-  static int _nearestBudget(int m) => const [
-    30,
-    45,
-    60,
-  ].reduce((a, b) => (a - m).abs() <= (b - m).abs() ? a : b);
 
   /// Variety seed (t61, item 4): the stored workout count + 1, fixed while
   /// this picker is open so the list never reshuffles on a tap. It only
@@ -1273,22 +1429,26 @@ class _PickerFlowState extends State<PickerFlow> {
   }
 
   Future<void> _editRotation(eng.HistoryStore st) async {
-    await Navigator.of(context).push(
+    await openRotationEditor(context, st);
+    if (mounted) setState(() {});
+  }
+}
+
+/// The rotation editor over the stored rotation (picker chip and Today hero).
+Future<void> openRotationEditor(BuildContext context, eng.HistoryStore st) =>
+    Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => StatefulBuilder(
           // Re-read from the store on every change: never a stale copy.
           builder: (context, setLocal) => RotationScreen(
             rotation: c2.loadRotation(st),
-            names: _typeNames,
-            colours: _typeColours,
+            names: _PickerFlowState._typeNames,
+            colours: _PickerFlowState._typeColours,
             onChanged: (r) => setLocal(() => c2.saveRotation(st, r)),
           ),
         ),
       ),
     );
-    if (mounted) setState(() {});
-  }
-}
 
 /// The live screen over a [LiveController]. Pops with the workout uuid on
 /// finish, or null when paused.
