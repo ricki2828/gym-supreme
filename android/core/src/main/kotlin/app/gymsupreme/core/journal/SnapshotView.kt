@@ -39,6 +39,8 @@ data class SnapshotView(
      */
     val blocks: List<TimerBlockSpec> = emptyList(),
     val badBlocks: Int = 0,
+    /** Sets with state `done` only (a skipped set is handled, not logged): the "N sets" text. */
+    val setsLogged: Int = 0,
 ) {
     data class Current(
         val exerciseName: String,
@@ -73,6 +75,7 @@ data class SnapshotView(
             var currentSetId: String? = null
             var lockEligible = false
             var done = 0
+            var logged = 0
             var total = 0
             val blocks = ArrayList<TimerBlockSpec>()
             var badBlocks = 0
@@ -85,6 +88,7 @@ data class SnapshotView(
                         val b = block(set)
                         if (b === BAD) badBlocks++ else if (b != null) blocks.add(b)
                     }
+                    if (state == "done") logged++
                     if (state != "pending") {
                         done++
                     } else if (current == null) {
@@ -105,7 +109,7 @@ data class SnapshotView(
             }
             return SnapshotView(
                 paused, rest, current, done, total, s.longOrNull("rev") ?: -1, currentSetId, lockEligible,
-                s.strOrNull("workout_uuid"), blocks, badBlocks,
+                s.strOrNull("workout_uuid"), blocks, badBlocks, logged,
             )
         }
 
@@ -139,10 +143,14 @@ data class SnapshotView(
             return TimerBlockSpec(setId, run, anchor, out)
         }
 
-        /** Grams to "22.5 kg" / "20 kg". */
+        /** Grams to "22.5 kg" / "21.25 kg" / "20 kg": up to two decimals, trailing zeros trimmed. */
         fun kg(g: Long): String {
-            val tenths = Math.round(g / 100.0)
-            return if (tenths % 10 == 0L) "${tenths / 10} kg" else "${tenths / 10}.${Math.abs(tenths % 10)} kg"
+            val hundredths = Math.round(g / 10.0)
+            val sign = if (hundredths < 0) "-" else ""
+            val a = Math.abs(hundredths)
+            val whole = a / 100
+            val frac = (a % 100).toString().padStart(2, '0').trimEnd('0')
+            return if (frac.isEmpty()) "$sign$whole kg" else "$sign$whole.$frac kg"
         }
     }
 }

@@ -125,10 +125,6 @@ class BleHrClient(context: Context) {
             done(Result.failure(IllegalStateException("bluetooth off")))
             return
         }
-        if (!hasPermissions()) {
-            done(Result.failure(SecurityException("bluetooth permission missing")))
-            return
-        }
         val scanner = a.bluetoothLeScanner
         if (scanner == null) {
             done(Result.failure(IllegalStateException("no LE scanner")))
@@ -565,7 +561,9 @@ class BleHrClient(context: Context) {
                     Log.i(TAG, "disconnected status=$status")
                     trail.note("link down status=$status state=${policy.state} wasConnected=$connected")
                     val hunting = policy.state == BleReconnectPolicy.LinkState.HUNTING
-                    if (hunting) closeGatt() // only the passive connect gave up; the hunt's scan carries on
+                    // The link is dead either way: free the handle now (a Nothing action would leave it open).
+                    // When hunting only the passive connect gave up; the hunt's scan carries on.
+                    closeGatt()
                     setConnected(false)
                     listener?.onNoContact()
                     if (!hunting) apply(policy.onDisconnected(now()))

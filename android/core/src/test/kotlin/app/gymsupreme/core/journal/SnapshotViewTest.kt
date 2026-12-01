@@ -56,4 +56,22 @@ class SnapshotViewTest {
         assertEquals("2.5 kg ea", line("dumbbell", 2500, null))
         assertEquals("Bodyweight +10 kg x 8", line("bodyweight", 10000, 8))
     }
+
+    @Test
+    fun `kg shows up to two decimals and trims zeros (B79)`() {
+        assertEquals("21.25 kg", SnapshotView.kg(21250))
+        assertEquals("22.5 kg", SnapshotView.kg(22500))
+        assertEquals("20 kg", SnapshotView.kg(20000))
+        assertEquals("2.05 kg", SnapshotView.kg(2050))
+        assertEquals("0.5 kg", SnapshotView.kg(500))
+        assertEquals("0 kg", SnapshotView.kg(0))
+        assertEquals("21.25 kg ea x 8", SnapshotView.of(snap("active", "null", ex("E", "dumbbell", set("a", "pending", 21250, 8)))).doneLine())
+    }
+
+    @Test
+    fun `setsLogged counts done only, setsDone still counts skipped (B80)`() {
+        val v = SnapshotView.of(snap("paused", "null", ex("Lat pulldown", "stack", set("a", "skipped", 40000, 10, 1), set("b", "done", 40000, 10, 2))))
+        assertEquals(2, v.setsDone)
+        assertEquals(1, v.setsLogged)
+    }
 }
