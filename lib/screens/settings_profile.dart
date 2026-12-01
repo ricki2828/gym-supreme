@@ -183,6 +183,11 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
                 FilledButton(
                   key: const Key('profile.add'),
                   onPressed: _addWeighIn,
+                  // The theme's minimumSize is Size.fromHeight(64): infinite
+                  // width, which throws inside a Row (B34).
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(64, 56),
+                  ),
                   child: const Text('Add'),
                 ),
               ],

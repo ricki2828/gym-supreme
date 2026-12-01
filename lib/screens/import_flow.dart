@@ -96,6 +96,15 @@ Future<eng.ImportCounts?> runImport(
   } on eng.ImportRefused catch (e) {
     await _message(context, 'Nothing imported', e.message);
     return null;
+  } on Object catch (e) {
+    // A storage error mid-import: say so instead of an unhandled async error.
+    if (!context.mounted) return null;
+    await _message(
+      context,
+      'Nothing imported',
+      'The import could not be saved ($e). Your workouts are unchanged.',
+    );
+    return null;
   }
   afterImport?.call();
   if (!context.mounted) return r;
@@ -143,6 +152,11 @@ List<String> importLines(eng.ImportCounts c, {required bool applied}) {
           '${applied ? 'filled in' : 'will be filled in'} from the file.',
     if (c.appSettingsKept > 0)
       'Profile or rotation already set here: yours kept.',
+    if (c.programRestored)
+      'Program: ${applied ? 'restored' : 'will be restored'} from the file.',
+    if (c.programUnreadable)
+      'Program: the file has one that could not be read, so it was '
+          'left out.',
     if (c.endsClamped > 0)
       '${n(c.endsClamped, 'workout', 'workouts')} had a clock change: '
           'duration set to 0.',

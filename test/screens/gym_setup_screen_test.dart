@@ -102,18 +102,21 @@ void main() {
     expect(opened, ['dumbbells', 'cable-stack']);
   });
 
-  testWidgets('presets and save fire; empty kit cannot save', (tester) async {
-    phone(tester);
-    String? preset;
-    var saved = 0;
-    await tester.pumpWidget(
-      screen(onPreset: (p) => preset = p, onSave: () => saved++),
-    );
-    await tester.tap(find.text('Condo gym'));
-    expect(preset, 'condo');
-    await tester.tap(find.text('SAVE · 5 ON THE FLOOR'));
-    await tester.pumpWidget(screen(kit: const {}, onSave: () => saved++));
-    await tester.tap(find.text('SAVE · 0 ON THE FLOOR'));
-    expect(saved, 1);
-  });
+  testWidgets(
+    'presets and save fire; empty kit saves as bodyweight only (B31)',
+    (tester) async {
+      phone(tester);
+      String? preset;
+      var saved = 0;
+      await tester.pumpWidget(
+        screen(onPreset: (p) => preset = p, onSave: () => saved++),
+      );
+      await tester.tap(find.text('Condo gym'));
+      expect(preset, 'condo');
+      await tester.tap(find.text('SAVE · 5 ON THE FLOOR'));
+      await tester.pumpWidget(screen(kit: const {}, onSave: () => saved++));
+      await tester.tap(find.text('SAVE · BODYWEIGHT ONLY'));
+      expect(saved, 2);
+    },
+  );
 }
