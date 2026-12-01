@@ -534,7 +534,8 @@ class LiveScreen extends StatelessWidget {
     required double size,
   }) => _Stepper(
     value: view.unit == LoadUnit.timed ? clock(view.reps) : '${view.reps}',
-    unit: view.unit == LoadUnit.timed ? 'SEC' : 'REPS',
+    // A minute or more reads as M:SS, which needs no unit ('1:30 SEC').
+    unit: view.unit == LoadUnit.timed ? (view.reps >= 60 ? '' : 'SEC') : 'REPS',
     size: size,
     ink: ink,
     bg: bg,
@@ -1151,8 +1152,10 @@ class _Stepper extends StatelessWidget {
                 textBaseline: TextBaseline.alphabetic,
                 children: [
                   Text(value, style: LitType.display(size, ink)),
-                  const SizedBox(width: 8),
-                  Text(unit, style: LitType.display(size * 0.42, ink)),
+                  if (unit.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    Text(unit, style: LitType.display(size * 0.42, ink)),
+                  ],
                 ],
               ),
             ),

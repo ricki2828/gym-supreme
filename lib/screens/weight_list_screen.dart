@@ -56,6 +56,24 @@ class _WeightListScreenState extends State<WeightListScreen> {
 
   String get _unit => widget.row.perHand ? 'kg ea' : 'kg';
 
+  /// Tap on a weight removes it from the draft; the snackbar puts it back.
+  void _remove(int g) {
+    setState(() => _w.remove(g));
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Removed ${kg(g)} $_unit'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () {
+              if (mounted) setState(() => _w.add(g));
+            },
+          ),
+        ),
+      );
+  }
+
   Future<void> _addOne() async {
     final v = await askNumber(
       context,
@@ -160,12 +178,12 @@ class _WeightListScreenState extends State<WeightListScreen> {
                           label: '${kg(g)} $_unit',
                           onTapHint: 'remove',
                           excludeSemantics: true,
-                          onTap: () => setState(() => _w.remove(g)),
+                          onTap: () => _remove(g),
                           child: Material(
                             color: Lit.ink,
                             shape: const StadiumBorder(),
                             child: InkWell(
-                              onTap: () => setState(() => _w.remove(g)),
+                              onTap: () => _remove(g),
                               customBorder: const StadiumBorder(),
                               child: Container(
                                 constraints: const BoxConstraints(

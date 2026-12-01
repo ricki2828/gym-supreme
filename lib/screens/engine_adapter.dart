@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:gym_engine/cut2.dart' as c2;
 import 'package:gym_engine/gym_engine.dart' as eng;
 
@@ -474,7 +476,10 @@ WorkoutDetailView workoutDetailOf(
               DetailSet(
                 setId: s.setId,
                 loadG: s.loadG,
-                reps: s.reps,
+                // A timer set logs no reps: show the time the block ran.
+                reps: s.kind == eng.SetKind.timed
+                    ? (s.reps ?? timedSeconds(s.blockJson))
+                    : s.reps,
                 skipped: s.skipped,
                 timed: s.kind == eng.SetKind.timed,
               ),
@@ -493,4 +498,20 @@ WorkoutDetailView workoutDetailOf(
     volumeKg: w.volumeGReps / 1000,
     lifts: lifts,
   );
+}
+
+/// Seconds a stored timer block ran: when he stopped it early, else its full
+/// length (lead-in excluded). Null when there is no readable block.
+int? timedSeconds(String? blockJson) {
+  if (blockJson == null) return null;
+  try {
+    final j = jsonDecode(blockJson);
+    if (j is! Map<String, Object?>) return null;
+    final def = c2.TimerBlock.fromJson(j);
+    final stopped = j['stopped_at_ms'];
+    final ms = stopped is int && stopped >= 0 ? stopped : def.blockMs;
+    return ms ~/ 1000;
+  } on Object {
+    return null;
+  }
 }

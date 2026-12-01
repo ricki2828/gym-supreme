@@ -101,8 +101,17 @@ class LiveController extends ChangeNotifier {
 
   /// Starts a session from [plan] at rev 0.
   Future<void> start(eng.SessionPlan plan) => _enqueue(() async {
+    // The plan only carries a load unit; a bar lift is `barbell`, not `stack`.
+    final loadKinds = <String, String>{
+      for (final i in plan.items)
+        if (i.unit == eng.LoadUnit.kg &&
+            engine.barSetup(gymId: plan.gymId, exerciseId: i.exerciseId) !=
+                null)
+          i.exerciseId: 'barbell',
+    };
     final s = eng.Session.start(
       plan,
+      loadKinds: loadKinds,
       nowMs: nowMs(),
       tzOffsetMin: tzOffsetMin,
       appVersion: appVersion,
