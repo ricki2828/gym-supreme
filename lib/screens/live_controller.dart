@@ -612,11 +612,10 @@ class LiveController extends ChangeNotifier {
   Future<void> _complete(eng.SessionSnapshot done) async {
     // P2 (B5): the save, the rotation and the program ledger are one
     // transaction; a failure rolls all back and Finish can be tapped again.
-    engine.finishWorkout(
-      done,
-      rotation: Features.rotation,
-      program: Features.program ? const eng.ProgramFinish() : null,
-    );
+    // `program` stays null until a session is started from a ProgramDay
+    // (P4 passes ProgramFinish(day: <the started day>) behind
+    // Features.program); a plain session never writes the ledger.
+    engine.finishWorkout(done, rotation: Features.rotation);
     // H1: stored, so Health Connect may have it; fire and forget.
     onStored?.call(done.workoutUuid);
     await port.deleteJournal(done.workoutUuid);

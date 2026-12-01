@@ -266,7 +266,9 @@ Map<String, (SessionSnapshot, List<Map<String, Object?>>)> lockCases() {
   );
   // Programs P2: the coach re-planned the bench back-offs after the top set
   // (Session.replan: plan AND target, one rev) before the lock screen acts.
-  // A lock-screen Done must log the new load and reps as tap_unchanged.
+  // A lock-screen Done must log the new load and reps as tap_unchanged. The
+  // 20 kg x 10 is a contract vector, not an auto-reg result (plan 1.3's -5%
+  // at 22.5 would keep 22.5 and cut reps).
   final topSet = Session.done(
     _start([
       _item('dumbbell-bench-press', 'DB Bench', LoadUnit.ea, const [
@@ -278,7 +280,7 @@ Map<String, (SessionSnapshot, List<Map<String, Object?>>)> lockCases() {
     ]),
     '$uuid:0',
     nowMs: t0 + 60000,
-    reps: 2, // a miss: back-offs -5%, one gym step down (20 kg)
+    reps: 2, // a big miss; the coach re-plans the back-offs (illustrative)
   );
   final replanned = Session.replan(topSet, {
     for (final n in [1, 2, 3]) '$uuid:$n': (loadG: 20000, reps: 10),

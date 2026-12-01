@@ -275,7 +275,10 @@ ImportBundle parseImportBundle(String text) {
     }
     String? program, programLedger;
     var unreadable = false;
-    if (rawProgram is String) {
+    if (rawProgram == null && rawLedger != null) {
+      // A ledger without its program is not restorable.
+      unreadable = true;
+    } else if (rawProgram is String) {
       final p = ProgramParse.parse(rawProgram);
       final l = LedgerParse.parse(rawLedger as String?);
       if (p.corrupt || l.corrupt) {

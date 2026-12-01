@@ -119,6 +119,7 @@ class SessionPlan {
     required this.uncovered,
     required this.estimatedMinutes,
     this.typeId,
+    this.timeCapped = false,
   });
 
   final String gymId;
@@ -129,6 +130,11 @@ class SessionPlan {
   /// Picked muscles with no valid exercise at this gym.
   final List<String> uncovered;
   final int estimatedMinutes;
+
+  /// Program path only (P2): the time budget cut sets or lifts. Pass it to
+  /// `ProgramFinish.timeCapped`; the ledger entry is then tagged
+  /// `time_capped` (plan 1.6, 1.7). Always false without a ProgramDay.
+  final bool timeCapped;
 }
 
 /// The loads this gym has for one exercise, ascending, in grams.

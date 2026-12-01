@@ -97,8 +97,12 @@ bool isFreshPattern(Exercise e, Iterable<Exercise> chosen) {
 /// `program_ledger` (the raw stored text, null when absent).
 const int exportFormat = 3;
 
-/// Seconds a program warm-up set costs in the time budget (work + rest).
-const int warmupSecondsPerSet = workSecondsPerSet + 60;
+/// The format written when the phone has no program (keys absent).
+const int exportFormatNoProgram = 2;
+
+/// Seconds a program warm-up set costs in the time budget: work plus the
+/// rest it really gets (warm-ups sit in the main lift, which rests 3 min).
+const int warmupSecondsPerSet = workSecondsPerSet + mainRestS;
 
 class GymEngine implements GymApi {
   GymEngine({
@@ -441,7 +445,9 @@ class GymEngine implements GymApi {
       return false;
     }
 
+    var trimmed = false;
     while (chosen.any((e) => e != main) && estimate() > budgetS) {
+      trimmed = true;
       if (trimTo(3)) continue;
       if (drop((e) => covered(e) && !e.primary.contains(lead))) continue;
       if (trimTo(2)) continue;
@@ -472,22 +478,14 @@ class GymEngine implements GymApi {
           if (!uncovered.contains(m)) m,
       ];
       final shares = {for (final m in byNeed) m: share(m)};
-      // Backlog item 1 (program path): a picked muscle with no lift of its
-      // own goes before any other, so each gets a primary lift when time
-      // allows. The plain path already does this through the secondary cap.
-      final direct = {
-        for (final m in byNeed)
-          m: prog != null && !chosen.any((e) => e.primary.contains(m)),
-      };
-      byNeed.sort((a, b) {
-        if (direct[a] != direct[b]) return direct[a]! ? -1 : 1;
-        return shares[a]!.compareTo(shares[b]!);
-      });
+      byNeed.sort((a, b) => shares[a]!.compareTo(shares[b]!));
       // Program path: the session's set targets (ramp, deload halving) are
-      // the plan, not a floor. Fill only a muscle still under its target or
-      // with no lift of its own; never 4th sets or extra core moves.
+      // the plan, not a floor. Fill only a muscle still under its target;
+      // never 4th sets or extra core moves. Backlog item 1 (a primary lift
+      // per picked muscle when time allows) already holds through the
+      // secondary-credit cap in the first pass (P1-4); tests pin it.
       if (prog != null) {
-        byNeed.removeWhere((m) => !direct[m]! && shares[m]! >= 1);
+        byNeed.removeWhere((m) => shares[m]! >= 1);
       }
       Exercise? next;
       for (final m in byNeed) {
@@ -569,6 +567,7 @@ class GymEngine implements GymApi {
       items: items,
       uncovered: uncovered,
       estimatedMinutes: (estimate() / 60).ceil(),
+      timeCapped: prog != null && trimmed,
     );
   }
 
@@ -1094,7 +1093,11 @@ class GymEngine implements GymApi {
     if (type == null) return ProgramWrite.none;
     final st = ProgramState.read(store);
     if (st.corrupt) {
-      backUpCorruptBlobs(store, st);
+      try {
+        backUpCorruptBlobs(store, st);
+      } on Object {
+        // Best effort: a failed backup never costs him the workout.
+      }
       return ProgramWrite.corrupt;
     }
     final prog = st.program.program;
@@ -1137,15 +1140,17 @@ class GymEngine implements GymApi {
       ledger,
       workoutKeys(all, beforeMs: s.startedAtMs),
     );
-    final day = planProgramDay(
-      program: prog,
-      ordered: before,
-      type: type,
-      loadsFor: (id) => loadSteps(gymId: s.gymId, exerciseId: id).loadsG,
-      nowMs: s.startedAtMs,
-      tzOffsetMs: s.tzOffsetMin * 60000,
-      variant: input.variant,
-    );
+    final day =
+        input.day ??
+        planProgramDay(
+          program: prog,
+          ordered: before,
+          type: type,
+          loadsFor: (id) => loadSteps(gymId: s.gymId, exerciseId: id).loadsG,
+          nowMs: s.startedAtMs,
+          tzOffsetMs: s.tzOffsetMin * 60000,
+          variant: input.variant,
+        );
     if (day == null) throw const _NoDay();
     final out = programAfterFinish(
       day: day,
@@ -1599,8 +1604,13 @@ class GymEngine implements GymApi {
     final c = counters();
     final gyms = store.gyms();
     final workouts = store.workouts();
+    // Format 3 only when there is a program to carry: without one the file
+    // stays format 2, so a 0.4 phone can still import it (flag off).
+    final rawProgram = store.setting(programSettingKey);
+    final rawLedger = store.setting(programLedgerSettingKey);
+    final withProgram = rawProgram != null || rawLedger != null;
     final bundle = {
-      'export_format': exportFormat,
+      'export_format': withProgram ? exportFormat : exportFormatNoProgram,
       'schema_version': store.schemaVersion,
       'snapshot_schema': snapshotSchema,
       'app_version': appVersion,
@@ -1641,8 +1651,8 @@ class GymEngine implements GymApi {
       ],
       // Format 3 (W2): the program blobs as stored (raw text, so a corrupt
       // one travels untouched); null when absent.
-      'program': store.setting(programSettingKey),
-      'program_ledger': store.setting(programLedgerSettingKey),
+      if (withProgram) 'program': rawProgram,
+      if (withProgram) 'program_ledger': rawLedger,
     };
     final json = const JsonEncoder.withIndent(' ').convert(bundle);
     return ExportFiles(json: json, csv: _csv(gyms, workouts));

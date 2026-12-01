@@ -221,6 +221,24 @@ void main() {
     });
   });
 
+  test('a P1 ledger entry without `main` parses and re-encodes unchanged', () {
+    const raw =
+        '{"v":1,"entries":{"w1":{"type":"push","variant":"h",'
+        '"planned_variant":"h","step":1,"block_no":1,"tags":[],'
+        '"slots":{"push-h":"dumbbell-bench-press"},"warmup_set_ids":[],'
+        '"top_rir":{},"wrecked":false}}}';
+    final p = LedgerParse.parse(raw);
+    expect(p.corrupt, isFalse);
+    expect(p.ledger!.entries['w1']!.main, isEmpty);
+    expect(p.ledger!.encode(), raw);
+    expect(
+      LedgerParse.parse(
+        raw.replaceFirst('"wrecked":false', '"wrecked":false,"main":7'),
+      ).corrupt,
+      isTrue,
+    );
+  });
+
   group('Session.replan (plan 2.2)', () {
     SessionSnapshot started() => Session.start(
       const SessionPlan(
@@ -490,7 +508,7 @@ void cases(HistoryStore Function() make) {
         'triceps its own lift', () {
       final r = Rig(make());
       final dayPlan = r.engine.programDay(gymId: r.gym, typeId: 'push')!;
-      for (final minutes in [30, 40]) {
+      for (final minutes in [35, 40, 45, 60]) {
         final plan = r.engine.suggest(
           gymId: r.gym,
           muscleIds: const ['chest', 'triceps'],
@@ -819,7 +837,231 @@ void cases(HistoryStore Function() make) {
         r.finish(t);
         r.now += day;
       }
+      final weekly = trailingWeeklySets(
+        [
+          for (final w in r.store.workouts())
+            MuscleSets(
+              w.startedAtMs,
+              fractionalSetsOf(
+                w,
+                d.catalog,
+                warmupIds: r.ledger.entries[w.uuid]?.warmupSetIds ?? const [],
+              ),
+            ),
+        ],
+        'chest',
+        nowMs: r.now - day,
+        tzOffsetMs: 480 * 60000,
+      );
+      expect(weekly, greaterThan(weeklySetCap));
       expect(r.program.rampAdds['push-h']!['chest'], [0, 0, 0, 0]);
+    });
+
+    test('a removed first warm-up: the rest are still warm-ups, TM moves', () {
+      final r = Rig(make());
+      final dayPlan = r.engine.programDay(gymId: r.gym, typeId: 'push')!;
+      final plan = r.engine.suggest(
+        gymId: r.gym,
+        muscleIds: const ['chest'],
+        typeId: 'push',
+        minutes: 30,
+        program: dayPlan,
+      );
+      var s = Session.start(
+        plan,
+        nowMs: r.now,
+        tzOffsetMin: 480,
+        workoutUuid: 'rw',
+      );
+      s = Session.removeSet(s, 'rw:0'); // the 50% warm-up
+      var t = r.now;
+      for (final x in s.exercises.first.sets) {
+        t += minute;
+        s = Session.done(
+          s,
+          x.setId,
+          nowMs: t,
+          reps: x.setId == 'rw:3' ? 9 : x.targetReps,
+        );
+      }
+      s = Session.finish(s, nowMs: t + minute);
+      expect(
+        r.engine.finishWorkout(s, program: ProgramFinish(day: dayPlan)),
+        ProgramWrite.written,
+      );
+      final e = r.ledger.entries['rw']!;
+      expect(e.warmupSetIds, ['rw:1', 'rw:2']);
+      expect(e.main['push-h']!.s10, 20);
+      expect(r.program.slots['push-h']!.tmG, 30750);
+    });
+
+    test('a changed top-set load moves no TM', () {
+      final r = Rig(make());
+      final dayPlan = r.engine.programDay(gymId: r.gym, typeId: 'push')!;
+      final plan = r.engine.suggest(
+        gymId: r.gym,
+        muscleIds: const ['chest'],
+        typeId: 'push',
+        minutes: 30,
+        program: dayPlan,
+      );
+      var s = Session.start(
+        plan,
+        nowMs: r.now,
+        tzOffsetMin: 480,
+        workoutUuid: 'cl',
+      );
+      var t = r.now;
+      for (final x in s.exercises.first.sets) {
+        t += minute;
+        s = x.setId == 'cl:3'
+            ? Session.done(s, x.setId, nowMs: t, loadG: 25000, reps: 7)
+            : Session.done(s, x.setId, nowMs: t);
+      }
+      s = Session.finish(s, nowMs: t + minute);
+      r.engine.finishWorkout(s, program: ProgramFinish(day: dayPlan));
+      expect(r.ledger.entries['cl']!.main, isEmpty);
+      expect(r.program.slots['push-h']!.tmG, 30000);
+    });
+
+    test('the started day wins over re-deriving at finish', () {
+      final r = Rig(make());
+      final derived = r.engine.programDay(gymId: r.gym, typeId: 'push')!;
+      expect(derived.step, 1);
+      final started = ProgramDay(
+        type: DayType.push,
+        variant: Variant.heavy,
+        plannedVariant: Variant.heavy,
+        step: 2,
+        blockNo: 1,
+        main: ProgramMain(
+          slotId: 'push-h',
+          exerciseId: bench,
+          rx: prescribeMain(tmG: 30000, step: 2, gymLoads: dumbbells),
+          warmups: warmups(25000, dumbbells),
+          tmG: 30000,
+          rirTarget10: 20,
+        ),
+      );
+      final s = r.session('push', uuid: 'sd');
+      r.engine.finishWorkout(s, program: ProgramFinish(day: started));
+      expect(r.ledger.entries['sd']!.step, 2);
+      // s was planned from the derived step-1 day: its top set is not the
+      // started day's prescription, so nothing moves.
+      expect(r.ledger.entries['sd']!.main, isEmpty);
+    });
+
+    test('time_capped: a trimmed program plan tags the entry', () {
+      final r = Rig(make());
+      final dayPlan = r.engine.programDay(gymId: r.gym, typeId: 'push')!;
+      final tight = r.engine.suggest(
+        gymId: r.gym,
+        muscleIds: workoutType('push')!.muscles,
+        typeId: 'push',
+        minutes: 20,
+        program: dayPlan,
+      );
+      expect(tight.timeCapped, isTrue);
+      final plain = r.engine.suggest(
+        gymId: r.gym,
+        muscleIds: workoutType('push')!.muscles,
+        typeId: 'push',
+        minutes: 20,
+      );
+      expect(plain.timeCapped, isFalse);
+      final s = r.session('push', uuid: 'tc');
+      r.engine.finishWorkout(
+        s,
+        program: ProgramFinish(day: dayPlan, timeCapped: true),
+      );
+      expect(r.ledger.entries['tc']!.tags, contains(LedgerTags.timeCapped));
+    });
+
+    test('second miss: TM -5%, entry tagged, the slot repeats its step', () {
+      final r = Rig(
+        make(),
+        program: program0().copyWith(
+          slots: {
+            'push-h': const ProgramSlot(
+              exerciseId: bench,
+              tmG: 30000,
+              misses: 1,
+            ),
+          },
+        ),
+      );
+      final s = r.session('push', topReps: 4, uuid: 'm2'); // s10 = -30: miss
+      r.engine.finishWorkout(s, program: const ProgramFinish());
+      final e = r.ledger.entries['m2']!;
+      expect(e.tags, contains(repeatSlotTag('push-h')));
+      expect(r.program.slots['push-h']!.tmG, 28500);
+      expect(r.program.slots['push-h']!.misses, 0);
+      // Advance the cycle to step 2 with pull/legs/push(V) entries: push H
+      // still prescribes step 1 (the repeated step).
+      final keys = {
+        for (final (i, u) in ['m2', 'a', 'b', 'c', 'e', 'f'].indexed)
+          u: WorkoutKey(startedAtMs: t0 + i * day),
+      };
+      LedgerEntry other(DayType t, Variant v) => LedgerEntry(
+        type: t,
+        variant: v,
+        plannedVariant: v,
+        step: 1,
+        blockNo: 1,
+      );
+      final ledger = Ledger({
+        'm2': e,
+        'a': other(DayType.pull, Variant.heavy),
+        'b': other(DayType.legs, Variant.heavy),
+        'c': other(DayType.push, Variant.volume),
+        'e': other(DayType.pull, Variant.volume),
+        'f': other(DayType.legs, Variant.volume),
+      });
+      final ordered = orderedEntries(ledger, keys);
+      expect(rawCycleStep(ordered, 1), 2);
+      final dayPlan = planProgramDay(
+        program: r.program,
+        ordered: ordered,
+        type: DayType.push,
+        loadsFor: (_) => dumbbells,
+        nowMs: t0 + 6 * day,
+        tzOffsetMs: 480 * 60000,
+      )!;
+      expect(dayPlan.step, 2);
+      final step1 = prescribeMain(tmG: 28500, step: 1, gymLoads: dumbbells);
+      expect(dayPlan.main!.rx!.topReps, step1.topReps);
+      expect(dayPlan.main!.rx!.topK10, step1.topK10);
+    });
+
+    test('after a below-range set the slot exposure is a calibration', () {
+      final r = Rig(make());
+      final e = LedgerEntry(
+        type: DayType.push,
+        variant: Variant.heavy,
+        plannedVariant: Variant.heavy,
+        step: 1,
+        blockNo: 1,
+        slots: const {'push-h': bench},
+        tags: const [LedgerTags.belowRange],
+      );
+      final ordered = orderedEntries(Ledger({'x': e}), {
+        'x': WorkoutKey(startedAtMs: t0),
+      });
+      // Push H again two days later (after a V would be owed; force H).
+      final dayPlan = planProgramDay(
+        program: r.program,
+        ordered: ordered,
+        type: DayType.push,
+        loadsFor: (_) => dumbbells,
+        nowMs: t0 + 2 * day,
+        tzOffsetMs: 480 * 60000,
+        variant: Variant.heavy,
+      )!;
+      expect(dayPlan.tags, contains(LedgerTags.calibration));
+      // Calibration never moves the TM.
+      final s = r.session('push', topReps: 12, uuid: 'cal');
+      r.engine.finishWorkout(s, program: ProgramFinish(day: dayPlan));
+      expect(r.program.slots['push-h']!.tmG, 30000);
     });
   });
 
@@ -853,6 +1095,44 @@ void cases(HistoryStore Function() make) {
       r.engine.deleteWorkout(b.workoutUuid);
       expect(owedVariant(DayType.push, r.ordered()), Variant.volume);
       expect(r.store.setting(programSettingKey), program);
+    });
+
+    test('undo with a corrupt ledger, or the entry already back', () {
+      final r = Rig(make());
+      final a = r.finish('push');
+      final del = r.engine.deleteWorkout(a.workoutUuid)!;
+      expect(del.ledgerEntryBefore, isNotNull);
+      r.store.saveSetting(programLedgerSettingKey, '{bad');
+      expect(
+        r.engine.undoDelete(
+          a.workoutUuid,
+          ledgerEntryBefore: del.ledgerEntryBefore,
+        ),
+        isTrue,
+      );
+      expect(r.store.workout(a.workoutUuid), isNotNull);
+      expect(r.store.setting(programLedgerSettingKey), '{bad'); // untouched
+      // Entry already present: undo leaves the ledger as it is.
+      final r2 = Rig(make());
+      final b = r2.finish('push');
+      final del2 = r2.engine.deleteWorkout(b.workoutUuid)!;
+      final entry = LedgerEntry.fromJson(
+        jsonDecode(del2.ledgerEntryBefore!),
+        'e',
+      );
+      r2.store.saveSetting(
+        programLedgerSettingKey,
+        r2.ledger.withEntry(b.workoutUuid, entry).encode(),
+      );
+      final before = r2.store.setting(programLedgerSettingKey);
+      expect(
+        r2.engine.undoDelete(
+          b.workoutUuid,
+          ledgerEntryBefore: del2.ledgerEntryBefore,
+        ),
+        isTrue,
+      );
+      expect(r2.store.setting(programLedgerSettingKey), before);
     });
 
     test('an unreadable ledger never blocks the delete', () {
@@ -1066,7 +1346,13 @@ void cases(HistoryStore Function() make) {
       });
       final down = xs.firstWhere((x) => x.uuid == 'v2');
       expect(down.variant, Variant.volume);
-      expect(down.volumeLiftsDown, greaterThanOrEqualTo(3));
+      // Every lift of v1 with reps above 1 is one rep down in v2.
+      final lifts = {
+        for (final x in v1.toRecord().doneSets)
+          if ((x.reps ?? 0) > 1) x.exerciseId,
+      };
+      expect(lifts.length, greaterThanOrEqualTo(3));
+      expect(down.volumeLiftsDown, lifts.length);
       expect(xs.firstWhere((x) => x.uuid == 'v1').volumeLiftsDown, 0);
     });
   });
@@ -1171,6 +1457,27 @@ void cases(HistoryStore Function() make) {
         () => dst.previewImport(jsonEncode(j)),
         throwsA(isA<ImportRefused>()),
       );
+    });
+
+    test('no program on the phone: export stays format 2, no program keys', () {
+      final r = Rig(make(), withProgram: false);
+      r.engine.saveFinished(r.session('push'));
+      final j = jsonDecode(r.engine.export(appVersion: 'x').json) as Map;
+      expect(j['export_format'], 2);
+      expect(j.containsKey('program'), isFalse);
+      expect(j.containsKey('program_ledger'), isFalse);
+    });
+
+    test('a ledger without its program in the file: unreadable, skipped', () {
+      final src = Rig(make());
+      src.finish('push');
+      final j = jsonDecode(src.engine.export(appVersion: 'x').json) as Map;
+      j['program'] = null;
+      final dst = GymEngine(catalog: d.catalog, store: make());
+      final c = dst.importBundle(jsonEncode(j));
+      expect(c.programUnreadable, isTrue);
+      expect(c.programRestored, isFalse);
+      expect(dst.store.setting(programLedgerSettingKey), isNull);
     });
 
     test('a real format 2 export (0.4) still imports whole', () {

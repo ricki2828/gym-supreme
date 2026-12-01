@@ -183,13 +183,17 @@ class _GymRootState extends State<GymRoot> {
           // moves the rotation and the program ledger (P2, B5): one
           // transaction, each step idempotent per workout uuid. On failure
           // the journal stays and the next open retries.
+          // `program` stays null until P4 can tell a ProgramDay session
+          // apart after process death.
           final snap = r.snapshot;
           if (snap != null && snap.finished) {
-            _engine.finishWorkout(
-              snap,
-              rotation: Features.rotation,
-              program: Features.program ? const eng.ProgramFinish() : null,
-            );
+            try {
+              _engine.finishWorkout(snap, rotation: Features.rotation);
+            } on Object {
+              // The workout is stored (recover saved it); the rotation just
+              // stays a step behind. Recovery still finishes: Health Connect
+              // and the journal delete below run.
+            }
           }
           // H1: a workout finished while the app was dead goes to Health
           // Connect now; an already-stored one is a no-op (same version).

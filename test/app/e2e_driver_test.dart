@@ -225,7 +225,7 @@ void main() {
     );
     expect(d['history_count'], 1);
     final e = lines.map(step).firstWhere((m) => m['step'] == 'export');
-    expect(e['format'], 3); // programs P2: export_format 3
+    expect(e['format'], 2); // no program stored: still format 2
     expect(e['workouts'], 1);
     expect(e['deleted'], [d['deleted']]);
     // Another process start: still gone, tombstone kept.

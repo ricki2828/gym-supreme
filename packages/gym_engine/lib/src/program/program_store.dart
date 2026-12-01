@@ -36,6 +36,10 @@ const String programLedgerBakSettingKey = 'program_ledger_bak';
 /// Rest after a main top set or back-off (plan 1.3): 3 min.
 const int mainRestS = 180;
 
+/// Ledger tag: the slot's second miss in the block (plan 1.3): TM -5% and
+/// the slot's next exposure repeats this entry's step.
+String repeatSlotTag(String slotId) => 'repeat_slot:$slotId';
+
 /// Slot id of a day's main (Heavy) or lead (Volume) lift: `push-h`.
 String variantKey(DayType type, Variant variant) =>
     '${type.name}-${variant.code}';
@@ -208,10 +212,29 @@ ProgramDay? planProgramDay({
   if (slot != null) {
     final loads = loadsFor(slot.exerciseId);
     if (v == Variant.heavy && loads.isNotEmpty) {
+      // The slot's last exposure in this block decides two things: after a
+      // second miss it repeats that step (plan 1.3), and after a below-range
+      // set today is a calibration set (plan 1.3 rule 6; TM frozen).
+      LedgerEntry? lastOfSlot;
+      for (final o in ordered.reversed) {
+        if (o.entry.blockNo == program.blockNo &&
+            o.entry.slots.containsKey(key)) {
+          lastOfSlot = o.entry;
+          break;
+        }
+      }
+      var slotStep = step;
+      if (lastOfSlot != null && lastOfSlot.hasTag(repeatSlotTag(key))) {
+        final s = lastOfSlot.step.clamp(1, accumulationSteps);
+        if (s < slotStep) slotStep = s;
+      }
+      if (lastOfSlot != null && lastOfSlot.hasTag(LedgerTags.belowRange)) {
+        tags.add(LedgerTags.calibration);
+      }
       final tm = reentry ? gap.reentryTmG(slot.tmG) : slot.tmG;
       final rx = prescribeMain(
         tmG: tm,
-        step: step,
+        step: slotStep,
         gymLoads: loads,
         deload: deload,
       );
@@ -261,23 +284,44 @@ class ProgramFinish {
     this.topRir10 = const {},
     this.wrecked = false,
     this.variant,
+    this.day,
+    this.timeCapped = false,
   });
 
   final Map<String, int> topRir10;
   final bool wrecked;
   final Variant? variant;
+
+  /// The day the session was STARTED with (the plan he saw). Preferred over
+  /// re-deriving at finish, which can differ across midnight, a gap band or
+  /// a kit edit. Null (the recovery path) = re-derive as of the start.
+  final ProgramDay? day;
+
+  /// `SessionPlan.timeCapped` of the plan he started: tags `time_capped`.
+  final bool timeCapped;
 }
 
-/// Set ids of [ex]'s warm-ups: its leading sets whose plan matches the
-/// day's warm-up ramp, in order (a removed or re-planned set ends the run).
-List<String> warmupSetIdsOf(SnapshotExercise ex, List<WarmupSet> ramp) {
+/// Set ids of [ex]'s warm-ups: sets before the top set whose plan matches
+/// the ramp, matched in order but allowing gaps (a removed first warm-up
+/// leaves the others recognised).
+List<String> warmupSetIdsOf(
+  SnapshotExercise ex,
+  List<WarmupSet> ramp, {
+  String? beforeSetId,
+}) {
   final sets = [...ex.sets]
     ..sort((a, b) => a.setOrdinal.compareTo(b.setOrdinal));
   final out = <String>[];
-  for (var i = 0; i < ramp.length && i < sets.length; i++) {
-    final s = sets[i];
-    if (s.planLoadG != ramp[i].loadG || s.planReps != ramp[i].reps) break;
-    out.add(s.setId);
+  var j = 0;
+  for (final s in sets) {
+    if (s.setId == beforeSetId || j >= ramp.length) break;
+    for (var k = j; k < ramp.length; k++) {
+      if (s.planLoadG == ramp[k].loadG && s.planReps == ramp[k].reps) {
+        out.add(s.setId);
+        j = k + 1;
+        break;
+      }
+    }
   }
   return out;
 }
@@ -297,6 +341,7 @@ List<String> warmupSetIdsOf(SnapshotExercise ex, List<WarmupSet> ramp) {
   final topRir = <String, int>{};
   final results = <String, MainResult>{};
   final slots = <String, String>{};
+  final repeat = <String>[];
   final main = day.main;
   if (main != null) {
     slots[main.slotId] = main.exerciseId;
@@ -305,21 +350,28 @@ List<String> warmupSetIdsOf(SnapshotExercise ex, List<WarmupSet> ramp) {
         .where((e) => e.exerciseId == main.exerciseId)
         .firstOrNull;
     if (rx != null && ex != null) {
-      warmupIds.addAll(warmupSetIdsOf(ex, main.warmups));
-      final working = [
-        for (final s in ex.sets)
-          if (!warmupIds.contains(s.setId) && s.kind == SetKind.reps) s,
-      ]..sort((a, b) => a.setOrdinal.compareTo(b.setOrdinal));
-      final top = working.firstOrNull;
+      // The top set is the set PLANNED as the prescription's top set. Only
+      // it, done at that load, moves the TM: a plain session, a changed
+      // load, a null load or a plan that differs from the prescription
+      // writes the entry with no main result.
+      final ordered = [...ex.sets]
+        ..sort((a, b) => a.setOrdinal.compareTo(b.setOrdinal));
+      final top = ordered
+          .where(
+            (s) =>
+                s.kind == SetKind.reps &&
+                s.planLoadG == rx.topLoadG &&
+                s.planReps == rx.topReps,
+          )
+          .firstOrNull;
+      warmupIds.addAll(
+        warmupSetIdsOf(ex, main.warmups, beforeSetId: top?.setId),
+      );
       final slot = program.slots[main.slotId];
-      // Only the prescribed top set, lifted at its load, moves the TM (a
-      // plain session, a changed load or a plan that differs from today's
-      // derivation writes the entry with no main result).
       if (top != null &&
           top.state == SetState.done &&
           top.reps != null &&
-          top.planLoadG == rx.topLoadG &&
-          top.planReps == rx.topReps &&
+          top.loadG != null &&
           top.loadG == rx.topLoadG &&
           slot != null) {
         final target10 = main.rirTarget10 ?? rx.topK10;
@@ -334,6 +386,7 @@ List<String> warmupSetIdsOf(SnapshotExercise ex, List<WarmupSet> ramp) {
           chip10Override: chip10,
           tags: day.tags,
         );
+        if (r.repeatStep) repeat.add(repeatSlotTag(main.slotId));
         results[main.slotId] = MainResult(
           s10: r.s10,
           miss: r.miss,
@@ -354,7 +407,12 @@ List<String> warmupSetIdsOf(SnapshotExercise ex, List<WarmupSet> ramp) {
     plannedVariant: day.plannedVariant,
     step: day.step,
     blockNo: day.blockNo,
-    tags: day.tags,
+    tags: [
+      ...day.tags,
+      if (input.timeCapped && !day.tags.contains(LedgerTags.timeCapped))
+        LedgerTags.timeCapped,
+      ...repeat,
+    ],
     slots: slots,
     warmupSetIds: warmupIds,
     topRir: topRir,
