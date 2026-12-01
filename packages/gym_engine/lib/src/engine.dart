@@ -1153,11 +1153,16 @@ class GymEngine implements GymApi {
         );
     // A started day of another type (a caller bug) never writes.
     if (day == null || day.type != type) throw const _NoDay();
+    final byUuid = {for (final w in all) w.uuid: w};
+    final mainId = day.main?.exerciseId;
     final out = programAfterFinish(
       day: day,
       program: prog,
       done: s,
       input: input,
+      tmHistory: mainId == null || !day.tags.contains(LedgerTags.calibration)
+          ? const []
+          : tmExposuresFor(mainId, before, byUuid),
     );
     final nextLedger = ledger.withEntry(s.workoutUuid, out.entry);
     final keys = workoutKeys(all);

@@ -336,6 +336,7 @@ List<String> warmupSetIdsOf(
   required Program program,
   required SessionSnapshot done,
   ProgramFinish input = const ProgramFinish(),
+  List<TmExposure> tmHistory = const [],
 }) {
   var next = program;
   final warmupIds = <String>[];
@@ -388,11 +389,23 @@ List<String> warmupSetIdsOf(
           tags: day.tags,
         );
         if (r.repeatStep) repeat.add(repeatSlotTag(main.slotId));
-        // A calibration set SETS the TM (plan 1.3): the RIR-adjusted e1RM
-        // of the top set (tapped or target RIR). Auto-reg moves none.
-        final tm = day.tags.contains(LedgerTags.calibration)
-            ? tmFromSet(top.loadG!, top.reps!, chip10)
-            : r.tmG;
+        // A calibration set SETS the TM by the outlier-safe rule (plan 1.3,
+        // W7) over this lift's earlier top sets plus today's; auto-reg moves
+        // none. No usable exposure keeps the TM.
+        var tm = r.tmG;
+        if (day.tags.contains(LedgerTags.calibration) && top.reps! >= 1) {
+          tm =
+              tmFromExposures([
+                ...tmHistory,
+                TmExposure(
+                  startedAtMs: done.startedAtMs,
+                  loadG: top.loadG!,
+                  reps: top.reps!,
+                  rirTenths: chip10,
+                ),
+              ], nowMs: done.startedAtMs) ??
+              slot.tmG;
+        }
         results[main.slotId] = MainResult(
           s10: r.s10,
           miss: r.miss,
@@ -426,6 +439,42 @@ List<String> warmupSetIdsOf(
     main: results,
   );
   return (entry: entry, program: next);
+}
+
+/// Earlier top sets of [exerciseId] for the TM set rule (plan 1.3, W7):
+/// each ledger entry's recorded top set (its `top_rir` id) that was done
+/// with a load and at least one rep, at its stored RIR; `below_range`
+/// entries are marked so the rule skips them.
+List<TmExposure> tmExposuresFor(
+  String exerciseId,
+  List<OrderedEntry> ordered,
+  Map<String, WorkoutRecord> workouts,
+) {
+  final out = <TmExposure>[];
+  for (final o in ordered) {
+    final w = workouts[o.uuid];
+    if (w == null) continue;
+    for (final t in o.entry.topRir.entries) {
+      final set = w.doneSets.where((x) => x.setId == t.key).firstOrNull;
+      if (set == null ||
+          set.exerciseId != exerciseId ||
+          set.loadG == null ||
+          set.loadG! <= 0 ||
+          (set.reps ?? 0) < 1) {
+        continue;
+      }
+      out.add(
+        TmExposure(
+          startedAtMs: w.startedAtMs,
+          loadG: set.loadG!,
+          reps: set.reps!,
+          rirTenths: t.value < 0 ? 0 : t.value,
+          belowRange: o.entry.hasTag(LedgerTags.belowRange),
+        ),
+      );
+    }
+  }
+  return out;
 }
 
 // ------------------------------------------------- sets, reps, recovery

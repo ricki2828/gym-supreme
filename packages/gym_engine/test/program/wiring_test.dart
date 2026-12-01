@@ -1058,12 +1058,45 @@ void cases(HistoryStore Function() make) {
         variant: Variant.heavy,
       )!;
       expect(dayPlan.tags, contains(LedgerTags.calibration));
-      // A calibration set SETS the TM from its RIR-adjusted e1RM (plan
-      // 1.3): 12 @ 22.5 at the target RIR 3 -> 22500 x 45 / 30 = 33750.
+      // A calibration set SETS the TM by the W7 rule; with only today's
+      // exposure: 12 @ 22.5 at RIR 3 -> 33750 x 0.95 = 32063 (half-up).
       final s = r.session('push', topReps: 12, uuid: 'cal');
       r.engine.finishWorkout(s, program: ProgramFinish(day: dayPlan));
-      expect(r.program.slots['push-h']!.tmG, 33750);
+      expect(r.program.slots['push-h']!.tmG, 32063);
       expect(r.ledger.entries['cal']!.main['push-h']!.miss, isFalse);
+
+      // A fat-fingered calibration top set (30 reps) is an outlier next to
+      // two earlier top sets: the TM comes from those (second-highest).
+      final hist = [
+        for (final dd in [3, 2])
+          TmExposure(
+            startedAtMs: t0 - dd * day,
+            loadG: 22500,
+            reps: 10,
+            rirTenths: 30,
+          ),
+      ];
+      expect(hist.first.tmG, 32250);
+      // A fresh rig: TM 30000, so its push H plan is dayPlan's prescription.
+      final r2 = Rig(make());
+      final fat = r2.session('push', topReps: 30, uuid: 'fat');
+      final out = programAfterFinish(
+        day: dayPlan,
+        program: program0(),
+        done: fat,
+        tmHistory: hist,
+      );
+      expect(out.program.slots['push-h']!.tmG, 32250);
+      // Zero reps: no exposure, the TM is kept (never a failed finish).
+      final zero = r2.session('push', topReps: 0, uuid: 'zero');
+      expect(
+        programAfterFinish(
+          day: dayPlan,
+          program: program0(),
+          done: zero,
+        ).program.slots['push-h']!.tmG,
+        30000,
+      );
     });
 
     test('a null load on the planned top set moves no TM', () {
