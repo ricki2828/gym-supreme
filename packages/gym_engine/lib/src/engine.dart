@@ -1151,7 +1151,8 @@ class GymEngine implements GymApi {
           tzOffsetMs: s.tzOffsetMin * 60000,
           variant: input.variant,
         );
-    if (day == null) throw const _NoDay();
+    // A started day of another type (a caller bug) never writes.
+    if (day == null || day.type != type) throw const _NoDay();
     final out = programAfterFinish(
       day: day,
       program: prog,

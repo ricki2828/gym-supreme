@@ -1058,10 +1058,53 @@ void cases(HistoryStore Function() make) {
         variant: Variant.heavy,
       )!;
       expect(dayPlan.tags, contains(LedgerTags.calibration));
-      // Calibration never moves the TM.
+      // A calibration set SETS the TM from its RIR-adjusted e1RM (plan
+      // 1.3): 12 @ 22.5 at the target RIR 3 -> 22500 x 45 / 30 = 33750.
       final s = r.session('push', topReps: 12, uuid: 'cal');
       r.engine.finishWorkout(s, program: ProgramFinish(day: dayPlan));
+      expect(r.program.slots['push-h']!.tmG, 33750);
+      expect(r.ledger.entries['cal']!.main['push-h']!.miss, isFalse);
+    });
+
+    test('a null load on the planned top set moves no TM', () {
+      final r = Rig(make());
+      final dayPlan = r.engine.programDay(gymId: r.gym, typeId: 'push')!;
+      final plan = r.engine.suggest(
+        gymId: r.gym,
+        muscleIds: const ['chest'],
+        typeId: 'push',
+        minutes: 30,
+        program: dayPlan,
+      );
+      var s = Session.start(
+        plan,
+        nowMs: r.now,
+        tzOffsetMin: 480,
+        workoutUuid: 'nl',
+      );
+      var t = r.now;
+      for (final x in s.exercises.first.sets) {
+        t += minute;
+        s = x.setId == 'nl:3'
+            ? Session.done(s, x.setId, nowMs: t, loadG: null, reps: 10)
+            : Session.done(s, x.setId, nowMs: t);
+      }
+      s = Session.finish(s, nowMs: t + minute);
+      r.engine.finishWorkout(s, program: ProgramFinish(day: dayPlan));
+      expect(r.ledger.entries['nl']!.main, isEmpty);
       expect(r.program.slots['push-h']!.tmG, 30000);
+    });
+
+    test('a started day of another type writes nothing', () {
+      final r = Rig(make());
+      final pushDay = r.engine.programDay(gymId: r.gym, typeId: 'push')!;
+      final s = r.session('pull', uuid: 'pt');
+      expect(
+        r.engine.finishWorkout(s, program: ProgramFinish(day: pushDay)),
+        ProgramWrite.inactive,
+      );
+      expect(r.store.setting(programLedgerSettingKey), isNull);
+      expect(r.store.hasWorkout('pt'), isTrue);
     });
   });
 

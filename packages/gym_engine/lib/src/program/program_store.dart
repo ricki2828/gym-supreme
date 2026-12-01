@@ -23,6 +23,7 @@ import 'ledger.dart';
 import 'model.dart';
 import 'prescribe.dart';
 import 'ramp.dart';
+import 'tm.dart';
 
 // ------------------------------------------------------------ setting keys
 
@@ -387,15 +388,20 @@ List<String> warmupSetIdsOf(
           tags: day.tags,
         );
         if (r.repeatStep) repeat.add(repeatSlotTag(main.slotId));
+        // A calibration set SETS the TM (plan 1.3): the RIR-adjusted e1RM
+        // of the top set (tapped or target RIR). Auto-reg moves none.
+        final tm = day.tags.contains(LedgerTags.calibration)
+            ? tmFromSet(top.loadG!, top.reps!, chip10)
+            : r.tmG;
         results[main.slotId] = MainResult(
           s10: r.s10,
           miss: r.miss,
-          tmMoveG: r.tmG - slot.tmG,
+          tmMoveG: tm - slot.tmG,
         );
         next = next.copyWith(
           slots: {
             ...next.slots,
-            main.slotId: slot.copyWith(tmG: r.tmG, misses: r.misses),
+            main.slotId: slot.copyWith(tmG: tm, misses: r.misses),
           },
         );
       }

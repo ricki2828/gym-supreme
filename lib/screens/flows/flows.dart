@@ -181,8 +181,9 @@ class _GymRootState extends State<GymRoot> {
           final uuid = r.snapshot?.workoutUuid;
           // A workout finished while the app was dead (lock screen) still
           // moves the rotation and the program ledger (P2, B5): one
-          // transaction, each step idempotent per workout uuid. On failure
-          // the journal stays and the next open retries.
+          // transaction, each step idempotent per workout uuid. A failure
+          // here is not retried (the journal is deleted below): only the
+          // rotation pointer stays a step behind.
           // `program` stays null until P4 can tell a ProgramDay session
           // apart after process death.
           final snap = r.snapshot;
