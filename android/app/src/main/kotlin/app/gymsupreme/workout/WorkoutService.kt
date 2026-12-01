@@ -739,7 +739,7 @@ class WorkoutService : Service() {
             restEndWall != null -> "Rest · next ${c.exerciseName}"
             else -> c.exerciseName
         }
-        var text = if (c == null) "${v?.setsDone ?: 0} sets" else "Set ${c.setNumber} of ${c.setCount}  ·  ${v?.doneLine() ?: ""}"
+        var text = if (c == null) "${v?.setsLogged ?: 0} sets" else "Set ${c.setNumber} of ${c.setCount}  ·  ${v?.doneLine() ?: ""}"
         // T1: a running timer block counts down to its next cue.
         val cue = nextCue
         var countdown = restEndWall

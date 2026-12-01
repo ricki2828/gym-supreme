@@ -21,17 +21,36 @@ object ExportShare {
         else -> "text/plain"
     }
 
+    /** Newest export files kept besides the one being shared. */
+    const val KEEP = 5
+
+    /** Deletes all but the newest [KEEP] files in [dir] (and stale `.tmp` leftovers); [keep] is never deleted. */
+    fun prune(dir: File, keep: File) {
+        val files = dir.listFiles()?.filter { it.isFile && it != keep } ?: return
+        for (f in files) if (f.name.endsWith(".tmp")) f.delete()
+        files.filter { !it.name.endsWith(".tmp") }
+            .sortedByDescending { it.lastModified() }
+            .drop(KEEP)
+            .forEach { it.delete() }
+    }
+
     /** Throws [LiveSession.Refused] `bad_file_name` for anything but a plain file name. */
     fun share(activity: Activity, fileName: String, mimeType: String, content: String) {
         if (!validName(fileName)) throw LiveSession.Refused("bad_file_name", "file name must be letters, digits, dot, dash or underscore")
         val dir = File(activity.filesDir, SpikeLogProvider.EXPORT_DIR).also { it.mkdirs() }
         val tmp = File(dir, "$fileName.tmp")
-        tmp.writeText(content, Charsets.UTF_8)
+        // fsync before the rename: a crash must not leave a renamed, empty file to share.
+        java.io.FileOutputStream(tmp).use { o ->
+            o.write(content.toByteArray(Charsets.UTF_8))
+            o.flush()
+            o.fd.sync()
+        }
         val out = File(dir, fileName)
         if (!tmp.renameTo(out)) {
             out.delete()
             if (!tmp.renameTo(out)) throw LiveSession.Refused("write_failed", "could not write $fileName")
         }
+        prune(dir, keep = out)
         val uri = SpikeLogProvider.exportUri(activity.packageName, fileName)
         val send = Intent(Intent.ACTION_SEND)
             .setType(mimeType)
