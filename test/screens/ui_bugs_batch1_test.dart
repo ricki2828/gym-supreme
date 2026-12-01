@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:gym_supreme/app/workout_port.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/history_screen.dart';
 import 'package:gym_supreme/screens/import_flow.dart';
@@ -28,6 +29,7 @@ void main() {
 
   late eng.MemoryStore store;
   late eng.GymEngine engine;
+  late FlakyPort port;
   late GymDeps deps;
   late String gymId;
   var persists = 0;
@@ -45,9 +47,10 @@ void main() {
     engine.saveGym(g);
     gymId = g.id;
     persists = 0;
+    port = FlakyPort();
     deps = GymDeps(
       engine: engine,
-      port: FlakyPort(),
+      port: port,
       catalog: catalog,
       appVersion: 'test',
       nowMs: () => now,
@@ -120,10 +123,35 @@ void main() {
       expect(more, findsNothing);
     });
 
-    testWidgets('no Load more with 50 or fewer', (tester) async {
-      seed(10);
+    testWidgets('exactly 50 workouts: no Load more', (tester) async {
+      seed(50);
       await pumpRoot(tester);
+      await tester.scrollUntilVisible(
+        find.byWidgetPredicate(
+          (w) => w is HistoryRowTile && w.row.uuid == 'w-0',
+        ),
+        300,
+        maxScrolls: 200,
+      );
       expect(find.byKey(const Key('today.history_more')), findsNothing);
+    });
+
+    testWidgets('51 workouts: Load more reveals the last one', (tester) async {
+      seed(51);
+      await pumpRoot(tester);
+      final more = find.byKey(const Key('today.history_more'));
+      final oldest = find.byWidgetPredicate(
+        (w) => w is HistoryRowTile && w.row.uuid == 'w-0',
+      );
+      await tester.scrollUntilVisible(more, 300, maxScrolls: 200);
+      expect(oldest, findsNothing);
+      await tester.ensureVisible(more);
+      await tester.pumpAndSettle();
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(oldest, 300, maxScrolls: 200);
+      expect(oldest, findsOneWidget);
+      expect(more, findsNothing);
     });
   });
 
@@ -250,23 +278,24 @@ void main() {
 
   group('B28 gym tab keeps unsaved edits', () {
     testWidgets('a kit tick survives a tab switch', (tester) async {
-      final mine = engine
-          .gymFromPreset('condo')
-          .toggle('adjustable-bench')
-          .toggle('kettlebells');
-      engine.saveGym(mine);
       await pumpRoot(tester);
       await tester.tap(find.text('Gyms'));
       await tester.pumpAndSettle();
-      final saveLabel = find.textContaining('ON THE FLOOR');
-      final before = tester.widget<Text>(saveLabel).data;
-      final preset = find.text('Condo gym');
-      await tester.ensureVisible(preset.first);
+      final label = find.textContaining('ON THE FLOOR');
+      final before = tester.widget<Text>(label).data;
+      // Tick a piece of kit the condo preset lacks, by key.
+      final kit = engine.gym(gymId)!.equipmentIds;
+      final off = catalog.equipment.firstWhere(
+        (e) => !kit.contains(e.id) && e.id != 'bodyweight',
+      );
+      final tile = find.byKey(Key('kit.${off.id}'));
+      await tester.scrollUntilVisible(tile, 200);
+      await tester.ensureVisible(tile);
       await tester.pumpAndSettle();
-      await tester.tap(preset.first);
+      await tester.tap(tile);
       await tester.pumpAndSettle();
-      final ticked = tester.widget<Text>(saveLabel).data;
-      expect(ticked, isNot(before), reason: 'the preset changed the kit');
+      final ticked = tester.widget<Text>(label).data;
+      expect(ticked, isNot(before), reason: 'the tick changed the count');
 
       await tester.tap(find.text('Today'));
       await tester.pumpAndSettle();
@@ -274,10 +303,58 @@ void main() {
       await tester.tap(find.text('Gyms'));
       await tester.pumpAndSettle();
       expect(
-        find.text(ticked!),
-        findsOneWidget,
-        reason: 'unsaved preset ticks still there',
+        tester.widget<Text>(label).data,
+        ticked,
+        reason: 'unsaved tick still there',
       );
+      expect(engine.gym(gymId)!.equipmentIds, isNot(contains(off.id)));
+    });
+  });
+
+  group('live screen', () {
+    Future<void> startChest(WidgetTester tester) async {
+      await tester.tap(find.text('LIGHT SOMETHING UP'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('START PUSH'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('B16: swap sheet shows muscle names, not ids', (tester) async {
+      await pumpRoot(tester);
+      await startChest(tester);
+      final swap = find.byKey(const Key('live.swap'));
+      await tester.ensureVisible(swap);
+      await tester.pumpAndSettle();
+      await tester.tap(swap);
+      await tester.pumpAndSettle();
+      final tiles = tester.widgetList<ListTile>(find.byType(ListTile)).toList();
+      expect(tiles, isNotEmpty);
+      for (final t in tiles) {
+        final sub = (t.subtitle! as Text).data!;
+        expect(sub, matches(RegExp(r'^[A-Z]')), reason: sub);
+        expect(sub, isNot(matches(RegExp(r'[a-z]-[a-z]'))), reason: sub);
+      }
+    });
+
+    testWidgets('B7: the error banner can be dismissed and stays out of '
+        'Pause and Finish', (tester) async {
+      await pumpRoot(tester);
+      await startChest(tester);
+      await tester.tap(find.bySemanticsLabel('More kilograms'));
+      await tester.pumpAndSettle();
+      port.failNext['submitSnapshot'] = WorkoutPortException('io');
+      await tester.tap(find.text('DONE'));
+      await tester.pumpAndSettle();
+      final banner = find.byKey(const Key('live.error_banner'));
+      expect(banner, findsOneWidget);
+      final b = tester.getRect(banner);
+      final pause = tester.getRect(find.byKey(const Key('live.pause')));
+      expect(b.overlaps(pause), isFalse);
+      await tester.tap(find.byKey(const Key('live.error_dismiss')));
+      await tester.pumpAndSettle();
+      expect(banner, findsNothing);
     });
   });
 

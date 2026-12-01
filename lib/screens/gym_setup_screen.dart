@@ -212,6 +212,7 @@ class GymSetupScreen extends StatelessWidget {
                         children: [
                           for (final item in s.value)
                             _KitPill(
+                              key: Key('kit.${item.id}'),
                               label: item.name,
                               on: kit.contains(item.id),
                               onTap: onToggle == null
@@ -448,6 +449,7 @@ class _PresetBanner extends StatelessWidget {
 
 class _KitPill extends StatelessWidget {
   const _KitPill({
+    super.key,
     required this.label,
     required this.on,
     this.onTap,

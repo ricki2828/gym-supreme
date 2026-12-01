@@ -186,4 +186,17 @@ void main() {
     expect(v.timerBlock, isTrue);
     expect(v.blockTitle, 'EMOM 20 × 1:00');
   });
+
+  test('B13: a finished session whose clock ran backwards shows 0, not <0', () {
+    final plan = engine.suggest(
+      gymId: gym.id,
+      muscleIds: const ['chest'],
+      typeId: 'push',
+    );
+    var s = eng.Session.start(plan, nowMs: now, tzOffsetMin: 480);
+    s = eng.Session.finish(s, nowMs: now - 5000);
+    final v = liveViewOf(s, nowMs: now - 5000)!;
+    expect(v.allDone, isTrue);
+    expect(v.elapsedS, greaterThanOrEqualTo(0));
+  });
 }

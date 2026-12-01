@@ -499,12 +499,10 @@ class _TodayState extends State<_Today> {
 
   @override
   Widget build(BuildContext context) {
-    final rows = [
-      for (final r in deps.engine.history(limit: _limit, offset: 0))
-        historyRowOf(r),
-    ];
-    // A full page means there may be more behind it.
-    final hasMore = rows.length >= _limit;
+    // One extra row tells whether anything lies beyond this page.
+    final fetched = deps.engine.history(limit: _limit + 1);
+    final hasMore = fetched.length > _limit;
+    final rows = [for (final r in fetched.take(_limit)) historyRowOf(r)];
     final p = pending;
     final pv = p == null ? null : liveViewOf(p, nowMs: deps.nowMs());
     return SafeArea(
@@ -643,7 +641,7 @@ class _TodayState extends State<_Today> {
                     ? null
                     : (uuid) => _confirmDelete(context, uuid),
               ),
-          if (hasMore && rows.isNotEmpty)
+          if (hasMore)
             Center(
               child: TextButton(
                 key: const Key('today.history_more'),
@@ -1581,6 +1579,7 @@ class _GymFlowState extends State<GymFlow> {
     // Only for kit already stored: an unsaved tick waits for the floor Save.
     if (stored != null && stored.has(id)) {
       widget.deps.engine.saveGym(stored.withWeights(id, list));
+      widget.deps.persist?.call();
     }
     setState(() => _gym = _gym.withWeights(id, list));
   }
@@ -1759,6 +1758,7 @@ class _GymFlowState extends State<GymFlow> {
     final stored = widget.deps.engine.gym(_gym.id);
     if (stored != null && stored.has(id)) {
       widget.deps.engine.saveGym(stored.withWeights(id, chosen));
+      widget.deps.persist?.call();
     }
     setState(() => _gym = _gym.withWeights(id, chosen));
   }
