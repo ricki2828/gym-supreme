@@ -1341,55 +1341,57 @@ class _LiveFlowState extends State<LiveFlow> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) unawaited(_pause());
       },
-      child: Stack(
+      child: Column(
         children: [
-          LiveScreen(
-            view: v,
-            onReps: c.reps,
-            onLoad: c.load,
-            onTypeReps: (v, id) => c.setReps(v, setId: id),
-            onTypeLoad: (g, id) => c.setLoad(g, setId: id),
-            onDone: _onDone,
-            onSkipSet: c.skipSet,
-            onRestDelta: c.restDelta,
-            onRestPlanDelta: c.restPlanDelta,
-            onSkipRest: c.skipRest,
-            onReorder: c.reorderQueue,
-            onDoLater: c.doLater,
-            onPickNext: c.pickNow,
-            onMoveItem: c.moveQueueItem,
-            onChangeOrder: _changeOrder,
-            onPause: _pause,
-            onFinish: _finish,
-            onDiscard: c.active ? _discard : null,
-            onUndo: c.undoLast,
-            onSwap: _swap,
-            onAddSet: c.addSet,
-            setExtra: _setExtra(),
-            actions: [
-              if (Features.timers &&
-                  c.active &&
-                  c.snapshot?.currentSet != null &&
-                  c.currentTimer == null)
-                BigButton(
-                  label: 'ADD TIMER',
-                  colour: Lit.ink.withValues(alpha: 0.12),
-                  ink: Lit.ink,
-                  fontSize: 22,
-                  height: 52,
-                  onTap: _addTimer,
-                  semanticLabel: 'Add a timer block to this exercise',
-                ),
-            ],
+          Expanded(
+            child: LiveScreen(
+              view: v,
+              onReps: c.reps,
+              onLoad: c.load,
+              onTypeReps: (v, id) => c.setReps(v, setId: id),
+              onTypeLoad: (g, id) => c.setLoad(g, setId: id),
+              onDone: _onDone,
+              onSkipSet: c.skipSet,
+              onRestDelta: c.restDelta,
+              onRestPlanDelta: c.restPlanDelta,
+              onSkipRest: c.skipRest,
+              onReorder: c.reorderQueue,
+              onDoLater: c.doLater,
+              onPickNext: c.pickNow,
+              onMoveItem: c.moveQueueItem,
+              onChangeOrder: _changeOrder,
+              onPause: _pause,
+              onFinish: _finish,
+              onDiscard: c.active ? _discard : null,
+              onUndo: c.undoLast,
+              onSwap: _swap,
+              onAddSet: c.addSet,
+              setExtra: _setExtra(),
+              actions: [
+                if (Features.timers &&
+                    c.active &&
+                    c.snapshot?.currentSet != null &&
+                    c.currentTimer == null)
+                  BigButton(
+                    label: 'ADD TIMER',
+                    colour: Lit.ink.withValues(alpha: 0.12),
+                    ink: Lit.ink,
+                    fontSize: 22,
+                    height: 52,
+                    onTap: _addTimer,
+                    semanticLabel: 'Add a timer block to this exercise',
+                  ),
+              ],
+            ),
           ),
           if (c.lastError != null &&
               c.lastError is! StaleRevException &&
               !identical(c.lastError, _dismissedError))
-            // Top, not bottom: the bottom is where Finish lives (B7).
-            Positioned(
-              left: 16,
-              right: 16,
-              top: MediaQuery.paddingOf(context).top + 8,
+            // In the layout below the screen, not over it: an overlay hid
+            // Finish at the bottom and Pause in the header (B7).
+            SafeArea(
+              top: false,
+              minimum: const EdgeInsets.fromLTRB(16, 4, 16, 8),
               child: Material(
                 key: const Key('live.error_banner'),
                 color: Lit.ink,

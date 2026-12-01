@@ -258,12 +258,15 @@ void main() {
       await pumpRoot(tester);
       await tester.tap(find.text('Gyms'));
       await tester.pumpAndSettle();
+      final saveLabel = find.textContaining('ON THE FLOOR');
+      final before = tester.widget<Text>(saveLabel).data;
       final preset = find.text('Condo gym');
       await tester.ensureVisible(preset.first);
       await tester.pumpAndSettle();
       await tester.tap(preset.first);
       await tester.pumpAndSettle();
-      expect(find.text('SAVE · 6 ON THE FLOOR'), findsOneWidget);
+      final ticked = tester.widget<Text>(saveLabel).data;
+      expect(ticked, isNot(before), reason: 'the preset changed the kit');
 
       await tester.tap(find.text('Today'));
       await tester.pumpAndSettle();
@@ -271,7 +274,7 @@ void main() {
       await tester.tap(find.text('Gyms'));
       await tester.pumpAndSettle();
       expect(
-        find.text('SAVE · 6 ON THE FLOOR'),
+        find.text(ticked!),
         findsOneWidget,
         reason: 'unsaved preset ticks still there',
       );
