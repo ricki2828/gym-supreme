@@ -1333,99 +1333,115 @@ class _LiveFlowState extends State<LiveFlow> {
     if (v == null) {
       return const Scaffold(backgroundColor: Lit.ground, body: SizedBox());
     }
+    final showErr =
+        c.lastError != null &&
+        c.lastError is! StaleRevException &&
+        !identical(c.lastError, _dismissedError);
     return PopScope(
       // Back = pause, so a stray back gesture never loses the session.
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) unawaited(_pause());
       },
-      child: Column(
-        children: [
-          Expanded(
-            child: LiveScreen(
-              view: v,
-              onReps: c.reps,
-              onLoad: c.load,
-              onTypeReps: (v, id) => c.setReps(v, setId: id),
-              onTypeLoad: (g, id) => c.setLoad(g, setId: id),
-              onDone: _onDone,
-              onSkipSet: c.skipSet,
-              onRestDelta: c.restDelta,
-              onRestPlanDelta: c.restPlanDelta,
-              onSkipRest: c.skipRest,
-              onReorder: c.reorderQueue,
-              onDoLater: c.doLater,
-              onPickNext: c.pickNow,
-              onMoveItem: c.moveQueueItem,
-              onChangeOrder: _changeOrder,
-              onPause: _pause,
-              onFinish: _finish,
-              onDiscard: c.active ? _discard : null,
-              onUndo: c.undoLast,
-              onSwap: _swap,
-              onAddSet: c.addSet,
-              setExtra: _setExtra(),
-              actions: [
-                if (Features.timers &&
-                    c.active &&
-                    c.snapshot?.currentSet != null &&
-                    c.currentTimer == null)
-                  BigButton(
-                    label: 'ADD TIMER',
-                    colour: Lit.ink.withValues(alpha: 0.12),
-                    ink: Lit.ink,
-                    fontSize: 22,
-                    height: 52,
-                    onTap: _addTimer,
-                    semanticLabel: 'Add a timer block to this exercise',
-                  ),
-              ],
-            ),
-          ),
-          if (c.lastError != null &&
-              c.lastError is! StaleRevException &&
-              !identical(c.lastError, _dismissedError))
-            // In the layout below the screen, not over it: an overlay hid
-            // Finish at the bottom and Pause in the header (B7).
-            SafeArea(
-              top: false,
-              minimum: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: Material(
-                key: const Key('live.error_banner'),
-                color: Lit.ink,
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'That did not go through (${_reason(c.lastError!)}). '
-                          'Your sets so far are safe; try again.',
-                          style: LitType.body(
-                            14,
-                            Colors.white,
-                            FontWeight.w600,
-                          ),
-                        ),
+      child: ColoredBox(
+        // The screen's own flood colour, so no stripe shows round the banner.
+        color: v.allDone
+            ? (v.type?.colour ?? Lit.ground)
+            : v.restLeftS != null
+            ? Lit.rest
+            : (v.type?.colour ?? Lit.ground),
+        child: Column(
+          children: [
+            Expanded(
+              // With the banner under it, the banner already sits on the bottom
+              // inset: LiveScreen must not pad for it a second time.
+              child: MediaQuery.removePadding(
+                context: context,
+                removeBottom: showErr,
+                child: LiveScreen(
+                  view: v,
+                  onReps: c.reps,
+                  onLoad: c.load,
+                  onTypeReps: (v, id) => c.setReps(v, setId: id),
+                  onTypeLoad: (g, id) => c.setLoad(g, setId: id),
+                  onDone: _onDone,
+                  onSkipSet: c.skipSet,
+                  onRestDelta: c.restDelta,
+                  onRestPlanDelta: c.restPlanDelta,
+                  onSkipRest: c.skipRest,
+                  onReorder: c.reorderQueue,
+                  onDoLater: c.doLater,
+                  onPickNext: c.pickNow,
+                  onMoveItem: c.moveQueueItem,
+                  onChangeOrder: _changeOrder,
+                  onPause: _pause,
+                  onFinish: _finish,
+                  onDiscard: c.active ? _discard : null,
+                  onUndo: c.undoLast,
+                  onSwap: _swap,
+                  onAddSet: c.addSet,
+                  setExtra: _setExtra(),
+                  actions: [
+                    if (Features.timers &&
+                        c.active &&
+                        c.snapshot?.currentSet != null &&
+                        c.currentTimer == null)
+                      BigButton(
+                        label: 'ADD TIMER',
+                        colour: Lit.ink.withValues(alpha: 0.12),
+                        ink: Lit.ink,
+                        fontSize: 22,
+                        height: 52,
+                        onTap: _addTimer,
+                        semanticLabel: 'Add a timer block to this exercise',
                       ),
-                      IconButton(
-                        key: const Key('live.error_dismiss'),
-                        tooltip: 'Dismiss',
-                        constraints: const BoxConstraints(
-                          minWidth: 48,
-                          minHeight: 48,
-                        ),
-                        icon: const Icon(Icons.close, color: Colors.white),
-                        onPressed: () =>
-                            setState(() => _dismissedError = c.lastError),
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
             ),
-        ],
+            if (showErr)
+              // In the layout below the screen, not over it: an overlay hid
+              // Finish at the bottom and Pause in the header (B7).
+              SafeArea(
+                top: false,
+                minimum: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Material(
+                  key: const Key('live.error_banner'),
+                  color: Lit.ink,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'That did not go through (${_reason(c.lastError!)}). '
+                            'Your sets so far are safe; try again.',
+                            style: LitType.body(
+                              14,
+                              Colors.white,
+                              FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          key: const Key('live.error_dismiss'),
+                          tooltip: 'Dismiss',
+                          constraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 48,
+                          ),
+                          icon: const Icon(Icons.close, color: Colors.white),
+                          onPressed: () =>
+                              setState(() => _dismissedError = c.lastError),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
