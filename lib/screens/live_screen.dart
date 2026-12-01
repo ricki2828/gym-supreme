@@ -1347,6 +1347,8 @@ class _Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
+    // No callback: announced as disabled, not as a button that does nothing.
+    enabled: onTap != null,
     label: label.startsWith('+')
         ? '15 seconds more rest'
         : '15 seconds less rest',
