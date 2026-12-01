@@ -22,11 +22,12 @@ void main() {
     );
     expect(find.text('SAVE · 3'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('12 kg'));
-    await tester.pump();
+    // Let the snackbar finish sliding in, or the tap below misses its action.
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('SAVE · 2'), findsOneWidget);
     expect(find.textContaining('Removed 12'), findsOneWidget);
     await tester.tap(find.text('Undo'));
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('SAVE · 3'), findsOneWidget);
   });
 }
