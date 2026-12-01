@@ -37,7 +37,8 @@ Map<String, ExerciseGhost?> ghostsForSession(
 }) {
   final records = history.toList();
   final inputs = [for (final w in records) ghostInputFromRecord(w)];
-  ExerciseGhost? of(String id) {
+  ExerciseGhost? of(SnapshotExercise ex) {
+    final id = ex.exerciseId;
     final g = ghostFor(
       gymId: live.gymId,
       exerciseId: id,
@@ -49,12 +50,17 @@ Map<String, ExerciseGhost?> ghostsForSession(
     final start = startingWeights[id];
     if (start == null) return null;
     final others = records.where((w) => w.uuid != live.workoutUuid);
-    return hasLoggedHistory(id, others)
+    // A stack weight means nothing at another gym's machine (B76).
+    return hasLoggedHistory(
+          id,
+          others,
+          gymId: ex.loadKind == 'stack' ? live.gymId : null,
+        )
         ? null
         : ExerciseGhost.startingWeight(id, start);
   }
 
-  return {for (final e in live.exercises) e.exerciseId: of(e.exerciseId)};
+  return {for (final e in live.exercises) e.exerciseId: of(e)};
 }
 
 /// The done, non-timed sets of the live session for [sessionTotal]. Skipped
