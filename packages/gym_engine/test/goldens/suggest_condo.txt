@@ -42,8 +42,8 @@ straight-arm-pulldown 3x12 rest=75 kg
 reverse-flyes 3x12 rest=75 ea
 high-cable-curls 3x12 rest=75 kg
 palms-down-dumbbell-wrist-curl-over-a-bench 4x12 rest=75 ea
-cable-incline-pushdown 3x12 rest=75 kg
 face-pull 3x12 rest=75 kg
+hammer-curls 3x12 rest=75 ea
 ## legs 30min est=30 uncovered=[]
 dumbbell-squat-to-a-bench 2x10 rest=120 ea
 dumbbell-step-ups 2x10 rest=120 ea
@@ -143,15 +143,14 @@ hyperextensions-with-no-hyperextension-bench 3x10 rest=120 bodyweight
 straight-arm-pulldown 4x12 rest=75 kg
 high-cable-curls 3x12 rest=75 kg
 palms-down-dumbbell-wrist-curl-over-a-bench 3x12 rest=75 ea
-## rows:back+biceps 60min est=60 uncovered=[]
-seated-cable-rows 3x10 rest=120 kg
+## rows:back+biceps 60min est=59 uncovered=[]
+seated-cable-rows 4x10 rest=120 kg
 dumbbell-incline-row 3x10 rest=120 ea
 hyperextensions-with-no-hyperextension-bench 4x10 rest=120 bodyweight
+standing-dumbbell-upright-row 3x10 rest=120 ea
 straight-arm-pulldown 3x12 rest=75 kg
 high-cable-curls 3x12 rest=75 kg
 palms-down-dumbbell-wrist-curl-over-a-bench 4x12 rest=75 ea
-cable-incline-pushdown 3x12 rest=75 kg
-dumbbell-shrug 3x12 rest=75 ea
 ## rows:quads+glutes 30min est=30 uncovered=[]
 dumbbell-squat-to-a-bench 2x10 rest=120 ea
 dumbbell-step-ups 2x10 rest=120 ea

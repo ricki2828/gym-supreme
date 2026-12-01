@@ -1210,6 +1210,9 @@
   "equip": [
    [
     "kettlebells"
+   ],
+   [
+    "dumbbells"
    ]
   ],
   "load": "dumbbell",
@@ -1233,6 +1236,9 @@
   "equip": [
    [
     "kettlebells"
+   ],
+   [
+    "dumbbells"
    ]
   ],
   "load": "dumbbell",
