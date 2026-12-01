@@ -20,6 +20,11 @@ abstract final class Features {
   /// Dart getters exist so both sides log and test the same names.
   static bool get lockDone => _on('lockdone');
   static bool get health => _on('health');
+
+  /// 0.4.1 coach-mode programs (plan gym-supreme-programs.md). Off = today's
+  /// behaviour byte-identical. Not in [featuresLogLine] yet (the emulator
+  /// smoke checks that line).
+  static bool get program => _on('program');
 }
 
 /// One startup log line (`GymSupreme/features ghost=1 ...`); the CI emulator

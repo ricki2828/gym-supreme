@@ -179,20 +179,17 @@ class _GymRootState extends State<GymRoot> {
           // The workout is stored either way; a failed delete only leaves a
           // journal that the next open deletes. Not a restore failure.
           final uuid = r.snapshot?.workoutUuid;
-          // Cut 2: a workout finished while the app was dead (lock screen)
-          // still moves the rotation; idempotent per workout uuid.
-          final st = widget.deps.store;
+          // A workout finished while the app was dead (lock screen) still
+          // moves the rotation and the program ledger (P2, B5): one
+          // transaction, each step idempotent per workout uuid. On failure
+          // the journal stays and the next open retries.
           final snap = r.snapshot;
-          if (Features.rotation &&
-              st != null &&
-              snap != null &&
-              snap.finished) {
-            try {
-              c2.rotationAfterFinish(st, snap.typeId, workoutUuid: uuid);
-            } on Object {
-              // Cosmetic: the pointer stays one step behind; he can tap a row in
-              // the rotation editor to correct it.
-            }
+          if (snap != null && snap.finished) {
+            _engine.finishWorkout(
+              snap,
+              rotation: Features.rotation,
+              program: Features.program ? const eng.ProgramFinish() : null,
+            );
           }
           // H1: a workout finished while the app was dead goes to Health
           // Connect now; an already-stored one is a no-op (same version).
@@ -1781,6 +1778,7 @@ bool deleteWorkoutWithUndo(
               final ok = deps.engine.undoDelete(
                 uuid,
                 rotationBefore: d!.rotationBefore,
+                ledgerEntryBefore: d.ledgerEntryBefore,
               );
               deps.persist?.call();
               if (ok) deps.healthSync(uuid);
