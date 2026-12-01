@@ -1629,6 +1629,10 @@ class GymEngine implements GymApi {
     final rawProgram = store.setting(programSettingKey);
     final rawLedger = store.setting(programLedgerSettingKey);
     final withProgram = rawProgram != null || rawLedger != null;
+    final appSettings = <String, String>{
+      for (final k in exportedSettingKeys)
+        if (store.setting(k) != null) k: store.setting(k)!,
+    };
     final bundle = {
       'export_format': withProgram ? exportFormat : exportFormatNoProgram,
       'schema_version': store.schemaVersion,
@@ -1671,6 +1675,7 @@ class GymEngine implements GymApi {
       ],
       // Format 3 (W2): the program blobs as stored (raw text, so a corrupt
       // one travels untouched); null when absent.
+      if (appSettings.isNotEmpty) 'app_settings': appSettings,
       if (withProgram) 'program': rawProgram,
       if (withProgram) 'program_ledger': rawLedger,
     };
@@ -1839,7 +1844,42 @@ class GymEngine implements GymApi {
       store.saveSetting(programSettingKey, b.program!);
       store.saveSetting(programLedgerSettingKey, b.programLedger!);
     }
+    // App settings (B70). profile and rotation: the file's only where this
+    // phone has none (a differing own value is kept and counted). Confirmed
+    // strength flags merge by set id, the phone's entries winning.
+    // rotation_last_uuid follows rotation: only restored with it.
+    var appRestored = 0, appKept = 0;
+    var rotationRestored = false;
+    for (final e in b.appSettings.entries) {
+      final own = store.setting(e.key);
+      switch (e.key) {
+        case 'strength_confirmed':
+          final merged = _mergeConfirmed(own, e.value);
+          if (merged != null) {
+            appRestored++;
+            if (write) store.saveSetting(e.key, merged);
+          }
+        case rotationLastSettingKey:
+          break; // below, after rotation
+        default:
+          if (own == null) {
+            appRestored++;
+            if (e.key == rotationSettingKey) rotationRestored = true;
+            if (write) store.saveSetting(e.key, e.value);
+          } else if (own != e.value) {
+            appKept++;
+          }
+      }
+    }
+    final lastUuid = b.appSettings[rotationLastSettingKey];
+    if (rotationRestored &&
+        lastUuid != null &&
+        !_hasSetting(rotationLastSettingKey)) {
+      if (write) store.saveSetting(rotationLastSettingKey, lastUuid);
+    }
     return ImportCounts(
+      appSettingsRestored: appRestored,
+      appSettingsKept: appKept,
       exportFormat: b.exportFormat,
       workoutsInFile: b.workouts.length,
       workoutsAdded: added,
@@ -1859,6 +1899,31 @@ class GymEngine implements GymApi {
   }
 
   // ---------------------------------------------------------- helpers
+
+  bool _hasSetting(String key) => store.setting(key) != null;
+
+  /// The phone's `strength_confirmed` list plus the file's entries for set
+  /// ids it lacks, as JSON text; null when the file adds nothing (or either
+  /// side is not a list: the phone's text is never replaced by a guess).
+  String? _mergeConfirmed(String? own, String file) {
+    try {
+      final theirs = jsonDecode(file);
+      if (theirs is! List) return null;
+      final mine = own == null ? <Object?>[] : jsonDecode(own);
+      if (mine is! List) return null;
+      final have = {
+        for (final x in mine)
+          if (x is Map && x['id'] is String) x['id'],
+      };
+      final add = [
+        for (final x in theirs)
+          if (x is Map && x['id'] is String && have.add(x['id'])) x,
+      ];
+      return add.isEmpty ? null : jsonEncode([...mine, ...add]);
+    } on FormatException {
+      return null;
+    }
+  }
 
   String _uuid() {
     final b = List<int>.generate(16, (_) => _random.nextInt(256));
