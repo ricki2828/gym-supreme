@@ -204,7 +204,9 @@ class WorkoutDetailScreen extends StatelessWidget {
           decimals: true,
           max: 500,
         );
-        if (v != null) onEditSet!(s.setId, (v * 1000).round(), s.reps!);
+        if (v != null && (v * 1000).round() > 0) {
+          onEditSet!(s.setId, (v * 1000).round(), s.reps!);
+        }
       case _SetAction.remove:
         await _confirmRemove(context, lift, index);
     }

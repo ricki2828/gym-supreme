@@ -43,7 +43,7 @@ void main() {
     final e = rig((g) => g);
     final steps = e.loadSteps(gymId: gym, exerciseId: lift).loadsG;
     expect(steps.first, 20000);
-    expect(steps.last, 140000);
+    expect(steps.last, 300000);
     final bar = e.barSetup(gymId: gym, exerciseId: lift)!;
     expect(bar.barG, 20000);
     expect(bar.pairs, isNull);

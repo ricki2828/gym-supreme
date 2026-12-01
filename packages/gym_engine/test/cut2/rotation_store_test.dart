@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:gym_engine/src/cut2/rotation.dart';
 import 'package:gym_engine/src/cut2/rotation_store.dart';
 import 'package:gym_engine/src/store.dart';
@@ -54,5 +56,15 @@ void main() {
     expect(loadRotation(store).nextId, 'pull');
     rotationAfterFinish(store, 'pull', workoutUuid: 'w2');
     expect(loadRotation(store).nextId, 'legs');
+  });
+
+  test('B63 a non-advancing workout does not claim rotation_last_uuid', () {
+    final store = MemoryStore();
+    rotationAfterFinish(store, 'push', workoutUuid: 'w1');
+    rotationAfterFinish(store, null, workoutUuid: 'mixed');
+    expect(store.setting(rotationLastSettingKey), jsonEncode('w1'));
+    // The advancing workout is still idempotent.
+    rotationAfterFinish(store, 'push', workoutUuid: 'w1');
+    expect(loadRotation(store).nextId, 'pull');
   });
 }
