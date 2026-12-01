@@ -183,6 +183,7 @@ class LiveScreen extends StatelessWidget {
     this.onDone,
     this.onSkipSet,
     this.onRestDelta,
+    this.onRestPlanDelta,
     this.onSkipRest,
     this.onReorder,
     this.onDoLater,
@@ -224,6 +225,10 @@ class LiveScreen extends StatelessWidget {
 
   /// ±15 s on the planned or running rest.
   final ValueChanged<int>? onRestDelta;
+
+  /// ±15 s on the rest planned for after this set (the set screen's THEN
+  /// REST card); there is no running rest to move yet.
+  final ValueChanged<int>? onRestPlanDelta;
   final VoidCallback? onSkipRest;
 
   /// Indexes within [LiveView.queue] (the current exercise is index 0).
@@ -466,7 +471,7 @@ class LiveScreen extends StatelessWidget {
                     _RestPanel(
                       seconds: view.restS,
                       ink: ink,
-                      onDelta: onRestDelta,
+                      onDelta: onRestPlanDelta,
                     ),
                   ],
                   if (view.atExerciseEnd && onPickNext != null) ...[

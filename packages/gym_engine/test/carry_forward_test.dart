@@ -246,4 +246,35 @@ void main() {
     s = Session.done(s, 'u:2', nowMs: t0 + 3, loadG: 18000);
     expect(s.exercises[0].sets[2].completion, Completion.adjusted);
   });
+
+  test('undo reverses the carry a typed Done made on later sets', () {
+    final s0 = start([item('a', three)]);
+    final s1 = Session.done(s0, 'u:0', nowMs: t0, loadG: 220000);
+    expect(loads(s1, 0), [null, 220000, 220000]);
+    final s2 = Session.undo(s1, 'u:0');
+    expect(loads(s2, 0), [null, null, null]);
+    expect(s2.exercises[0].sets[0].state, SetState.pending);
+  });
+
+  test('undo leaves a later set he changed himself alone', () {
+    final s0 = start([item('a', three)]);
+    var s = Session.done(s0, 'u:0', nowMs: t0, loadG: 20000);
+    s = Session.retarget(s, 'u:2', loadG: 18000);
+    s = Session.undo(s, 'u:0');
+    expect(loads(s, 0), [null, null, 18000]);
+  });
+
+  test('setExerciseRest sets, clamps, one rev, no-op when equal', () {
+    final s0 = start([item('a', three)]);
+    final s = Session.setExerciseRest(s0, 0, 105);
+    expect(s.exercises[0].restS, 105);
+    expect(s.rev, s0.rev + 1);
+    expect(Session.setExerciseRest(s, 0, 105), same(s));
+    expect(Session.setExerciseRest(s, 0, 9999).exercises[0].restS, 600);
+    expect(Session.setExerciseRest(s, 0, -5).exercises[0].restS, 0);
+    expect(Session.setExerciseRest(s, 7, 30), same(s));
+    // The next Done starts a rest of the new length.
+    final d = Session.done(s, 'u:0', nowMs: t0, loadG: 1000);
+    expect(d.rest!.durationMs, 105000);
+  });
 }

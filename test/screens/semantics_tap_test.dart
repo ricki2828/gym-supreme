@@ -167,6 +167,7 @@ void main() {
       onLoad: noop1,
       onDone: noop,
       onRestDelta: noop1,
+      onRestPlanDelta: noop1,
       onFinish: noop,
     ),
     'starting weights': StartingWeightsScreen(

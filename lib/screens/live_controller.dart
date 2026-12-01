@@ -439,6 +439,18 @@ class LiveController extends ChangeNotifier {
     (s) => eng.Session.extendRest(s, seconds * 1000, nowMs: nowMs()),
   );
 
+  /// ±[seconds] on the rest planned after the current exercise's sets (the
+  /// set screen's THEN REST pills; there is no running rest to extend).
+  Future<void> restPlanDelta(int seconds) => _transition((s) {
+    final c = s.current;
+    if (c == null) return s;
+    return eng.Session.setExerciseRest(
+      s,
+      c.exercise,
+      s.exercises[c.exercise].restS + seconds,
+    );
+  });
+
   Future<void> skipRest() =>
       _transition((s) => eng.Session.skipRest(s, nowMs: nowMs()));
 

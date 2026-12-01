@@ -23,6 +23,7 @@ LiveView liveView({
   String? plateLine,
   bool atExerciseEnd = false,
   bool canDoLater = true,
+  int restS = 90,
 }) => LiveView(
   timerBlock: timerBlock,
   plateLine: plateLine,
@@ -45,7 +46,7 @@ LiveView liveView({
   targetReps: targetReps,
   targetLoadG: targetLoadG,
   lastTime: targetLoadG == null ? null : 'Last time 3 × 10 · 22 kg ea',
-  restS: 90,
+  restS: restS,
   upNext: pushPlan.items.sublist(1),
   queue: pushPlan.items,
   canDoLater: canDoLater,

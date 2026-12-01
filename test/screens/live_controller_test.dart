@@ -126,6 +126,24 @@ void main() {
   });
 
   test(
+    'set screen THEN REST +/-15 changes the planned rest, then Done uses it',
+    () async {
+      await startPush();
+      final before = c.view()!.restS;
+      final rev = port.rev;
+      await c.restPlanDelta(15);
+      expect(c.view()!.restS, before + 15);
+      expect(port.rev, rev + 1);
+      await c.restPlanDelta(-30);
+      expect(c.view()!.restS, before - 15);
+      await c.load(1);
+      await c.done();
+      final r = c.snapshot!.rest!;
+      expect(r.durationMs, (before - 15) * 1000);
+    },
+  );
+
+  test(
     '+/- on a rest that already ended changes nothing and sends nothing',
     () async {
       await startPush();
