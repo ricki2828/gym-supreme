@@ -275,8 +275,13 @@ class IgnoredSet {
     this.loadG,
     this.reps,
     this.workoutUuid,
+    this.dismissed = false,
   });
   final String setId;
+
+  /// He chose Ignore for it as it is now: no banner row, no "waiting for
+  /// your OK" note. Still confirmable from the lift sheet.
+  final bool dismissed;
   final String when;
 
   /// The workout the set belongs to (Edit opens it).
@@ -366,8 +371,9 @@ class LiftCard {
   final int sessions;
 
   int get trendPoints => trend.where((v) => v != null).length;
-  bool get hasTypoFlag => ignored.any((s) => s.canConfirm);
-  bool get hasLightFlag => ignored.any((s) => s.canConfirm && s.light);
+  bool get hasTypoFlag => ignored.any((s) => s.canConfirm && !s.dismissed);
+  bool get hasLightFlag =>
+      ignored.any((s) => s.canConfirm && !s.dismissed && s.light);
 }
 
 /// One current best for a lift (U29).
@@ -543,6 +549,7 @@ ProgressView buildProgress({
       loadG: s.loadG,
       reps: s.reps,
       workoutUuid: v.workoutUuid,
+      dismissed: ignoredIds.contains(s.setId),
     );
   }
 
@@ -579,7 +586,7 @@ ProgressView buildProgress({
         if (v.rejected) ignoredOf(v),
     ];
     for (final i in ignored) {
-      if (i.canConfirm && !ignoredIds.contains(i.setId)) {
+      if (i.canConfirm && !i.dismissed) {
         flagged.add((nameOf(ex), i));
       }
     }

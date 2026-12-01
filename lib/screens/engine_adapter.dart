@@ -117,7 +117,9 @@ LiveView? liveViewOf(
     for (final x in e.sets) {
       if (x.state == eng.SetState.done) {
         doneSets++;
-        volumeG += (x.loadG ?? 0) * (x.reps ?? 0);
+        // The engine's volume rule (WorkoutSet.volumeGReps): reps kinds only.
+        if (x.kind == eng.SetKind.reps)
+          volumeG += (x.loadG ?? 0) * (x.reps ?? 0);
       }
       if (x.state == eng.SetState.pending) leftSets++;
     }

@@ -710,10 +710,12 @@ void main() {
     tester,
   ) async {
     phone(tester, textScale: 1.3);
+    // 320 dp wide: the value fills its slot, so without the gap it touches.
+    tester.view.physicalSize = const Size(320 * 2.625, 640 * 2.625);
     await tester.pumpWidget(app(LiveScreen(view: liveView(loadG: 62500))));
     expect(tester.takeException(), isNull);
     final minus = tester.getRect(find.bySemanticsLabel('Less kilograms'));
     final value = tester.getRect(find.text('62.5').first);
-    expect(value.left - minus.right, greaterThanOrEqualTo(8));
+    expect(value.left - minus.right, greaterThanOrEqualTo(11));
   });
 }

@@ -298,6 +298,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Basement'), findsOneWidget);
     expect(find.text('Condo gym'), findsNothing);
+    expect(changed, [away.id], reason: 'the app follows the chip');
   });
 
   testWidgets('U16 with one gym the chip has no chevron or button', (

@@ -246,7 +246,13 @@ class _GymRootState extends State<GymRoot> {
     final gym = _engine.gym(_gymId!)!;
     final plan = await Navigator.of(context).push<eng.SessionPlan>(
       MaterialPageRoute(
-        builder: (_) => PickerFlow(deps: widget.deps, gym: gym),
+        builder: (_) => PickerFlow(
+          deps: widget.deps,
+          gym: gym,
+          onGymChanged: (id) {
+            if (mounted) setState(() => _gymId = id);
+          },
+        ),
       ),
     );
     if (plan == null || !mounted) return;
@@ -957,9 +963,17 @@ class _BodyTab extends StatelessWidget {
 /// Muscle picker over the engine: selection order (first = lead muscle),
 /// suggestion on every change, local reorder before Start.
 class PickerFlow extends StatefulWidget {
-  const PickerFlow({super.key, required this.deps, required this.gym});
+  const PickerFlow({
+    super.key,
+    required this.deps,
+    required this.gym,
+    this.onGymChanged,
+  });
   final GymDeps deps;
   final eng.Gym gym;
+
+  /// The chip switched gyms: the app's current gym follows.
+  final void Function(String gymId)? onGymChanged;
   @override
   State<PickerFlow> createState() => _PickerFlowState();
 }
@@ -1014,6 +1028,7 @@ class _PickerFlowState extends State<PickerFlow> {
       _gym = g;
       _order = null;
     });
+    widget.onGymChanged?.call(g.id);
   }
 
   /// Exercise ids in the order he dragged them; null = engine order.
