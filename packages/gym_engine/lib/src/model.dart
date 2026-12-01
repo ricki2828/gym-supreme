@@ -136,6 +136,19 @@ const Map<String, List<int>> defaultWeightsG = {
   ],
 };
 
+/// Kettlebells come in 4 kg steps, not the dumbbell list.
+const List<int> defaultKettlebellWeightsG = [
+  8000, 12000, 16000, 20000, 24000, 28000, 32000, //
+];
+
+/// The fallback list for one equipment item: [defaultWeightsG] by load kind,
+/// except kettlebells. The engine's load steps and the gym-setup weight list
+/// both read this, so what is shown is what gets saved.
+List<int> defaultWeightsFor(String equipmentId, String load) =>
+    equipmentId == 'kettlebells'
+    ? defaultKettlebellWeightsG
+    : (defaultWeightsG[load] ?? const <int>[]);
+
 /// User settings that the engine reads.
 class Settings {
   const Settings({

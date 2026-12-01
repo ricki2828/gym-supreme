@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -221,5 +222,114 @@ void main() {
       muscleIds: const ['chest', 'chest'],
     );
     expect(b.items.map((i) => i.exerciseId), a.items.map((i) => i.exerciseId));
+  });
+
+  test('B78 the condo overhead cable bench gets a lats lift on a pull day', () {
+    // Without the standing straight-arm pulldown (same movement), the bench
+    // cable's pushdown is what a pull day offers for lats.
+    final tax = File('../../assets/exercises_taxonomy.json').readAsStringSync();
+    final all = jsonDecode(
+      File('../../assets/exercises.json').readAsStringSync(),
+    ) as Map<String, Object?>;
+    (all['exercises'] as List).removeWhere(
+      (e) => (e as Map)['id'] == 'straight-arm-pulldown',
+    );
+    final cat = Catalog.fromJson(tax, jsonEncode(all));
+    final e2 = GymEngine(
+      catalog: cat,
+      store: MemoryStore(),
+      nowMs: () => DateTime.utc(2026, 11, 23, 1).millisecondsSinceEpoch,
+      tzOffsetMin: () => 480,
+      random: Random(1),
+    );
+    final g = e2.gymFromPreset('condo');
+    e2.saveGym(g);
+    expect(g.equipmentIds, contains('overhead-cable-bench'));
+    final picked = <String>{};
+    for (var seed = 0; seed < 40; seed++) {
+      picked.addAll(
+        e2
+            .suggest(
+              gymId: g.id,
+              muscleIds: const ['lats', 'traps', 'biceps'],
+              minutes: 60,
+              seed: seed,
+            )
+            .items
+            .map((i) => i.exerciseId),
+      );
+    }
+    expect(picked, contains('cable-incline-pushdown'));
+  });
+
+  test('B78 one straight-arm lat sweep per session, hammer curls stay', () {
+    final hammer = <int>[];
+    for (var seed = 0; seed < 40; seed++) {
+      final ids = engine
+          .suggest(
+            gymId: gym.id,
+            muscleIds: const ['lats', 'traps', 'biceps'],
+            minutes: 60,
+            seed: seed,
+          )
+          .items
+          .map((i) => i.exerciseId)
+          .toList();
+      expect(
+        ids
+            .where(
+              (x) =>
+                  x == 'straight-arm-pulldown' || x == 'cable-incline-pushdown',
+            )
+            .length,
+        lessThanOrEqualTo(1),
+        reason: 'seed $seed: $ids',
+      );
+      if (ids.contains('hammer-curls')) hammer.add(seed);
+    }
+    expect(hammer, isNotEmpty);
+  });
+
+  test('B78 kettlebells with no weights entered step 8-32 kg by 4', () {
+    final g = engine.gymFromPreset('condo');
+    final kb = g.copyWith(
+      kit: {
+        ...g.kit,
+        'kettlebells': const KitItem(equipmentId: 'kettlebells'),
+      },
+    );
+    engine.saveGym(kb);
+    final steps = engine.loadSteps(gymId: kb.id, exerciseId: 'goblet-squat');
+    expect(steps.loadsG, [8000, 12000, 16000, 20000, 24000, 28000, 32000]);
+  });
+
+  test('B78 the setup list and the engine agree on default weights', () {
+    for (final q in catalog.equipment) {
+      expect(
+        defaultWeightsFor(q.id, q.load),
+        q.id == 'kettlebells'
+            ? defaultKettlebellWeightsG
+            : (defaultWeightsG[q.load] ?? const <int>[]),
+        reason: q.id,
+      );
+    }
+    expect(
+      defaultWeightsFor('kettlebells', 'dumbbell'),
+      isNot(defaultWeightsG['dumbbell']),
+    );
+    // The engine's steps for a kettlebell lift with nothing entered are that
+    // same list.
+    final g = engine.gymFromPreset('condo');
+    final kb = g.copyWith(
+      kit: {
+        ...g.kit,
+        'kettlebells': const KitItem(equipmentId: 'kettlebells'),
+      },
+    );
+    engine.saveGym(kb);
+    expect(
+      engine.loadSteps(gymId: kb.id, exerciseId: 'goblet-squat').loadsG,
+      defaultWeightsFor('kettlebells', 'dumbbell'),
+    );
   });
 }

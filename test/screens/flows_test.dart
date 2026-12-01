@@ -417,8 +417,8 @@ void main() {
   testWidgets('weights rows only for loaded kit; pairs only on dumbbells', (
     tester,
   ) async {
-    // No exercise in today's catalog loads kettlebells or the condo's bench
-    // with overhead cable, so neither gets a row that would change nothing.
+    // Kettlebells and the condo's bench with overhead cable now have
+    // exercises (B78), so both get a weights row; only dumbbells count pairs.
     final g = engine.gymFromPreset('condo').toggle('kettlebells');
     engine.saveGym(g);
     await pumpRoot(tester);
@@ -431,11 +431,23 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(tester.getSemantics(dumb).label, contains('pairs'));
-    expect(find.bySemanticsLabel(RegExp(r'^Kettlebells, \d')), findsNothing);
-    expect(
-      find.bySemanticsLabel(RegExp(r'^Bench with overhead cable, \d')),
-      findsNothing,
+    final kb = find.bySemanticsLabel(RegExp(r'^Kettlebells, \d'));
+    await tester.scrollUntilVisible(
+      kb,
+      200,
+      scrollable: find.byType(Scrollable).first,
     );
+    expect(tester.getSemantics(kb).label, isNot(contains('pair')));
+    expect(tester.getSemantics(kb).label, contains('7'));
+    final cable = find.bySemanticsLabel(
+      RegExp(r'^Bench with overhead cable, \d'),
+    );
+    await tester.scrollUntilVisible(
+      cable,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(cable, findsOneWidget);
   });
 
   testWidgets('swap from the live screen picks a same-muscle lift', (

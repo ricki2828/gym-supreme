@@ -25,6 +25,28 @@
    "cue": "Start palms in, rotate out as you press, reverse on the way down."
   },
   {
+   "id": "band-pull-apart",
+   "seed_id": "Band_Pull_Apart",
+   "name": "Band Pull Apart",
+   "primary": [
+    "rear-delts"
+   ],
+   "secondary": [
+    "traps"
+   ],
+   "equipment_sets": [
+    [
+     "bands"
+    ]
+   ],
+   "load": "bodyweight",
+   "unilateral": false,
+   "mechanic": "isolation",
+   "force": "pull",
+   "level": "beginner",
+   "cue": "Arms straight at chest height, pull the band apart to the chest, hold a beat."
+  },
+  {
    "id": "barbell-bench-press-medium-grip",
    "seed_id": "Barbell_Bench_Press_-_Medium_Grip",
    "name": "Barbell Bench Press - Medium Grip",
@@ -352,6 +374,54 @@
    "force": "pull",
    "level": "beginner",
    "cue": "Rope on the low pulley, thumbs up, split the rope at the top."
+  },
+  {
+   "id": "cable-incline-pushdown",
+   "seed_id": "Cable_Incline_Pushdown",
+   "name": "Cable Incline Pushdown",
+   "primary": [
+    "lats"
+   ],
+   "secondary": [],
+   "equipment_sets": [
+    [
+     "overhead-cable-bench"
+    ],
+    [
+     "cable-stack",
+     "adjustable-bench"
+    ]
+   ],
+   "load": "stack",
+   "unilateral": false,
+   "mechanic": "isolation",
+   "force": "pull",
+   "level": "beginner",
+   "cue": "Lie back on the bench facing the high cable, arms straight, sweep the bar down to the thighs, lats only."
+  },
+  {
+   "id": "cable-lying-triceps-extension",
+   "seed_id": "Cable_Lying_Triceps_Extension",
+   "name": "Cable Lying Triceps Extension",
+   "primary": [
+    "triceps"
+   ],
+   "secondary": [],
+   "equipment_sets": [
+    [
+     "cable-stack",
+     "adjustable-bench"
+    ],
+    [
+     "overhead-cable-bench"
+    ]
+   ],
+   "load": "stack",
+   "unilateral": false,
+   "mechanic": "isolation",
+   "force": "push",
+   "level": "beginner",
+   "cue": "Lie on the bench, upper arms fixed, extend to lockout and bring the handle back past the forehead."
   },
   {
    "id": "cable-rear-delt-fly",
@@ -897,6 +967,30 @@
    "cue": "Rope at face height, pull to the forehead, elbows high, hands apart."
   },
   {
+   "id": "flat-bench-cable-flyes",
+   "seed_id": "Flat_Bench_Cable_Flyes",
+   "name": "Flat Bench Cable Flyes",
+   "primary": [
+    "chest"
+   ],
+   "secondary": [],
+   "equipment_sets": [
+    [
+     "cable-stack",
+     "adjustable-bench"
+    ],
+    [
+     "overhead-cable-bench"
+    ]
+   ],
+   "load": "stack",
+   "unilateral": false,
+   "mechanic": "isolation",
+   "force": "push",
+   "level": "intermediate",
+   "cue": "Soft elbows, open to chest height, hug the handles together over the chest."
+  },
+  {
    "id": "front-dumbbell-raise",
    "seed_id": "Front_Dumbbell_Raise",
    "name": "Front Dumbbell Raise",
@@ -915,6 +1009,34 @@
    "force": "push",
    "level": "beginner",
    "cue": "Raise to eye level with straight arms, no swing."
+  },
+  {
+   "id": "goblet-squat",
+   "seed_id": "Goblet_Squat",
+   "name": "Goblet Squat",
+   "primary": [
+    "quads"
+   ],
+   "secondary": [
+    "calves",
+    "glutes",
+    "hamstrings",
+    "front-delts"
+   ],
+   "equipment_sets": [
+    [
+     "kettlebells"
+    ],
+    [
+     "dumbbells"
+    ]
+   ],
+   "load": "dumbbell",
+   "unilateral": false,
+   "mechanic": "compound",
+   "force": "push",
+   "level": "beginner",
+   "cue": "Hold the bell at the chest, elbows inside the knees, sit between the heels, stand tall."
   },
   {
    "id": "hammer-curls",
@@ -975,6 +1097,28 @@
    "force": "pull",
    "level": "intermediate",
    "cue": "Two high pulleys, arms out wide, curl the hands to the ears."
+  },
+  {
+   "id": "hip-extension-with-bands",
+   "seed_id": "Hip_Extension_with_Bands",
+   "name": "Hip Extension with Bands",
+   "primary": [
+    "glutes"
+   ],
+   "secondary": [
+    "hamstrings"
+   ],
+   "equipment_sets": [
+    [
+     "bands"
+    ]
+   ],
+   "load": "bodyweight",
+   "unilateral": true,
+   "mechanic": "compound",
+   "force": "push",
+   "level": "beginner",
+   "cue": "Band around the ankle and anchor, drive the leg back, squeeze the glute, no lean."
   },
   {
    "id": "hyperextensions-with-no-hyperextension-bench",
@@ -1068,6 +1212,52 @@
    "cue": "Bench at 30 degrees, press over the upper chest, no bounce."
   },
   {
+   "id": "kettlebell-overhead-triceps-extension",
+   "seed_id": "Kettlebell_Overhead_Triceps_Extension",
+   "name": "Kettlebell Overhead Triceps Extension",
+   "primary": [
+    "triceps"
+   ],
+   "secondary": [
+    "front-delts",
+    "abs"
+   ],
+   "equipment_sets": [
+    [
+     "kettlebells"
+    ],
+    [
+     "dumbbells"
+    ]
+   ],
+   "load": "dumbbell",
+   "unilateral": false,
+   "mechanic": "isolation",
+   "force": "push",
+   "level": "beginner",
+   "cue": "Hold the bell by the horns overhead, elbows in, lower behind the head, extend."
+  },
+  {
+   "id": "lateral-raise-with-bands",
+   "seed_id": "Lateral_Raise_-_With_Bands",
+   "name": "Lateral Raise - With Bands",
+   "primary": [
+    "side-delts"
+   ],
+   "secondary": [],
+   "equipment_sets": [
+    [
+     "bands"
+    ]
+   ],
+   "load": "bodyweight",
+   "unilateral": false,
+   "mechanic": "isolation",
+   "force": "push",
+   "level": "beginner",
+   "cue": "Stand on the band, raise the arms out to shoulder height, lower slowly."
+  },
+  {
    "id": "leg-extensions",
    "seed_id": "Leg_Extensions",
    "name": "Leg Extensions",
@@ -1110,6 +1300,51 @@
    "force": "push",
    "level": "beginner",
    "cue": "Feet shoulder width, lower until the knees reach the chest, press."
+  },
+  {
+   "id": "leverage-high-row",
+   "seed_id": "Leverage_High_Row",
+   "name": "Leverage High Row",
+   "primary": [
+    "traps"
+   ],
+   "secondary": [
+    "lats"
+   ],
+   "equipment_sets": [
+    [
+     "seated-row"
+    ]
+   ],
+   "load": "stack",
+   "unilateral": false,
+   "mechanic": "compound",
+   "force": "pull",
+   "level": "beginner",
+   "cue": "Chest on the pad, pull the handles to the lower chest, squeeze the shoulder blades."
+  },
+  {
+   "id": "leverage-iso-row",
+   "seed_id": "Leverage_Iso_Row",
+   "name": "Leverage Iso Row",
+   "primary": [
+    "lats"
+   ],
+   "secondary": [
+    "biceps",
+    "traps"
+   ],
+   "equipment_sets": [
+    [
+     "seated-row"
+    ]
+   ],
+   "load": "stack",
+   "unilateral": false,
+   "mechanic": "compound",
+   "force": "pull",
+   "level": "beginner",
+   "cue": "Chest on the pad, pull the handles to the ribs, pause, reach back slowly."
   },
   {
    "id": "lying-dumbbell-tricep-extension",
@@ -1158,6 +1393,29 @@
    "force": "pull",
    "level": "beginner",
    "cue": "Hips down, curl the heels to the glutes, lower slowly."
+  },
+  {
+   "id": "machine-bench-press",
+   "seed_id": "Machine_Bench_Press",
+   "name": "Machine Bench Press",
+   "primary": [
+    "chest"
+   ],
+   "secondary": [
+    "front-delts",
+    "triceps"
+   ],
+   "equipment_sets": [
+    [
+     "chest-press"
+    ]
+   ],
+   "load": "stack",
+   "unilateral": false,
+   "mechanic": "compound",
+   "force": "push",
+   "level": "beginner",
+   "cue": "Back on the pad, handles at mid-chest, press to just short of lockout, slow return."
   },
   {
    "id": "machine-shoulder-military-press",
@@ -1209,6 +1467,51 @@
    "force": "pull",
    "level": "beginner",
    "cue": "Knee and hand on the bench, pull the elbow to the hip."
+  },
+  {
+   "id": "one-arm-kettlebell-floor-press",
+   "seed_id": "One-Arm_Kettlebell_Floor_Press",
+   "name": "One-Arm Kettlebell Floor Press",
+   "primary": [
+    "chest"
+   ],
+   "secondary": [
+    "triceps"
+   ],
+   "equipment_sets": [
+    [
+     "kettlebells"
+    ]
+   ],
+   "load": "dumbbell",
+   "unilateral": true,
+   "mechanic": "compound",
+   "force": "push",
+   "level": "intermediate",
+   "cue": "Lie on the floor, upper arm at 45 degrees, press the bell up until the arm is straight."
+  },
+  {
+   "id": "one-arm-kettlebell-row",
+   "seed_id": "One-Arm_Kettlebell_Row",
+   "name": "One-Arm Kettlebell Row",
+   "primary": [
+    "traps"
+   ],
+   "secondary": [
+    "biceps",
+    "lats"
+   ],
+   "equipment_sets": [
+    [
+     "kettlebells"
+    ]
+   ],
+   "load": "dumbbell",
+   "unilateral": true,
+   "mechanic": "compound",
+   "force": "pull",
+   "level": "intermediate",
+   "cue": "Hand and knee on a bench or hinge over, pull the bell to the hip, no twist."
   },
   {
    "id": "one-arm-lat-pulldown",
@@ -1593,6 +1896,28 @@
    "cue": "Seated, lean slightly forward, raise to shoulder height."
   },
   {
+   "id": "shoulder-press-with-bands",
+   "seed_id": "Shoulder_Press_-_With_Bands",
+   "name": "Shoulder Press - With Bands",
+   "primary": [
+    "front-delts"
+   ],
+   "secondary": [
+    "triceps"
+   ],
+   "equipment_sets": [
+    [
+     "bands"
+    ]
+   ],
+   "load": "bodyweight",
+   "unilateral": false,
+   "mechanic": "compound",
+   "force": "push",
+   "level": "beginner",
+   "cue": "Stand on the band, press from the shoulders to overhead, lower with control."
+  },
+  {
    "id": "side-bridge",
    "seed_id": "Side_Bridge",
    "name": "Side Bridge",
@@ -1895,6 +2220,29 @@
    "cue": "Arms straight, sweep the bar to the thighs, lats only."
   },
   {
+   "id": "trap-bar-deadlift",
+   "seed_id": "Trap_Bar_Deadlift",
+   "name": "Trap Bar Deadlift",
+   "primary": [
+    "quads"
+   ],
+   "secondary": [
+    "glutes",
+    "hamstrings"
+   ],
+   "equipment_sets": [
+    [
+     "trap-bar"
+    ]
+   ],
+   "load": "barbell",
+   "unilateral": false,
+   "mechanic": "compound",
+   "force": "pull",
+   "level": "beginner",
+   "cue": "Stand inside the bar, chest up, push the floor away, lock out tall."
+  },
+  {
    "id": "tricep-dumbbell-kickback",
    "seed_id": "Tricep_Dumbbell_Kickback",
    "name": "Tricep Dumbbell Kickback",
@@ -1953,6 +2301,28 @@
    "force": "push",
    "level": "beginner",
    "cue": "Elbows pinned, push down and split the rope at the bottom."
+  },
+  {
+   "id": "two-arm-kettlebell-military-press",
+   "seed_id": "Two-Arm_Kettlebell_Military_Press",
+   "name": "Two-Arm Kettlebell Military Press",
+   "primary": [
+    "front-delts"
+   ],
+   "secondary": [
+    "triceps"
+   ],
+   "equipment_sets": [
+    [
+     "kettlebells"
+    ]
+   ],
+   "load": "dumbbell",
+   "unilateral": false,
+   "mechanic": "compound",
+   "force": "push",
+   "level": "intermediate",
+   "cue": "Bells at the shoulders, ribs down, press straight up, lower with control."
   },
   {
    "id": "underhand-cable-pulldowns",

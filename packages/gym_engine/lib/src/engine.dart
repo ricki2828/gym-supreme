@@ -60,6 +60,9 @@ int tieHash(int seed, String id) {
 /// muscles, load kind and variant (a cable and a dumbbell raise may pair;
 /// two dumbbell wrist curls may not).
 String movementVariant(Exercise e) {
+  // The bench angle changes nothing for a straight-arm lat sweep: it is the
+  // same movement as the standing straight-arm pulldown (one per session).
+  if (e.id == 'cable-incline-pushdown') return 'base';
   if (e.id.contains('incline')) return 'incline';
   // One-sided is a different movement for legs (squat vs lunge), not for a
   // press, a row or an isolation (same machine, one arm).
@@ -811,7 +814,7 @@ class GymEngine implements GymApi {
         loads.addAll(_barbellLoads(bar));
       } else if (eq.load == e.load) {
         final w = item?.weightsG ?? const <int>[];
-        loads.addAll(w.isNotEmpty ? w : (defaultWeightsG[eq.load] ?? const []));
+        loads.addAll(w.isNotEmpty ? w : defaultWeightsFor(id, eq.load));
       }
     }
     if (loads.isEmpty) loads.addAll(defaultWeightsG[e.load] ?? const []);

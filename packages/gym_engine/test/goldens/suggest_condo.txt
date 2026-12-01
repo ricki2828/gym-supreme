@@ -196,4 +196,4 @@ incline-dumbbell-flyes 4x12 rest=75 ea
 seated-side-lateral-raise 3x12 rest=75 ea
 cable-seated-lateral-raise 3x12 rest=75 kg
 cable-rope-overhead-triceps-extension 3x12 rest=75 kg
-dumbbell-flyes 3x12 rest=75 ea
+flat-bench-cable-flyes 3x12 rest=75 kg
