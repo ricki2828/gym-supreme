@@ -476,6 +476,10 @@ abstract interface class GymApi {
   /// dumbbells), used or not.
   Map<String, int> startingWeights();
 
+  /// Whether history only counts at the same gym for [exerciseId]'s starting
+  /// weight (a stack/machine lift; by the catalogue, not a snapshot).
+  bool startingWeightGymScoped(String exerciseId);
+
   /// Stores [loadG] for [exerciseId]; null clears it. Throws ArgumentError
   /// for an exercise the catalog does not know, a bodyweight or timed lift,
   /// or a weight outside 1 g..500 kg.

@@ -716,12 +716,18 @@ Map<String, ExerciseGhost?> variantGhostsForSession(
   required Ledger ledger,
   required Variant variant,
   Map<String, int> startingWeights = const {},
+  bool Function(String exerciseId)? gymScoped,
 }) {
   final all = history.toList();
   final split = historyForVariant(all, ledger, variant);
   final same = ghostsForSession(live, split.same);
   final any = ghostsForSession(live, split.any);
-  final full = ghostsForSession(live, all, startingWeights: startingWeights);
+  final full = ghostsForSession(
+    live,
+    all,
+    startingWeights: startingWeights,
+    gymScoped: gymScoped,
+  );
   return {
     for (final e in live.exercises)
       e.exerciseId:

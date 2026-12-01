@@ -34,6 +34,7 @@ Map<String, ExerciseGhost?> ghostsForSession(
   SessionSnapshot live,
   Iterable<WorkoutRecord> history, {
   Map<String, int> startingWeights = const {},
+  bool Function(String exerciseId)? gymScoped,
 }) {
   final records = history.toList();
   final inputs = [for (final w in records) ghostInputFromRecord(w)];
@@ -50,11 +51,13 @@ Map<String, ExerciseGhost?> ghostsForSession(
     final start = startingWeights[id];
     if (start == null) return null;
     final others = records.where((w) => w.uuid != live.workoutUuid);
-    // A stack weight means nothing at another gym's machine (B76).
+    // A stack weight means nothing at another gym's machine (B76); [gymScoped]
+    // is the catalogue's answer (GymApi.startingWeightGymScoped), the same one
+    // the suggestion used, not the snapshot's load kind.
     return hasLoggedHistory(
           id,
           others,
-          gymId: ex.loadKind == 'stack' ? live.gymId : null,
+          gymId: (gymScoped?.call(id) ?? false) ? live.gymId : null,
         )
         ? null
         : ExerciseGhost.startingWeight(id, start);

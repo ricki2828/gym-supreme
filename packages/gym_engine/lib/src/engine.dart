@@ -969,6 +969,12 @@ class GymEngine implements GymApi {
   int? startingLoad({required String gymId, required String exerciseId}) =>
       _startingLoad(gymId, exerciseId, startingWeights(), store.workouts());
 
+  @override
+  bool startingWeightGymScoped(String exerciseId) {
+    final e = catalog.exercise(exerciseId);
+    return e != null && _gymScopedLoad(e);
+  }
+
   /// A stack (machine) weight means nothing at another gym's machine, so only
   /// history at this gym retires its starting weight (B76). Dumbbells and
   /// bars weigh the same anywhere.
