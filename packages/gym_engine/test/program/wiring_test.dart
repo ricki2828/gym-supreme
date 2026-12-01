@@ -669,12 +669,29 @@ void cases(HistoryStore Function() make) {
 
     test('a plain session (not the prescribed top set) moves no TM', () {
       final r = Rig(make());
-      // Planned without a ProgramDay: the bench is a cold start, no warm-ups.
-      final plan = r.engine.suggest(
+      // A plain plan with the DB bench (no warm-ups, not the prescription).
+      final plan = SessionPlan(
         gymId: r.gym,
-        muscleIds: workoutType('push')!.muscles,
         typeId: 'push',
-        minutes: 60,
+        muscles: const ['chest'],
+        items: const [
+          PlannedItem(
+            exerciseId: bench,
+            name: 'DB bench',
+            unit: LoadUnit.ea,
+            sets: [
+              PlannedSet(loadG: 20000, reps: 10),
+              PlannedSet(loadG: 20000, reps: 10),
+            ],
+            repLo: 8,
+            repHi: 12,
+            restS: 120,
+            reason: '',
+            primary: ['chest'],
+          ),
+        ],
+        uncovered: const [],
+        estimatedMinutes: 10,
       );
       var s = Session.start(
         plan,
@@ -694,6 +711,7 @@ void cases(HistoryStore Function() make) {
         r.engine.finishWorkout(s, program: const ProgramFinish()),
         ProgramWrite.written,
       );
+      expect(s.exercises.single.exerciseId, bench);
       expect(r.ledger.entries['plain']!.main, isEmpty);
       expect(r.program.slots['push-h']!.tmG, 30000);
     });

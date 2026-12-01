@@ -287,7 +287,11 @@ class GymEngine implements GymApi {
     // presses no longer use up the triceps).
     final target = <String, double>{
       for (var i = 0; i < picked.length; i++)
-        picked[i]: prog?.setTargets[picked[i]]?.toDouble() ?? (i == 0 ? 9 : 6),
+        picked[i]:
+            prog?.setTargets[picked[i]]?.toDouble() ??
+            // No frozen baseline for this muscle: the plain target, halved
+            // on a deload.
+            (i == 0 ? 9 : 6) * ((prog?.deload ?? false) ? 0.5 : 1),
     };
     final need = {...target};
     final secondaryGot = <String, double>{};
