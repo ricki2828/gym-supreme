@@ -129,6 +129,14 @@ class RotationHeroCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (plan.uncovered.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'No kit here for ${plan.uncovered.join(', ')}.',
+                  key: const Key('today.hero.uncovered'),
+                  style: LitType.body(13, ink, FontWeight.w700),
+                ),
+              ],
               const SizedBox(height: 14),
               BigButton(
                 key: const Key('today.hero.start'),

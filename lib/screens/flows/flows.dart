@@ -272,6 +272,20 @@ class _GymRootState extends State<GymRoot> {
 
   /// Start a session from a plan: the picker's Start, or the hero's.
   Future<void> _startPlan(eng.SessionPlan plan) async {
+    // A double tap must not start twice (the second start is refused, or
+    // the notification prompt shows twice).
+    if (_starting) return;
+    _starting = true;
+    try {
+      await _startPlanOnce(plan);
+    } finally {
+      _starting = false;
+    }
+  }
+
+  bool _starting = false;
+
+  Future<void> _startPlanOnce(eng.SessionPlan plan) async {
     await _askNotifications();
     if (!mounted) return;
     final c = widget.deps.liveController();
@@ -554,7 +568,11 @@ class _TodayState extends State<_Today> {
           Row(
             children: [
               Expanded(child: Text('GYM SUPREME', style: LitType.display(40))),
-              if (hero == null) GymChip(name: gym.name),
+              if (hero == null)
+                GymChip(
+                  name: gym.name,
+                  onTap: deps.engine.gyms().length > 1 ? onSwitchGym : null,
+                ),
             ],
           ),
           const SizedBox(height: 16),
@@ -1133,11 +1151,9 @@ class RotationHero extends StatefulWidget {
   }) {
     final st = deps.store;
     if (!Features.rotation || st == null) return null;
-    final r = c2.loadRotation(st);
-    final id = r.nextId;
-    if (id == null || (eng.workoutType(id)?.muscles.isEmpty ?? true)) {
-      return null;
-    }
+    final id = c2.loadRotation(st).nextId;
+    // No lifts for the next type at this gym: the old Today, chip included.
+    if (id == null || _heroPlan(deps, gym, id) == null) return null;
     return RotationHero._(
       deps: deps,
       gym: gym,
@@ -1152,21 +1168,28 @@ class RotationHero extends StatefulWidget {
   State<RotationHero> createState() => _RotationHeroState();
 }
 
+/// The plan the picker would build for [typeId]'s muscles (same minutes rule
+/// and seed), or null when the type has no muscles or nothing fits the gym.
+eng.SessionPlan? _heroPlan(GymDeps deps, eng.Gym gym, String typeId) {
+  final t = eng.workoutType(typeId);
+  if (t == null || t.muscles.isEmpty) return null;
+  final e = deps.engine;
+  final plan = e.suggest(
+    gymId: gym.id,
+    muscleIds: t.muscles,
+    typeId: t.id,
+    minutes: _nearestBudget(e.settings().defaultMinutes),
+    seed: e.counters().sessionsTotal + 1,
+  );
+  return plan.items.isEmpty ? null : plan;
+}
+
 class _RotationHeroState extends State<RotationHero> {
   /// "Do X instead": shown for [_forNext]; resets when the pointer moves.
   String? _override;
   String? _forNext;
 
   eng.GymApi get _engine => widget.deps.engine;
-
-  /// Same plan the picker would build for that type's muscles (same seed).
-  eng.SessionPlan _plan(eng.WorkoutType t) => _engine.suggest(
-    gymId: widget.gym.id,
-    muscleIds: t.muscles,
-    typeId: t.id,
-    minutes: _nearestBudget(_engine.settings().defaultMinutes),
-    seed: _engine.counters().sessionsTotal + 1,
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -1177,30 +1200,34 @@ class _RotationHeroState extends State<RotationHero> {
       _override = null;
     }
     final order = r.order;
-    final shown = _override != null && order.contains(_override)
+    var shown = _override != null && order.contains(_override)
         ? _override!
         : r.nextId!;
+    var plan = _heroPlan(widget.deps, widget.gym, shown);
+    if (plan == null && shown != r.nextId) {
+      shown = r.nextId!;
+      plan = _heroPlan(widget.deps, widget.gym, shown);
+    }
     final t = eng.workoutType(shown);
     final vt = workoutTypeOf(shown);
-    if (t == null || vt == null || t.muscles.isEmpty) {
-      return _fallback();
-    }
-    final plan = _plan(t);
-    if (plan.items.isEmpty) return _fallback();
+    if (plan == null || t == null || vt == null) return _fallback();
     final names = {for (final m in widget.deps.catalog.muscles) m.id: m.name};
     return RotationHeroCard(
       type: vt,
       title: t.name,
       dayLine: 'ROTATION · DAY ${order.indexOf(shown) + 1} OF ${order.length}',
       muscleLine: [for (final m in t.muscles) names[m] ?? m].join(' · '),
-      plan: planViewOf(plan, muscleNames: const []),
+      plan: planViewOf(
+        plan,
+        muscleNames: [for (final m in plan.uncovered) names[m] ?? m],
+      ),
       gymName: widget.gym.name,
       alternatives: [
         for (final id in order)
-          if (id != shown && (eng.workoutType(id)?.muscles.isNotEmpty ?? false))
+          if (id != shown && _heroPlan(widget.deps, widget.gym, id) != null)
             (id, eng.workoutType(id)!.name),
       ],
-      onStart: () => widget.onStartPlan(plan),
+      onStart: () => widget.onStartPlan(plan!),
       onAlternative: (id) => setState(() => _override = id),
       onPickMuscles: widget.onPickMuscles,
       onGymTap: _engine.gyms().length > 1 ? widget.onSwitchGym : null,

@@ -88,6 +88,27 @@ void main() {
       expect(find.byType(PickerScreen), findsNothing);
     }, skip: skip);
 
+    testWidgets('a double tap on START starts once', (tester) async {
+      await pumpRoot(tester);
+      final start = find.byKey(const Key('today.hero.start'));
+      await tester.tap(start);
+      await tester.tap(start, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.byType(LiveScreen), findsOneWidget);
+      expect(find.textContaining('still waiting to be saved'), findsNothing);
+    }, skip: skip);
+
+    testWidgets('no lifts for the next type: old Today, chip included', (
+      tester,
+    ) async {
+      // Engine has no muscles, so nothing to propose for it.
+      c2.saveRotation(store, c2.Rotation(const ['engine']));
+      await pumpRoot(tester);
+      expect(find.byKey(const Key('today.hero')), findsNothing);
+      expect(find.text('LIGHT SOMETHING UP'), findsOneWidget);
+      expect(find.text('Condo gym'), findsOneWidget);
+    }, skip: skip);
+
     testWidgets('Do Pull instead swaps the card; the pointer stays', (
       tester,
     ) async {
