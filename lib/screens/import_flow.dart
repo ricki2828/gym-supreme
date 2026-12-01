@@ -141,6 +141,8 @@ List<String> importLines(eng.ImportCounts c, {required bool applied}) {
     if (c.appSettingsRestored > 0)
       'Profile, strength confirmations and rotation: '
           '${applied ? 'filled in' : 'will be filled in'} from the file.',
+    if (c.appSettingsKept > 0)
+      'Profile or rotation already set here: yours kept.',
     if (c.endsClamped > 0)
       '${n(c.endsClamped, 'workout', 'workouts')} had a clock change: '
           'duration set to 0.',

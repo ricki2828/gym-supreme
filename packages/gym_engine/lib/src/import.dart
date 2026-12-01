@@ -7,7 +7,8 @@ import 'dart:convert';
 
 import 'api.dart';
 import 'model.dart';
-import 'engine.dart' show exportedSettingKeys;
+import 'cut2/rotation.dart' show rotationSettingKey;
+import 'cut2/rotation_store.dart' show rotationLastSettingKey;
 import 'program/ledger.dart';
 import 'program/model.dart';
 import 'snapshot.dart';
@@ -16,6 +17,18 @@ import 'starting_weights.dart';
 /// The newest database schema an export may come from. Kept in step with
 /// `latestSchemaVersion` in sqlite_store.dart (test: import_test.dart).
 const int importMaxSchemaVersion = 2;
+
+/// Setting rows carried in the export's `app_settings` (B70): the body
+/// profile (`profile`), confirmed strength flags (`strength_confirmed`; both
+/// keys are owned by lib/screens/progress_model.dart) and the rotation with
+/// the uuid it last advanced for. Additive in any format, so no format bump:
+/// an older app that reads the file ignores the key rather than refusing it.
+const List<String> exportedSettingKeys = [
+  'profile',
+  'strength_confirmed',
+  rotationSettingKey,
+  rotationLastSettingKey,
+];
 
 /// The newest `export_format` this build reads.
 const int importMaxExportFormat = 3;
@@ -50,6 +63,7 @@ class ImportCounts {
     this.programRestored = false,
     this.programUnreadable = false,
     this.appSettingsRestored = 0,
+    this.appSettingsKept = 0,
   });
 
   final int exportFormat;
@@ -58,6 +72,10 @@ class ImportCounts {
   /// `app_settings` keys (profile, confirmed strength flags, rotation)
   /// restored because this phone had none of its own.
   final int appSettingsRestored;
+
+  /// `app_settings` keys (profile, rotation) this phone already had and that
+  /// differ from the file's: yours kept.
+  final int appSettingsKept;
 
   /// New uuids: inserted.
   final int workoutsAdded;
@@ -304,15 +322,13 @@ ImportBundle parseImportBundle(String text) {
     }
     final appSettings = <String, String>{};
     final rawApp = root['app_settings'];
-    if (rawApp != null) {
-      if (rawApp is! Map<String, Object?>) {
-        throw const _Bad('app_settings: not an object');
-      }
+    // Best effort, never a reason to refuse the file: unknown keys (a newer
+    // app), a known key that is not a string or not JSON, or an app_settings
+    // that is not an object are all skipped.
+    if (rawApp is Map<String, Object?>) {
       for (final e in rawApp.entries) {
         final v = e.value;
-        if (v is! String) throw _Bad('app_settings.${e.key}: not a string');
-        // Unknown keys (a newer app) and text that is not JSON are left out.
-        if (!exportedSettingKeys.contains(e.key)) continue;
+        if (!exportedSettingKeys.contains(e.key) || v is! String) continue;
         try {
           jsonDecode(v);
         } on FormatException {

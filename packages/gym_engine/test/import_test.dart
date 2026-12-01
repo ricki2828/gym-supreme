@@ -250,7 +250,7 @@ void cases(HistoryStore Function() make) {
 
   const appSettings = {
     'profile': '{"sex":"m","birthYear":1990,"bodyweight":[[1,82000]]}',
-    'strength_confirmed': '[{"id":"squat","at":5}]',
+    'strength_confirmed': '[{"id":"w6:0","g":24000,"r":8}]',
     'rotation': '{"order":["push","pull","legs"],"next":2}',
     'rotation_last_uuid': '"w6"',
   };
@@ -265,7 +265,7 @@ void cases(HistoryStore Function() make) {
     expect(j['export_format'], 2, reason: 'additive key, no format bump');
     final dst = engineOn(make());
     final c = dst.importBundle(file);
-    expect(c.appSettingsRestored, 4);
+    expect(c.appSettingsRestored, 3, reason: "last uuid rides with rotation");
     for (final e in appSettings.entries) {
       expect(dst.store.setting(e.key), e.value, reason: e.key);
     }
@@ -301,10 +301,60 @@ void cases(HistoryStore Function() make) {
     expect(c.appSettingsRestored, 1);
     expect(dst.store.setting('rotation'), isNull);
     expect(dst.store.setting('future_key'), isNull);
-    j['app_settings'] = {'profile': 5};
+  });
+
+  test('B70 odd app_settings never refuse the file', () {
+    final base = decode(source().engine.export(appVersion: 'x').json);
+    for (final odd in <Object?>[
+      {'profile': 5},
+      {
+        'units': {'kg': true},
+        'profile': '{"ok":1}',
+      }, // a newer app's key
+      'a string',
+      [1, 2],
+    ]) {
+      final j = {...base, 'app_settings': odd};
+      final dst = engineOn(make());
+      final c = dst.importBundle(jsonEncode(j));
+      expect(c.workoutsAdded, 6, reason: '$odd');
+      expect(dst.store.setting('units'), isNull);
+    }
+  });
+
+  test('B70 confirmed strength flags merge by set id; own wins', () {
+    final j = decode(source().engine.export(appVersion: 'x').json);
+    j['app_settings'] = {
+      'strength_confirmed':
+          '[{"id":"a","g":1000,"r":5},{"id":"b","g":2000,"r":6}]',
+    };
+    final dst = engineOn(make());
+    dst.store.saveSetting('strength_confirmed', '[{"id":"a","g":9000,"r":3}]');
+    final c = dst.importBundle(jsonEncode(j));
+    expect(c.appSettingsRestored, 1);
+    expect(jsonDecode(dst.store.setting('strength_confirmed')!), [
+      {'id': 'a', 'g': 9000, 'r': 3},
+      {'id': 'b', 'g': 2000, 'r': 6},
+    ]);
+    expect(dst.importBundle(jsonEncode(j)).appSettingsRestored, 0);
+  });
+
+  test('B70 own profile and rotation are kept and counted', () {
+    final src = source();
+    src.store.saveSetting('profile', '{"a":1}');
+    src.store.saveSetting('rotation', '{"order":["push"],"next":0}');
+    src.store.saveSetting('rotation_last_uuid', '"w6"');
+    final file = src.engine.export(appVersion: 'x').json;
+    final dst = engineOn(make());
+    dst.store.saveSetting('rotation', '{"order":["pull"],"next":0}');
+    final c = dst.importBundle(file);
+    expect(c.appSettingsRestored, 1, reason: 'profile only');
+    expect(c.appSettingsKept, 1, reason: 'rotation differs');
+    expect(dst.store.setting('rotation'), '{"order":["pull"],"next":0}');
     expect(
-      () => dst.importBundle(jsonEncode(j)),
-      throwsA(isA<ImportRefused>()),
+      dst.store.setting('rotation_last_uuid'),
+      isNull,
+      reason: 'follows rotation, which was not restored',
     );
   });
 
