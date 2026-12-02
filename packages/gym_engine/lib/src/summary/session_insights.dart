@@ -64,8 +64,13 @@ enum TopSetMissing {
   /// The chosen lift has no valid e1RM (e.g. every set over the rep cap).
   noE1rm,
 
-  /// There is an e1RM but no earlier sets of that lift in the 90-day window.
+  /// There is an e1RM but no earlier counted sets of that lift in the 90-day
+  /// window.
   noHistory,
+
+  /// Earlier counted sets of that lift exist in the window, but none gives an
+  /// e1RM (all over the rep cap, or no load).
+  noEarlierE1rm,
 }
 
 /// Why [SessionInsights.trend] is null.
@@ -442,18 +447,21 @@ _topSet(WorkoutRecord w, List<WorkoutRecord> earlier) {
     );
   }
   final since = w.startedAtMs - _usualWindowMs;
-  final usual = best([
+  final earlierSets = [
     for (final p in earlier)
       if (p.startedAtMs >= since && p.startedAtMs < w.startedAtMs)
         for (final s in p.sets)
           if (s.counts && s.kind == SetKind.reps && s.exerciseId == id) s,
-  ]);
+  ];
+  final usual = best(earlierSets);
   if (usual == null) {
     return (
       liftId: id,
       liftName: name,
       topSet: null,
-      missing: TopSetMissing.noHistory,
+      missing: earlierSets.isEmpty
+          ? TopSetMissing.noHistory
+          : TopSetMissing.noEarlierE1rm,
     );
   }
   return (

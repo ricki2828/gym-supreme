@@ -957,6 +957,14 @@ void main() {
       expect(i.topSetLiftName, bench);
     });
 
+    test('noEarlierE1rm: earlier sets exist but none gives an e1RM', () {
+      final highRep = workout(run(3, reps: 15), uuid: 'h', at: t0 - 7 * day);
+      final i = insights(workout(run(3, reps: 8)), earlier: [highRep]);
+      expect(i.topSet, isNull);
+      expect(i.topSetMissing, TopSetMissing.noEarlierE1rm);
+      expect(i.topSetLiftId, bench);
+    });
+
     test('trendMissing: untyped, fewSessions, noVolume, and null when set', () {
       List<WorkoutRecord> prior(int n, {int loadG = 60000}) => [
         for (var k = 0; k < n; k++)
