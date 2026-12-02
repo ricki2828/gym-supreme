@@ -57,12 +57,36 @@ void main() {
       expect(s.nextSetN, 8);
     });
 
-    test('x becomes current when a is finished', () {
-      var s = Session.insertNext(start(), item('x', 1));
+    test('between exercises x goes in front of the untouched current one', () {
+      final s0 = start();
+      final s = Session.insertNext(s0, item('x', 1));
+      expect(order(s), ['x', 'a', 'b', 'c']);
+      expect(curId(s), 'x', reason: 'x IS the next set');
+      expect(s.rev, s0.rev + 1);
+      // After a is finished, b is the untouched current one: x goes before it.
+      var t = start();
       for (final id in ['u:0', 'u:1', 'u:2']) {
-        s = Session.done(s, id, nowMs: t0 + 60000);
+        t = Session.done(t, id, nowMs: t0 + 60000);
       }
-      expect(curId(s), 'x');
+      final u = Session.insertNext(t, item('x', 1));
+      expect(order(u), ['a', 'x', 'b', 'c']);
+      expect(curId(u), 'x');
+    });
+
+    test('a timer block in progress is never displaced', () {
+      final s0 = start();
+      final blocked = s0.copyWith(
+        exercises: [
+          s0.exercises[0].withSets([
+            s0.exercises[0].sets[0].copyWith(block: const {'type': 'emom'}),
+            ...s0.exercises[0].sets.skip(1),
+          ]),
+          ...s0.exercises.skip(1),
+        ],
+      );
+      final n = Session.insertNext(blocked, item('x', 1));
+      expect(order(n), ['a', 'x', 'b', 'c']);
+      expect(curId(n), 'a');
     });
 
     test('with nothing pending it is appended and current', () {
@@ -102,8 +126,8 @@ void main() {
         expect(curId(s), 'b');
         final n = Session.insertNext(s, item('a', 2));
         expect(n.rev, s.rev + 1, reason: 'one rev');
-        expect(order(n), ['b', 'a', 'c'], reason: 'one block, right after b');
-        final a = n.exercises[1];
+        expect(order(n), ['a', 'b', 'c'], reason: 'one block, in front of b');
+        final a = n.exercises[0];
         expect(a.sets.map((x) => x.setOrdinal), [1, 2, 3, 4, 5]);
         expect(a.sets.map((x) => x.state), [
           SetState.done,
@@ -114,7 +138,12 @@ void main() {
         ]);
         expect(a.sets.skip(3).map((x) => x.setId), ['u:6', 'u:7']);
         expect(n.nextSetN, 8);
-        expect(curId(n), 'b');
+        expect(curId(n), 'a');
+        // Mid-exercise (b half done): right after b instead.
+        final mid = Session.done(s, 'u:3', nowMs: t0 + 70000);
+        final m = Session.insertNext(mid, item('a', 1));
+        expect(order(m), ['b', 'a', 'c']);
+        expect(curId(m), 'b');
         // At the end instead.
         final q = Session.queueEnd(s, item('a', 1));
         expect(order(q), ['b', 'c', 'a']);
@@ -148,7 +177,13 @@ void main() {
       );
       final back = SessionSnapshot.decode(s.encode());
       expect(back.encode(), s.encode());
-      expect(order(back), ['a', 'x', 'b', 'c', 'y']);
+      expect(order(back), [
+        'x',
+        'a',
+        'b',
+        'c',
+        'y',
+      ], reason: 'x in front: a untouched');
       final ids = [
         for (final e in back.exercises)
           for (final q in e.sets) q.setId,
@@ -160,14 +195,17 @@ void main() {
     });
 
     test('works with reorder, doLater-style moves and pick-now', () {
-      var s = Session.insertNext(start(), item('x', 1)); // a x b c
-      s = Session.queueEnd(s, item('y', 1)); // a x b c y
-      s = Session.reorder(s, 4, 1); // a y x b c
-      expect(order(s), ['a', 'y', 'x', 'b', 'c']);
-      s = Session.reorder(s, 0, 1); // doLater: y a x b c
+      var s = Session.insertNext(start(), item('x', 1)); // x a b c
+      s = Session.queueEnd(s, item('y', 1)); // x a b c y
+      s = Session.reorder(s, 4, 1); // x y a b c
+      expect(order(s), ['x', 'y', 'a', 'b', 'c']);
+      s = Session.reorder(s, 0, 1); // doLater: y x a b c
       expect(curId(s), 'y');
-      s = Session.insertNext(s, item('z', 1)); // y z a x b c
-      expect(order(s), ['y', 'z', 'a', 'x', 'b', 'c']);
+      s = Session.insertNext(s, item('z', 1)); // y untouched: z y x a b c
+      expect(order(s), ['z', 'y', 'x', 'a', 'b', 'c']);
+      // Once y is under way, the next one goes after it.
+      s = Session.done(s, s.exercises[1].sets.first.setId, nowMs: t0 + 9);
+      expect(curId(s), 'z');
     });
   });
 

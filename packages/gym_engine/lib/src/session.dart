@@ -455,8 +455,10 @@ class Session {
     return s.copyWith(rev: s.rev + 1, exercises: list, nextSetN: n);
   }
 
-  /// Rest-screen planner (F2): [item] becomes the exercise done right after
-  /// the current one (the first with a set pending) finishes. With nothing
+  /// Rest-screen planner (F2): [item] becomes the exercise done next: right
+  /// after the current one (the first with a set pending) finishes, or, when
+  /// nothing of the current exercise is logged yet (the rest between
+  /// exercises), in front of it, so it IS the next set. With nothing
   /// pending it is simply appended and becomes current. One rev, like every
   /// transition: never chain this with another (Kotlin takes rev + 1 only).
   /// A lift that still has sets to do is left alone (same snapshot): move
@@ -487,6 +489,13 @@ class Session {
   }) {
     if (s.finished || _hasPending(s, item.exerciseId)) return s;
     final cur = s.current;
+    // "Next" is in front of the current exercise when nothing of it is logged
+    // (the rest between exercises: it is only the default pick, and a block
+    // in progress never moves); else right after it.
+    final front =
+        cur != null &&
+        !s.exercises[cur.exercise].anyLogged &&
+        s.currentSet?.block == null;
     final have = s.exercises.lastIndexWhere(
       (e) => e.exerciseId == item.exerciseId,
     );
@@ -494,7 +503,9 @@ class Session {
       return addExercise(
         s,
         item,
-        at: !next || cur == null ? null : cur.exercise + 1,
+        at: !next || cur == null
+            ? null
+            : (front ? cur.exercise : cur.exercise + 1),
         loadKind: loadKind,
       );
     }
@@ -517,7 +528,7 @@ class Session {
     var at = list.length;
     if (next && cur != null) {
       // The current exercise's place once the block is lifted out.
-      at = (cur.exercise - (have < cur.exercise ? 1 : 0)) + 1;
+      at = (cur.exercise - (have < cur.exercise ? 1 : 0)) + (front ? 0 : 1);
     }
     list.insert(at.clamp(0, list.length), ex.withSets([...ex.sets, ...more]));
     return s.copyWith(rev: s.rev + 1, exercises: list, nextSetN: n);

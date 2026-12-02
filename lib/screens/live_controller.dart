@@ -21,8 +21,7 @@ enum PlanResult {
   moved,
 
   /// Nothing to do: already where asked, an unknown or timed lift, or no
-  /// session. (A timer block on the current set does not matter: the lift
-  /// goes after the current exercise, never in front of it.)
+  /// session, or the current exercise is the one asked for.
   unchanged,
 
   /// The save failed (see [LiveController.lastError]), or the session moved
@@ -542,7 +541,8 @@ class LiveController extends ChangeNotifier {
     return s == null ? const [] : engine.planNextEquipment(gymId: s.gymId);
   }
 
-  /// "NEXT": [exerciseId] is done right after the current exercise. A lift
+  /// "NEXT": [exerciseId] is done next: in front of the current exercise
+  /// between exercises (nothing of it logged), else right after it. A lift
   /// already waiting in the queue is moved there; any other is added with the
   /// prescription suggest would give it at this gym. One rev either way. Taken
   /// by id and resolved inside the transition, so a Done that landed first
@@ -561,8 +561,12 @@ class LiveController extends ChangeNotifier {
       final pend = pendingExercises(s);
       final i = pend.indexWhere((x) => s.exercises[x].exerciseId == exerciseId);
       if (i >= 0) {
-        // Already in the queue: move it (the current one never moves).
-        final to = atEnd ? pend.length - 1 : 1;
+        // Already in the queue: move it. "Next" is the front of the queue
+        // when nothing of the current exercise is logged (the rest between
+        // exercises) and no timer block runs on it, else right after it.
+        final front = !s.exercises[pend[0]].anyLogged && !_currentHasBlock(s);
+        final to = atEnd ? pend.length - 1 : (front ? 0 : 1);
+        // The current exercise stays put (it is already next / in progress).
         if (i == 0 || i == to || to >= pend.length) return s;
         result = PlanResult.moved;
         return eng.Session.reorder(s, pend[i], pend[to]);
