@@ -1,6 +1,7 @@
 // F2 slice 1: the rest-screen planner. Session.insertNext / queueEnd (one rev
 // each, resume-safe, order-safe) and GymEngine.planNextCandidates /
 // plannedAdd (kit, equipment and muscle filters, last performance).
+import 'package:gym_engine/cut2.dart' show ghostsForSession;
 import 'package:gym_engine/gym_engine.dart';
 import 'package:test/test.dart';
 
@@ -91,19 +92,47 @@ void main() {
       expect(identical(Session.queueEnd(s, item('c', 1)), s), isTrue);
     });
 
-    test('a finished lift can be added again as a new block', () {
+    test(
+      'a finished lift gets more sets in the SAME block, ordinals continue',
+      () {
+        var s = start();
+        for (final id in ['u:0', 'u:1', 'u:2']) {
+          s = Session.done(s, id, nowMs: t0 + 60000);
+        }
+        expect(curId(s), 'b');
+        final n = Session.insertNext(s, item('a', 2));
+        expect(n.rev, s.rev + 1, reason: 'one rev');
+        expect(order(n), ['b', 'a', 'c'], reason: 'one block, right after b');
+        final a = n.exercises[1];
+        expect(a.sets.map((x) => x.setOrdinal), [1, 2, 3, 4, 5]);
+        expect(a.sets.map((x) => x.state), [
+          SetState.done,
+          SetState.done,
+          SetState.done,
+          SetState.pending,
+          SetState.pending,
+        ]);
+        expect(a.sets.skip(3).map((x) => x.setId), ['u:6', 'u:7']);
+        expect(n.nextSetN, 8);
+        expect(curId(n), 'b');
+        // At the end instead.
+        final q = Session.queueEnd(s, item('a', 1));
+        expect(order(q), ['b', 'c', 'a']);
+        expect(q.exercises.last.sets.map((x) => x.setOrdinal), [1, 2, 3, 4]);
+        expect(q.rev, s.rev + 1);
+      },
+    );
+
+    test('nothing pending: the extended block becomes current', () {
       var s = start();
-      for (final id in ['u:0', 'u:1', 'u:2']) {
-        s = Session.done(s, id, nowMs: t0 + 60000);
+      for (var i = 0; i < 6; i++) {
+        s = Session.done(s, 'u:$i', nowMs: t0 + 60000 * (i + 1));
       }
-      final n = Session.insertNext(s, item('a', 1));
-      expect(order(n), [
-        'a',
-        'b',
-        'a',
-        'c',
-      ], reason: 'after the current one (b)');
-      expect(n.exercises[2].sets.single.state, SetState.pending);
+      final n = Session.insertNext(s, item('b', 1));
+      expect(order(n), ['a', 'c', 'b']);
+      expect(curId(n), 'b');
+      expect(n.currentSet!.setOrdinal, 3);
+      expect(n.rev, s.rev + 1);
     });
 
     test('a finished session is untouched', () {
@@ -307,6 +336,100 @@ void main() {
       expect(seeded.item.sets.first.loadG, 16000);
 
       expect(e.plannedAdd(gymId: r.g1, exerciseId: 'no-such'), isNull);
+    });
+
+    test(
+      're-adding a done lift: next session last time and ghost are sane',
+      () {
+        final e = r.engine;
+        var s = session();
+        final first = s.exercises.first;
+        final id = first.exerciseId;
+        var t = r.now;
+        // Log the lift's sets as 10, 9, 8 ...
+        var reps = 10;
+        for (final x in first.sets) {
+          s = Session.done(s, x.setId, nowMs: t += 60000, reps: reps--);
+        }
+        final add = e.plannedAdd(gymId: r.g1, exerciseId: id)!;
+        s = Session.insertNext(s, add.item, loadKind: add.loadKind);
+        expect(s.exercises.where((x) => x.exerciseId == id).length, 1);
+        for (final x
+            in s.exercises.where((x) => x.exerciseId == id).single.sets) {
+          if (x.state == SetState.pending) {
+            s = Session.done(s, x.setId, nowMs: t += 60000, reps: reps--);
+          }
+        }
+        final total = s.exercises
+            .where((x) => x.exerciseId == id)
+            .single
+            .sets
+            .length;
+        expect(total, first.sets.length + add.item.sets.length);
+        e.saveFinished(Session.finish(s, nowMs: t + 1000));
+        // Saved ordinals are 1..N, once each.
+        final saved = e.store.workout('u')!;
+        final ords = [
+          for (final x in saved.sets)
+            if (x.exerciseId == id) x.setOrdinal,
+        ];
+        expect(ords..sort(), [for (var i = 1; i <= total; i++) i]);
+        // Last time: every set, in the order logged.
+        final last = e.lastTime(gymId: r.g1, exerciseId: id)!;
+        expect(last.sets.length, total);
+        expect(last.sets.map((x) => x.reps), [
+          for (var i = 0; i < total; i++) 10 - i,
+        ]);
+        // Ghost of the next session: same sets, ordinals ascending.
+        final next = Session.start(
+          e.suggest(gymId: r.g1, muscleIds: const ['chest'], typeId: 'push'),
+          nowMs: r.now + 86400000,
+          tzOffsetMin: 480,
+          workoutUuid: 'u2',
+        );
+        final ghost = ghostsForSession(next, e.store.workouts())[id];
+        if (ghost != null) {
+          expect(ghost.sets.map((x) => x.setOrdinal), [
+            for (var i = 1; i <= total; i++) i,
+          ]);
+          expect(ghost.sets.map((x) => x.reps), [
+            for (var i = 0; i < total; i++) 10 - i,
+          ]);
+        }
+      },
+    );
+
+    test('a lift with no primary muscle cannot break the ranking', () {
+      const odd = Exercise(
+        id: 'odd',
+        name: 'Odd',
+        primary: [],
+        secondary: [],
+        equipmentSets: [
+          <String>{bodyweight},
+        ],
+        load: 'bodyweight',
+        unilateral: false,
+        cue: '',
+      );
+      final eng2 = GymEngine(
+        catalog: Catalog(
+          muscles: d.catalog.muscles,
+          equipment: d.catalog.equipment,
+          presets: d.catalog.presets,
+          exercises: [...d.catalog.exercises, odd],
+        ),
+        store: MemoryStore(),
+        nowMs: () => r.now,
+        tzOffsetMin: () => 480,
+      );
+      eng2.saveGym(const Gym(id: 'bare', name: 'Bare', kit: {}));
+      final c = eng2.planNextCandidates(
+        gymId: 'bare',
+        session: session(),
+        filter: const PlanNextFilter(scope: PlanScope.anyRested, limit: 100),
+      );
+      expect(c.map((x) => x.exerciseId), contains('odd'));
     });
 
     test('adding a planner item keeps the Session valid end to end', () {

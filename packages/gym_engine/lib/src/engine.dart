@@ -1051,8 +1051,10 @@ class GymEngine implements GymApi {
         historyCount[id] = (historyCount[id] ?? 0) + 1;
       }
     }
-    int days(Exercise e) =>
-        e.primary.map((m) => status[m]?.daysSince ?? 1 << 20).reduce(min);
+    // fold, not reduce: a catalogue entry with no primary muscle is safe.
+    int days(Exercise e) => e.primary
+        .map((m) => status[m]?.daysSince ?? 1 << 20)
+        .fold(1 << 20, min);
     // Today's muscles, then rested ones (longest rested first); in each:
     // lifts he has history on, compounds before isolation, then by name.
     rows.sort((a, b) {
@@ -1093,6 +1095,7 @@ class GymEngine implements GymApi {
     return out;
   }
 
+  // TODO(#85): build this with the shared formatSet once #85 is on main.
   /// "3 × 10 · 18 kg ea", "10, 10, 8 · 22 kg", "3 × 8" (bodyweight).
   String _lastLine(List<PlannedSet> sets, LoadUnit unit) {
     final reps = sets.map((s) => s.reps).toSet();
