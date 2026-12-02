@@ -149,7 +149,7 @@ void main() {
       ),
     );
     expect(
-      find.text('Bench: no comparable earlier sets (all high-rep)'),
+      find.text('Bench: no earlier sets with a max to compare'),
       findsOneWidget,
     );
   });
@@ -197,6 +197,23 @@ void main() {
       await pump(t, v, textScale: 2.0);
       expect(t.takeException(), isNull);
       expect(find.text('6 WK STREAK'), findsOneWidget);
+    }
+  });
+
+  testWidgets('2x text with Share + DONE does not overflow', (t) async {
+    for (final v in [fullSummary, sixMuscleSummary]) {
+      phone(t, textScale: 2.0);
+      t.view.physicalSize = const Size(1081.5, 8000);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: runSoloTheme(),
+          home: SessionSummaryScreen(view: v, onDone: () {}, onShare: () {}),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(find.text('Share'), findsOneWidget);
+      expect(find.text('DONE'), findsOneWidget);
     }
   });
 

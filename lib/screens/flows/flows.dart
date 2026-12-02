@@ -28,6 +28,8 @@ import '../live_screen.dart';
 import '../notification_access.dart';
 import '../picker_screen.dart';
 import '../post_workout_screen.dart';
+import '../session_summary_screen.dart';
+import '../session_summary_view.dart';
 import '../progress_model.dart';
 import '../progress_screen.dart';
 import '../screen_awake.dart';
@@ -2229,38 +2231,27 @@ class PostWorkoutFlow extends StatelessWidget {
     // Deleted (or older than the list) while this route was up: no summary.
     final row = rows.where((r) => r.uuid == uuid).firstOrNull;
     final summary = e.summaryOrNull(uuid);
-    if (row == null || summary == null) {
-      return Scaffold(
-        backgroundColor: Lit.ground,
-        body: SafeArea(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'This workout is no longer in your history.',
-                    textAlign: TextAlign.center,
-                    style: LitType.body(17, Lit.ink, FontWeight.w700),
-                  ),
-                  const SizedBox(height: 16),
-                  TextButton(
-                    key: const Key('post.gone.back'),
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Back'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
+    if (row == null || summary == null) return const _WorkoutGone();
     final units = {
       for (final x in deps.catalog.exercises) x.id: unitOfKind(x.load),
     };
     final tz = deps.tzOffsetMin();
+    final insights = Features.summary ? e.insightsOrNull(uuid) : null;
+    if (insights != null) {
+      return SessionSummaryScreen(
+        view: sessionSummaryViewOf(
+          insights,
+          summary,
+          type: workoutTypeOf(row.typeId),
+          startedAt: localOf(row.startedAtMs, row.tzOffsetMin),
+          gymName: row.gymName,
+          weekTypes: weekTypesOf(rows, localOf(deps.nowMs(), tz)),
+          unitByExercise: units,
+        ),
+        ghostTotal: _ghostTotal(),
+        onDone: () => Navigator.of(context).pop(),
+      );
+    }
     return PostWorkoutScreen(
       view: postWorkoutViewOf(
         summary,
@@ -2285,6 +2276,75 @@ class PostWorkoutFlow extends StatelessWidget {
     if (mine.isEmpty) return null;
     final t = c2.ghostTotalForRecord(mine.first, all);
     return t == null ? null : GhostTotalLine(total: t);
+  }
+}
+
+/// "This workout is no longer in your history." with a Back button.
+class _WorkoutGone extends StatelessWidget {
+  const _WorkoutGone();
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Lit.ground,
+    body: SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'This workout is no longer in your history.',
+                textAlign: TextAlign.center,
+                style: LitType.body(17, Lit.ink, FontWeight.w700),
+              ),
+              const SizedBox(height: 16),
+              TextButton(
+                key: const Key('post.gone.back'),
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Back'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The session summary for a stored workout, opened from its History detail
+/// (flag `summary`). Looks the workout up by uuid (stored record, engine
+/// summary and insights), so sessions older than the recent list work.
+class SessionSummaryFlow extends StatelessWidget {
+  const SessionSummaryFlow({super.key, required this.deps, required this.uuid});
+  final GymDeps deps;
+  final String uuid;
+  @override
+  Widget build(BuildContext context) {
+    final e = deps.engine;
+    final store = deps.store;
+    final w = store?.workout(uuid);
+    final summary = e.summaryOrNull(uuid);
+    final insights = e.insightsOrNull(uuid);
+    if (store == null || w == null || summary == null || insights == null) {
+      return const _WorkoutGone();
+    }
+    final units = {
+      for (final x in deps.catalog.exercises) x.id: unitOfKind(x.load),
+    };
+    final startedAt = localOf(w.startedAtMs, w.tzOffsetMin);
+    return SessionSummaryScreen(
+      view: sessionSummaryViewOf(
+        insights,
+        summary,
+        type: workoutTypeOf(w.typeId),
+        startedAt: startedAt,
+        gymName: e.gym(w.gymId)?.name ?? '',
+        weekTypes: weekTypesOfRecords(store.workouts(), startedAt),
+        unitByExercise: units,
+        mode: SummaryMode.history,
+      ),
+      onDone: () => Navigator.of(context).pop(),
+    );
   }
 }
 
@@ -2789,6 +2849,14 @@ class _WorkoutDetailFlowState extends State<WorkoutDetailFlow> {
       onDelete: _delete,
       onEditSet: _edit,
       onRemoveSet: _remove,
+      onSummary: Features.summary
+          ? () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    SessionSummaryFlow(deps: _deps, uuid: widget.uuid),
+              ),
+            )
+          : null,
     );
   }
 }
