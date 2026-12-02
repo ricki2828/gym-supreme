@@ -16,6 +16,7 @@ import 'cut2/rotation_store.dart';
 import 'import.dart';
 import 'model.dart';
 import 'plan_next.dart';
+import 'session.dart';
 import 'program/derive.dart';
 import 'program/ledger.dart';
 import 'program/model.dart';
@@ -1094,6 +1095,52 @@ class GymEngine implements GymApi {
     }
     return out;
   }
+
+  /// The plan as a throwaway snapshot, so the rest planner's query can rank
+  /// against it. Nothing is stored.
+  SessionSnapshot _preview(SessionPlan plan) => Session.start(
+    plan,
+    nowMs: _now(),
+    tzOffsetMin: _tz(),
+    workoutUuid: 'plan-preview',
+  );
+
+  @override
+  List<PlanCandidate> planSwapOptions({
+    required SessionPlan plan,
+    required String exerciseId,
+    int limit = 8,
+  }) {
+    final cur = catalog.exercise(exerciseId);
+    if (cur == null) return const [];
+    final all = planNextCandidates(
+      gymId: plan.gymId,
+      session: _preview(plan),
+      filter: const PlanNextFilter(scope: PlanScope.anyRested, limit: 1000),
+    );
+    int closeness(PlanCandidate c) =>
+        c.primary.where(cur.primary.contains).length * 10 -
+        c.primary.where((m) => !cur.primary.contains(m)).length;
+    final out =
+        [
+          for (final c in all)
+            if (c.primary.any(cur.primary.contains)) c,
+        ]..sort((a, b) {
+          final d = closeness(b).compareTo(closeness(a));
+          return d != 0 ? d : a.name.compareTo(b.name);
+        });
+    return out.take(limit).toList();
+  }
+
+  @override
+  List<PlanCandidate> planAddOptions({
+    required SessionPlan plan,
+    int limit = 12,
+  }) => planNextCandidates(
+    gymId: plan.gymId,
+    session: _preview(plan),
+    filter: PlanNextFilter(limit: limit),
+  );
 
   // TODO(#85): build this with the shared formatSet once #85 is on main.
   /// "3 × 10 · 18 kg ea", "10, 10, 8 · 22 kg", "3 × 8" (bodyweight).

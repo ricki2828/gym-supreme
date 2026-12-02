@@ -164,6 +164,9 @@ void main() {
 
     testWidgets('Pick muscles opens the picker', (tester) async {
       await pumpRoot(tester);
+      // The shaping controls pushed this card down: scroll it into reach.
+      await tester.ensureVisible(find.byKey(const Key('today.hero.pick')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('today.hero.pick')));
       await tester.pumpAndSettle();
       expect(find.byType(PickerScreen), findsOneWidget);

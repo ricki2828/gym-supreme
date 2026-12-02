@@ -510,6 +510,22 @@ abstract interface class GymApi {
     PlanNextFilter filter = const PlanNextFilter(),
   });
 
+  /// Shaping a plan before Start (F9): lifts that could replace [exerciseId]
+  /// in [plan] at its gym: same primary muscle, the kit allows it, not
+  /// already in the plan, closest first (at most [limit]).
+  List<PlanCandidate> planSwapOptions({
+    required SessionPlan plan,
+    required String exerciseId,
+    int limit = 8,
+  });
+
+  /// Lifts that could be added to [plan]: its muscles, the kit allows them,
+  /// not already in it (at most [limit]). Same ranking as the rest planner.
+  List<PlanCandidate> planAddOptions({
+    required SessionPlan plan,
+    int limit = 12,
+  });
+
   /// Equipment at [gymId] (taxonomy order, bodyweight first) that unlocks at
   /// least one plannable lift: the planner's filter chips.
   List<Equipment> planNextEquipment({required String gymId});

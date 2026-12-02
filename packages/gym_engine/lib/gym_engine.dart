@@ -15,6 +15,7 @@ export 'src/import.dart'
         importMaxSchemaVersion;
 export 'src/model.dart';
 export 'src/plan_next.dart';
+export 'src/plan_shape.dart';
 export 'src/session.dart';
 export 'src/set_format.dart';
 export 'src/snapshot.dart';

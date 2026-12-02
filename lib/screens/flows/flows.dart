@@ -361,6 +361,9 @@ class _GymRootState extends State<GymRoot> {
   /// See [_Today.scrollEpoch].
   int _todayEpoch = 0;
 
+  /// Bumped when history changes (delete, edit): the hero rebuilds its plans.
+  int _historyEpoch = 0;
+
   Future<void> _runLive(LiveController c) async {
     final uuid = await Navigator.of(context).push<String>(
       MaterialPageRoute(
@@ -410,6 +413,7 @@ class _GymRootState extends State<GymRoot> {
     final tabs = [
       _Today(
         scrollEpoch: _todayEpoch,
+        historyEpoch: _historyEpoch,
         deps: widget.deps,
         gym: gym,
         pending: _pending,
@@ -419,7 +423,7 @@ class _GymRootState extends State<GymRoot> {
         onResume: _resume,
         onDiscard: _discardPending,
         onHistoryChanged: () {
-          if (mounted) setState(() {});
+          if (mounted) setState(() => _historyEpoch++);
         },
         onOpenDiagnostics: widget.onOpenDiagnostics == null
             ? null
@@ -491,9 +495,11 @@ class _Today extends StatefulWidget {
   /// Bumped after each workout so Today opens at the top again (the hero
   /// is tall; a kept scroll offset hid the header and the new card).
   final int scrollEpoch;
+  final int historyEpoch;
 
   const _Today({
     this.scrollEpoch = 0,
+    this.historyEpoch = 0,
     required this.deps,
     required this.gym,
     required this.pending,
@@ -575,6 +581,7 @@ class _TodayState extends State<_Today> {
             onPickMuscles: onStart,
             onSwitchGym: onSwitchGym,
             onChanged: onHistoryChanged,
+            historyEpoch: widget.historyEpoch,
           )
         : null;
     return SafeArea(
@@ -1194,7 +1201,9 @@ class RotationHero extends StatefulWidget {
     required this.onPickMuscles,
     this.onSwitchGym,
     this.onChanged,
+    this.historyEpoch = 0,
   });
+  final int historyEpoch;
   final GymDeps deps;
   final eng.Gym gym;
   final Future<void> Function(eng.SessionPlan plan) onStartPlan;
@@ -1209,6 +1218,7 @@ class RotationHero extends StatefulWidget {
     required VoidCallback onPickMuscles,
     VoidCallback? onSwitchGym,
     VoidCallback? onChanged,
+    int historyEpoch = 0,
   }) {
     final st = deps.store;
     if (!Features.rotation || st == null) return null;
@@ -1222,6 +1232,7 @@ class RotationHero extends StatefulWidget {
       onPickMuscles: onPickMuscles,
       onSwitchGym: onSwitchGym,
       onChanged: onChanged,
+      historyEpoch: historyEpoch,
     );
   }
 
@@ -1231,7 +1242,12 @@ class RotationHero extends StatefulWidget {
 
 /// The plan the picker would build for [typeId]'s muscles (same minutes rule
 /// and seed), or null when the type has no muscles or nothing fits the gym.
-eng.SessionPlan? _heroPlan(GymDeps deps, eng.Gym gym, String typeId) {
+eng.SessionPlan? _heroPlan(
+  GymDeps deps,
+  eng.Gym gym,
+  String typeId, {
+  int? minutes,
+}) {
   final t = eng.workoutType(typeId);
   if (t == null || t.muscles.isEmpty) return null;
   final e = deps.engine;
@@ -1239,7 +1255,7 @@ eng.SessionPlan? _heroPlan(GymDeps deps, eng.Gym gym, String typeId) {
     gymId: gym.id,
     muscleIds: t.muscles,
     typeId: t.id,
-    minutes: _nearestBudget(e.settings().defaultMinutes),
+    minutes: minutes ?? _nearestBudget(e.settings().defaultMinutes),
     seed: e.counters().sessionsTotal + 1,
   );
   return plan.items.isEmpty ? null : plan;
@@ -1250,7 +1266,147 @@ class _RotationHeroState extends State<RotationHero> {
   String? _override;
   String? _forNext;
 
+  /// F9: the budget he picked on the chips. Kept only while Today is up (not
+  /// stored): a new day or a restart goes back to his default.
+  int? _minutes;
+
+  /// Shape mode: swap / remove / add on the lifts.
+  bool _editing = false;
+
+  /// The plans built, per type, for the current [_baseKey]. A new budget, gym
+  /// (or its kit), finished/edited workout or starting weight clears them;
+  /// switching type keeps each type's edits. Edits replace the entry through
+  /// the pure plan functions. START passes [_plan].
+  String? _baseKey;
+  String? _planKey;
+  final Map<String, eng.SessionPlan?> _plans = {};
+
+  eng.SessionPlan? get _plan => _plans[_planKey];
+
   eng.GymApi get _engine => widget.deps.engine;
+
+  @override
+  void didUpdateWidget(RotationHero old) {
+    super.didUpdateWidget(old);
+    if (old.historyEpoch != widget.historyEpoch) _baseKey = null;
+  }
+
+  /// Everything a plan depends on besides the type: budget, gym, finished
+  /// workouts and his starting weights (setting them after the first-run pill
+  /// must rebuild, or START would hand out cold-start sets).
+  String _baseKeyNow(int minutes) {
+    final w = _engine.startingWeights().entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
+    final fp = [for (final e in w) '${e.key}=${e.value}'].join(',');
+    final kit = [
+      for (final e in widget.gym.kit.entries)
+        '${e.key}:${e.value.weightsG.join('/')}',
+    ]..sort();
+    return '$minutes|${widget.gym.id}|${kit.join(',')}|'
+        '${_engine.counters().sessionsTotal}|$fp';
+  }
+
+  eng.SessionPlan? _planFor(String typeId) {
+    final minutes =
+        _minutes ?? _nearestBudget(_engine.settings().defaultMinutes);
+    final base = _baseKeyNow(minutes);
+    if (base != _baseKey) {
+      _baseKey = base;
+      _plans.clear();
+    }
+    _planKey = typeId;
+    return _plans.putIfAbsent(
+      typeId,
+      () => _heroPlan(widget.deps, widget.gym, typeId, minutes: minutes),
+    );
+  }
+
+  Future<eng.PlanCandidate?> _pick(
+    String title,
+    List<eng.PlanCandidate> opts,
+  ) => showModalBottomSheet<eng.PlanCandidate>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) {
+      final muscleNames = {
+        for (final m in widget.deps.catalog.muscles) m.id: m.name,
+      };
+      return SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(ctx).height * 0.75,
+          ),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(title, style: LitType.display(26)),
+              ),
+              if (opts.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(20),
+                  child: Text('Nothing else here fits.'),
+                ),
+              for (final o in opts)
+                ListTile(
+                  key: Key('plan.pick.${o.exerciseId}'),
+                  minTileHeight: 56,
+                  title: Text(o.name),
+                  subtitle: Text(
+                    [
+                      o.primary.map((m) => muscleNames[m] ?? m).join(', '),
+                      o.equipment,
+                      o.lastLine == null ? 'New' : 'Last ${o.lastLine}',
+                    ].join(' · '),
+                  ),
+                  onTap: () => Navigator.of(ctx).pop(o),
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+
+  Future<void> _swap(String exerciseId, String name) async {
+    final plan = _plan;
+    if (plan == null) return;
+    final picked = await _pick(
+      'SWAP ${name.toUpperCase()}',
+      _engine.planSwapOptions(plan: plan, exerciseId: exerciseId),
+    );
+    final now = _plan;
+    if (picked == null || !mounted || now == null) return;
+    final add = _engine.plannedAdd(
+      gymId: widget.gym.id,
+      exerciseId: picked.exerciseId,
+      muscles: now.muscles,
+    );
+    if (add == null) return;
+    setState(
+      () => _plans[_planKey!] = eng.planWithSwap(now, exerciseId, add.item),
+    );
+  }
+
+  Future<void> _addLift() async {
+    final plan = _plan;
+    if (plan == null) return;
+    final picked = await _pick(
+      'ADD AN EXERCISE',
+      _engine.planAddOptions(plan: plan),
+    );
+    final now = _plan;
+    if (picked == null || !mounted || now == null) return;
+    final add = _engine.plannedAdd(
+      gymId: widget.gym.id,
+      exerciseId: picked.exerciseId,
+      muscles: now.muscles,
+    );
+    if (add == null) return;
+    setState(() => _plans[_planKey!] = eng.planWithAdded(now, add.item));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1264,10 +1420,10 @@ class _RotationHeroState extends State<RotationHero> {
     var shown = _override != null && order.contains(_override)
         ? _override!
         : r.nextId!;
-    var plan = _heroPlan(widget.deps, widget.gym, shown);
+    var plan = _planFor(shown);
     if (plan == null && shown != r.nextId) {
       shown = r.nextId!;
-      plan = _heroPlan(widget.deps, widget.gym, shown);
+      plan = _planFor(shown);
     }
     final t = eng.workoutType(shown);
     final vt = workoutTypeOf(shown);
@@ -1289,6 +1445,16 @@ class _RotationHeroState extends State<RotationHero> {
             (id, eng.workoutType(id)!.name),
       ],
       onStart: () => widget.onStartPlan(plan!),
+      minutes: _minutes ?? _nearestBudget(_engine.settings().defaultMinutes),
+      onMinutes: (m) => setState(() => _minutes = m),
+      editing: _editing,
+      onToggleEdit: () => setState(() => _editing = !_editing),
+      onSwapItem: (id) =>
+          _swap(id, plan!.items.firstWhere((i) => i.exerciseId == id).name),
+      onRemoveItem: (id) => setState(
+        () => _plans[_planKey!] = eng.planWithout(_plan ?? plan!, id),
+      ),
+      onAddItem: _addLift,
       onAlternative: (id) => setState(() => _override = id),
       onPickMuscles: widget.onPickMuscles,
       onGymTap: _engine.gyms().length > 1 ? widget.onSwitchGym : null,
