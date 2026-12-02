@@ -19,6 +19,7 @@ import '../body_screen.dart';
 import '../engine_adapter.dart';
 import '../gym_setup_screen.dart';
 import '../history_screen.dart';
+import '../lift_detail_screen.dart';
 import '../live_controller.dart';
 import '../live_screen.dart';
 import '../notification_access.dart';
@@ -727,6 +728,107 @@ String whenLabel(int atMs, int nowMs) {
 
 /// The Progress tab over the engine: reads finished workouts once per open
 /// (and after a profile or confirm change), never inside `build`.
+/// What the Progress analysis reads, from the app's stores.
+ProgressInput progressInputOf(GymDeps d) {
+  final st = d.store;
+  return ProgressInput(
+    workouts: st == null ? const [] : st.workouts(),
+    catalog: d.catalog,
+    gymNames: {for (final g in d.engine.gyms()) g.id: g.name},
+    profile: Profile.load(st),
+    nowMs: d.nowMs(),
+    tzOffsetMin: d.tzOffsetMin(),
+    legacyBodyweightG: d.engine.settings().bodyweightG,
+    confirmed: loadConfirmed(st),
+    ignoredFlags: loadIgnored(st),
+  );
+}
+
+/// F5: the lift page over the stores. Loads off the UI thread; "It is right"
+/// goes through [onConfirm] (the Progress tab saves it) and the page reloads.
+class LiftPageFlow extends StatefulWidget {
+  const LiftPageFlow({
+    super.key,
+    required this.deps,
+    required this.liftKey,
+    required this.onConfirm,
+  });
+  final GymDeps deps;
+  final String liftKey;
+  final void Function(IgnoredSet set) onConfirm;
+  @override
+  State<LiftPageFlow> createState() => _LiftPageFlowState();
+}
+
+class _LiftPageFlowState extends State<LiftPageFlow> {
+  LiftDetailView? _view;
+  bool _failed = false;
+  int _gen = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final gen = ++_gen;
+    try {
+      final v = await liftDetailRunner(
+        LiftDetailInput(progressInputOf(widget.deps), widget.liftKey),
+      );
+      if (!mounted || gen != _gen) return;
+      setState(() {
+        _view = v;
+        _failed = v == null;
+      });
+    } on Object {
+      if (mounted && gen == _gen) setState(() => _failed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final v = _view;
+    if (v == null) {
+      return Scaffold(
+        backgroundColor: Lit.ground,
+        appBar: AppBar(backgroundColor: Lit.ground, elevation: 0),
+        body: Center(
+          child: _failed
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Could not load this lift',
+                      key: const Key('lift.error'),
+                      style: LitType.body(16, Lit.ink, FontWeight.w800),
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton(
+                      key: const Key('lift.retry'),
+                      onPressed: () {
+                        setState(() => _failed = false);
+                        _load();
+                      },
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                )
+              : const CircularProgressIndicator(color: Lit.ink),
+        ),
+      );
+    }
+    return LiftDetailScreen(
+      view: v,
+      onConfirm: (s) {
+        widget.onConfirm(s);
+        _load();
+      },
+    );
+  }
+}
+
 class ProgressTab extends StatefulWidget {
   const ProgressTab({super.key, required this.deps});
   final GymDeps deps;
@@ -750,20 +852,9 @@ class _ProgressTabState extends State<ProgressTab> {
   /// reload is dropped.
   Future<void> _reload() async {
     final d = widget.deps;
-    final st = d.store;
     final gen = ++_gen;
     try {
-      final input = ProgressInput(
-        workouts: st == null ? const [] : st.workouts(),
-        catalog: d.catalog,
-        gymNames: {for (final g in d.engine.gyms()) g.id: g.name},
-        profile: Profile.load(st),
-        nowMs: d.nowMs(),
-        tzOffsetMin: d.tzOffsetMin(),
-        legacyBodyweightG: d.engine.settings().bodyweightG,
-        confirmed: loadConfirmed(st),
-        ignoredFlags: loadIgnored(st),
-      );
+      final input = progressInputOf(d);
       final v = await progressRunner(input);
       if (mounted && gen == _gen) {
         setState(() {
@@ -824,6 +915,20 @@ class _ProgressTabState extends State<ProgressTab> {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => WorkoutDetailFlow(deps: widget.deps, uuid: uuid),
+      ),
+    );
+    if (mounted) _reload();
+  }
+
+  /// F5: the full lift page (flag `liftpage`).
+  Future<void> _openLiftPage(LiftCard c) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => LiftPageFlow(
+          deps: widget.deps,
+          liftKey: c.key,
+          onConfirm: _confirm,
+        ),
       ),
     );
     if (mounted) _reload();
@@ -914,14 +1019,16 @@ class _ProgressTabState extends State<ProgressTab> {
     return ProgressScreen(
       view: v,
       onOpenProfile: _openProfile,
-      onOpenLift: (c) => showLiftSheet(
-        context,
-        card: c,
-        onConfirm: (s) {
-          Navigator.of(context).pop();
-          _confirm(s);
-        },
-      ),
+      onOpenLift: (c) => Features.liftPage
+          ? _openLiftPage(c)
+          : showLiftSheet(
+              context,
+              card: c,
+              onConfirm: (s) {
+                Navigator.of(context).pop();
+                _confirm(s);
+              },
+            ),
       onConfirm: _confirm,
       onEditFlag: _editFlag,
       onIgnoreFlag: _ignore,

@@ -466,6 +466,33 @@ String pbAgoLabel(int ageMs, {required String date}) {
   return date;
 }
 
+/// The strength analysis with his confirmations applied. A confirmation holds
+/// only while the set still has the load and reps he confirmed (an edit voids
+/// it).
+eng.StrengthAnalysis _analyse(
+  List<eng.WorkoutRecord> workouts,
+  eng.Catalog catalog,
+  int nowMs,
+  List<Confirmation> confirmed,
+) {
+  final setsById = {
+    for (final w in workouts)
+      for (final st in w.sets) st.setId: st,
+  };
+  final confirmedIds = {
+    for (final c in confirmed)
+      if (setsById[c.setId]?.loadG == c.loadG &&
+          setsById[c.setId]?.reps == c.reps)
+        c.setId,
+  };
+  return eng.StrengthAnalysis(
+    workouts: workouts,
+    catalog: catalog,
+    nowMs: nowMs,
+    confirmedSetIds: confirmedIds,
+  );
+}
+
 /// Builds the Progress view. [workouts] are the stored (live) workouts.
 ProgressView buildProgress({
   required List<eng.WorkoutRecord> workouts,
@@ -480,17 +507,9 @@ ProgressView buildProgress({
 }) {
   final today = todayIso(nowMs, tzOffsetMin);
   final bw = profile.bodyweight(today, legacyG: legacyBodyweightG);
-  // A confirmation holds only while the set still has the load and reps he
-  // confirmed (an edit voids it).
   final setsById = {
     for (final w in workouts)
       for (final st in w.sets) st.setId: st,
-  };
-  final confirmedIds = {
-    for (final c in confirmed)
-      if (setsById[c.setId]?.loadG == c.loadG &&
-          setsById[c.setId]?.reps == c.reps)
-        c.setId,
   };
   // An ignore holds only while the set is as it was (an edit voids it).
   final ignoredIds = {
@@ -499,12 +518,7 @@ ProgressView buildProgress({
           setsById[c.setId]?.reps == c.reps)
         c.setId,
   };
-  final analysis = eng.StrengthAnalysis(
-    workouts: workouts,
-    catalog: catalog,
-    nowMs: nowMs,
-    confirmedSetIds: confirmedIds,
-  );
+  final analysis = _analyse(workouts, catalog, nowMs, confirmed);
   final windowFrom = nowMs - eng.strengthWindowDays * _dayMs;
   bool inWindow(int ms) => ms >= windowFrom && ms <= nowMs;
 
@@ -761,3 +775,204 @@ Future<ProgressView> Function(ProgressInput) progressRunner = (i) =>
 
 Future<ProgressView> buildProgressInline(ProgressInput i) async =>
     buildProgressFrom(i);
+
+// ---- the lift page (F5) --------------------------------------------------
+
+/// One workout's best point on the e1RM chart.
+class LiftPoint {
+  const LiftPoint({
+    required this.ms,
+    required this.date,
+    required this.kg,
+    required this.reps,
+    required this.loadKg,
+    required this.set,
+  });
+  final int ms;
+
+  /// The set behind the point, in the one notation ("10 × 24 kg ea").
+  final String set;
+
+  /// "24 Nov".
+  final String date;
+  final double kg;
+  final int reps;
+  final double loadKg;
+}
+
+/// One row of "Every session".
+class LiftSessionRow {
+  const LiftSessionRow({
+    required this.date,
+    required this.gymName,
+    required this.line,
+    required this.leftOut,
+    required this.semantic,
+  });
+
+  /// "Tue 24 Nov".
+  final String date;
+  final String gymName;
+
+  /// The sets in the one notation, joined: "10 × 24 kg ea · 9 × 24 kg ea".
+  final String line;
+  final int leftOut;
+  final String semantic;
+}
+
+class LiftDetailView {
+  const LiftDetailView({
+    required this.card,
+    required this.unit,
+    required this.nowMs,
+    required this.points,
+    required this.repMaxes,
+    required this.sessions,
+    this.bestKg,
+    this.rough = false,
+    this.bestSet,
+    this.bestSetDate,
+    this.changePct,
+    this.weekVolumeKg = 0,
+    this.avg4WeekKg = 0,
+  });
+
+  /// Name, gym, bodyweight ratio and the left-out sets (as on the list).
+  final LiftCard card;
+
+  /// "KG EA", "KG" or "" (bodyweight).
+  final String unit;
+  final int nowMs;
+  final double? bestKg;
+  final bool rough;
+
+  /// "10 × 24 kg ea" and its date.
+  final String? bestSet;
+  final String? bestSetDate;
+
+  /// 0.062 = +6.2% over the 90-day window; null with under two sessions.
+  final double? changePct;
+  final double weekVolumeKg;
+  final double avg4WeekKg;
+
+  /// All time, oldest first.
+  final List<LiftPoint> points;
+
+  /// (reps, best kg or null) for 1, 3, 5, 8, 10, 12, 15.
+  final List<(int, double?)> repMaxes;
+
+  /// Newest first.
+  final List<LiftSessionRow> sessions;
+}
+
+class LiftDetailInput {
+  const LiftDetailInput(this.progress, this.key);
+  final ProgressInput progress;
+
+  /// A [LiftCard.key].
+  final String key;
+}
+
+const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/// "Tue 24 Nov" (with the year when it is not this one).
+String weekdayDate(int ms, int tzOffsetMin, {required String today}) {
+  final d = DateTime.fromMillisecondsSinceEpoch(
+    ms + tzOffsetMin * 60000,
+    isUtc: true,
+  );
+  return '${_weekdays[d.weekday - 1]} '
+      '${dateLabel(isoDate(d), today: today)}';
+}
+
+/// The lift page's view, or null when the lift is not found. Builds the
+/// Progress view for the lift's card (name, bodyweight ratio, left-out sets)
+/// and asks the analysis for the rest, so the two never disagree.
+LiftDetailView? buildLiftDetailFrom(LiftDetailInput inp) {
+  final i = inp.progress;
+  final view = buildProgress(
+    workouts: i.workouts,
+    catalog: i.catalog,
+    gymNames: i.gymNames,
+    profile: i.profile,
+    nowMs: i.nowMs,
+    tzOffsetMin: i.tzOffsetMin,
+    legacyBodyweightG: i.legacyBodyweightG,
+    confirmed: i.confirmed,
+  );
+  final card = view.cards.where((c) => c.key == inp.key).firstOrNull;
+  if (card == null) return null;
+  final at = inp.key.indexOf('@');
+  final ex = at < 0 ? inp.key : inp.key.substring(0, at);
+  final gym = at < 0 ? null : inp.key.substring(at + 1);
+  final analysis = _analyse(i.workouts, i.catalog, i.nowMs, i.confirmed);
+  final d = analysis.liftDetail(ex, gymId: gym, tzOffsetMin: i.tzOffsetMin);
+  if (d == null) return null;
+  final today = todayIso(i.nowMs, i.tzOffsetMin);
+  final offsetOf = {for (final w in i.workouts) w.uuid: w.tzOffsetMin};
+  final kind = i.catalog.exercise(ex)?.load ?? '';
+  final setUnit = eng.setUnitOfKind(kind);
+  String fmt(int? reps, int? loadG) =>
+      eng.formatSet(reps: reps, loadG: loadG, unit: setUnit);
+  final unit = switch (kind) {
+    'dumbbell' => 'KG EA',
+    'bodyweight' => '',
+    _ => 'KG',
+  };
+  String dayOf(int ms, String uuid) =>
+      dateLabel(todayIso(ms, offsetOf[uuid] ?? i.tzOffsetMin), today: today);
+  final best = d.bestSolid ?? d.best;
+  return LiftDetailView(
+    card: card,
+    unit: unit,
+    nowMs: i.nowMs,
+    bestKg: d.best?.e1rm.kg,
+    rough: d.best?.e1rm.rough ?? false,
+    bestSet: best == null ? null : fmt(best.reps, best.loadG),
+    bestSetDate: best == null
+        ? null
+        : dayOf(best.startedAtMs, best.workoutUuid),
+    changePct: d.changePct,
+    weekVolumeKg: d.weekVolumeGReps / 1000,
+    avg4WeekKg: d.avg4WeekVolumeGReps / 1000,
+    points: [
+      for (final p in d.points)
+        LiftPoint(
+          ms: p.startedAtMs,
+          date: dayOf(p.startedAtMs, p.workoutUuid),
+          kg: p.e1rm.kg,
+          reps: p.reps,
+          loadKg: p.loadG / 1000,
+          set: fmt(p.reps, p.loadG),
+        ),
+    ],
+    repMaxes: [
+      for (final n in eng.repMaxLadder)
+        (n, d.repMaxesG[n] == null ? null : d.repMaxesG[n]! / 1000),
+    ],
+    sessions: [
+      for (final s in d.sessions)
+        () {
+          final parts = [for (final x in s.sets) fmt(x.reps, x.loadG)];
+          final date = weekdayDate(s.startedAtMs, s.tzOffsetMin, today: today);
+          final gymName = i.gymNames[s.gymId] ?? 'Deleted gym';
+          return LiftSessionRow(
+            date: date,
+            gymName: gymName,
+            line: parts.join(' · '),
+            leftOut: s.leftOut,
+            semantic:
+                '$date, $gymName: ${parts.join(', ').replaceAll('×', 'times')}',
+          );
+        }(),
+    ],
+  );
+}
+
+/// How the lift page runs its analysis (a background isolate); tests swap in
+/// [buildLiftDetailInline].
+Future<LiftDetailView?> Function(LiftDetailInput) liftDetailRunner = (i) =>
+    compute(buildLiftDetailFrom, i);
+
+Future<LiftDetailView?> buildLiftDetailInline(LiftDetailInput i) async =>
+    buildLiftDetailFrom(i);

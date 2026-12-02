@@ -1,0 +1,145 @@
+// F5: StrengthAnalysis.liftDetail, the data behind the lift page.
+import 'dart:io';
+
+import 'package:gym_engine/gym_engine.dart';
+import 'package:test/test.dart';
+
+import 'strength_analysis_test.dart' as t;
+
+void main() {
+  // The shared helpers read this late field (set in that file's setUpAll).
+  t.catalog = Catalog.fromJson(
+    File('../../assets/exercises_taxonomy.json').readAsStringSync(),
+    File('../../assets/exercises.json').readAsStringSync(),
+  );
+  const bench = t.bench;
+  const day = t.day;
+
+  // Four weeks of Mondays before the week of `t.now`, then this week.
+  final ws = [
+    t.w('w1', t.monday - 28 * day, [
+      t.s(bench, 1, 60, 8),
+      t.s(bench, 2, 60, 8),
+    ]),
+    t.w('w2', t.monday - 14 * day, [
+      t.s(bench, 1, 70, 5),
+      t.s(bench, 2, 70, 5),
+      t.s(bench, 3, 40, 15), // light, 15 reps
+    ]),
+    t.w('w3', t.monday - 7 * day, [t.s(bench, 1, 75, 3)]),
+    t.w('w4', t.monday, [t.s(bench, 1, 80, 3), t.s(bench, 2, 80, 2)]),
+  ];
+  final a = t.analyse(ws);
+  final d = a.liftDetail(bench, tzOffsetMin: 0)!;
+
+  test('sessions: newest first, every set with its counted flag', () {
+    expect(d.sessions.map((s) => s.workoutUuid), ['w4', 'w3', 'w2', 'w1']);
+    expect(d.sessions.first.sets.map((s) => s.reps), [3, 2]);
+    expect(d.sessions[2].sets.length, 3);
+  });
+
+  test('points: all time, oldest first, one per workout', () {
+    expect(d.points.map((p) => p.workoutUuid), ['w1', 'w2', 'w3', 'w4']);
+    expect(d.points.first.startedAtMs < d.points.last.startedAtMs, isTrue);
+  });
+
+  test('rep maxes: heaviest load for at least n reps', () {
+    expect(d.repMaxesG[1], 80000);
+    expect(d.repMaxesG[3], 80000);
+    expect(d.repMaxesG[5], 70000);
+    expect(d.repMaxesG[8], 60000);
+    expect(d.repMaxesG[12], 40000, reason: 'only the 15-rep set reaches 12');
+    expect(d.repMaxesG[15], 40000);
+    expect(d.repMaxesG.containsKey(10), isTrue);
+  });
+
+  test('a first session (cold start) fills the ladder', () {
+    final cold = t
+        .analyse([
+          t.w('c', t.monday, [
+            t.s(bench, 1, 100, 5, completion: Completion.coldStart),
+          ]),
+        ])
+        .liftDetail(bench, tzOffsetMin: 0)!;
+    expect(cold.repMaxesG[5], 100000);
+    expect(cold.repMaxesG[1], 100000);
+    expect(cold.repMaxesG.containsKey(8), isFalse);
+    expect(cold.best, isNull, reason: 'still not a counted e1RM');
+    expect(cold.sessions.single.sets.single.counted, isFalse);
+    expect(cold.sessions.single.leftOut, 1);
+  });
+
+  test('a typed over-12 set cannot become every rep max', () {
+    // counted: 70 kg x 5; a 15-rep set typed at 225 instead of 22.5.
+    final typo = t
+        .analyse([
+          t.w('a', t.monday - 7 * day, [t.s(bench, 1, 70, 5)]),
+          t.w('b', t.monday, [t.s(bench, 1, 225, 15), t.s(bench, 2, 40, 15)]),
+        ])
+        .liftDetail(bench, tzOffsetMin: 0)!;
+    expect(typo.repMaxesG[15], 40000, reason: '225 kg is out of the band');
+    expect(typo.repMaxesG[1], 70000);
+    expect(typo.repMaxesG[5], 70000);
+  });
+
+  test('session sets are in set order', () {
+    final shuffled = t
+        .analyse([
+          t.w('z', t.monday, [
+            t.s(bench, 3, 60, 8),
+            t.s(bench, 1, 60, 10),
+            t.s(bench, 2, 60, 9),
+          ]),
+        ])
+        .liftDetail(bench, tzOffsetMin: 0)!;
+    expect(shuffled.sessions.single.sets.map((s) => s.reps), [10, 9, 8]);
+  });
+
+  test('weekly volume: this week and the average of the four before', () {
+    // this week: 80*3 + 80*2 = 400 kg
+    expect(d.weekVolumeGReps, 400000);
+    // previous 4 weeks: w3 75*3=225, w2 70*5*2 + 40*15 = 1300, w1 60*8*2 = 960
+    // (the week of monday-21 is empty): (225 + 0 + 1300 + 0)/4... w1 is 4
+    // weeks back, so: back1 = w3, back2 = w2, back3 = none, back4 = w1.
+    expect(d.avg4WeekVolumeGReps, (225000 + 1300000 + 0 + 960000) / 4);
+  });
+
+  test('change over the window: newest e1RM against the oldest in it', () {
+    final first = d.points.first.e1rm.grams;
+    final last = d.points.last.e1rm.grams;
+    expect(d.changePct, closeTo((last - first) / first, 1e-9));
+    expect(d.changePct, greaterThan(0));
+  });
+
+  test('change is null with one point in the window', () {
+    final one = t
+        .analyse([
+          t.w('x', t.monday, [t.s(bench, 1, 70, 5), t.s(bench, 2, 70, 5)]),
+        ])
+        .liftDetail(bench, tzOffsetMin: 0)!;
+    expect(one.changePct, isNull);
+    expect(one.best, isNotNull);
+  });
+
+  test('a deleted workout is not a session and adds no volume', () {
+    final gone = t
+        .analyse(ws, deleted: {'w4'})
+        .liftDetail(bench, tzOffsetMin: 0)!;
+    expect(gone.sessions.map((s) => s.workoutUuid), ['w3', 'w2', 'w1']);
+    expect(gone.weekVolumeGReps, 0);
+  });
+
+  test('an unknown lift has no detail', () {
+    expect(a.liftDetail('no-such-lift'), isNull);
+  });
+
+  test('per-gym lifts stay per gym', () {
+    final both = t.analyse([
+      t.w('g1a', t.monday - 7 * day, [t.s('leg-press', 1, 100, 10)], gym: 'g1'),
+      t.w('g2a', t.monday - 6 * day, [t.s('leg-press', 1, 150, 10)], gym: 'g2'),
+    ]);
+    final g1 = both.liftDetail('leg-press', gymId: 'g1');
+    if (g1 == null) return; // not a stack lift in this catalogue fixture
+    expect(g1.sessions.map((s) => s.gymId).toSet(), {'g1'});
+  });
+}

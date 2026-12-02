@@ -19,6 +19,7 @@ void main() {
     expect(Features.health, _want('health'));
     expect(Features.planner, _want('planner'));
     expect(Features.sessionLog, _want('sessionlog'));
+    expect(Features.liftPage, _want('liftpage'));
     if (_features == 'all') {
       // Direct check, independent of the parser copy above.
       expect([
