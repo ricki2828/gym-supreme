@@ -57,7 +57,7 @@ void main() {
   }
 
   group('flag on', () {
-    final skip = Features.rotation ? null : 'needs GS_FEATURES=rotation|all';
+    final skip = !Features.rotation; // needs GS_FEATURES=rotation|all
 
     testWidgets('Today shows the next type with the planned lifts', (
       tester,
@@ -162,7 +162,7 @@ void main() {
     await pumpRoot(tester);
     expect(find.byKey(const Key('today.hero')), findsNothing);
     expect(find.text('LIGHT SOMETHING UP'), findsOneWidget);
-  }, skip: Features.rotation ? 'only meaningful with the flag off' : null);
+  }, skip: Features.rotation); // only meaningful with the flag off
 
   group('RotationHeroCard', () {
     Future<void> pumpCard(

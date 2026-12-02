@@ -7,7 +7,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 import '../screens/fixtures.dart';
 
 /// F1 Today hero, against the approved mockup (f1.png). New goldens: red on
-/// the first CI run by design; commit goldens-pr-<N>.
+/// the first CI run by design; commit `goldens-pr-<N>`.
 void main() {
   Future<void> shot(
     WidgetTester tester,
