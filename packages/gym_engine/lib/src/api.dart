@@ -272,6 +272,40 @@ class HistoryRow {
   final int setCount;
 }
 
+/// Filters for [GymApi.historySearch]; every part left empty matches all.
+class HistoryQuery {
+  const HistoryQuery({
+    this.text = '',
+    this.typeId,
+    this.mixedOnly = false,
+    this.gymId,
+    this.sinceMs,
+  });
+
+  /// Words to find in an exercise name of the workout (case-insensitive; every
+  /// word must appear in the same exercise name). Only done sets count.
+  final String text;
+
+  /// Only workouts of this type ("push"...). Ignored when [mixedOnly].
+  final String? typeId;
+
+  /// Only workouts with no single type.
+  final bool mixedOnly;
+
+  /// Only workouts at this gym.
+  final String? gymId;
+
+  /// Only workouts that started at or after this instant.
+  final int? sinceMs;
+
+  bool get isEmpty =>
+      text.trim().isEmpty &&
+      typeId == null &&
+      !mixedOnly &&
+      gymId == null &&
+      sinceMs == null;
+}
+
 /// The gate counters (plan 3, R7). Derived from rows.
 class Counters {
   const Counters({
@@ -557,6 +591,10 @@ abstract interface class GymApi {
   /// screen still open on a workout he just deleted).
   WorkoutSummary? summaryOrNull(String workoutUuid);
   List<HistoryRow> history({int limit, int offset});
+
+  /// [history] through [query]; newest first, then [offset] / [limit] applied
+  /// to the matches (so paging never skips or repeats a match).
+  List<HistoryRow> historySearch(HistoryQuery query, {int limit, int offset});
   Counters counters();
 
   // Delete and edit history (0.2.1 D1).
