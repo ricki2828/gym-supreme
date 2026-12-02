@@ -152,4 +152,12 @@ void main() {
     'workout detail',
     (t) => shot(t, 'workout_detail', WorkoutDetailScreen(view: pushDetail)),
   );
+  testWidgets(
+    'workout detail with the Summary entry',
+    (t) => shot(
+      t,
+      'workout_detail_summary_entry',
+      WorkoutDetailScreen(view: pushDetail, onSummary: () {}),
+    ),
+  );
 }

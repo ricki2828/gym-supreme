@@ -86,7 +86,14 @@ class SessionSummaryView {
     this.trend,
     this.earlierSameType = 0,
     this.mode = SummaryMode.postWorkout,
-  });
+  }) : assert(
+         (topSet == null) == (topSetMissing != null),
+         'topSetMissing is set exactly when topSet is null',
+       ),
+       assert(
+         (trend == null) == (trendMissing != null),
+         'trendMissing is set exactly when trend is null',
+       );
   final WorkoutType? type;
 
   /// Local time.

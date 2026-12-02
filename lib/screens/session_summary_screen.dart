@@ -177,6 +177,7 @@ class SessionSummaryScreen extends StatelessWidget {
                   ],
                   Expanded(
                     child: BigButton(
+                      key: const Key('summary.done'),
                       label: history ? 'BACK' : 'DONE',
                       colour: const Color(0xFFEDEEF0),
                       ink: Lit.ink,
@@ -606,7 +607,7 @@ class _TopSetCard extends StatelessWidget {
           '$lift: sets too high-rep to estimate a max',
         SummaryTopSetMissing.noHistory => 'No earlier sets of $lift in 90 days',
         SummaryTopSetMissing.noEarlierE1rm =>
-          '$lift: no comparable earlier sets (all high-rep)',
+          '$lift: no earlier sets with a max to compare',
       };
       return _Card(
         semantics: 'Top set versus usual. $line',

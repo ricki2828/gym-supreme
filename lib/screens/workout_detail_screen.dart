@@ -106,6 +106,7 @@ class WorkoutDetailScreen extends StatelessWidget {
     this.onDelete,
     this.onEditSet,
     this.onRemoveSet,
+    this.onSummary,
   });
   final WorkoutDetailView view;
 
@@ -117,6 +118,9 @@ class WorkoutDetailScreen extends StatelessWidget {
 
   /// Remove one set (confirmed here).
   final void Function(String setId)? onRemoveSet;
+
+  /// Opens the session summary (flag `summary`); hidden when null.
+  final VoidCallback? onSummary;
 
   bool get _editable => onEditSet != null || onRemoveSet != null;
 
@@ -279,6 +283,23 @@ class WorkoutDetailScreen extends StatelessWidget {
           style: LitType.display(32, type?.onColour ?? Lit.ink),
         ),
         actions: [
+          if (onSummary != null)
+            TextButton(
+              key: const Key('detail.summary'),
+              onPressed: onSummary,
+              style: TextButton.styleFrom(
+                foregroundColor: type?.onColour ?? Lit.ink,
+                minimumSize: const Size(48, 48),
+              ),
+              child: Text(
+                'Summary',
+                style: LitType.body(
+                  16,
+                  type?.onColour ?? Lit.ink,
+                  FontWeight.w800,
+                ),
+              ),
+            ),
           if (onDelete != null)
             PopupMenuButton<String>(
               key: const Key('detail.menu'),

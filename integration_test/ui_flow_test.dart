@@ -8,6 +8,7 @@ import 'package:gym_supreme/main.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/picker_screen.dart';
 import 'package:gym_supreme/screens/post_workout_screen.dart';
+import 'package:gym_supreme/screens/session_summary_screen.dart';
 import 'package:integration_test/integration_test.dart';
 
 /// Widget-driven e2e on a CI emulator (t3x, before 0.2): the real app
@@ -229,7 +230,14 @@ void main() {
       );
       await _tap(tester, find.byKey(const Key('finish.confirm')));
     }
-    await _waitFor(tester, 'post', find.byType(PostWorkoutScreen));
+    // Whichever post-workout screen the `summary` flag selects.
+    await _waitFor(
+      tester,
+      'post',
+      Features.summary
+          ? find.byType(SessionSummaryScreen)
+          : find.byType(PostWorkoutScreen),
+    );
     expect(find.text('PUSH, DONE'), findsOneWidget);
 
     final top = services.engine.history(limit: 1);

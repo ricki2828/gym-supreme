@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/screens/session_summary_screen.dart';
 import 'package:gym_supreme/screens/session_summary_view.dart';
 import 'package:gym_supreme/screens/view_models.dart' show WorkoutType;
-import 'package:gym_supreme/widgets/lit_widgets.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import 'fixtures.dart';
@@ -83,10 +82,13 @@ void main() {
     expect(find.text('TUE 1 DEC 2026'), findsOneWidget);
     expect(find.text('DONE'), findsNothing);
     expect(
-      find.descendant(of: find.byType(BigButton), matching: find.text('BACK')),
+      find.descendant(
+        of: find.byKey(const Key('summary.done')),
+        matching: find.text('BACK'),
+      ),
       findsOneWidget,
     );
-    await t.tap(find.byType(BigButton));
+    await t.tap(find.byKey(const Key('summary.done')));
     expect(back, 1);
   });
 
@@ -149,7 +151,7 @@ void main() {
       ),
     );
     expect(
-      find.text('Bench: no comparable earlier sets (all high-rep)'),
+      find.text('Bench: no earlier sets with a max to compare'),
       findsOneWidget,
     );
   });
@@ -197,6 +199,23 @@ void main() {
       await pump(t, v, textScale: 2.0);
       expect(t.takeException(), isNull);
       expect(find.text('6 WK STREAK'), findsOneWidget);
+    }
+  });
+
+  testWidgets('2x text with Share + DONE does not overflow', (t) async {
+    for (final v in [fullSummary, sixMuscleSummary]) {
+      phone(t, textScale: 2.0);
+      t.view.physicalSize = const Size(1081.5, 8000);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: runSoloTheme(),
+          home: SessionSummaryScreen(view: v, onDone: () {}, onShare: () {}),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(find.text('Share'), findsOneWidget);
+      expect(find.text('DONE'), findsOneWidget);
     }
   });
 

@@ -10,7 +10,6 @@ import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/live_controller.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/picker_screen.dart';
-import 'package:gym_supreme/screens/post_workout_screen.dart';
 
 import 'fixtures.dart';
 import 'flaky_port.dart';
@@ -549,7 +548,7 @@ void main() {
         port.finishBeforeNextSubmit = true;
         await tapKey(tester, 'discard.confirm');
         expect(find.byType(LiveScreen), findsNothing);
-        expect(find.byType(PostWorkoutScreen), findsOneWidget);
+        expect(postWorkoutFinder(), findsOneWidget);
         expect(engine.history(), hasLength(1));
       },
     );

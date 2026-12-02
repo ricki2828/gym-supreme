@@ -9,6 +9,7 @@ import 'history_screen.dart';
 import 'live_controller.dart' show lastDoneSet;
 import 'live_screen.dart';
 import 'post_workout_screen.dart';
+import 'session_summary_view.dart';
 import 'workout_detail_screen.dart';
 import 'view_models.dart';
 
@@ -285,6 +286,137 @@ PostWorkoutView postWorkoutViewOf(
   ],
   weekTypes: weekTypes,
 );
+
+/// Types trained in the Monday week that contains [anchorLocal], from stored
+/// records (any week, so old sessions get their own week, not today's).
+Set<WorkoutType> weekTypesOfRecords(
+  Iterable<eng.WorkoutRecord> workouts,
+  DateTime anchorLocal,
+) {
+  final day = DateTime.utc(
+    anchorLocal.year,
+    anchorLocal.month,
+    anchorLocal.day,
+  );
+  final monday = day.subtract(Duration(days: day.weekday - 1));
+  final next = monday.add(const Duration(days: 7));
+  return {
+    for (final w in workouts)
+      if (_inWeek(localOf(w.startedAtMs, w.tzOffsetMin), monday, next))
+        ?workoutTypeOf(w.typeId),
+  };
+}
+
+/// [weekTypesOfRecords] as of [uuid]'s session: only that session and the
+/// ones before it in store order ([ordered] is oldest first, as
+/// `HistoryStore.workouts()` returns it), so a session opened from History
+/// does not show a later session of the same week as trained. An unknown
+/// uuid counts everything.
+Set<WorkoutType> weekTypesAsOf(
+  List<eng.WorkoutRecord> ordered,
+  String uuid,
+  DateTime anchorLocal,
+) {
+  final at = ordered.indexWhere((w) => w.uuid == uuid);
+  return weekTypesOfRecords(
+    at < 0 ? ordered : ordered.sublist(0, at + 1),
+    anchorLocal,
+  );
+}
+
+bool _inWeek(DateTime t, DateTime monday, DateTime next) =>
+    !t.isBefore(monday) && t.isBefore(next);
+
+SummaryTopSetMissing summaryTopSetMissingOf(eng.TopSetMissing m) => switch (m) {
+  eng.TopSetMissing.noLoadedSets => SummaryTopSetMissing.noLoadedSets,
+  eng.TopSetMissing.noE1rm => SummaryTopSetMissing.noE1rm,
+  eng.TopSetMissing.noHistory => SummaryTopSetMissing.noHistory,
+  eng.TopSetMissing.noEarlierE1rm => SummaryTopSetMissing.noEarlierE1rm,
+};
+
+SummaryTrendMissing summaryTrendMissingOf(eng.TrendMissing m) => switch (m) {
+  eng.TrendMissing.untyped => SummaryTrendMissing.untyped,
+  eng.TrendMissing.fewSessions => SummaryTrendMissing.fewSessions,
+  eng.TrendMissing.noVolume => SummaryTrendMissing.noVolume,
+};
+
+/// The session summary screen's view of the engine's insights plus its
+/// summary. Header data (type, local start, gym) comes from the caller: the
+/// history row after a workout, the stored record from History.
+SessionSummaryView sessionSummaryViewOf(
+  eng.SessionInsights i,
+  eng.WorkoutSummary s, {
+  required WorkoutType? type,
+  required DateTime startedAt,
+  required String gymName,
+  required Set<WorkoutType> weekTypes,
+  required Map<String, LoadUnit> unitByExercise,
+  SummaryMode mode = SummaryMode.postWorkout,
+}) {
+  final top = i.topSet;
+  final rest = i.rest;
+  final trend = i.trend;
+  final topMissing = i.topSetMissing;
+  final trendMissing = i.trendMissing;
+  return SessionSummaryView(
+    type: type,
+    startedAt: startedAt,
+    gymName: gymLabel(gymName),
+    durationS: s.durationMs ~/ 1000,
+    volumeKg: s.volumeKg,
+    volumeDeltaPct: s.volumeDeltaPct,
+    setCount: s.setCount,
+    weeklyStreak: s.weeklyStreak,
+    weekTypes: weekTypes,
+    pbs: [
+      for (final p in s.pbs)
+        PbView(
+          exercise: p.name,
+          loadG: p.loadG,
+          reps: p.reps,
+          unit: unitByExercise[p.exerciseId] ?? LoadUnit.kg,
+          wasLoadG: p.wasLoadG,
+          wasReps: p.wasReps,
+        ),
+    ],
+    verdict: i.verdict,
+    verdictEmphasis: i.verdictEmphasis,
+    shares: [
+      for (final m in i.shares)
+        SummaryShare(muscleId: m.muscleId, name: m.name, pct: m.pct),
+    ],
+    otherMuscleIds: i.otherMuscleIds,
+    rest: rest == null
+        ? null
+        : SummaryRest(avgS: (rest.avgMs / 1000).round(), count: rest.count),
+    topSet: top == null
+        ? null
+        : SummaryTopSet(
+            exerciseName: top.exerciseName,
+            e1rmKg: top.e1rmKg,
+            usualKg: top.usualKg,
+            deltaPct: top.deltaPct,
+            unit: unitByExercise[top.exerciseId] ?? LoadUnit.kg,
+          ),
+    topSetLiftName: i.topSetLiftName,
+    topSetMissing: topMissing == null
+        ? null
+        : summaryTopSetMissingOf(topMissing),
+    trend: trend == null
+        ? null
+        : SummaryTrend(
+            volumeDeltaPct: trend.volumeDeltaPct,
+            restDeltaS: trend.restDeltaMs == null
+                ? null
+                : (trend.restDeltaMs! / 1000).round(),
+          ),
+    trendMissing: trendMissing == null
+        ? null
+        : summaryTrendMissingOf(trendMissing),
+    earlierSameType: i.earlierSameType,
+    mode: mode,
+  );
+}
 
 HistoryRowView historyRowOf(eng.HistoryRow r) => HistoryRowView(
   uuid: r.uuid,

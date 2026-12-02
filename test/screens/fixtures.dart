@@ -1,6 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/app/feature_flags.dart';
+import 'package:gym_supreme/screens/post_workout_screen.dart'
+    show PostWorkoutScreen;
+import 'package:gym_supreme/screens/session_summary_screen.dart'
+    show SessionSummaryScreen;
 import 'package:gym_supreme/screens/view_models.dart';
+
+/// The post-workout screen the `summary` flag selects: the dark summary with
+/// it on (GS_FEATURES=summary|all), today's screen without. Use where a test
+/// means "the post-workout summary showed".
+Finder postWorkoutFinder() => Features.summary
+    ? find.byType(SessionSummaryScreen)
+    : find.byType(PostWorkoutScreen);
 
 /// How a test opens the muscle picker from Today: the rotation hero's
 /// "Pick muscles" (F1) when it is on screen, else the old button (flag off,

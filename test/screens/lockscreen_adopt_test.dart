@@ -9,7 +9,6 @@ import 'package:gym_supreme/screens/engine_adapter.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/live_controller.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
-import 'package:gym_supreme/screens/post_workout_screen.dart';
 
 import 'fixtures.dart';
 import 'flaky_port.dart';
@@ -265,7 +264,7 @@ void main() {
     port.foreignWrite(eng.Session.finish(h, nowMs: now += 1000).encode());
     await tester.pumpAndSettle();
     expect(find.byType(LiveScreen), findsNothing);
-    expect(find.byType(PostWorkoutScreen), findsOneWidget);
+    expect(postWorkoutFinder(), findsOneWidget);
     expect(engine.history(), hasLength(1));
   });
 
@@ -384,7 +383,7 @@ void main() {
     await tapLiveFinish(tester);
     await tapKey(tester, 'finish.confirm');
     expect(find.byType(LiveScreen), findsNothing);
-    expect(find.byType(PostWorkoutScreen), findsOneWidget);
+    expect(postWorkoutFinder(), findsOneWidget);
     expect(engine.history(), hasLength(1));
   });
 
@@ -397,7 +396,7 @@ void main() {
     await tapKey(tester, 'finish.discard');
     await tapKey(tester, 'discard.confirm');
     expect(find.byType(LiveScreen), findsNothing);
-    expect(find.byType(PostWorkoutScreen), findsNothing);
+    expect(postWorkoutFinder(), findsNothing);
     expect(find.textContaining('Could not discard'), findsNothing);
     expect(await tester.runAsync(port.readPendingJournal), isNull);
     expect(engine.history(), isEmpty);
@@ -413,7 +412,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ReorderSheet), findsNothing);
     expect(find.byType(LiveScreen), findsNothing);
-    expect(find.byType(PostWorkoutScreen), findsOneWidget);
+    expect(postWorkoutFinder(), findsOneWidget);
     expect(engine.history(), hasLength(1));
   });
 }
