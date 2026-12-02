@@ -25,6 +25,7 @@ import 'program/program_store.dart';
 import 'snapshot.dart';
 import 'starting_weights.dart';
 import 'store.dart';
+import 'summary/session_insights.dart';
 
 /// Weighted sets a muscle needs in one workout to count as "trained hard"
 /// (primary 1.0, secondary 0.5). Tunable; covered by tests.
@@ -1470,6 +1471,20 @@ class GymEngine implements GymApi {
       store.workout(workoutUuid) == null ? null : summary(workoutUuid);
 
   @override
+  SessionInsights? insightsOrNull(String workoutUuid) {
+    final all = store.workouts();
+    final i = all.indexWhere((w) => w.uuid == workoutUuid);
+    if (i < 0) return null;
+    final earlier = all.sublist(0, i);
+    return sessionInsights(
+      all[i],
+      earlier,
+      catalog,
+      pbCount: _pbs(all[i], earlier).length,
+    );
+  }
+
+  @override
   WorkoutSummary summary(String workoutUuid) {
     final all = store.workouts();
     final i = all.indexWhere((w) => w.uuid == workoutUuid);
@@ -1819,6 +1834,11 @@ class GymEngine implements GymApi {
           sets[i] = _setWith(s, loadG: loadG, reps: reps);
         case RemoveSetEdit():
           sets.removeAt(i);
+          // A counted set's time must not read as rest for the next one.
+          final gone = s.endedAtMs;
+          if (s.counts && gone != null) {
+            sets = forgetStartAfterRemoval(sets, gone);
+          }
           // Renumber that exercise 1..n by position (session.dart rule);
           // skipped sets hold a number too.
           final same = [

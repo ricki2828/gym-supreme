@@ -317,8 +317,11 @@ class Session {
     if (ex.sets[at.s].state != SetState.done || ex.sets.length < 2) return s;
     final sets = [...ex.sets]..removeAt(at.s);
     final owned = s.rest?.setId == setId;
+    final endedAt = ex.sets[at.s].endedAtMs;
     return _replaceExercise(s, at.e, ex.withSets(_renumber(sets))).copyWith(
       rev: s.rev + 1,
+      // Its time must not read as rest for the next set (insights).
+      removedAtMs: endedAt == null ? null : [...s.removedAtMs, endedAt],
       rest: owned ? null : s.rest,
       setReadyAtMs: owned ? nowMs : s.setReadyAtMs,
     );

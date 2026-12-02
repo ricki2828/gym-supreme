@@ -341,9 +341,47 @@ class SetRecord {
 
   bool get counts => !skipped;
 
+  /// This set with its start time forgotten (rest before it is unknown).
+  SetRecord withoutStart() => SetRecord(
+    setId: setId,
+    exerciseId: exerciseId,
+    exerciseName: exerciseName,
+    exercisePosition: exercisePosition,
+    setOrdinal: setOrdinal,
+    completion: completion,
+    skipped: skipped,
+    kind: kind,
+    loadG: loadG,
+    reps: reps,
+    startedAtMs: null,
+    endedAtMs: endedAtMs,
+    offsetMs: offsetMs,
+    source: source,
+    blockJson: blockJson,
+  );
+
   /// Load volume in gram-reps. Timed and skipped sets carry none (R4).
   int get volumeGReps =>
       (!counts || kind != SetKind.reps) ? 0 : (loadG ?? 0) * (reps ?? 0);
+}
+
+/// A counted set was removed from a workout (live delete or history edit)
+/// that ended at [removedEndedAtMs]. The next counted set by end time had
+/// that set's time inside its "rest", so its start is forgotten: the pair no
+/// longer yields a rest. Removing a skipped set needs no mark (skipped sets
+/// already break pairs).
+List<SetRecord> forgetStartAfterRemoval(
+  List<SetRecord> sets,
+  int removedEndedAtMs,
+) {
+  SetRecord? next;
+  for (final s in sets) {
+    final end = s.endedAtMs;
+    if (end == null || end <= removedEndedAtMs) continue;
+    if (next == null || end < next.endedAtMs!) next = s;
+  }
+  if (next == null || !next.counts || next.startedAtMs == null) return sets;
+  return [for (final s in sets) identical(s, next) ? s.withoutStart() : s];
 }
 
 /// One finished workout as stored, with its sets.

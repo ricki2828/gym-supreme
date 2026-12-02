@@ -314,6 +314,7 @@ class SessionSnapshot {
     this.setReadyAtMs,
     this.nextSetN,
     this.swaps = 0,
+    this.removedAtMs = const [],
   });
 
   final int schema;
@@ -345,6 +346,11 @@ class SessionSnapshot {
 
   /// Exercises swapped out in this session (plan 3 gate: median swaps).
   final int swaps;
+
+  /// OPTIONAL (absent when empty): end times of done sets deleted in this
+  /// session. The next counted set after each has its start forgotten when
+  /// the sets are stored, so the deleted set's time never reads as rest.
+  final List<int> removedAtMs;
   final List<SnapshotExercise> exercises;
 
   /// (exercise index, set index) of the first pending set, or null.
@@ -374,6 +380,7 @@ class SessionSnapshot {
     Object? setReadyAtMs = _keep,
     int? nextSetN,
     int? swaps,
+    List<int>? removedAtMs,
     List<SnapshotExercise>? exercises,
   }) => SessionSnapshot(
     schema: schema,
@@ -394,6 +401,7 @@ class SessionSnapshot {
     setReadyAtMs: _pick(setReadyAtMs, this.setReadyAtMs),
     nextSetN: nextSetN ?? this.nextSetN,
     swaps: swaps ?? this.swaps,
+    removedAtMs: removedAtMs ?? this.removedAtMs,
     exercises: exercises ?? this.exercises,
   );
 
@@ -417,6 +425,7 @@ class SessionSnapshot {
     'next_set_n': nextSetN,
     'swaps': swaps,
     'exercises': [for (final e in exercises) e.toJson()],
+    if (removedAtMs.isNotEmpty) 'removed_at_ms': removedAtMs,
   };
 
   /// Canonical single-line encoding (no trailing newline).
@@ -466,6 +475,9 @@ class SessionSnapshot {
         setReadyAtMs: j['set_ready_at_ms'] as int?,
         nextSetN: j['next_set_n'] as int?,
         swaps: j['swaps'] as int,
+        removedAtMs: [
+          for (final x in (j['removed_at_ms'] as List?) ?? const []) x as int,
+        ],
         exercises: [
           for (final e in j['exercises'] as List)
             SnapshotExercise.fromJson((e as Map).cast<String, Object?>()),
@@ -500,7 +512,15 @@ class SessionSnapshot {
   }
 
   /// Finished sets in the stored form (done and skipped; pending dropped).
-  List<SetRecord> toSetRecords() => [
+  List<SetRecord> toSetRecords() {
+    var out = _toSetRecords();
+    for (final r in removedAtMs) {
+      out = forgetStartAfterRemoval(out, r);
+    }
+    return out;
+  }
+
+  List<SetRecord> _toSetRecords() => [
     for (var e = 0; e < exercises.length; e++)
       for (final s in exercises[e].sets)
         if (s.state != SetState.pending)
