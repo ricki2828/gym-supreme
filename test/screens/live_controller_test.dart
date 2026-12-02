@@ -1052,4 +1052,70 @@ void main() {
       expect(c.lastError, isNotNull);
     });
   });
+
+  group('session log edits (F3)', () {
+    Future<void> logTwo() async {
+      await startPush();
+      await c.load(1);
+      await c.done();
+      await c.skipRest();
+      await c.done();
+    }
+
+    eng.SnapshotSet firstSet(int i) => c.snapshot!.exercises.first.sets[i];
+
+    test('editDoneSet: one rev, typed, the journal sees it', () async {
+      await logTwo();
+      final rev = port.rev;
+      final id = firstSet(0).setId;
+      expect(await c.editDoneSet(id, reps: 7, loadG: 30000), isTrue);
+      expect(port.rev, rev + 1);
+      expect(firstSet(0).reps, 7);
+      expect(firstSet(0).loadG, 30000);
+      expect(firstSet(0).entry, eng.SetEntry.typed);
+      expect(c.lastError, isNull);
+    });
+
+    test('an unchanged, pending or invalid edit sends nothing', () async {
+      await logTwo();
+      final rev = port.rev;
+      final id = firstSet(0).setId;
+      expect(await c.editDoneSet(id), isFalse);
+      expect(await c.editDoneSet(id, reps: firstSet(0).reps), isFalse);
+      expect(await c.editDoneSet(id, reps: 0), isFalse);
+      expect(await c.editDoneSet(firstSet(2).setId, reps: 5), isFalse);
+      expect(port.rev, rev);
+    });
+
+    test('a refused save is reported and nothing changes', () async {
+      await logTwo();
+      final before = firstSet(0).reps;
+      port.failNext['submitSnapshot'] = WorkoutPortException('io');
+      expect(await c.editDoneSet(firstSet(0).setId, reps: 3), isFalse);
+      expect(firstSet(0).reps, before);
+      expect(c.lastError, isNotNull);
+    });
+
+    test(
+      'deleteDoneSet drops it and renumbers; not a lift\'s only set',
+      () async {
+        await logTwo();
+        final n = c.snapshot!.exercises.first.sets.length;
+        expect(await c.deleteDoneSet(firstSet(0).setId), isTrue);
+        expect(c.snapshot!.exercises.first.sets.length, n - 1);
+        expect(firstSet(0).setOrdinal, 1);
+      },
+    );
+
+    test('addSetTo adds a pending set to a done or waiting lift', () async {
+      await logTwo();
+      final id = c.snapshot!.exercises.first.exerciseId;
+      final n = c.snapshot!.exercises.first.sets.length;
+      final rev = port.rev;
+      expect(await c.addSetTo(id), isTrue);
+      expect(port.rev, rev + 1);
+      expect(c.snapshot!.exercises.first.sets.length, n + 1);
+      expect(await c.addSetTo('no-such-lift'), isFalse);
+    });
+  });
 }
