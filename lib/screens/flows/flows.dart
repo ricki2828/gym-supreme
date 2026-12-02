@@ -360,6 +360,9 @@ class _GymRootState extends State<GymRoot> {
   /// See [_Today.scrollEpoch].
   int _todayEpoch = 0;
 
+  /// Bumped when history changes (delete, edit): the hero rebuilds its plans.
+  int _historyEpoch = 0;
+
   Future<void> _runLive(LiveController c) async {
     final uuid = await Navigator.of(context).push<String>(
       MaterialPageRoute(
@@ -409,6 +412,7 @@ class _GymRootState extends State<GymRoot> {
     final tabs = [
       _Today(
         scrollEpoch: _todayEpoch,
+        historyEpoch: _historyEpoch,
         deps: widget.deps,
         gym: gym,
         pending: _pending,
@@ -418,7 +422,7 @@ class _GymRootState extends State<GymRoot> {
         onResume: _resume,
         onDiscard: _discardPending,
         onHistoryChanged: () {
-          if (mounted) setState(() {});
+          if (mounted) setState(() => _historyEpoch++);
         },
         onOpenDiagnostics: widget.onOpenDiagnostics == null
             ? null
@@ -490,9 +494,11 @@ class _Today extends StatefulWidget {
   /// Bumped after each workout so Today opens at the top again (the hero
   /// is tall; a kept scroll offset hid the header and the new card).
   final int scrollEpoch;
+  final int historyEpoch;
 
   const _Today({
     this.scrollEpoch = 0,
+    this.historyEpoch = 0,
     required this.deps,
     required this.gym,
     required this.pending,
@@ -574,6 +580,7 @@ class _TodayState extends State<_Today> {
             onPickMuscles: onStart,
             onSwitchGym: onSwitchGym,
             onChanged: onHistoryChanged,
+            historyEpoch: widget.historyEpoch,
           )
         : null;
     return SafeArea(
@@ -1149,7 +1156,9 @@ class RotationHero extends StatefulWidget {
     required this.onPickMuscles,
     this.onSwitchGym,
     this.onChanged,
+    this.historyEpoch = 0,
   });
+  final int historyEpoch;
   final GymDeps deps;
   final eng.Gym gym;
   final Future<void> Function(eng.SessionPlan plan) onStartPlan;
@@ -1164,6 +1173,7 @@ class RotationHero extends StatefulWidget {
     required VoidCallback onPickMuscles,
     VoidCallback? onSwitchGym,
     VoidCallback? onChanged,
+    int historyEpoch = 0,
   }) {
     final st = deps.store;
     if (!Features.rotation || st == null) return null;
@@ -1177,6 +1187,7 @@ class RotationHero extends StatefulWidget {
       onPickMuscles: onPickMuscles,
       onSwitchGym: onSwitchGym,
       onChanged: onChanged,
+      historyEpoch: historyEpoch,
     );
   }
 
@@ -1217,9 +1228,10 @@ class _RotationHeroState extends State<RotationHero> {
   /// Shape mode: swap / remove / add on the lifts.
   bool _editing = false;
 
-  /// The plan shown, and what it was built for. A new type, budget, gym or
-  /// finished workout builds a fresh one (his edits belong to one plan); edits
-  /// replace [_plan] through the pure plan functions. START passes [_plan].
+  /// The plans built, per type, for the current [_baseKey]. A new budget, gym
+  /// (or its kit), finished/edited workout or starting weight clears them;
+  /// switching type keeps each type's edits. Edits replace the entry through
+  /// the pure plan functions. START passes [_plan].
   String? _baseKey;
   String? _planKey;
   final Map<String, eng.SessionPlan?> _plans = {};
@@ -1228,6 +1240,12 @@ class _RotationHeroState extends State<RotationHero> {
 
   eng.GymApi get _engine => widget.deps.engine;
 
+  @override
+  void didUpdateWidget(RotationHero old) {
+    super.didUpdateWidget(old);
+    if (old.historyEpoch != widget.historyEpoch) _baseKey = null;
+  }
+
   /// Everything a plan depends on besides the type: budget, gym, finished
   /// workouts and his starting weights (setting them after the first-run pill
   /// must rebuild, or START would hand out cold-start sets).
@@ -1235,7 +1253,12 @@ class _RotationHeroState extends State<RotationHero> {
     final w = _engine.startingWeights().entries.toList()
       ..sort((a, b) => a.key.compareTo(b.key));
     final fp = [for (final e in w) '${e.key}=${e.value}'].join(',');
-    return '$minutes|${widget.gym.id}|${_engine.counters().sessionsTotal}|$fp';
+    final kit = [
+      for (final e in widget.gym.kit.entries)
+        '${e.key}:${e.value.weightsG.join('/')}',
+    ]..sort();
+    return '$minutes|${widget.gym.id}|${kit.join(',')}|'
+        '${_engine.counters().sessionsTotal}|$fp';
   }
 
   eng.SessionPlan? _planFor(String typeId) {

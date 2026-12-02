@@ -278,6 +278,45 @@ void main() {
       expect(ex.sets.first.loadG, 33000);
       await leave(tester);
     }, skip: skip);
+
+    testWidgets('a gym kit edit under the same id rebuilds the plan', (
+      tester,
+    ) async {
+      phone(tester);
+      final g1 = engine.gyms().single;
+      Widget host(eng.Gym g) => MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: RotationHero.maybe(
+              deps: deps,
+              gym: g,
+              onStartPlan: (_) async {},
+              onPickMuscles: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(host(g1));
+      await tester.pumpAndSettle();
+      final before = shown(tester);
+      // Drop the kit item that changes the plan.
+      eng.Gym? g2;
+      for (final id in g1.equipmentIds) {
+        final g = g1.toggle(id);
+        engine.saveGym(g);
+        final names = [for (final i in suggest(45).items) i.name];
+        if (names.join('|') != before.join('|')) {
+          g2 = g;
+          break;
+        }
+        engine.saveGym(g1);
+      }
+      expect(g2, isNotNull, reason: 'some kit item must matter');
+      await tester.pumpWidget(host(g2!));
+      await tester.pumpAndSettle();
+      expect(shown(tester), [for (final i in suggest(45).items) i.name]);
+      expect(shown(tester).join('|'), isNot(before.join('|')));
+    }, skip: skip);
   });
 
   group('RotationHeroCard shaping controls', () {
