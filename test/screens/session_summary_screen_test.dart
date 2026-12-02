@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/screens/session_summary_screen.dart';
 import 'package:gym_supreme/screens/session_summary_view.dart';
 import 'package:gym_supreme/screens/view_models.dart' show WorkoutType;
-import 'package:gym_supreme/widgets/lit_widgets.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import 'fixtures.dart';
@@ -83,10 +82,13 @@ void main() {
     expect(find.text('TUE 1 DEC 2026'), findsOneWidget);
     expect(find.text('DONE'), findsNothing);
     expect(
-      find.descendant(of: find.byType(BigButton), matching: find.text('BACK')),
+      find.descendant(
+        of: find.byKey(const Key('summary.done')),
+        matching: find.text('BACK'),
+      ),
       findsOneWidget,
     );
-    await t.tap(find.byType(BigButton));
+    await t.tap(find.byKey(const Key('summary.done')));
     expect(back, 1);
   });
 

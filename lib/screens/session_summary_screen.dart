@@ -177,6 +177,7 @@ class SessionSummaryScreen extends StatelessWidget {
                   ],
                   Expanded(
                     child: BigButton(
+                      key: const Key('summary.done'),
                       label: history ? 'BACK' : 'DONE',
                       colour: const Color(0xFFEDEEF0),
                       ink: Lit.ink,

@@ -10,7 +10,6 @@ import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/history_screen.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/picker_screen.dart';
-import 'package:gym_supreme/screens/post_workout_screen.dart';
 import 'package:gym_supreme/screens/workout_detail_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 
@@ -110,7 +109,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('finish.confirm')));
     await tester.pumpAndSettle();
-    expect(find.byType(PostWorkoutScreen), findsOneWidget);
+    expect(postWorkoutFinder(), findsOneWidget);
     expect(find.text('PUSH, DONE'), findsOneWidget);
     expect(await port.readPendingJournal(), isNull);
     expect(engine.history(), hasLength(1));

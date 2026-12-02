@@ -276,12 +276,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SessionSummaryScreen), findsOneWidget);
       expect(find.text('PUSH'), findsOneWidget);
-      await tester.tap(
-        find.descendant(
-          of: find.byType(SessionSummaryScreen),
-          matching: find.text('BACK'),
-        ),
-      );
+      await tester.tap(find.byKey(const Key('summary.done')));
       await tester.pumpAndSettle();
       expect(find.byType(SessionSummaryScreen), findsNothing);
       expect(find.byType(WorkoutDetailScreen), findsOneWidget);
