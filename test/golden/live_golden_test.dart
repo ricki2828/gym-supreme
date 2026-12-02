@@ -41,6 +41,11 @@ void main() {
           restPlanner: planner,
           onDiscard: () {},
           onRestPlanDelta: (_) {},
+          // Zones shots show the stage links the app always wires (Swap,
+          // Skip, Add a set); classic shots keep their existing images.
+          onSwap: zones ? () {} : null,
+          onSkipSet: zones ? () {} : null,
+          onAddSet: zones ? () {} : null,
           zones: zones,
         ),
       ),
