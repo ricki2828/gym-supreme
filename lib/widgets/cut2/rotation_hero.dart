@@ -30,6 +30,8 @@ class RotationHeroCard extends StatelessWidget {
     this.onSwapItem,
     this.onRemoveItem,
     this.onAddItem,
+    this.warning,
+    this.onWarningAccept,
   });
 
   /// F9, shaping before Start. [onMinutes] set: the 30 / 45 / 60 min chips
@@ -68,6 +70,11 @@ class RotationHeroCard extends StatelessWidget {
   /// First run (no history, no starting weights): a pill under START, so a
   /// new user sets weights before the cold-start sets.
   final VoidCallback? onStartingWeights;
+
+  /// F10: "Legs trained yesterday — do Push instead?"; tapping the line runs
+  /// [onWarningAccept] (null: the line is only a notice).
+  final String? warning;
+  final VoidCallback? onWarningAccept;
 
   @override
   Widget build(BuildContext context) {
@@ -215,6 +222,43 @@ class RotationHeroCard extends StatelessWidget {
                   'No kit here for ${plan.uncovered.join(', ')}.',
                   key: const Key('today.hero.uncovered'),
                   style: LitType.body(13, ink, FontWeight.w700),
+                ),
+              ],
+              if (warning != null) ...[
+                const SizedBox(height: 10),
+                Semantics(
+                  button: onWarningAccept != null,
+                  label: warning,
+                  excludeSemantics: true,
+                  onTap: onWarningAccept,
+                  child: InkWell(
+                    key: const Key('today.hero.warning'),
+                    onTap: onWarningAccept,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: ink, width: 1.5),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.warning_amber_rounded, color: ink),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              warning!,
+                              style: LitType.body(15, ink, FontWeight.w800),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ],
               const SizedBox(height: 14),

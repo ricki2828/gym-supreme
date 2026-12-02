@@ -1429,7 +1429,47 @@ class _RotationHeroState extends State<RotationHero> {
     final vt = workoutTypeOf(shown);
     if (plan == null || t == null || vt == null) return _fallback();
     final names = {for (final m in widget.deps.catalog.muscles) m.id: m.name};
+    // One plannable set per build (same budget as the plan shown), used by
+    // the warning's suggestion and the "Do X instead" pills alike.
+    final minutes =
+        _minutes ?? _nearestBudget(_engine.settings().defaultMinutes);
+    final plannable = {
+      for (final id in order)
+        if (id == shown ||
+            _heroPlan(widget.deps, widget.gym, id, minutes: minutes) != null)
+          id,
+    };
+    final warn = shown == r.nextId
+        ? c2.rotationWarning(
+            upcoming: r.upcoming,
+            status: _engine.muscleStatus(gymId: widget.gym.id),
+            plannable: plannable,
+          )
+        : null;
+    final tired = warn == null
+        ? null
+        : [for (final m in warn.muscleIds.take(2)) names[m] ?? m].join(' · ');
+    // `resting` is under 48 h since the workout ended, while daysSince counts
+    // calendar days: only 0 and 1 have a plain word.
+    final when = warn == null
+        ? ''
+        : warn.daysSince == 0
+        ? 'today'
+        : warn.daysSince == 1
+        ? 'yesterday'
+        : 'in the last 48 h';
+    final suggest = warn?.suggestId == null
+        ? null
+        : eng.workoutType(warn!.suggestId!)?.name;
     return RotationHeroCard(
+      warning: warn == null
+          ? null
+          : suggest == null
+          ? '$tired trained $when'
+          : '$tired trained $when — do $suggest instead?',
+      onWarningAccept: suggest == null
+          ? null
+          : () => setState(() => _override = warn!.suggestId),
       type: vt,
       title: t.name,
       dayLine: 'ROTATION · DAY ${order.indexOf(shown) + 1} OF ${order.length}',
@@ -1441,11 +1481,11 @@ class _RotationHeroState extends State<RotationHero> {
       gymName: widget.gym.name,
       alternatives: [
         for (final id in order)
-          if (id != shown && _heroPlan(widget.deps, widget.gym, id) != null)
+          if (id != shown && plannable.contains(id))
             (id, eng.workoutType(id)!.name),
       ],
       onStart: () => widget.onStartPlan(plan!),
-      minutes: _minutes ?? _nearestBudget(_engine.settings().defaultMinutes),
+      minutes: minutes,
       onMinutes: (m) => setState(() => _minutes = m),
       editing: _editing,
       onToggleEdit: () => setState(() => _editing = !_editing),

@@ -76,6 +76,40 @@ void main() {
       expect(out.last.nextId, 'pull');
     });
 
+    testWidgets('remove drops a type; the last one has no remove', (t) async {
+      final out = await pump(t, Rotation.defaults());
+      await t.tap(find.byKey(const Key('rotation.remove.pull')));
+      expect(out.single.order, ['push', 'legs']);
+      final one = await pump(t, Rotation(['push']));
+      expect(find.byKey(const Key('rotation.remove.push')), findsNothing);
+      expect(one, isEmpty);
+    });
+
+    testWidgets('add chips: types with muscles only, never Engine', (t) async {
+      final out = <Rotation>[];
+      await t.pumpWidget(
+        MaterialApp(
+          home: RotationScreen(
+            rotation: Rotation.defaults(),
+            names: const {
+              'push': 'Push',
+              'pull': 'Pull',
+              'legs': 'Legs',
+              'core': 'Core',
+              'engine': 'Engine',
+            },
+            onChanged: out.add,
+          ),
+        ),
+      );
+      expect(find.byKey(const Key('rotation.add.core')), findsOneWidget);
+      expect(find.byKey(const Key('rotation.add.engine')), findsNothing);
+      expect(find.byKey(const Key('rotation.add.push')), findsNothing);
+      await t.tap(find.byKey(const Key('rotation.add.core')));
+      expect(out.single.order, ['push', 'pull', 'legs', 'core']);
+      expect(out.single.nextId, 'push');
+    });
+
     testWidgets('drag reorders and keeps next', (t) async {
       final out = await pump(t, Rotation.defaults());
       final handle = find.byIcon(Icons.drag_handle).first;

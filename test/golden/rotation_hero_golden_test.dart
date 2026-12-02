@@ -69,6 +69,7 @@ void main() {
     ],
     double textScale = 1,
     bool shaped = false,
+    String? warning,
   }) async {
     phone(tester, textScale: textScale);
     final home = Scaffold(
@@ -97,6 +98,8 @@ void main() {
               onSwapItem: shaped ? (_) {} : null,
               onRemoveItem: shaped ? (_) {} : null,
               onAddItem: shaped ? () {} : null,
+              warning: warning,
+              onWarningAccept: warning == null ? null : () {},
             ),
           ],
         ),
@@ -146,5 +149,15 @@ void main() {
   testWidgets(
     'today hero: shaped',
     (t) => shot(t, 'today_hero_shaped', WorkoutType.push, 'Push', shaped: true),
+  );
+  testWidgets(
+    'today hero: warning',
+    (t) => shot(
+      t,
+      'today_hero_warning',
+      WorkoutType.push,
+      'Push',
+      warning: 'Chest · Triceps trained yesterday — do Pull instead?',
+    ),
   );
 }

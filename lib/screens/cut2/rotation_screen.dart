@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gym_engine/cut2.dart';
+import 'package:gym_engine/gym_engine.dart' show workoutType;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../../widgets/lit_widgets.dart';
@@ -27,6 +28,16 @@ class RotationScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = rotation;
+    // Each type appears once: the pointer, completed() and the stored order
+    // all go by type id, so duplicates would make "next" ambiguous.
+    final available = [
+      for (final id in names.keys)
+        // Types with no muscles (Engine) cannot be planned, so the hero
+        // could never show them.
+        if (!r.order.contains(id) &&
+            (workoutType(id)?.muscles.isNotEmpty ?? false))
+          id,
+    ];
     return Scaffold(
       backgroundColor: Lit.ground,
       appBar: AppBar(
@@ -40,7 +51,7 @@ class RotationScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
             child: Text(
-              'Drag to change the order. Tap one to do it next.',
+              'Drag to change the order. Tap one to do it next. Add or remove types below.',
               style: LitType.body(15, Lit.inkSecondary, FontWeight.w600),
             ),
           ),
@@ -77,13 +88,29 @@ class RotationScreen extends StatelessWidget {
                     subtitle: isNext
                         ? Text('NEXT', style: LitType.cap(12, Lit.ink))
                         : null,
-                    trailing: ReorderableDragStartListener(
-                      index: i,
-                      child: const SizedBox(
-                        width: 48,
-                        height: 48,
-                        child: Icon(Icons.drag_handle),
-                      ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (r.order.length > 1)
+                          IconButton(
+                            key: Key('rotation.remove.$id'),
+                            tooltip: 'Remove $name',
+                            constraints: const BoxConstraints(
+                              minWidth: 48,
+                              minHeight: 48,
+                            ),
+                            icon: const Icon(Icons.close),
+                            onPressed: () => onChanged(r.remove(id)),
+                          ),
+                        ReorderableDragStartListener(
+                          index: i,
+                          child: const SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: Icon(Icons.drag_handle),
+                          ),
+                        ),
+                      ],
                     ),
                     onTap: isNext ? null : () => onChanged(r.pointAt(id)),
                   ),
@@ -91,6 +118,22 @@ class RotationScreen extends StatelessWidget {
               },
             ),
           ),
+          if (available.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final id in available)
+                    ActionChip(
+                      key: Key('rotation.add.$id'),
+                      label: Text('+ ${names[id] ?? id}'),
+                      onPressed: () => onChanged(r.add(id)),
+                    ),
+                ],
+              ),
+            ),
           Padding(
             padding: EdgeInsets.fromLTRB(
               20,
