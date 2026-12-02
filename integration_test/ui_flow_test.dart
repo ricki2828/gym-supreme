@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/app/feature_flags.dart';
 import 'package:gym_supreme/app/services.dart';
 import 'package:gym_supreme/main.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
@@ -63,7 +64,10 @@ void main() {
     final before = services.engine.history(limit: 1);
 
     // Items 2-3: the picker, by tapping a row.
-    await _tap(tester, find.text('LIGHT SOMETHING UP'));
+    await _tap(
+      tester,
+      find.text(Features.rotation ? 'Pick muscles' : 'LIGHT SOMETHING UP'),
+    );
     await _waitFor(tester, 'picker', find.byType(PickerScreen));
     final chest = find.bySemanticsLabel(RegExp(r'^Chest, '));
     expect(chest, findsOneWidget);

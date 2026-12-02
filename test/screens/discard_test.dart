@@ -418,7 +418,7 @@ void main() {
     }
 
     Future<void> startChest(WidgetTester tester) async {
-      await tapText(tester, 'LIGHT SOMETHING UP');
+      await tapText(tester, kPickEntry);
       await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
       await tester.pumpAndSettle();
       await tapText(tester, 'START PUSH');
@@ -466,7 +466,7 @@ void main() {
         expect(await port.readPendingJournal(), isNull);
         expect(engine.history(), isEmpty);
         // Start is enabled again.
-        await tapText(tester, 'LIGHT SOMETHING UP');
+        await tapText(tester, kPickEntry);
         expect(find.byType(PickerScreen), findsOneWidget);
       });
     }
@@ -499,6 +499,7 @@ void main() {
         await tapKey(tester, 'discard.confirm');
 
         expect(find.byType(LiveScreen), findsNothing);
+        await scrollTodayToTop(tester);
         expect(find.text('GYM SUPREME'), findsOneWidget);
         expect(
           find.textContaining('LIFT 1 OF'),

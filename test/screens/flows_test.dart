@@ -86,7 +86,7 @@ void main() {
     expect(find.text('GYM SUPREME'), findsOneWidget);
 
     // Item 2-3: pick chest, a suggestion appears.
-    await tapText(tester, 'LIGHT SOMETHING UP');
+    await tapText(tester, kPickEntry);
     expect(find.byType(PickerScreen), findsOneWidget);
     await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
     await tester.pumpAndSettle();
@@ -116,8 +116,14 @@ void main() {
     expect(engine.history(), hasLength(1));
     await tapText(tester, 'DONE');
 
-    // Back on Today with the history row.
+    // Back on Today at the top (no kept scroll offset after a workout).
     expect(find.text('GYM SUPREME'), findsOneWidget);
+    // The history row may sit below the rotation hero (lazily built).
+    await tester.scrollUntilVisible(
+      find.text('PUSH'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('PUSH'), findsOneWidget);
   });
 
@@ -125,7 +131,7 @@ void main() {
       'picker is a Push session', (tester) async {
     await pumpRoot(tester);
     await tapText(tester, 'SAVE · 5 ON THE FLOOR');
-    await tapText(tester, 'LIGHT SOMETHING UP');
+    await tapText(tester, kPickEntry);
     for (final row in ['Chest', 'Shoulders', 'Triceps']) {
       final f = find.bySemanticsLabel(RegExp('^$row, '));
       await tester.ensureVisible(f.first);
@@ -138,7 +144,7 @@ void main() {
   testWidgets('review P1-3: Back + Biceps is a Pull session', (tester) async {
     await pumpRoot(tester);
     await tapText(tester, 'SAVE · 5 ON THE FLOOR');
-    await tapText(tester, 'LIGHT SOMETHING UP');
+    await tapText(tester, kPickEntry);
     for (final row in ['Back', 'Biceps, forearms']) {
       final f = find.bySemanticsLabel(RegExp('^${RegExp.escape(row)}, '));
       await tester.ensureVisible(f.first);
@@ -153,7 +159,7 @@ void main() {
   ) async {
     engine.saveGym(engine.gymFromPreset('condo'));
     await pumpRoot(tester);
-    await tapText(tester, 'LIGHT SOMETHING UP');
+    await tapText(tester, kPickEntry);
     await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
     await tester.pumpAndSettle();
     await tapText(tester, 'START PUSH');
@@ -196,7 +202,7 @@ void main() {
   });
 
   Future<void> startChest(WidgetTester tester) async {
-    await tapText(tester, 'LIGHT SOMETHING UP');
+    await tapText(tester, kPickEntry);
     await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
     await tester.pumpAndSettle();
     await tapText(tester, 'START PUSH');
@@ -252,7 +258,7 @@ void main() {
   testWidgets('picker minutes feed the suggestion', (tester) async {
     engine.saveGym(engine.gymFromPreset('condo'));
     await pumpRoot(tester);
-    await tapText(tester, 'LIGHT SOMETHING UP');
+    await tapText(tester, kPickEntry);
     await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
     await tester.pumpAndSettle();
     final at30 = engine.suggest(
@@ -275,7 +281,7 @@ void main() {
   ) async {
     engine.saveGym(engine.gymFromPreset('condo'));
     await pumpRoot(tester);
-    await tapText(tester, 'LIGHT SOMETHING UP');
+    await tapText(tester, kPickEntry);
     final chest = find.bySemanticsLabel(RegExp(r'^Chest, '));
     await tester.tap(chest);
     await tester.pumpAndSettle();
@@ -458,7 +464,7 @@ void main() {
   ) async {
     engine.saveGym(engine.gymFromPreset('condo'));
     await pumpRoot(tester);
-    await tapText(tester, 'LIGHT SOMETHING UP');
+    await tapText(tester, kPickEntry);
     await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
     await tester.pumpAndSettle();
     await tapText(tester, 'START PUSH');
@@ -482,7 +488,7 @@ void main() {
   ) async {
     await pumpRoot(tester);
     await tapText(tester, 'SAVE · 5 ON THE FLOOR');
-    await tapText(tester, 'LIGHT SOMETHING UP');
+    await tapText(tester, kPickEntry);
     await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
     await tester.pumpAndSettle();
     await tapText(tester, 'START PUSH');
@@ -498,6 +504,8 @@ void main() {
       await tester.pumpAndSettle();
     }
     await tapText(tester, 'DONE');
+    // Today opens at the top after a workout; the row may be below the hero.
+    await scrollTodayToEnd(tester);
     await tester.ensureVisible(find.byType(HistoryRowTile).first);
     await tester.pumpAndSettle();
     await tester.tap(find.byType(HistoryRowTile).first);
@@ -520,7 +528,7 @@ void main() {
     (tester) async {
       engine.saveGym(engine.gymFromPreset('condo'));
       await pumpRoot(tester);
-      await tapText(tester, 'LIGHT SOMETHING UP');
+      await tapText(tester, kPickEntry);
       await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
       await tester.pumpAndSettle();
       await tapText(tester, 'START PUSH');

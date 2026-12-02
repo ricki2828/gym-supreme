@@ -86,7 +86,9 @@ void main() {
     final l = firstLift();
 
     // Tap 1: the empty-Today entry opens the screen; nothing written.
-    expect(find.text('Set starting weights'), findsOneWidget);
+    await scrollTodayToEnd(tester);
+    // Two entries with the rotation hero on (its pill, and the History one).
+    expect(find.text('Set starting weights'), findsWidgets);
     await tapKey(tester, 'today.starting_weights');
     expect(find.byType(StartingWeightsScreen), findsOneWidget);
     expect(find.text('0 of ${lifts.length} set'), findsOneWidget);
@@ -398,6 +400,7 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: GymRoot(deps: deps)));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      await scrollTodayToEnd(tester);
       await tapKey(tester, 'today.starting_weights');
       expect(tester.takeException(), isNull);
       // Every lift row, scrolled into view, is a 48 dp target and lays out.

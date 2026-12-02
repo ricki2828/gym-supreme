@@ -243,7 +243,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tapText('LIGHT SOMETHING UP');
+    await tapText(kPickEntry);
     await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
     await tester.pumpAndSettle();
     await tapText('START PUSH');
@@ -356,7 +356,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tapText('LIGHT SOMETHING UP');
+    await tapText(kPickEntry);
     await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
     await tester.pumpAndSettle();
     await tapText('START PUSH');
