@@ -325,7 +325,7 @@ void main() {
     }
 
     Future<void> startChest(WidgetTester tester) async {
-      await tester.tap(find.text('LIGHT SOMETHING UP'));
+      await tester.tap(find.text(kPickEntry));
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
       await tester.pumpAndSettle();
