@@ -85,8 +85,21 @@ class SessionInsights {
   final int earlierSameType;
 }
 
+/// Set removals are only marked from this build on (live `removed_at_ms`,
+/// history `forgetStartAfterRemoval`). A workout edited in history before it
+/// may have had a set removed with no marker, so the pair spanning the gap
+/// would read as one long rest. We cannot tell value edits from removals in
+/// those workouts, so they get no rest. Edits made on or after this date keep
+/// theirs.
+final int kRestRemovalTrackedSinceMs = DateTime.utc(
+  2026,
+  12,
+  6,
+).millisecondsSinceEpoch;
+
 const int _minRestPairs = 3;
-// The rest adjust is clamped at 600 s; 5 s of slack for the Done tap.
+// setExerciseRest clamps at 600 s but extendRest has no upper bound, so a
+// genuine longer rest is dropped (not misreported). 5 s of slack for the Done tap.
 const int _maxRestMs = 10 * 60 * 1000 + 5000;
 const int _pauseSlackMs = 1000;
 const int _usualWindowMs = 90 * 24 * 3600 * 1000;
@@ -190,6 +203,8 @@ List<int> _largestRemainder(List<double> raw) {
 /// next set's start (see `forgetStartAfterRemoval`), so that pair drops; a
 /// value edit changes no timestamp.
 List<int> restsMs(WorkoutRecord w) {
+  final edited = w.editedAtMs;
+  if (edited != null && edited < kRestRemovalTrackedSinceMs) return const [];
   final sets = [
     for (final s in w.sets)
       if (s.endedAtMs != null) s,

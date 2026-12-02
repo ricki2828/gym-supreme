@@ -735,8 +735,22 @@ void main() {
       expect(skipped.offsetMs, isNull);
       expect(skipped.endedAtMs, isNotNull);
       // (0,1), (1,2), then the skip breaks (2,4); (4,5), (5,6).
-      expect(restsMs(rec).length, greaterThanOrEqualTo(4));
+      expect(restsMs(rec).length, 4);
       expect(restsMs(rec).every((r) => r <= 600000 + 5000), isTrue);
+    });
+
+    test('edited before the tracking cutoff: no rest; after it: kept', () {
+      final sets = run(5);
+      expect(
+        insights(workout(sets, editedAtMs: kRestRemovalTrackedSinceMs - 1))
+            .rest,
+        isNull,
+      );
+      expect(
+        insights(workout(sets, editedAtMs: kRestRemovalTrackedSinceMs)).rest,
+        isNotNull,
+      );
+      expect(insights(workout(sets)).rest, isNotNull);
     });
 
     test('ten-minute cap: 10 min + 5 s passes, a second more does not', () {
