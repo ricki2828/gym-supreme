@@ -5,6 +5,12 @@ import 'post_workout_screen.dart' show PbView;
 /// History (title carries the date, button says Back).
 enum SummaryMode { postWorkout, history }
 
+/// Why the trends card has nothing to compare.
+enum TrendMissing { untyped, fewSessions, noVolume }
+
+/// Why the top-set card has no comparison.
+enum TopSetMissing { noLoadedSets, noE1rm, noHistory }
+
 /// One muscle's share of the session's hard sets (the breakdown rows).
 class SummaryShare {
   const SummaryShare({
@@ -75,6 +81,8 @@ class SessionSummaryView {
     this.rest,
     this.topSet,
     this.topSetLiftName,
+    this.topSetMissing = TopSetMissing.noHistory,
+    this.trendMissing = TrendMissing.fewSessions,
     this.trend,
     this.earlierSameType = 0,
     this.mode = SummaryMode.postWorkout,
@@ -107,7 +115,13 @@ class SessionSummaryView {
 
   /// The lift the top-set card would have compared, for the empty state.
   final String? topSetLiftName;
+
+  /// Why [topSet] is null (ignored when it is set).
+  final TopSetMissing topSetMissing;
   final SummaryTrend? trend;
+
+  /// Why [trend] is null (ignored when it is set).
+  final TrendMissing trendMissing;
 
   /// Earlier sessions of this type (trends need 3).
   final int earlierSameType;

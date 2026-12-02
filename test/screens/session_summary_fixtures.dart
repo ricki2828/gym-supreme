@@ -81,6 +81,7 @@ final nothingLoggedSummary = SessionSummaryView(
   setCount: 0,
   weeklyStreak: 0,
   verdict: 'Nothing logged this session.',
+  topSetMissing: TopSetMissing.noLoadedSets,
   earlierSameType: 0,
 );
 
@@ -116,6 +117,8 @@ final timedOnlySummary = SessionSummaryView(
     SummaryShare(muscleId: 'obliques', name: 'Obliques', pct: 33),
   ],
   rest: const SummaryRest(avgS: 45, count: 5),
+  topSetMissing: TopSetMissing.noLoadedSets,
+  trendMissing: TrendMissing.noVolume,
   earlierSameType: 4,
 );
 
@@ -183,4 +186,50 @@ final historySummary = SessionSummaryView(
   trend: const SummaryTrend(volumeDeltaPct: 6, restDeltaS: -8),
   earlierSameType: 5,
   mode: SummaryMode.history,
+);
+
+/// Top set below the usual (negative delta), PB with no previous best.
+final topSetDownSummary = SessionSummaryView(
+  type: WorkoutType.push,
+  startedAt: _tue,
+  gymName: 'Condo gym',
+  durationS: 44 * 60,
+  volumeKg: 6100,
+  volumeDeltaPct: 0,
+  setCount: 14,
+  weeklyStreak: 4,
+  weekTypes: {WorkoutType.push},
+  verdict:
+      'Repeated working sets in the 6-12 range put the focus on '
+      'hypertrophy for your chest, with front delts and triceps as support.',
+  verdictEmphasis: 'hypertrophy for your chest',
+  shares: fullSummary.shares,
+  otherMuscleIds: fullSummary.otherMuscleIds,
+  rest: const SummaryRest(avgS: 101, count: 12),
+  topSet: const SummaryTopSet(
+    exerciseName: 'Dumbbell bench press',
+    e1rmKg: 30.0,
+    usualKg: 31.4,
+    deltaPct: -4.5,
+    unit: LoadUnit.kgEach,
+  ),
+  trend: const SummaryTrend(volumeDeltaPct: 0, restDeltaS: 0),
+  earlierSameType: 6,
+);
+
+/// Untyped session (no workout type): trends cannot be shown.
+final untypedSummary = SessionSummaryView(
+  type: null,
+  startedAt: _tue,
+  gymName: 'Condo gym',
+  durationS: 20 * 60,
+  volumeKg: 1800,
+  setCount: 5,
+  weeklyStreak: 0,
+  verdict: 'A mix of rep ranges worked your chest.',
+  verdictEmphasis: 'your chest',
+  shares: const [SummaryShare(muscleId: 'chest', name: 'Chest', pct: 100)],
+  topSetLiftName: 'Bench',
+  topSetMissing: TopSetMissing.noE1rm,
+  trendMissing: TrendMissing.untyped,
 );

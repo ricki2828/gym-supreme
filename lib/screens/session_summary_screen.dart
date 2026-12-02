@@ -21,6 +21,14 @@ abstract final class _Dark {
   static const other = Color(0xFF8E96A2);
 }
 
+/// Tint for a muscle: the top muscle is 1.0, the floor 0.35 (also used for
+/// the muscles folded into Other).
+double _shareAlpha(int pct, int top) =>
+    top <= 0 ? 0.35 : 0.35 + 0.65 * (pct / top).clamp(0.0, 1.0);
+
+/// "+6", "−4", "0": zero never carries a sign.
+String _signed(int n) => n > 0 ? '+$n' : (n < 0 ? '−${n.abs()}' : '0');
+
 const _days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 const _months = [
   'JAN',
@@ -44,10 +52,14 @@ class SessionSummaryScreen extends StatelessWidget {
     super.key,
     required this.view,
     this.onDone,
+    this.onShare,
     this.ghostTotal,
   });
   final SessionSummaryView view;
   final VoidCallback? onDone;
+
+  /// Hidden when null (same as PostWorkoutScreen.onShare).
+  final VoidCallback? onShare;
 
   /// Ghost session-total line slot (same as PostWorkoutScreen.totalExtra).
   final Widget? ghostTotal;
@@ -131,6 +143,7 @@ class SessionSummaryScreen extends StatelessWidget {
                   _TopSetCard(
                     topSet: view.topSet,
                     liftName: view.topSetLiftName,
+                    missing: view.topSetMissing,
                   ),
                   const SizedBox(height: 10),
                   _TrendsCard(view: view),
@@ -141,14 +154,39 @@ class SessionSummaryScreen extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: BigButton(
-                label: history ? 'BACK' : 'DONE',
-                colour: const Color(0xFFEDEEF0),
-                ink: Lit.ink,
-                height: 60,
-                fontSize: 36,
-                radius: 18,
-                onTap: onDone,
+              child: Row(
+                children: [
+                  if (onShare != null) ...[
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: onShare,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(60),
+                          side: const BorderSide(color: _Dark.muted, width: 2),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                        ),
+                        child: Text(
+                          'Share',
+                          style: LitType.body(17, _Dark.text, FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: BigButton(
+                      label: history ? 'BACK' : 'DONE',
+                      colour: const Color(0xFFEDEEF0),
+                      ink: Lit.ink,
+                      height: 60,
+                      fontSize: 36,
+                      radius: 18,
+                      onTap: onDone,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -318,8 +356,7 @@ class _EmphasisCard extends StatelessWidget {
     final top = real.isEmpty ? 0 : real.first.pct;
     final fills = <String, Color>{};
     for (final s in real) {
-      final a = top <= 0 ? 0.35 : 0.35 + 0.65 * (s.pct / top).clamp(0.0, 1.0);
-      fills[s.muscleId] = colour.withValues(alpha: a);
+      fills[s.muscleId] = colour.withValues(alpha: _shareAlpha(s.pct, top));
     }
     for (final id in view.otherMuscleIds) {
       fills.putIfAbsent(id, () => colour.withValues(alpha: 0.35));
@@ -373,11 +410,7 @@ class _EmphasisCard extends StatelessWidget {
                 share: s,
                 colour: s.isOther
                     ? _Dark.other
-                    : colour.withValues(
-                        alpha: top <= 0
-                            ? 0.35
-                            : 0.35 + 0.65 * (s.pct / top).clamp(0.0, 1.0),
-                      ),
+                    : colour.withValues(alpha: _shareAlpha(s.pct, top)),
               ),
               const SizedBox(height: 8),
             ],
@@ -527,8 +560,12 @@ class _PbCard extends StatelessWidget {
       );
     }
     final lines = [
-      for (final pb in pbs)
+      for (final pb in pbs) ...[
         '${pb.exercise} · ${setText(pb.reps, pb.loadG, pb.unit)}',
+        pb.wasReps == null
+            ? 'first time'
+            : 'was ${setText(pb.wasReps, pb.wasLoadG, pb.unit)}',
+      ],
     ];
     return _Card(
       semantics: 'Personal bests, ${pbs.length}. ${lines.join('. ')}',
@@ -544,17 +581,25 @@ class _PbCard extends StatelessWidget {
 }
 
 class _TopSetCard extends StatelessWidget {
-  const _TopSetCard({required this.topSet, required this.liftName});
+  const _TopSetCard({
+    required this.topSet,
+    required this.liftName,
+    required this.missing,
+  });
   final SummaryTopSet? topSet;
   final String? liftName;
+  final TopSetMissing missing;
 
   @override
   Widget build(BuildContext context) {
     final t = topSet;
     if (t == null) {
-      final line = liftName == null
-          ? 'Still building — no earlier loaded sets in 90 days'
-          : 'Still building — no earlier sets of $liftName in 90 days';
+      final lift = liftName ?? 'this lift';
+      final line = switch (missing) {
+        TopSetMissing.noLoadedSets => 'No loaded sets this session',
+        TopSetMissing.noE1rm => '$lift: sets too high-rep to estimate a max',
+        TopSetMissing.noHistory => 'No earlier sets of $lift in 90 days',
+      };
       return _Card(
         semantics: 'Top set versus usual. $line',
         child: _InsightRow(
@@ -565,20 +610,21 @@ class _TopSetCard extends StatelessWidget {
       );
     }
     final pct = t.deltaPct.round();
-    final signed = pct > 0
-        ? '+$pct%'
-        : pct < 0
-        ? '−${pct.abs()}%'
-        : '0%';
+    final signed = '${_signed(pct)}%';
+    final ea = t.unit == LoadUnit.kgEach ? ' ea' : '';
     final line =
-        '${t.exerciseName} e1RM ${t.e1rmKg.toStringAsFixed(1)} vs '
-        '${t.usualKg.toStringAsFixed(1)} (90-day best)';
+        '${t.exerciseName} e1RM ${t.e1rmKg.toStringAsFixed(1)}$ea vs '
+        '${t.usualKg.toStringAsFixed(1)}$ea (90-day best)';
     return _Card(
       semantics: 'Top set versus usual, $signed. $line',
       child: _InsightRow(
         label: 'TOP SET VS USUAL',
-        icon: Icons.north_east_rounded,
-        accent: _Dark.topSet,
+        icon: pct > 0
+            ? Icons.north_east_rounded
+            : pct < 0
+            ? Icons.south_east_rounded
+            : Icons.remove_rounded,
+        accent: pct > 0 ? _Dark.topSet : _Dark.muted,
         lines: [line],
         numeral: signed,
       ),
@@ -595,10 +641,13 @@ class _TrendsCard extends StatelessWidget {
     final t = view.trend;
     final label = view.type?.label ?? 'session';
     if (t == null) {
-      final n = view.earlierSameType;
-      final msg =
+      final msg = switch (view.trendMissing) {
+        TrendMissing.untyped => 'Trends need a workout type',
+        TrendMissing.noVolume => 'No load volume to compare yet (timed work)',
+        TrendMissing.fewSessions =>
           'Rest and volume trends show after 3 earlier $label sessions '
-          '(you have $n).';
+              '(you have ${view.earlierSameType}).',
+      };
       return _Card(
         dashed: true,
         semantics: 'Trends, still building. $msg',
@@ -615,10 +664,9 @@ class _TrendsCard extends StatelessWidget {
         ),
       );
     }
-    final v = t.volumeDeltaPct.round();
-    final vol = 'Volume ${v >= 0 ? '+' : '−'}${v.abs()}%';
+    final vol = 'Volume ${_signed(t.volumeDeltaPct.round())}%';
     final rd = t.restDeltaS;
-    final rest = rd == null ? null : 'Rest ${rd >= 0 ? '+' : '−'}${rd.abs()}s';
+    final rest = rd == null ? null : 'Rest ${_signed(rd)}s';
     final line = [vol, ?rest].join(' · ');
     return _Card(
       semantics: 'Trends. $line versus the last 3 $label sessions.',

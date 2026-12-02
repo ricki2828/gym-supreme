@@ -75,6 +75,14 @@ void main() {
     (t) => shot(t, 'summary_history', historySummary),
   );
   testWidgets(
+    'top set down',
+    (t) => shot(t, 'summary_top_set_down', topSetDownSummary),
+  );
+  testWidgets(
+    'text 2x',
+    (t) => shot(t, 'summary_text_2x', fullSummary, textScale: 2.0),
+  );
+  testWidgets(
     'text 1.3x',
     (t) => shot(t, 'summary_text_1_3x', fullSummary, textScale: 1.3),
   );

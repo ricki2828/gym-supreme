@@ -35,6 +35,7 @@ void main() {
     expect(find.text('1:34'), findsOneWidget);
     expect(find.text('14 rests · rest timer as run'), findsOneWidget);
     expect(find.text('Dumbbell bench press · 10 × 24 kg ea'), findsOneWidget);
+    expect(find.text('was 10 × 22 kg ea'), findsOneWidget);
     expect(find.text('+6%'), findsOneWidget);
     expect(find.textContaining('e1RM 31.9 vs 30.2'), findsOneWidget);
     expect(find.text('CHEST & FRONT DELTS'), findsOneWidget);
@@ -46,10 +47,7 @@ void main() {
     await pump(t, firstEverSummary);
     expect(find.textContaining('needs 3 timed rests'), findsOneWidget);
     expect(find.text('No new bests'), findsOneWidget);
-    expect(
-      find.textContaining('no earlier sets of Bench in 90 days'),
-      findsOneWidget,
-    );
+    expect(find.text('No earlier sets of Bench in 90 days'), findsOneWidget);
     expect(find.text('TRENDS · STILL BUILDING'), findsOneWidget);
     expect(find.textContaining('(you have 0)'), findsOneWidget);
     // A real first session still has its muscle breakdown.
@@ -108,6 +106,76 @@ void main() {
     for (final l in ['TIME', 'VOLUME', 'SETS']) {
       final h = t.getSize(find.text(l)).height;
       expect(h, lessThan(30), reason: '$l wrapped');
+    }
+  });
+
+  testWidgets('trend empty states say why', (t) async {
+    await pump(t, timedOnlySummary);
+    expect(
+      find.text('No load volume to compare yet (timed work)'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('you have'), findsNothing);
+    await pump(t, untypedSummary);
+    expect(find.text('Trends need a workout type'), findsOneWidget);
+    expect(find.textContaining('session sessions'), findsNothing);
+  });
+
+  testWidgets('top-set empty states say why', (t) async {
+    await pump(t, timedOnlySummary);
+    expect(find.text('No loaded sets this session'), findsOneWidget);
+    await pump(t, untypedSummary);
+    expect(
+      find.text('Bench: sets too high-rep to estimate a max'),
+      findsOneWidget,
+    );
+    await pump(t, firstEverSummary);
+    expect(find.text('No earlier sets of Bench in 90 days'), findsOneWidget);
+  });
+
+  testWidgets('negative top set: down arrow, muted, signs consistent', (
+    t,
+  ) async {
+    await pump(t, topSetDownSummary);
+    expect(find.text('−5%'), findsOneWidget); // -4.5 rounds away from zero
+    expect(find.byIcon(Icons.south_east_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.north_east_rounded), findsNothing);
+    expect(find.textContaining('31.4 ea'), findsOneWidget);
+    expect(find.text('Volume 0% · Rest 0s'), findsOneWidget);
+    expect(find.textContaining('+0'), findsNothing);
+    await pump(t, fullSummary);
+    expect(find.byIcon(Icons.north_east_rounded), findsOneWidget);
+  });
+
+  testWidgets('Share shows only when wired, and taps', (t) async {
+    await pump(t, fullSummary);
+    expect(find.text('Share'), findsNothing);
+    var shared = 0;
+    phone(t);
+    t.view.physicalSize = const Size(1081.5, 8000);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: runSoloTheme(),
+        home: SessionSummaryScreen(
+          view: fullSummary,
+          onDone: () {},
+          onShare: () => shared++,
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('Share'));
+    expect(shared, 1);
+    expect(find.text('DONE'), findsOneWidget);
+  });
+
+  testWidgets('2x text does not overflow, header and streak chip included', (
+    t,
+  ) async {
+    for (final v in [fullSummary, historySummary, sixMuscleSummary]) {
+      await pump(t, v, textScale: 2.0);
+      expect(t.takeException(), isNull);
+      expect(find.text('6 WK STREAK'), findsOneWidget);
     }
   });
 
