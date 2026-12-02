@@ -13,13 +13,13 @@ Your five
   "Set starting weights" is on the card. [F1]
 - Rest screen planner: a compact rest timer, the next set in one card (Change set / Do later / Order),
   and "Plan next: what's free?": filter by equipment and muscles, then NEXT or + Queue any lift. [F2]
-- Fix earlier sets during a workout: the LOG pill (or tap the set blocks) opens This session; tap Edit
+- Fix earlier sets during a workout: the LOG pill in the top bar opens This session; tap Edit
   on any set to change reps and weight together, delete it, or add a set. A fix also corrects later
   sets that copied the typo. [F3]
 - One job per section on the set screen: top bar (lift, set, clock, LOG, menu with Finish), the set,
   a Rest pill, and a NEXT strip that opens Order. [F4]
 - Much more progress data: tap a lift for its page (best e1RM, best set, 90-day change, e1RM trend,
-  best weight at 1-15 reps, every session). Progress also shows weekly sets per muscle, a 12-week
+  best weight at 1, 3, 5, 8, 10, 12 and 15 reps, every session). Progress also shows weekly sets per muscle, a 12-week
   consistency calendar, your streak, and the tonnage average. [F5]
 
 Design fixes
@@ -33,8 +33,8 @@ Also queued from your list and built tonight
 - Edit the rotation (add/remove types) and a "trained yesterday" hint on the Today card. [F10]
 - History: See all opens search and filters (type, gym, date range). [F19]
 
-Bugs: 61 confirmed from the review's 88 (16 false positives, 9 design choices), all P1/P2 fixed,
-most P3 fixed; see the run report.
+Bugs: of the review's 88, 61 were real (16 false positives, 9 design choices, 2 need a phone to
+check). All P1s and the P2s are fixed and most P3s; see the run report.
 
 ## 0.3.1
 
