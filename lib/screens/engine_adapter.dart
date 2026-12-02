@@ -118,10 +118,13 @@ LiveView? liveViewOf(
       if (x.state == eng.SetState.done) {
         doneSets++;
         // The engine's volume rule (WorkoutSet.volumeGReps): reps kinds only.
-        if (x.kind == eng.SetKind.reps)
+        if (x.kind == eng.SetKind.reps) {
           volumeG += (x.loadG ?? 0) * (x.reps ?? 0);
+        }
       }
-      if (x.state == eng.SetState.pending) leftSets++;
+      if (x.state == eng.SetState.pending) {
+        leftSets++;
+      }
     }
   }
   final last = lastDoneSet(s);
