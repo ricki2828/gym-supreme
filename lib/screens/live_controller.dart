@@ -11,6 +11,15 @@ import 'engine_adapter.dart';
 import 'live_screen.dart';
 import 'screen_awake.dart';
 
+/// What [LiveController.addSetTo] did.
+class AddSetOutcome {
+  const AddSetOutcome(this.ok, this.after);
+  final bool ok;
+
+  /// The current exercise the lift was moved behind, or null (added in place).
+  final String? after;
+}
+
 /// What a planner tap ([LiveController.slotNext] / [LiveController.queueEnd])
 /// did.
 enum PlanResult {
@@ -349,11 +358,30 @@ class LiveController extends ChangeNotifier {
       _applied((s) => eng.Session.deleteDoneSet(s, setId, nowMs: nowMs()));
 
   /// F3: one more set on [exerciseId], done or not, copying its last set's
-  /// targets. One rev. False when the lift is not in the session.
-  Future<bool> addSetTo(String exerciseId) => _applied((s) {
-    final i = s.exercises.indexWhere((e) => e.exerciseId == exerciseId);
-    return i < 0 ? s : eng.Session.addSet(s, i);
-  });
+  /// targets. One rev. A lift that is finished and not the one on screen
+  /// would become the current exercise, so it is moved to right after the
+  /// current one in the same step ([AddSetOutcome.after] names that exercise):
+  /// the lift in progress carries on. `ok` is false when the lift is not in
+  /// the session or the change did not reach the journal.
+  Future<AddSetOutcome> addSetTo(String exerciseId) async {
+    String? after;
+    final ok = await _applied((s) {
+      after = null;
+      final i = s.exercises.indexWhere((e) => e.exerciseId == exerciseId);
+      if (i < 0) return s;
+      final added = eng.Session.addSet(s, i);
+      final cur = s.current?.exercise;
+      final waiting = s.exercises[i].sets.any(
+        (x) => x.state == eng.SetState.pending,
+      );
+      if (cur == null || cur == i || waiting) return added;
+      final moved = eng.Session.reorder(added, i, i < cur ? cur : cur + 1);
+      after = s.exercises[cur].name;
+      // addSet and reorder are one change: one rev for the journal.
+      return moved.copyWith(rev: s.rev + 1);
+    });
+    return AddSetOutcome(ok, ok ? after : null);
+  }
 
   /// The next load up/down along the gym's weight list for [exerciseId]
   /// from [currentG] ([delta] > 0 up, < 0 down); null at the end of the list

@@ -531,7 +531,12 @@ class LiveScreen extends StatelessWidget {
                 ],
               ),
             ),
-            _SetRail(rail: view.rail, accent: bg, onTap: onOpenLog),
+            _SetRail(
+              rail: view.rail,
+              accent: bg,
+              onTap: onOpenLog,
+              label: _logLabel(view),
+            ),
           ],
         ),
       ),
@@ -622,6 +627,10 @@ class LiveScreen extends StatelessWidget {
   }
 }
 
+/// "Session log, 7 sets logged": the pill and the rail say the same.
+String _logLabel(LiveView v) =>
+    'Session log, ${v.doneSets} ${v.doneSets == 1 ? 'set' : 'sets'} logged';
+
 class _Header extends StatelessWidget {
   const _Header({
     required this.view,
@@ -664,9 +673,7 @@ class _Header extends StatelessWidget {
         const SizedBox(width: 4),
         Semantics(
           button: true,
-          label:
-              'Session log, ${view.doneSets} '
-              '${view.doneSets == 1 ? 'set' : 'sets'} logged',
+          label: _logLabel(view),
           excludeSemantics: true,
           onTap: onOpenLog,
           child: InkWell(
@@ -705,9 +712,16 @@ class _Header extends StatelessWidget {
             foregroundColor: ink,
             minimumSize: const Size(48, 48),
           ),
-          icon: const Icon(Icons.pause, size: 20),
           // With the LOG pill on a narrow phone or at large text the label
-          // would squeeze the set count out of the header: icon only.
+          // would squeeze the set count out of the header: icon only (the
+          // icon then carries the name for screen readers).
+          icon: Icon(
+            Icons.pause,
+            size: 20,
+            semanticLabel: onOpenLog != null && _narrowHeader(context)
+                ? 'Pause'
+                : null,
+          ),
           label: onOpenLog != null && _narrowHeader(context)
               ? const SizedBox.shrink()
               : Text('Pause', style: LitType.body(14, ink, FontWeight.w700)),
@@ -1430,7 +1444,13 @@ class _Pill extends StatelessWidget {
 
 /// The set strip on the right edge (b-live): last set on top.
 class _SetRail extends StatelessWidget {
-  const _SetRail({required this.rail, required this.accent, this.onTap});
+  const _SetRail({
+    required this.rail,
+    required this.accent,
+    this.onTap,
+    this.label = 'Session log',
+  });
+  final String label;
   final List<SetTile> rail;
   final Color accent;
 
@@ -1462,7 +1482,7 @@ class _SetRail extends StatelessWidget {
     if (onTap == null) return tiles;
     return Semantics(
       button: true,
-      label: 'Session log',
+      label: label,
       excludeSemantics: true,
       onTap: onTap,
       child: GestureDetector(

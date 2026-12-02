@@ -126,6 +126,24 @@ void main() {
       expect(find.text('NOW'), findsOneWidget);
     });
 
+    testWidgets('a note shows under the subtitle', (tester) async {
+      phone(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SessionLogSheet(
+              view: sampleView,
+              accent: const Color(0xFFFF6FB5),
+              note: 'Dumbbell bench press: 1 more set after Cable fly',
+              onEdit: (_, _) {},
+              onAddSet: (_) {},
+            ),
+          ),
+        ),
+      );
+      expect(find.byKey(const Key('log.note')), findsOneWidget);
+    });
+
     testWidgets('Edit and + Add a set report which one', (tester) async {
       LogSet? edited;
       LogGroup? added;
@@ -328,6 +346,49 @@ void main() {
       await tester.tap(find.byKey(const Key('live.log')));
       await tester.tap(find.byKey(const Key('live.rail')));
       expect(opened, 2);
+    });
+
+    testWidgets('narrow header: the icon-only Pause is still named Pause', (
+      tester,
+    ) async {
+      phone(tester, textScale: 1.3);
+      tester.view.physicalSize = const Size(320 * 2.625, 580 * 2.625);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LiveScreen(
+            view: liveView(doneSets: 7),
+            onPause: () {},
+            onOpenLog: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Pause'), findsNothing, reason: 'icon only here');
+      expect(
+        find.bySemanticsLabel('Pause'),
+        findsOneWidget,
+        reason: 'but a screen reader hears it',
+      );
+    });
+
+    testWidgets('the rail and the pill say the same thing', (tester) async {
+      phone(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LiveScreen(
+            view: liveView(doneSets: 7),
+            onPause: () {},
+            onOpenLog: () {},
+          ),
+        ),
+      );
+      final h = tester.ensureSemantics();
+      final pill = tester.getSemantics(find.byKey(const Key('live.log')));
+      final rail = tester.getSemantics(find.byKey(const Key('live.rail')));
+      // (The pill reads inside the header's merged node.)
+      expect(pill.label, contains('Session log, 7 sets logged'));
+      expect(rail.label, 'Session log, 7 sets logged');
+      h.dispose();
     });
 
     testWidgets('without onOpenLog there is no pill and no rail button', (

@@ -1277,7 +1277,11 @@ class _LiveFlowState extends State<LiveFlow> {
       },
       onSave: (id, reps, loadG) => c.editDoneSet(id, reps: reps, loadG: loadG),
       onDelete: c.deleteDoneSet,
-      onAddSet: c.addSetTo,
+      onAddSet: (id, name) async {
+        final r = await c.addSetTo(id);
+        if (!r.ok) return 'Could not add a set. Try again.';
+        return r.after == null ? null : '$name: 1 more set after ${r.after}';
+      },
       stepLoad: c.stepLoadFor,
     );
   }

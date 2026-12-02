@@ -14,7 +14,7 @@ Future<void> showSessionLogSheet(
   required Color accent,
   required Future<bool> Function(String setId, int reps, int? loadG) onSave,
   required Future<bool> Function(String setId) onDelete,
-  required Future<bool> Function(String exerciseId) onAddSet,
+  required Future<String?> Function(String exerciseId, String name) onAddSet,
   required int? Function(String exerciseId, int? currentG, int delta) stepLoad,
 }) => showModalBottomSheet<void>(
   context: context,
@@ -24,11 +24,12 @@ Future<void> showSessionLogSheet(
   shape: const RoundedRectangleBorder(
     borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
   ),
-  builder: (ctx) => ListenableBuilder(
+  builder: (ctx) => _LogHost(
     listenable: listenable,
-    builder: (ctx, _) => SessionLogSheet(
+    builder: (ctx, note) => SessionLogSheet(
       view: view(),
       accent: accent,
+      note: note.value,
       onEdit: (group, set) => showEditSetSheet(
         ctx,
         group: group,
@@ -39,10 +40,36 @@ Future<void> showSessionLogSheet(
         onSave: onSave,
         onDelete: onDelete,
       ),
-      onAddSet: (g) => onAddSet(g.exerciseId),
+      onAddSet: (g) async => note.value = await onAddSet(g.exerciseId, g.name),
     ),
   ),
 );
+
+/// Holds the sheet's one-line note ("Bench: 1 more set after Cable fly")
+/// next to the controller it listens to.
+class _LogHost extends StatefulWidget {
+  const _LogHost({required this.listenable, required this.builder});
+  final Listenable listenable;
+  final Widget Function(BuildContext, ValueNotifier<String?>) builder;
+  @override
+  State<_LogHost> createState() => _LogHostState();
+}
+
+class _LogHostState extends State<_LogHost> {
+  final ValueNotifier<String?> _note = ValueNotifier(null);
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([widget.listenable, _note]),
+    builder: (ctx, _) => widget.builder(ctx, _note),
+  );
+}
 
 class SessionLogSheet extends StatelessWidget {
   const SessionLogSheet({
@@ -51,8 +78,12 @@ class SessionLogSheet extends StatelessWidget {
     required this.accent,
     required this.onEdit,
     required this.onAddSet,
+    this.note,
   });
   final SessionLogView view;
+
+  /// One line under the subtitle: what the last "+ Add a set" did.
+  final String? note;
   final Color accent;
   final void Function(LogGroup group, LogSet set) onEdit;
   final void Function(LogGroup group) onAddSet;
@@ -105,6 +136,15 @@ class SessionLogSheet extends StatelessWidget {
           style: LitType.body(13, Lit.inkSecondary),
         ),
       ),
+      if (note != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+          child: Text(
+            note!,
+            key: const Key('log.note'),
+            style: LitType.body(13, Lit.ink, FontWeight.w800),
+          ),
+        ),
       Flexible(
         child: ListView(
           key: const Key('log.list'),
