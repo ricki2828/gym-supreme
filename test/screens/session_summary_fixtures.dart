@@ -25,8 +25,9 @@ final fullSummary = SessionSummaryView(
   weeklyStreak: 6,
   weekTypes: {WorkoutType.push, WorkoutType.pull},
   verdict:
-      'Repeated working sets in the 8-12 range put the focus on '
-      'hypertrophy for your chest, with front delts and triceps as support.',
+      'Repeated working sets in the 6-12 range put the focus on '
+      'hypertrophy for your chest, with front delts and triceps as support. '
+      '1 new best.',
   verdictEmphasis: 'hypertrophy for your chest',
   shares: const [
     SummaryShare(muscleId: 'chest', name: 'Chest', pct: 45),
@@ -47,7 +48,8 @@ final fullSummary = SessionSummaryView(
   earlierSameType: 2,
 );
 
-/// First ever session: every card in its empty state.
+/// First ever Push session: real sets, but no history yet, so only the
+/// history-based cards are empty.
 final firstEverSummary = SessionSummaryView(
   type: WorkoutType.push,
   startedAt: _tue,
@@ -57,10 +59,28 @@ final firstEverSummary = SessionSummaryView(
   setCount: 6,
   weeklyStreak: 0,
   weekTypes: {WorkoutType.push},
-  verdict: 'A first Push session on the books: a baseline to build on.',
-  verdictEmphasis: 'a baseline to build on',
-  shares: const [],
+  verdict:
+      'Repeated working sets in the 6-12 range put the focus on '
+      'hypertrophy for your chest, with triceps as support.',
+  verdictEmphasis: 'hypertrophy for your chest',
+  shares: const [
+    SummaryShare(muscleId: 'chest', name: 'Chest', pct: 60),
+    SummaryShare(muscleId: 'triceps', name: 'Triceps', pct: 40),
+  ],
   topSetLiftName: 'Bench',
+  earlierSameType: 0,
+);
+
+/// A session with no counted sets.
+final nothingLoggedSummary = SessionSummaryView(
+  type: WorkoutType.push,
+  startedAt: _tue,
+  gymName: 'Condo gym',
+  durationS: 4 * 60,
+  volumeKg: 0,
+  setCount: 0,
+  weeklyStreak: 0,
+  verdict: 'Nothing logged this session.',
   earlierSameType: 0,
 );
 
@@ -74,8 +94,7 @@ final shortSummary = SessionSummaryView(
   setCount: 2,
   weeklyStreak: 2,
   weekTypes: {WorkoutType.pull},
-  verdict: 'A short Pull session: two sets on your back.',
-  verdictEmphasis: 'two sets on your back',
+  verdict: 'A short session: 2 sets for your lats.',
   shares: const [SummaryShare(muscleId: 'lats', name: 'Lats', pct: 100)],
   topSetLiftName: 'Row',
   earlierSameType: 1,
@@ -91,8 +110,7 @@ final timedOnlySummary = SessionSummaryView(
   setCount: 6,
   weeklyStreak: 3,
   weekTypes: {WorkoutType.core, WorkoutType.push},
-  verdict: 'Timed holds for your abs, with obliques as support.',
-  verdictEmphasis: 'your abs',
+  verdict: 'Timed work for your abs and obliques.',
   shares: const [
     SummaryShare(muscleId: 'abs', name: 'Abs', pct: 67),
     SummaryShare(muscleId: 'obliques', name: 'Obliques', pct: 33),
@@ -113,18 +131,16 @@ final sixMuscleSummary = SessionSummaryView(
   weeklyStreak: 6,
   weekTypes: {WorkoutType.legs, WorkoutType.push, WorkoutType.pull},
   verdict:
-      'Heavy squats and hinges put the focus on strength for your quads '
-      'and glutes.',
-  verdictEmphasis: 'strength for your quads and glutes',
+      'Heavy low-rep sets put the focus on strength for your quads, with '
+      'glutes and hamstrings as support. 2 new bests.',
+  verdictEmphasis: 'strength for your quads',
   shares: const [
     SummaryShare(muscleId: 'quads', name: 'Quads', pct: 32),
     SummaryShare(muscleId: 'glutes', name: 'Glutes', pct: 24),
     SummaryShare(muscleId: 'hamstrings', name: 'Hamstrings', pct: 18),
-    SummaryShare(muscleId: 'calves', name: 'Calves', pct: 12),
-    SummaryShare(muscleId: 'lower-back', name: 'Lower back', pct: 8),
-    SummaryShare(muscleId: 'other', name: 'Other', pct: 6),
+    SummaryShare(muscleId: 'other', name: 'Other', pct: 26),
   ],
-  otherMuscleIds: const ['abs'],
+  otherMuscleIds: const ['calves', 'lower-back', 'abs'],
   rest: const SummaryRest(avgS: 132, count: 19),
   pbs: const [
     PbView(

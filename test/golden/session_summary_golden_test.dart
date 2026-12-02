@@ -15,20 +15,34 @@ void main() {
     String name,
     SessionSummaryView view, {
     double textScale = 1.0,
-    double height = 1300,
   }) async {
     phone(tester, textScale: textScale);
-    // Tall like the mock, so the whole card stack is in the picture.
-    tester.view.physicalSize = Size(1081.5, height * 2.625);
     final home = SessionSummaryScreen(view: view, onDone: () {});
-    await tester.pumpWidget(
-      MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: runSoloTheme(),
-        home: home,
-      ),
-    );
-    await tester.pumpAndSettle();
+    Future<void> pump(double height) async {
+      tester.view.physicalSize = Size(1081.5, height * 2.625);
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: runSoloTheme(),
+          home: home,
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    // Size the surface to the content so the whole stack sits above the
+    // pinned button: grow by whatever the list still scrolls.
+    var height = 900.0;
+    for (var i = 0; i < 3; i++) {
+      await pump(height);
+      final extent = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .maxScrollExtent;
+      if (extent < 1) break;
+      height += extent.ceilToDouble() + 8;
+    }
+    await pump(height);
     await expectLater(
       find.byWidget(home),
       matchesGoldenFile('goldens/$name.png'),
@@ -41,6 +55,10 @@ void main() {
     (t) => shot(t, 'summary_first_ever', firstEverSummary),
   );
   testWidgets(
+    'nothing logged',
+    (t) => shot(t, 'summary_nothing_logged', nothingLoggedSummary),
+  );
+  testWidgets(
     'short two-set session',
     (t) => shot(t, 'summary_short', shortSummary),
   );
@@ -50,15 +68,14 @@ void main() {
   );
   testWidgets(
     'six muscles with Other',
-    (t) => shot(t, 'summary_six_muscles', sixMuscleSummary, height: 1600),
+    (t) => shot(t, 'summary_six_muscles', sixMuscleSummary),
   );
   testWidgets(
     'history mode',
-    (t) => shot(t, 'summary_history', historySummary, height: 1400),
+    (t) => shot(t, 'summary_history', historySummary),
   );
   testWidgets(
     'text 1.3x',
-    (t) =>
-        shot(t, 'summary_text_1_3x', fullSummary, textScale: 1.3, height: 2000),
+    (t) => shot(t, 'summary_text_1_3x', fullSummary, textScale: 1.3),
   );
 }

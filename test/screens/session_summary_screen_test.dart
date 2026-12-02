@@ -52,8 +52,10 @@ void main() {
     );
     expect(find.text('TRENDS · STILL BUILDING'), findsOneWidget);
     expect(find.textContaining('(you have 0)'), findsOneWidget);
-    expect(find.text('NOTHING LOGGED'), findsOneWidget);
-    expect(find.textContaining('MUSCLE BREAKDOWN'), findsNothing);
+    // A real first session still has its muscle breakdown.
+    expect(find.text('CHEST & TRICEPS'), findsOneWidget);
+    expect(find.textContaining('MUSCLE BREAKDOWN'), findsOneWidget);
+    expect(find.text('NOTHING LOGGED'), findsNothing);
   });
 
   testWidgets('no time-under-tension anywhere', (t) async {
@@ -87,6 +89,26 @@ void main() {
     );
     await t.tap(find.byType(BigButton));
     expect(back, 1);
+  });
+
+  testWidgets('nothing logged: dash for volume, no breakdown', (t) async {
+    await pump(t, nothingLoggedSummary);
+    expect(find.text('Nothing logged this session.'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget);
+    expect(find.text('0'), findsOneWidget, reason: 'sets');
+    expect(find.text('NOTHING LOGGED'), findsOneWidget);
+    expect(find.textContaining('MUSCLE BREAKDOWN'), findsNothing);
+    await pump(t, timedOnlySummary);
+    expect(find.text('—'), findsOneWidget);
+    expect(find.text('0 kg'), findsNothing);
+  });
+
+  testWidgets('stats labels stay on one line at 1.3x', (t) async {
+    await pump(t, fullSummary, textScale: 1.3);
+    for (final l in ['TIME', 'VOLUME', 'SETS']) {
+      final h = t.getSize(find.text(l)).height;
+      expect(h, lessThan(30), reason: '$l wrapped');
+    }
   });
 
   testWidgets('trends card shows once there is a trend', (t) async {

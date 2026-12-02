@@ -222,15 +222,19 @@ class _StatsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final note = delta == null
+    // Volume 0 (timed-only or nothing logged) is "—", never a big "0 kg".
+    final hasVolume = view.volumeKg > 0;
+    final deltaNote = delta == null
         ? null
         : delta!.round() == 0
         ? 'same as last time'
         : '${delta! > 0 ? 'up' : 'down'} ${delta!.abs().round()}%';
+    final note = !hasVolume ? null : ['kg', ?deltaNote].join(' · ');
     return _Card(
       semantics:
-          'Time ${clock(view.durationS)}. Volume ${thousands(view.volumeKg.round())} kilograms'
-          '${note == null ? '' : ', $note'}. ${view.setCount} sets.',
+          'Time ${clock(view.durationS)}. '
+          '${hasVolume ? 'Volume ${thousands(view.volumeKg.round())} kilograms${deltaNote == null ? '' : ', $deltaNote'}' : 'No volume'}. '
+          '${view.setCount} sets.',
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -238,11 +242,9 @@ class _StatsCard extends StatelessWidget {
             child: _Stat(label: 'TIME', value: clock(view.durationS)),
           ),
           Expanded(
-            flex: 11,
             child: _Stat(
               label: 'VOLUME',
-              value: thousands(view.volumeKg.round()),
-              unit: 'kg',
+              value: hasVolume ? thousands(view.volumeKg.round()) : '—',
               note: note,
             ),
           ),
@@ -255,46 +257,48 @@ class _StatsCard extends StatelessWidget {
   }
 }
 
+/// One of three equal columns: one-line label, big numeral, optional note.
 class _Stat extends StatelessWidget {
   const _Stat({
     required this.label,
     required this.value,
-    this.unit,
     this.note,
     this.end = false,
   });
   final String label;
   final String value;
-  final String? unit;
   final String? note;
   final bool end;
 
   @override
   Widget build(BuildContext context) {
-    final align = end ? CrossAxisAlignment.end : CrossAxisAlignment.start;
+    final align = end ? Alignment.centerRight : Alignment.centerLeft;
     return Column(
-      crossAxisAlignment: align,
+      crossAxisAlignment: end
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
       children: [
-        Text(label, style: LitType.cap(11, _Dark.muted)),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: align,
+          child: Text(label, style: LitType.cap(11, _Dark.muted), maxLines: 1),
+        ),
         const SizedBox(height: 4),
         FittedBox(
           fit: BoxFit.scaleDown,
-          alignment: end ? Alignment.centerRight : Alignment.centerLeft,
-          child: Text.rich(
-            TextSpan(
-              style: LitType.display(38, _Dark.text),
-              children: [
-                TextSpan(text: value),
-                if (unit != null)
-                  TextSpan(
-                    text: ' $unit',
-                    style: LitType.display(16, _Dark.muted),
-                  ),
-              ],
-            ),
+          alignment: align,
+          child: Text(
+            value,
+            style: LitType.display(38, _Dark.text),
+            maxLines: 1,
           ),
         ),
-        if (note != null) Text(note!, style: LitType.body(12, _Dark.muted)),
+        if (note != null)
+          Text(
+            note!,
+            style: LitType.body(12, _Dark.muted),
+            textAlign: end ? TextAlign.right : TextAlign.left,
+          ),
       ],
     );
   }
@@ -428,7 +432,9 @@ class _InsightRow extends StatelessWidget {
     required this.accent,
     required this.lines,
     this.numeral,
+    this.icon,
   });
+  final IconData? icon;
   final String label;
   final Color accent;
   final List<String> lines;
@@ -442,7 +448,15 @@ class _InsightRow extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: LitType.cap(12, accent)),
+            Row(
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 14, color: accent),
+                  const SizedBox(width: 5),
+                ],
+                Flexible(child: Text(label, style: LitType.cap(12, accent))),
+              ],
+            ),
             const SizedBox(height: 4),
             for (final l in lines)
               Text(l, style: LitType.body(13, _Dark.muted)),
@@ -476,6 +490,7 @@ class _RestCard extends StatelessWidget {
         semantics: 'Average rest. Still building, needs 3 timed rests.',
         child: _InsightRow(
           label: 'AVERAGE REST',
+          icon: Icons.schedule_rounded,
           accent: _Dark.rest,
           lines: ['Still building — needs 3 timed rests'],
         ),
@@ -486,6 +501,7 @@ class _RestCard extends StatelessWidget {
           'Average rest ${clock(r.avgS)}, ${r.count} rests, rest timer as run.',
       child: _InsightRow(
         label: 'AVERAGE REST',
+        icon: Icons.schedule_rounded,
         accent: _Dark.rest,
         lines: ['${r.count} rests · rest timer as run'],
         numeral: clock(r.avgS),
@@ -517,7 +533,8 @@ class _PbCard extends StatelessWidget {
     return _Card(
       semantics: 'Personal bests, ${pbs.length}. ${lines.join('. ')}',
       child: _InsightRow(
-        label: '★ PERSONAL BESTS',
+        label: 'PERSONAL BESTS',
+        icon: Icons.star_rounded,
         accent: Lit.pb,
         lines: lines,
         numeral: '${pbs.length}',
@@ -559,7 +576,8 @@ class _TopSetCard extends StatelessWidget {
     return _Card(
       semantics: 'Top set versus usual, $signed. $line',
       child: _InsightRow(
-        label: '↗ TOP SET VS USUAL',
+        label: 'TOP SET VS USUAL',
+        icon: Icons.north_east_rounded,
         accent: _Dark.topSet,
         lines: [line],
         numeral: signed,
