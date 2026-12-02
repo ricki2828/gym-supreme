@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:gym_supreme/app/feature_flags.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/history_screen.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
@@ -509,4 +510,80 @@ void main() {
       findsOneWidget,
     );
   });
+
+  // F2: the real flow, controller and engine (not the fake planner). Runs in
+  // the GS_FEATURES=all pass (the flag is compile-time).
+  testWidgets(
+    'rest planner: NEXT between exercises makes that lift the next set',
+    (tester) async {
+      engine.saveGym(engine.gymFromPreset('condo'));
+      await pumpRoot(tester);
+      await tapText(tester, 'LIGHT SOMETHING UP');
+      await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
+      await tester.pumpAndSettle();
+      await tapText(tester, 'START PUSH');
+
+      Future<eng.SessionSnapshot> head() async =>
+          eng.SessionSnapshot.decode((await port.readPendingJournal())!);
+      // Finish the first lift: the rest that follows is between exercises.
+      final n = (await head()).exercises.first.sets.length;
+      for (var i = 0; i < n; i++) {
+        if (find.text('Set a weight first').evaluate().isNotEmpty) {
+          await tester.tap(find.bySemanticsLabel('More kilograms'));
+          await tester.pumpAndSettle();
+        }
+        await tapText(tester, 'DONE');
+        if (i < n - 1) await tapText(tester, 'SKIP REST');
+      }
+      final s0 = await head();
+      final up = s0.exercises[s0.current!.exercise];
+      expect(up.anyLogged, isFalse, reason: 'between exercises');
+      Text name() =>
+          tester.widget<Text>(find.byKey(const Key('rest.up_next_name')));
+      expect(name().data, up.name.toUpperCase());
+
+      final x = engine
+          .planNextCandidates(
+            gymId: s0.gymId,
+            session: s0,
+            filter: const eng.PlanNextFilter(),
+          )
+          .first;
+      final nextBtn = find.byKey(Key('planner.next.${x.exerciseId}'));
+      await tester.ensureVisible(nextBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(nextBtn);
+      await tester.pumpAndSettle();
+      expect(name().data, x.name.toUpperCase(), reason: 'X is the up-next');
+
+      final s1 = await head();
+      final xEx = s1.exercises.firstWhere((e) => e.exerciseId == x.exerciseId);
+      final bEx = s1.exercises.firstWhere((e) => e.exerciseId == up.exerciseId);
+      final xReps = xEx.sets.first.targetReps!;
+      final bReps = bEx.sets.first.targetReps;
+      await tester.ensureVisible(find.byKey(const Key('rest.change_set')));
+      await tester.tap(find.byKey(const Key('rest.change_set')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('More reps'));
+      await tester.pumpAndSettle();
+      final s2 = await head();
+      expect(
+        s2.exercises
+            .firstWhere((e) => e.exerciseId == x.exerciseId)
+            .sets
+            .first
+            .targetReps,
+        xReps + 1,
+      );
+      expect(
+        s2.exercises
+            .firstWhere((e) => e.exerciseId == up.exerciseId)
+            .sets
+            .first
+            .targetReps,
+        bReps,
+      );
+    },
+    skip: Features.planner ? null : 'needs GS_FEATURES with planner (or all)',
+  );
 }

@@ -1441,6 +1441,17 @@ class _SetRail extends StatelessWidget {
 }
 
 /// Rest running: the screen turns blue (b-live's promise; b-timer's Rest).
+/// What a screen reader says about the rest clock. The label only changes at
+/// a minute mark (over a minute left) or a 10 s mark, so the live region does
+/// not read the clock every second (B17): "over 1:00 rest left" until the next
+/// mark, exact on it.
+String restAnnounce(int left) {
+  final mark = left > 60 ? left ~/ 60 * 60 : left ~/ 10 * 10;
+  return mark == left
+      ? '${clock(left)} rest left'
+      : 'over ${clock(mark)} rest left';
+}
+
 class _RestScreen extends StatelessWidget {
   const _RestScreen({
     required this.view,
@@ -1497,7 +1508,7 @@ class _RestScreen extends StatelessWidget {
             ),
             Semantics(
               liveRegion: true,
-              label: '${clock(left)} rest left',
+              label: restAnnounce(left),
               excludeSemantics: true,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
@@ -1656,7 +1667,7 @@ class _RestScreen extends StatelessWidget {
                       ),
                       Semantics(
                         liveRegion: true,
-                        label: '${clock(left)} rest left',
+                        label: restAnnounce(left),
                         excludeSemantics: true,
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
@@ -1851,6 +1862,16 @@ class _UpNextCardState extends State<_UpNextCard> {
             key: const Key('rest.up_next_set'),
             style: LitType.body(15, Lit.inkSecondary, FontWeight.w700),
           ),
+          // Mid-exercise the card is the lift in progress: say what follows,
+          // so a planner NEXT is visible as the one after it.
+          if (!v.atExerciseEnd && v.queue.length > 1)
+            Text(
+              'Then: ${v.queue[1].name}',
+              key: const Key('rest.then'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: LitType.body(13, Lit.inkSecondary, FontWeight.w600),
+            ),
           if (v.plateLine != null)
             Text(
               v.plateLine!,

@@ -11,6 +11,8 @@ import 'fixtures.dart';
 import 'live_fixtures.dart';
 import 'planner_fixtures.dart';
 
+import 'package:gym_supreme/widgets/rest_planner.dart' show planLast;
+
 /// F2 slice 2: the rest screen with the planner (Features.planner on).
 void main() {
   var skipped = 0;
@@ -142,7 +144,7 @@ void main() {
       expect(find.textContaining('in plan', findRichText: true), findsWidgets);
       expect(
         find.text(
-          'Chest · Dumbbells + Adjustable bench · Last 3 × 10 · 18 kg ea',
+          'Chest · Dumbbells + Adjustable bench · Last 3 sets · 10 × 18 kg ea',
         ),
         findsOneWidget,
       );
@@ -308,5 +310,115 @@ void main() {
       await tester.pumpWidget(host(planner: fakePlanner(rows: const [])));
       expect(find.byKey(const Key('planner.empty')), findsOneWidget);
     });
+  });
+
+  group('wording and announcements', () {
+    test('planLast: same reps, varying reps, bodyweight, none', () {
+      expect(planLast(plannerRows[0]), 'Last 3 sets · 10 × 18 kg ea');
+      expect(planLast(plannerRows[1]), 'Last 3 sets · 12 × 15 kg');
+      expect(planLast(plannerRows[2]), 'New');
+      final varied = eng.PlanCandidate(
+        exerciseId: 'v',
+        name: 'V',
+        primary: const ['chest'],
+        unit: eng.LoadUnit.ea,
+        equipment: 'Dumbbells',
+        todaysMuscle: true,
+        inPlan: false,
+        done: false,
+        last: const eng.LastTime(
+          workoutUuid: 'w',
+          atMs: 0,
+          sets: [
+            eng.PlannedSet(loadG: 22000, reps: 10),
+            eng.PlannedSet(loadG: 22000, reps: 10),
+            eng.PlannedSet(loadG: 22000, reps: 8),
+          ],
+        ),
+      );
+      expect(planLast(varied), 'Last 10, 10, 8 · 22 kg ea');
+      final bw = eng.PlanCandidate(
+        exerciseId: 'b',
+        name: 'B',
+        primary: const ['chest'],
+        unit: eng.LoadUnit.bodyweight,
+        equipment: 'Bodyweight',
+        todaysMuscle: true,
+        inPlan: false,
+        done: false,
+        last: const eng.LastTime(
+          workoutUuid: 'w',
+          atMs: 0,
+          sets: [
+            eng.PlannedSet(loadG: null, reps: 12),
+            eng.PlannedSet(loadG: null, reps: 12),
+          ],
+        ),
+      );
+      expect(planLast(bw), 'Last 2 sets · 12 reps');
+    });
+
+    test('restAnnounce only changes at minute and 10 s marks (B17)', () {
+      final labels = {for (var l = 125; l >= 0; l--) restAnnounce(l)};
+      // 2:00 and 1:00 marks, 10 s marks below a minute, and the in-betweens
+      // share the mark's label: far fewer than one per second.
+      expect(labels.length, lessThan(20));
+      expect(restAnnounce(120), '2:00 rest left');
+      expect(restAnnounce(119), 'over 1:00 rest left');
+      expect(restAnnounce(61), 'over 1:00 rest left');
+      expect(restAnnounce(60), '1:00 rest left');
+      expect(restAnnounce(59), 'over 0:50 rest left');
+      expect(restAnnounce(50), '0:50 rest left');
+      expect(restAnnounce(0), '0:00 rest left');
+    });
+
+    testWidgets('Then: line names the lift after the one in progress', (
+      tester,
+    ) async {
+      phone(tester);
+      await tester.pumpWidget(host(planner: fakePlanner()));
+      final then = tester.widget<Text>(find.byKey(const Key('rest.then')));
+      expect(then.data, startsWith('Then: '));
+      // At an exercise boundary the card is the next lift itself: no line.
+      await tester.pumpWidget(host(planner: fakePlanner(), atEnd: true));
+      expect(find.byKey(const Key('rest.then')), findsNothing);
+    });
+
+    testWidgets(
+      '320x580 at 1.3x: SKIP REST on top, the first row by scrolling',
+      (tester) async {
+        screen(tester, 320, 580, scale: 1.3);
+        final tapped = <String>[];
+        await tester.pumpWidget(
+          host(
+            planner: fakePlanner(
+              onNext: (id) async {
+                tapped.add(id);
+                return PlanResult.added;
+              },
+            ),
+          ),
+        );
+        expect(
+          tester.getRect(find.text('SKIP REST')).top,
+          greaterThanOrEqualTo(0),
+        );
+        final next = find.byKey(const Key('planner.next.incline-db'));
+        await tester.scrollUntilVisible(
+          next,
+          100,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const Key('rest.planner')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await tester.tap(next);
+        await tester.pump();
+        expect(tapped, ['incline-db']);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

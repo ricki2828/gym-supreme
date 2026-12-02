@@ -8,7 +8,7 @@ eng.PlanCandidate cand(
   String name, {
   List<String> primary = const ['chest'],
   String equipment = 'Dumbbells',
-  String? last,
+  ({int n, int reps, int? loadG})? last,
   bool todays = true,
   bool inPlan = false,
   bool done = false,
@@ -22,7 +22,16 @@ eng.PlanCandidate cand(
   todaysMuscle: todays,
   inPlan: inPlan,
   done: done,
-  lastLine: last,
+  last: last == null
+      ? null
+      : eng.LastTime(
+          workoutUuid: 'w',
+          atMs: 0,
+          sets: [
+            for (var i = 0; i < last.n; i++)
+              eng.PlannedSet(loadG: last.loadG, reps: last.reps),
+          ],
+        ),
 );
 
 /// What the mock-up shows, in the engine's order.
@@ -31,14 +40,15 @@ final plannerRows = [
     'incline-db',
     'Incline dumbbell press',
     equipment: 'Dumbbells + Adjustable bench',
-    last: '3 × 10 · 18 kg ea',
+    last: (n: 3, reps: 10, loadG: 18000),
     inPlan: true,
   ),
   cand(
     'cable-fly',
     'Cable fly',
     equipment: 'Cable stack',
-    last: '3 × 12 · 15 kg',
+    unit: eng.LoadUnit.kg,
+    last: (n: 3, reps: 12, loadG: 15000),
     inPlan: true,
   ),
   cand(
@@ -51,19 +61,21 @@ final plannerRows = [
     'cable-cross',
     'Cable crossover, low',
     equipment: 'Cable stack',
-    last: '3 × 12 · 10 kg',
+    unit: eng.LoadUnit.kg,
+    last: (n: 3, reps: 12, loadG: 10000),
   ),
   cand(
     'machine-press',
     'Machine chest press',
     equipment: 'Chest press',
-    last: '3 × 10 · 45 kg',
+    unit: eng.LoadUnit.kg,
+    last: (n: 3, reps: 10, loadG: 45000),
   ),
   cand(
     'db-shoulder',
     'Dumbbell shoulder press',
     primary: const ['front-delts'],
-    last: '3 × 10 · 16 kg ea',
+    last: (n: 3, reps: 10, loadG: 16000),
     inPlan: true,
   ),
 ];

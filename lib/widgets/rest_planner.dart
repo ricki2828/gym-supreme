@@ -3,6 +3,7 @@ import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/live_controller.dart' show PlanResult;
+import '../screens/view_models.dart' show kg;
 import 'lit_widgets.dart';
 
 /// Rest-screen "Plan next: what's free?" (F2): equipment and muscle filters
@@ -66,9 +67,29 @@ String planMuscle(String id) {
   return s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
 }
 
-/// "Last 3 × 10 · 18 kg ea", or "New".
-String planLast(eng.PlanCandidate c) =>
-    c.lastLine == null ? 'New' : 'Last ${c.lastLine}';
+/// "Last 3 sets · 10 × 18 kg ea", "Last 10, 10, 8 · 18 kg ea", or "New":
+/// the same wording as the live screen's last-time line, reps × load.
+// TODO(#85): build the set part with the shared formatSet once #85 is on main.
+String planLast(eng.PlanCandidate c) {
+  final last = c.last;
+  if (last == null || last.sets.isEmpty) return 'New';
+  final reps = {for (final s in last.sets) s.reps};
+  final loads = {for (final s in last.sets) s.loadG};
+  final one = loads.length == 1 ? loads.first : null;
+  final unit = switch (c.unit) {
+    eng.LoadUnit.ea => ' kg ea',
+    eng.LoadUnit.kg => ' kg',
+    _ => '',
+  };
+  final load = one == null || unit.isEmpty ? '' : '${kg(one)}$unit';
+  if (reps.length == 1) {
+    final r = reps.first;
+    return 'Last ${last.sets.length} sets · '
+        '${load.isEmpty ? '$r reps' : '$r × $load'}';
+  }
+  final work = last.sets.map((s) => s.reps).join(', ');
+  return load.isEmpty ? 'Last $work' : 'Last $work · $load';
+}
 
 class _RestPlannerState extends State<RestPlanner> {
   _Group? _group; // null = All

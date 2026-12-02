@@ -1194,6 +1194,8 @@ class LiveFlow extends StatefulWidget {
 
 class _LiveFlowState extends State<LiveFlow> {
   LiveController get c => widget.controller;
+  int? _equipRev;
+  List<eng.Equipment> _equip = const [];
 
   /// The error whose banner he dismissed; a new failure shows again.
   Object? _dismissedError;
@@ -1288,9 +1290,15 @@ class _LiveFlowState extends State<LiveFlow> {
   Widget? _restPlanner() {
     final s = c.snapshot;
     if (!Features.planner || s == null || s.finished) return null;
+    // The kit list only changes with the session (a gym never changes
+    // mid-workout): once per rev, not on every clock tick.
+    if (_equipRev != s.rev) {
+      _equipRev = s.rev;
+      _equip = c.planEquipment();
+    }
     return RestPlanner(
       revision: s.rev,
-      equipment: c.planEquipment(),
+      equipment: _equip,
       candidates: c.candidates,
       onNext: c.slotNext,
       onQueue: c.queueEnd,
