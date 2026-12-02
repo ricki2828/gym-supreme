@@ -85,20 +85,29 @@ void main() {
       expect(one, isEmpty);
     });
 
-    testWidgets('add chips list the types not in the rotation', (t) async {
-      final out = await pump(t, Rotation.defaults());
-      final others = names.keys.where(
-        (k) => !['push', 'pull', 'legs'].contains(k),
+    testWidgets('add chips: types with muscles only, never Engine', (t) async {
+      final out = <Rotation>[];
+      await t.pumpWidget(
+        MaterialApp(
+          home: RotationScreen(
+            rotation: Rotation.defaults(),
+            names: const {
+              'push': 'Push',
+              'pull': 'Pull',
+              'legs': 'Legs',
+              'core': 'Core',
+              'engine': 'Engine',
+            },
+            onChanged: out.add,
+          ),
+        ),
       );
-      for (final id in others) {
-        expect(find.byKey(Key('rotation.add.$id')), findsOneWidget);
-      }
+      expect(find.byKey(const Key('rotation.add.core')), findsOneWidget);
+      expect(find.byKey(const Key('rotation.add.engine')), findsNothing);
       expect(find.byKey(const Key('rotation.add.push')), findsNothing);
-      if (others.isNotEmpty) {
-        await t.tap(find.byKey(Key('rotation.add.${others.first}')));
-        expect(out.single.order.last, others.first);
-        expect(out.single.nextId, 'push');
-      }
+      await t.tap(find.byKey(const Key('rotation.add.core')));
+      expect(out.single.order, ['push', 'pull', 'legs', 'core']);
+      expect(out.single.nextId, 'push');
     });
 
     testWidgets('drag reorders and keeps next', (t) async {

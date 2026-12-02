@@ -56,4 +56,29 @@ void main() {
     expect(rotationWarning(upcoming: ['engine'], status: {}), isNull);
     expect(rotationWarning(upcoming: [], status: {}), isNull);
   });
+
+  test('suggestion is limited to plannable types', () {
+    final push = workoutType('push')!.muscles.first;
+    final w = rotationWarning(
+      upcoming: ['push', 'core', 'pull'],
+      status: status({push: 0}),
+      plannable: {'push', 'pull'},
+    )!;
+    expect(w.suggestId, 'pull');
+    final none = rotationWarning(
+      upcoming: ['push', 'core'],
+      status: status({push: 0}),
+      plannable: {'push'},
+    )!;
+    expect(none.suggestId, isNull);
+  });
+
+  test('daysSince is the freshest of the tired muscles', () {
+    final push = workoutType('push')!.muscles;
+    final w = rotationWarning(
+      upcoming: ['push', 'pull'],
+      status: status({push[0]: 2, push[1]: 1}),
+    )!;
+    expect(w.daysSince, 1);
+  });
 }

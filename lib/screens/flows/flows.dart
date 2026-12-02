@@ -1433,16 +1433,24 @@ class _RotationHeroState extends State<RotationHero> {
         ? c2.rotationWarning(
             upcoming: r.upcoming,
             status: _engine.muscleStatus(gymId: widget.gym.id),
+            plannable: {
+              for (final id in order)
+                if (_heroPlan(widget.deps, widget.gym, id) != null) id,
+            },
           )
         : null;
     final tired = warn == null
         ? null
         : [for (final m in warn.muscleIds.take(2)) names[m] ?? m].join(' · ');
+    // `resting` is under 48 h since the workout ended, while daysSince counts
+    // calendar days: only 0 and 1 have a plain word.
     final when = warn == null
         ? ''
         : warn.daysSince == 0
         ? 'today'
-        : 'yesterday';
+        : warn.daysSince == 1
+        ? 'yesterday'
+        : 'in the last 48 h';
     final suggest = warn?.suggestId == null
         ? null
         : eng.workoutType(warn!.suggestId!)?.name;

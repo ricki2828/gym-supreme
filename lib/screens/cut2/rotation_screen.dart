@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gym_engine/cut2.dart';
+import 'package:gym_engine/gym_engine.dart' show workoutType;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../../widgets/lit_widgets.dart';
@@ -31,7 +32,11 @@ class RotationScreen extends StatelessWidget {
     // all go by type id, so duplicates would make "next" ambiguous.
     final available = [
       for (final id in names.keys)
-        if (!r.order.contains(id)) id,
+        // Types with no muscles (Engine) cannot be planned, so the hero
+        // could never show them.
+        if (!r.order.contains(id) &&
+            (workoutType(id)?.muscles.isNotEmpty ?? false))
+          id,
     ];
     return Scaffold(
       backgroundColor: Lit.ground,

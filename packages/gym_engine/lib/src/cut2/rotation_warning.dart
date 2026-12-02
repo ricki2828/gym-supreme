@@ -30,10 +30,13 @@ class RotationWarning {
 }
 
 /// [upcoming] is the rotation starting at the next type
-/// (`Rotation.upcoming`). Null when the next type is rested.
+/// (`Rotation.upcoming`). Null when the next type is rested. [plannable]
+/// limits the suggestion to types the gym can build a plan for (null: any
+/// type with muscles).
 RotationWarning? rotationWarning({
   required List<String> upcoming,
   required Map<String, MuscleStatus> status,
+  Set<String>? plannable,
 }) {
   if (upcoming.isEmpty) return null;
   List<String> resting(String id) => [
@@ -54,6 +57,7 @@ RotationWarning? rotationWarning({
     if (id != next &&
         t != null &&
         t.muscles.isNotEmpty &&
+        (plannable?.contains(id) ?? true) &&
         resting(id).isEmpty) {
       suggest = id;
       break;
