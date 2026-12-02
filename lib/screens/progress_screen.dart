@@ -14,6 +14,8 @@ class ProgressScreen extends StatelessWidget {
     required this.onOpenProfile,
     required this.onOpenLift,
     required this.onConfirm,
+    this.onEditFlag,
+    this.onIgnoreFlag,
   });
 
   final ProgressView view;
@@ -22,6 +24,12 @@ class ProgressScreen extends StatelessWidget {
 
   /// Typo-flagged set: he says the number is right.
   final void Function(IgnoredSet set) onConfirm;
+
+  /// Open that set's workout to fix a typo; null hides the button.
+  final void Function(IgnoredSet set)? onEditFlag;
+
+  /// Keep the set out and drop its banner row; null hides the button.
+  final void Function(IgnoredSet set)? onIgnoreFlag;
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +72,13 @@ class ProgressScreen extends StatelessWidget {
             else ...[
               if (view.firstData) const _FirstData(),
               for (final f in view.flagged.take(3))
-                _FlagRow(lift: f.$1, set: f.$2, onConfirm: onConfirm),
+                _FlagRow(
+                  lift: f.$1,
+                  set: f.$2,
+                  onConfirm: onConfirm,
+                  onEdit: onEditFlag,
+                  onIgnore: onIgnoreFlag,
+                ),
               if (view.flagged.length > 3)
                 _Quiet('+${view.flagged.length - 3} more to check'),
               _Heading('STRENGTH', 'Best e1RM, last 90 days'),
@@ -241,35 +255,59 @@ class _FlagRow extends StatelessWidget {
     required this.lift,
     required this.set,
     required this.onConfirm,
+    this.onEdit,
+    this.onIgnore,
   });
   final String lift;
   final IgnoredSet set;
   final void Function(IgnoredSet) onConfirm;
+  final void Function(IgnoredSet)? onEdit;
+  final void Function(IgnoredSet)? onIgnore;
+
+  Widget _btn(Key key, String label, VoidCallback onPressed) => TextButton(
+    key: key,
+    onPressed: onPressed,
+    child: Text(label, style: LitType.body(14, Lit.ink, FontWeight.w800)),
+  );
+
   @override
   Widget build(BuildContext context) => _Box(
     colour: Lit.core,
-    child: Row(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        Text(
+          set.light ? 'Confirm light number?' : 'Confirm big number?',
+          style: LitType.body(14, Lit.ink, FontWeight.w800),
+        ),
+        Text(
+          '$lift, ${set.what}, ${set.when}. Left out until you confirm.',
+          style: LitType.body(13, Lit.ink),
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: Wrap(
+            alignment: WrapAlignment.end,
             children: [
-              Text(
-                set.light ? 'Confirm light number?' : 'Confirm big number?',
-                style: LitType.body(14, Lit.ink, FontWeight.w800),
-              ),
-              Text(
-                '$lift, ${set.what}, ${set.when}. Left out until you confirm.',
-                style: LitType.body(13, Lit.ink),
+              if (onEdit != null && set.workoutUuid != null)
+                _btn(
+                  Key('progress.edit.${set.setId}'),
+                  'Edit',
+                  () => onEdit!(set),
+                ),
+              if (onIgnore != null)
+                _btn(
+                  Key('progress.ignore.${set.setId}'),
+                  'Ignore',
+                  () => onIgnore!(set),
+                ),
+              _btn(
+                Key('progress.confirm.${set.setId}'),
+                'Yes',
+                () => onConfirm(set),
               ),
             ],
           ),
-        ),
-        const SizedBox(width: 8),
-        TextButton(
-          key: Key('progress.confirm.${set.setId}'),
-          onPressed: () => onConfirm(set),
-          child: Text('Yes', style: LitType.body(14, Lit.ink, FontWeight.w800)),
         ),
       ],
     ),
@@ -547,23 +585,20 @@ class _SetsHeader extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 4),
     child: Row(
       children: [
-        const Expanded(child: SizedBox()),
-        SizedBox(
-          width: 76,
-          child: Text(
-            'THIS WK',
-            textAlign: TextAlign.right,
-            style: LitType.cap(11, Lit.inkSecondary),
+        const Expanded(flex: 3, child: SizedBox()),
+        for (final h in const ['THIS WK', 'LAST WK'])
+          Expanded(
+            flex: 2,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                h,
+                textAlign: TextAlign.right,
+                style: LitType.cap(11, Lit.inkSecondary),
+              ),
+            ),
           ),
-        ),
-        SizedBox(
-          width: 76,
-          child: Text(
-            'LAST WK',
-            textAlign: TextAlign.right,
-            style: LitType.cap(11, Lit.inkSecondary),
-          ),
-        ),
       ],
     ),
   );
@@ -586,25 +621,29 @@ class _MuscleRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
+            flex: 3,
             child: Text(
               m.name,
               style: LitType.body(14, Lit.ink, FontWeight.w700),
             ),
           ),
-          SizedBox(
-            width: 76,
-            child: Text(
-              '${m.thisWeek}',
-              textAlign: TextAlign.right,
-              style: LitType.display(24),
+          Expanded(
+            flex: 2,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text('${m.thisWeek}', style: LitType.display(24)),
             ),
           ),
-          SizedBox(
-            width: 76,
-            child: Text(
-              '${m.lastWeek}',
-              textAlign: TextAlign.right,
-              style: LitType.display(24, Lit.inkQuiet),
+          Expanded(
+            flex: 2,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                '${m.lastWeek}',
+                style: LitType.display(24, Lit.inkQuiet),
+              ),
             ),
           ),
         ],

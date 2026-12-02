@@ -19,13 +19,14 @@ import 'starting_weights.dart';
 const int importMaxSchemaVersion = 2;
 
 /// Setting rows carried in the export's `app_settings` (B70): the body
-/// profile (`profile`), confirmed strength flags (`strength_confirmed`; both
-/// keys are owned by lib/screens/progress_model.dart) and the rotation with
+/// profile (`profile`), confirmed and ignored strength flags (`strength_confirmed`,
+/// `strength_ignored`; all keys are owned by lib/screens/progress_model.dart) and the rotation with
 /// the uuid it last advanced for. Additive in any format, so no format bump:
 /// an older app that reads the file ignores the key rather than refusing it.
 const List<String> exportedSettingKeys = [
   'profile',
   'strength_confirmed',
+  'strength_ignored',
   rotationSettingKey,
   rotationLastSettingKey,
 ];

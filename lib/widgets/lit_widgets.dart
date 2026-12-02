@@ -150,8 +150,8 @@ class GymChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = dark ? Colors.white : Lit.ink;
     return Semantics(
-      button: true,
-      label: 'Gym: $name. Change gym',
+      button: onTap != null,
+      label: onTap == null ? 'Gym: $name' : 'Gym: $name. Change gym',
       excludeSemantics: true,
       onTap: onTap,
       // 48 dp tap target around a 32 dp chip.
@@ -176,7 +176,8 @@ class GymChip extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(name, style: LitType.body(12, fg, FontWeight.w700)),
-                  Icon(Icons.arrow_drop_down, size: 16, color: fg),
+                  if (onTap != null)
+                    Icon(Icons.arrow_drop_down, size: 16, color: fg),
                 ],
               ),
             ),

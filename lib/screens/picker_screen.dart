@@ -141,7 +141,10 @@ class PickerScreen extends StatelessWidget {
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+                // The plan sheet is a sibling below this list, not an overlay,
+                // so nothing hides under it; 24 dp keeps the last muscle
+                // row clear of the sheet's top edge (U15).
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
                 children: [
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,

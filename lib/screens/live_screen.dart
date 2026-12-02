@@ -43,6 +43,7 @@ class LiveView {
     this.undoLabel,
     this.canSwap = false,
     this.doneSets = 0,
+    this.volumeKg = 0,
     this.leftSets = 0,
     this.plateLine,
   });
@@ -128,6 +129,9 @@ class LiveView {
 
   /// For the Finish confirm: sets logged, and sets still pending (dropped).
   final int doneSets;
+
+  /// Sum of load x reps over the logged sets, in kg (the All done card).
+  final double volumeKg;
   final int leftSets;
 
   bool get coldStart =>
@@ -1129,6 +1133,7 @@ class _Stepper extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       _Round(icon: Icons.remove, tip: 'Less $label', bg: bg, onTap: onMinus),
+      const SizedBox(width: 12),
       Expanded(
         child: Semantics(
           button: onEdit != null,
@@ -1156,6 +1161,7 @@ class _Stepper extends StatelessWidget {
           ),
         ),
       ),
+      const SizedBox(width: 12),
       _Round(icon: Icons.add, tip: 'More $label', bg: bg, onTap: onPlus),
     ],
   );
@@ -1639,6 +1645,8 @@ class _AllDone extends StatelessWidget {
                       'Finish to save it and see what lit up.',
                       style: LitType.body(17, ink, FontWeight.w600),
                     ),
+                    const SizedBox(height: 16),
+                    _SummaryCard(view: view),
                     const SizedBox(height: 24),
                     BigButton(
                       label: 'FINISH',
@@ -1663,6 +1671,55 @@ class _AllDone extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// All done (U9): what the session added up to. Sets, volume and time come
+/// from the logged sets; PBs are only known once it is saved, so they show on
+/// the post-workout screen, not here.
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({required this.view});
+  final LiveView view;
+  @override
+  Widget build(BuildContext context) {
+    final n = view.doneSets;
+    final kg = view.volumeKg.round();
+    final parts = [
+      '$n ${n == 1 ? 'set' : 'sets'}',
+      if (kg > 0) '${_thousands(kg)} kg',
+      clock(view.elapsedS),
+    ];
+    return Container(
+      key: const Key('live.allDoneSummary'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Semantics(
+        container: true,
+        label: parts.join(', '),
+        excludeSemantics: true,
+        child: Wrap(
+          spacing: 16,
+          runSpacing: 4,
+          children: [
+            for (final p in parts) Text(p, style: LitType.display(28, Lit.ink)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _thousands(int v) {
+    final s = v.toString();
+    final b = StringBuffer();
+    for (var i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+      b.write(s[i]);
+    }
+    return b.toString();
   }
 }
 

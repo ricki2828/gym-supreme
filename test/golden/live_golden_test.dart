@@ -76,7 +76,14 @@ void main() {
       liveView(restLeftS: 75, type: WorkoutType.pull, name: 'Lat pulldown'),
     ),
   );
-  testWidgets('all done', (t) => shot(t, 'all_done', liveView(allDone: true)));
+  testWidgets(
+    'all done',
+    (t) => shot(
+      t,
+      'all_done',
+      liveView(allDone: true, doneSets: 15, volumeKg: 6420),
+    ),
+  );
   testWidgets(
     'set at 1.3x text',
     (t) => shot(t, 'set_large_font', liveView(), textScale: 1.3),

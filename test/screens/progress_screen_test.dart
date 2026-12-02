@@ -19,17 +19,27 @@ Future<void> pumpScreen(
   WidgetTester tester,
   ProgressView v, {
   void Function(IgnoredSet)? onConfirm,
+  void Function(IgnoredSet)? onEditFlag,
+  void Function(IgnoredSet)? onIgnoreFlag,
   void Function(LiftCard)? onOpen,
   VoidCallback? onProfile,
+  double textScale = 1,
 }) async {
   phone(tester);
   await tester.pumpWidget(
     MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
       home: ProgressScreen(
         view: v,
         onOpenProfile: onProfile ?? () {},
         onOpenLift: onOpen ?? (_) {},
         onConfirm: onConfirm ?? (_) {},
+        onEditFlag: onEditFlag,
+        onIgnoreFlag: onIgnoreFlag,
       ),
     ),
   );
@@ -109,6 +119,35 @@ void main() {
     expect(find.textContaining('Warm-up'), findsNothing);
     await tester.tap(find.text('It is right'));
     expect(confirmed.length, 2);
+  });
+
+  testWidgets('U27 flagged row offers Edit and Ignore', (tester) async {
+    final edited = <IgnoredSet>[];
+    final ignored = <IgnoredSet>[];
+    final v = view(typoWorkouts());
+    await pumpScreen(
+      tester,
+      v,
+      onEditFlag: edited.add,
+      onIgnoreFlag: ignored.add,
+    );
+    final id = v.flagged.single.$2.setId;
+    await tester.tap(find.byKey(Key('progress.edit.$id')));
+    await tester.tap(find.byKey(Key('progress.ignore.$id')));
+    expect(edited.single.setId, id);
+    expect(ignored.single.setId, id);
+  });
+
+  testWidgets('U28 weekly-sets headers do not collide at 1.3x', (tester) async {
+    await pumpScreen(tester, view(sixWeeks()), textScale: 1.3);
+    await tester.scrollUntilVisible(
+      find.text('THIS WK'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    final a = tester.getRect(find.text('THIS WK'));
+    final b = tester.getRect(find.text('LAST WK'));
+    expect(a.right, lessThanOrEqualTo(b.left));
   });
 
   testWidgets('sheet with nothing ignored', (tester) async {
@@ -309,6 +348,18 @@ void main() {
       expect(loadConfirmed(store), hasLength(1));
       expect(loadConfirmed(store).single.loadG, 200000);
       expect(persisted, 1);
+      expect(find.text('Confirm big number?'), findsNothing);
+    });
+
+    testWidgets('U27 ignore persists, drops the row, survives a reload', (
+      tester,
+    ) async {
+      await openTab(tester);
+      expect(find.text('Confirm big number?'), findsOneWidget);
+      await tester.tap(find.textContaining('Ignore'));
+      await tester.pumpAndSettle();
+      expect(loadIgnored(store), hasLength(1));
+      expect(loadConfirmed(store), isEmpty);
       expect(find.text('Confirm big number?'), findsNothing);
     });
 

@@ -246,7 +246,13 @@ class _GymRootState extends State<GymRoot> {
     final gym = _engine.gym(_gymId!)!;
     final plan = await Navigator.of(context).push<eng.SessionPlan>(
       MaterialPageRoute(
-        builder: (_) => PickerFlow(deps: widget.deps, gym: gym),
+        builder: (_) => PickerFlow(
+          deps: widget.deps,
+          gym: gym,
+          onGymChanged: (id) {
+            if (mounted) setState(() => _gymId = id);
+          },
+        ),
       ),
     );
     if (plan == null || !mounted) return;
@@ -754,6 +760,7 @@ class _ProgressTabState extends State<ProgressTab> {
         tzOffsetMin: d.tzOffsetMin(),
         legacyBodyweightG: d.engine.settings().bodyweightG,
         confirmed: loadConfirmed(st),
+        ignoredFlags: loadIgnored(st),
       );
       final v = await progressRunner(input);
       if (mounted && gen == _gen) {
@@ -787,6 +794,37 @@ class _ProgressTabState extends State<ProgressTab> {
     }
     widget.deps.persist?.call();
     _reload();
+  }
+
+  /// Keep the flagged set out of the numbers and drop its banner row.
+  void _ignore(IgnoredSet set) {
+    final st = widget.deps.store;
+    final c = set.confirmation;
+    if (st == null || c == null) return;
+    try {
+      saveIgnored(st, [
+        for (final x in loadIgnored(st))
+          if (x.setId != c.setId) x,
+        c,
+      ]);
+    } on Object {
+      _say('Could not save that. Try again.');
+      return;
+    }
+    widget.deps.persist?.call();
+    _reload();
+  }
+
+  /// Open the set's workout so a typo can be fixed there.
+  Future<void> _editFlag(IgnoredSet set) async {
+    final uuid = set.workoutUuid;
+    if (uuid == null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => WorkoutDetailFlow(deps: widget.deps, uuid: uuid),
+      ),
+    );
+    if (mounted) _reload();
   }
 
   Future<void> _openProfile() async {
@@ -883,6 +921,8 @@ class _ProgressTabState extends State<ProgressTab> {
         },
       ),
       onConfirm: _confirm,
+      onEditFlag: _editFlag,
+      onIgnoreFlag: _ignore,
     );
   }
 }
@@ -923,15 +963,73 @@ class _BodyTab extends StatelessWidget {
 /// Muscle picker over the engine: selection order (first = lead muscle),
 /// suggestion on every change, local reorder before Start.
 class PickerFlow extends StatefulWidget {
-  const PickerFlow({super.key, required this.deps, required this.gym});
+  const PickerFlow({
+    super.key,
+    required this.deps,
+    required this.gym,
+    this.onGymChanged,
+  });
   final GymDeps deps;
   final eng.Gym gym;
+
+  /// The chip switched gyms: the app's current gym follows.
+  final void Function(String gymId)? onGymChanged;
   @override
   State<PickerFlow> createState() => _PickerFlowState();
 }
 
 class _PickerFlowState extends State<PickerFlow> {
   final List<String> _picked = [];
+
+  /// The gym this plan is for; the chip can switch it (U16).
+  late eng.Gym _gym = widget.gym;
+
+  Future<void> _switchGym() async {
+    final gyms = _engine.gyms();
+    final id = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Lit.ink,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                child: Text(
+                  'SWITCH GYM',
+                  style: LitType.display(24, Colors.white),
+                ),
+              ),
+              for (final g in gyms)
+                ListTile(
+                  key: Key('gym_switch.${g.id}'),
+                  minVerticalPadding: 12,
+                  title: Text(
+                    g.name,
+                    style: LitType.body(16, Colors.white, FontWeight.w700),
+                  ),
+                  trailing: g.id == _gym.id
+                      ? const Icon(Icons.check, color: Colors.white)
+                      : null,
+                  onTap: () => Navigator.of(ctx).pop(g.id),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (id == null || id == _gym.id || !mounted) return;
+    final g = _engine.gym(id);
+    if (g == null) return;
+    // A new gym is a new plan: his drag order no longer applies.
+    setState(() {
+      _gym = g;
+      _order = null;
+    });
+    widget.onGymChanged?.call(g.id);
+  }
 
   /// Exercise ids in the order he dragged them; null = engine order.
   List<String>? _order;
@@ -962,7 +1060,7 @@ class _PickerFlowState extends State<PickerFlow> {
   eng.SessionPlan? _plan() {
     if (_picked.isEmpty) return null;
     final p = _engine.suggest(
-      gymId: widget.gym.id,
+      gymId: _gym.id,
       muscleIds: _picked,
       typeId: _typeId(),
       minutes: _minutes,
@@ -1006,17 +1104,14 @@ class _PickerFlowState extends State<PickerFlow> {
 
   @override
   Widget build(BuildContext context) {
-    final status = _engine.muscleStatus(gymId: widget.gym.id);
+    final status = _engine.muscleStatus(gymId: _gym.id);
     final plan = _plan();
     final names = {for (final m in widget.deps.catalog.muscles) m.id: m.name};
     final legs = ['quads', 'hamstrings', 'glutes', 'calves'];
     final legsResting = legs.every((m) => status[m]?.resting ?? false);
     return PickerScreen(
-      gym: GymView(
-        id: widget.gym.id,
-        name: widget.gym.name,
-        kit: widget.gym.equipmentIds,
-      ),
+      gym: GymView(id: _gym.id, name: _gym.name, kit: _gym.equipmentIds),
+      onGymTap: _engine.gyms().length > 1 ? _switchGym : null,
       days: muscleDaysOf(status),
       selected: _picked.toSet(),
       plan: plan == null

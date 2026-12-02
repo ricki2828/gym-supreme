@@ -11,6 +11,7 @@ LiveView liveView({
   int targetReps = 10,
   int? restLeftS,
   bool allDone = false,
+  double volumeKg = 0,
   LoadUnit unit = LoadUnit.kgEach,
   String name = 'Dumbbell bench press',
   String? undoLabel,
@@ -55,5 +56,6 @@ LiveView liveView({
   restLeftS: restLeftS,
   allDone: allDone,
   doneSets: doneSets,
+  volumeKg: volumeKg,
   leftSets: leftSets,
 );

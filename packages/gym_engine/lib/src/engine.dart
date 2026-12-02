@@ -2040,6 +2040,7 @@ class GymEngine implements GymApi {
       final own = store.setting(e.key);
       switch (e.key) {
         case 'strength_confirmed':
+        case 'strength_ignored':
           final merged = _mergeConfirmed(own, e.value);
           if (merged != null) {
             appRestored++;
