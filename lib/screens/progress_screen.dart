@@ -65,6 +65,8 @@ class ProgressScreen extends StatelessWidget {
               if (view.firstData) const _FirstData(),
               for (final f in view.flagged.take(3))
                 _FlagRow(lift: f.$1, set: f.$2, onConfirm: onConfirm),
+              if (view.flagged.length > 3)
+                _Quiet('+${view.flagged.length - 3} more to check'),
               _Heading('STRENGTH', 'Best e1RM, last 90 days'),
               for (final c in view.cards)
                 _LiftTile(card: c, onTap: () => onOpenLift(c)),
@@ -415,9 +417,13 @@ class SparklinePainter extends CustomPainter {
     }
     final span = hi - lo < 0.001 ? 1.0 : hi - lo;
     const pad = 4.0;
+    // A flat series sits in the middle, not pinned to the bottom (B58).
+    final flat = hi - lo < 0.001;
     Offset at((int, double) p) => Offset(
       pad + (size.width - 2 * pad) * p.$1 / (values.length - 1),
-      size.height - pad - (size.height - 2 * pad) * (p.$2 - lo) / span,
+      flat
+          ? size.height / 2
+          : size.height - pad - (size.height - 2 * pad) * (p.$2 - lo) / span,
     );
     final path = Path()..moveTo(at(pts.first).dx, at(pts.first).dy);
     for (final p in pts.skip(1)) {

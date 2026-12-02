@@ -48,14 +48,17 @@ class BodyScreen extends StatelessWidget {
         if (m.resting) m.id,
     };
     final legend = <(Color?, String)>[];
-    final seen = <WorkoutType>{};
+    // One entry per type, with the fewest days among its filled muscles (B25).
+    final fewest = <WorkoutType, int>{};
     for (final m in muscles) {
-      if (m.filled && m.lastType != null && seen.add(m.lastType!)) {
-        legend.add((
-          m.lastType!.colour,
-          '${m.lastType!.label}, ${_ago(m.days!)}',
-        ));
+      final t = m.lastType;
+      if (m.filled && t != null && m.days != null) {
+        final d = fewest[t];
+        if (d == null || m.days! < d) fewest[t] = m.days!;
       }
+    }
+    for (final e in fewest.entries) {
+      legend.add((e.key.colour, '${e.key.label}, ${_ago(e.value)}'));
     }
     final restingTypes = {
       for (final m in muscles)

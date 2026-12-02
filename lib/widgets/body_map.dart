@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show mapEquals, setEquals;
 import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
@@ -285,9 +286,9 @@ class _BodyPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BodyPainter old) =>
-      old.fills != fills ||
-      old.resting != resting ||
-      old.noKit != noKit ||
+      !mapEquals(old.fills, fills) ||
+      !setEquals(old.resting, resting) ||
+      !setEquals(old.noKit, noKit) ||
       old.unlit != unlit ||
       old.outline != outline;
 }

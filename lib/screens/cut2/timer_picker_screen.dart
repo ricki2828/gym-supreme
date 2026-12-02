@@ -23,7 +23,42 @@ class _TimerPickerScreenState extends State<TimerPickerScreen> {
   /// steps down and back up.
   late int _warnMs = _block.type == TimerType.amrap ? _block.warnMs : 60000;
 
+  /// While true, [_set] only records whether [make] is in range (B61).
+  bool _probing = false;
+  bool _probeOk = true;
+
+  /// Whether stepping [onDelta] by [d] stays inside the block's limits.
+  bool _valid(ValueChanged<int> onDelta, int d) {
+    _probing = true;
+    _probeOk = true;
+    try {
+      onDelta(d);
+    } finally {
+      _probing = false;
+    }
+    return _probeOk;
+  }
+
+  Widget stepper({
+    required String label,
+    required String value,
+    required ValueChanged<int> onDelta,
+  }) => _Stepper(
+    label: label,
+    value: value,
+    onDelta: onDelta,
+    canDelta: (d) => _valid(onDelta, d),
+  );
+
   void _set(TimerBlock Function() make) {
+    if (_probing) {
+      try {
+        make();
+      } on ArgumentError {
+        _probeOk = false;
+      }
+      return;
+    }
     try {
       setState(() => _block = make());
     } on ArgumentError {
@@ -92,7 +127,7 @@ class _TimerPickerScreenState extends State<TimerPickerScreen> {
           const SizedBox(height: 12),
           ...switch (b.type) {
             TimerType.emom => [
-              _Stepper(
+              stepper(
                 label: 'Rounds',
                 value: '${b.rounds}',
                 onDelta: (d) => _set(
@@ -103,7 +138,7 @@ class _TimerPickerScreenState extends State<TimerPickerScreen> {
                   ),
                 ),
               ),
-              _Stepper(
+              stepper(
                 label: 'Every',
                 value: formatClock(b.workMs),
                 onDelta: (d) => _set(
@@ -116,7 +151,7 @@ class _TimerPickerScreenState extends State<TimerPickerScreen> {
               ),
             ],
             TimerType.amrap => [
-              _Stepper(
+              stepper(
                 label: 'Cap',
                 value: formatClock(b.capMs),
                 onDelta: (d) => _set(
@@ -129,7 +164,7 @@ class _TimerPickerScreenState extends State<TimerPickerScreen> {
               ),
             ],
             TimerType.interval => [
-              _Stepper(
+              stepper(
                 label: 'Rounds',
                 value: '${b.rounds}',
                 onDelta: (d) => _set(
@@ -141,7 +176,7 @@ class _TimerPickerScreenState extends State<TimerPickerScreen> {
                   ),
                 ),
               ),
-              _Stepper(
+              stepper(
                 label: 'Work',
                 value: formatClock(b.workMs),
                 onDelta: (d) => _set(
@@ -153,7 +188,7 @@ class _TimerPickerScreenState extends State<TimerPickerScreen> {
                   ),
                 ),
               ),
-              _Stepper(
+              stepper(
                 label: 'Rest',
                 value: formatClock(b.restMs),
                 onDelta: (d) => _set(
@@ -209,10 +244,14 @@ class _Stepper extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onDelta,
+    required this.canDelta,
   });
   final String label;
   final String value;
   final ValueChanged<int> onDelta;
+
+  /// False at a limit: the button is disabled instead of silently ignoring.
+  final bool Function(int d) canDelta;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -220,7 +259,11 @@ class _Stepper extends StatelessWidget {
     child: Row(
       children: [
         Expanded(child: Text(label, style: LitType.body(17))),
-        _Round(Icons.remove, 'Less $label', () => onDelta(-1)),
+        _Round(
+          Icons.remove,
+          'Less $label',
+          canDelta(-1) ? () => onDelta(-1) : null,
+        ),
         SizedBox(
           width: 88,
           child: Text(
@@ -229,7 +272,7 @@ class _Stepper extends StatelessWidget {
             style: LitType.display(30),
           ),
         ),
-        _Round(Icons.add, 'More $label', () => onDelta(1)),
+        _Round(Icons.add, 'More $label', canDelta(1) ? () => onDelta(1) : null),
       ],
     ),
   );
@@ -239,7 +282,7 @@ class _Round extends StatelessWidget {
   const _Round(this.icon, this.label, this.onTap);
   final IconData icon;
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => IconButton(

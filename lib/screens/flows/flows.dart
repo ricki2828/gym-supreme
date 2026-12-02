@@ -694,21 +694,27 @@ class _TodayState extends State<_Today> {
     deleteWorkoutWithUndo(deps, messenger, uuid, onHistoryChanged);
   }
 
-  static String _when(int atMs, int nowMs) {
-    final mins = (nowMs - atMs) ~/ 60000;
-    if (mins < 60) return mins <= 1 ? 'just now' : '$mins minutes ago';
-    final at = DateTime.fromMillisecondsSinceEpoch(atMs);
-    final now = DateTime.fromMillisecondsSinceEpoch(nowMs);
-    final days = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    ).difference(DateTime(at.year, at.month, at.day)).inDays;
-    if (days == 0) return 'today';
-    if (days == 1) return 'yesterday';
-    if (days < 7) return 'on ${shortDate(at).split(' ').first}';
-    return 'on ${shortDate(at)}';
-  }
+  static String _when(int atMs, int nowMs) => whenLabel(atMs, nowMs);
+}
+
+/// "just now" / "today" / "yesterday" / a date, for the Resume card.
+String whenLabel(int atMs, int nowMs) {
+  final mins = (nowMs - atMs) ~/ 60000;
+  if (mins < 60) return mins <= 1 ? 'just now' : '$mins minutes ago';
+  final at = DateTime.fromMillisecondsSinceEpoch(atMs);
+  final now = DateTime.fromMillisecondsSinceEpoch(nowMs);
+  // `at` and `now` are device-local fields; they are rebuilt as UTC dates only
+  // so the subtraction is whole calendar days even across a 23 h or 25 h DST
+  // day (B32).
+  final days = DateTime.utc(
+    now.year,
+    now.month,
+    now.day,
+  ).difference(DateTime.utc(at.year, at.month, at.day)).inDays;
+  if (days <= 0) return 'today';
+  if (days == 1) return 'yesterday';
+  if (days < 7) return 'on ${shortDate(at).split(' ').first}';
+  return 'on ${shortDate(at)}';
 }
 
 /// The Progress tab over the engine: reads finished workouts once per open
@@ -1531,6 +1537,17 @@ class PostWorkoutFlow extends StatelessWidget {
 
 /// Gym setup over the engine: a working copy, saved on Save. First run
 /// starts from the condo preset (plan 4.3, Q14).
+/// "Gym N" with the lowest N not already used (B30): deleting one gym and
+/// adding another never repeats a name.
+String nextGymName(Iterable<String> existing) {
+  final used = existing.toSet();
+  var n = 1;
+  while (used.contains('Gym $n')) {
+    n++;
+  }
+  return 'Gym $n';
+}
+
 class GymFlow extends StatefulWidget {
   const GymFlow({
     super.key,
@@ -1797,9 +1814,14 @@ class _GymFlowState extends State<GymFlow> {
     final gyms = widget.deps.engine.gyms();
     return GymSetupScreen(
       gyms: [
-        for (final g in gyms.where((g) => g.id != _gym.id))
-          GymView(id: g.id, name: g.name, kit: g.equipmentIds),
-        GymView(id: _gym.id, name: _gym.name, kit: _gym.equipmentIds),
+        // Stored order, with the edited copy in its own place (B29); a new
+        // unsaved gym goes last.
+        for (final g in gyms)
+          g.id == _gym.id
+              ? GymView(id: _gym.id, name: _gym.name, kit: _gym.equipmentIds)
+              : GymView(id: g.id, name: g.name, kit: g.equipmentIds),
+        if (!gyms.any((g) => g.id == _gym.id))
+          GymView(id: _gym.id, name: _gym.name, kit: _gym.equipmentIds),
       ],
       currentGymId: _gym.id,
       kit: _gym.equipmentIds,
@@ -1835,7 +1857,7 @@ class _GymFlowState extends State<GymFlow> {
         _use(
           widget.deps.engine.gymFromPreset(
             'condo',
-            name: 'Gym ${gyms.length + 1}',
+            name: nextGymName(gyms.map((g) => g.name)),
           ),
         );
       }),

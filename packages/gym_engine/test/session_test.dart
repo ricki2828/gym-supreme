@@ -312,7 +312,11 @@ void main() {
     expect(more.rest!.endsAtWallMs, end + 30000);
     expect(more.rev, s.rev + 1);
     final less = Session.extendRest(s, -15000, nowMs: end - 5000);
-    expect(less.rest!.endsAtWallMs, end - 5000, reason: 'clamped to now');
+    expect(less.rest, isNull, reason: 'cut to <= now clears the rest');
+    expect(less.rev, s.rev + 1);
+    expect(less.setReadyAtMs, end - 5000);
+    final shorter = Session.extendRest(s, -15000, nowMs: end - 30000);
+    expect(shorter.rest!.endsAtWallMs, end - 15000);
     // Ended 31 s ago: +30 s does nothing (no new rest, no rev, no alert).
     expect(Session.extendRest(s, 30000, nowMs: end + 31000), same(s));
     // Ended exactly now: also nothing.

@@ -138,6 +138,17 @@ void main() {
       expect(v.firstData, isTrue);
     });
 
+    test('B50: the first-at-gym note ends with a second session there', () {
+      final v = view([
+        workout('f1', 5, [
+          set(legPress, 1, 100, 10, completion: eng.Completion.coldStart),
+        ], gym: 'g2'),
+        workout('f2', 1, [set(legPress, 1, 100, 10)], gym: 'g2'),
+      ]);
+      final lp = v.cards.firstWhere((c) => c.key == '$legPress@g2');
+      expect(lp.firstAtGym, isFalse);
+    });
+
     test('a stack lift at two gyms: two cards, separate PBs', () {
       final v = view([
         workout('a', 12, [set(legPress, 1, 100, 5)], gym: 'g1'),

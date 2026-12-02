@@ -96,37 +96,41 @@ class BigButton extends StatelessWidget {
     label: semanticLabel ?? [label, ?sub].join('. '),
     excludeSemantics: true,
     onTap: onTap,
-    child: Material(
-      color: colour,
-      borderRadius: BorderRadius.circular(radius),
-      child: InkWell(
-        onTap: onTap,
+    // Dimmed when it cannot be tapped (B38); Semantics already says disabled.
+    child: Opacity(
+      opacity: onTap == null ? 0.38 : 1,
+      child: Material(
+        color: colour,
         borderRadius: BorderRadius.circular(radius),
-        child: SizedBox(
-          height: height,
-          width: width ?? double.infinity,
-          // Scales down rather than clipping at large text (1.3x): the sub
-          // line ("as planned / changed") is what one-tap Done relies on.
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(label, style: LitType.display(fontSize, ink)),
-                  if (sub != null) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      sub!,
-                      style: LitType.body(
-                        15,
-                        subColour ?? ink,
-                        FontWeight.w600,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(radius),
+          child: SizedBox(
+            height: height,
+            width: width ?? double.infinity,
+            // Scales down rather than clipping at large text (1.3x): the sub
+            // line ("as planned / changed") is what one-tap Done relies on.
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(label, style: LitType.display(fontSize, ink)),
+                    if (sub != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        sub!,
+                        style: LitType.body(
+                          15,
+                          subColour ?? ink,
+                          FontWeight.w600,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
