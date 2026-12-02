@@ -191,7 +191,7 @@ void main() {
     expect(find.text('THIS SET'), findsOneWidget);
     expect(find.bySemanticsLabel('More reps'), findsOneWidget);
     expect(find.bySemanticsLabel('More kilograms'), findsOneWidget);
-    expect(find.text('Last time 3 × 10 · 22 kg ea'), findsOneWidget);
+    expect(find.text('Last time 3 sets · 10 × 22 kg ea'), findsOneWidget);
     expect(find.text('DONE'), findsOneWidget);
     await tester.pumpWidget(host(swap: false));
     expect(find.byKey(const Key('live.swap')), findsNothing);
