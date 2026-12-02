@@ -1834,6 +1834,11 @@ class GymEngine implements GymApi {
           sets[i] = _setWith(s, loadG: loadG, reps: reps);
         case RemoveSetEdit():
           sets.removeAt(i);
+          // A counted set's time must not read as rest for the next one.
+          final gone = s.endedAtMs;
+          if (s.counts && gone != null) {
+            sets = forgetStartAfterRemoval(sets, gone);
+          }
           // Renumber that exercise 1..n by position (session.dart rule);
           // skipped sets hold a number too.
           final same = [

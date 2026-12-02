@@ -86,7 +86,8 @@ class SessionInsights {
 }
 
 const int _minRestPairs = 3;
-const int _maxRestMs = 15 * 60 * 1000;
+// The rest adjust is clamped at 600 s; 5 s of slack for the Done tap.
+const int _maxRestMs = 10 * 60 * 1000 + 5000;
 const int _pauseSlackMs = 1000;
 const int _usualWindowMs = 90 * 24 * 3600 * 1000;
 const int _trendSessions = 3;
@@ -124,15 +125,18 @@ List<MuscleShare> muscleShares(
 ) {
   final weights = countedMuscleWeights(workouts, catalog);
   final order = [for (final m in catalog.muscles) m.id];
+  int rank(String id) {
+    final i = order.indexOf(id);
+    return i < 0 ? order.length : i; // unknown ids sort after real muscles
+  }
+
   final ranked =
       [
         for (final e in weights.entries)
           if (e.value > 0) e,
       ]..sort((a, b) {
         final c = b.value.compareTo(a.value);
-        return c != 0
-            ? c
-            : order.indexOf(a.key).compareTo(order.indexOf(b.key));
+        return c != 0 ? c : rank(a.key).compareTo(rank(b.key));
       });
   if (ranked.isEmpty) return const [];
   final total = ranked.fold<double>(0, (a, e) => a + e.value);
@@ -145,7 +149,9 @@ List<MuscleShare> muscleShares(
   final pcts = _largestRemainder([for (final r in rows) r.$3 / total * 100]);
   return [
     for (var i = 0; i < rows.length; i++)
-      MuscleShare(muscleId: rows[i].$1, name: rows[i].$2, pct: pcts[i]),
+      // An Other row that rounds to 0% is left out (sum stays 100).
+      if (!(rows[i].$1 == 'other' && pcts[i] == 0))
+        MuscleShare(muscleId: rows[i].$1, name: rows[i].$2, pct: pcts[i]),
   ];
 }
 
@@ -178,13 +184,12 @@ List<int> _largestRemainder(List<double> raw) {
 /// A set's `startedAtMs` is when it became ready (rest timer end, or the
 /// moment rest was cut short) and `endedAtMs` is the Done tap, so
 /// `next.start - prev.end` is the rest as he ran it. A pair is dropped when
-/// a timestamp is missing, the rest is outside (0, 15 min], a set between
+/// a timestamp is missing, the rest is outside (0, 10 min + 5 s], a set between
 /// them was skipped, the clock was paused between them, or offsets are
-/// missing. A workout edited in history yields no rests at all: removing a
-/// set keeps the others' timestamps, so a pair around the gap would read as
-/// one long rest.
+/// missing. Removing a counted set (live delete or history edit) forgets the
+/// next set's start (see `forgetStartAfterRemoval`), so that pair drops; a
+/// value edit changes no timestamp.
 List<int> restsMs(WorkoutRecord w) {
-  if (w.editedAtMs != null) return const [];
   final sets = [
     for (final s in w.sets)
       if (s.endedAtMs != null) s,
@@ -263,15 +268,19 @@ String _verdict(
     }
     final n = reps.length;
     String lead;
-    if (n > 0 && strength >= 0.6 * n) {
+    // 60% as integers: 5 * x >= 3 * n.
+    if (n == 0) {
+      lead = 'Worked your $m1';
+      emphasis = 'your $m1';
+    } else if (5 * strength >= 3 * n) {
       lead = 'Heavy low-rep sets put the focus on strength for your $m1';
       emphasis = 'strength for your $m1';
-    } else if (n > 0 && hyper >= 0.6 * n) {
+    } else if (5 * hyper >= 3 * n) {
       lead =
           'Repeated working sets in the 6-12 range put the focus on '
           'hypertrophy for your $m1';
       emphasis = 'hypertrophy for your $m1';
-    } else if (n > 0 && endur >= 0.6 * n) {
+    } else if (5 * endur >= 3 * n) {
       lead = 'High-rep sets put the focus on muscular endurance for your $m1';
       emphasis = 'muscular endurance for your $m1';
     } else {
@@ -390,7 +399,8 @@ SessionInsights sessionInsights(
       ? const <WorkoutRecord>[]
       : [
           for (final p in earlier)
-            if (p.typeId == w.typeId) p,
+            // Empty sessions are not a baseline (as summary() does).
+            if (p.typeId == w.typeId && p.doneSets.isNotEmpty) p,
         ];
   return SessionInsights(
     verdict: verdict,

@@ -372,10 +372,6 @@ void main() {
       expect(insights(workout(sets)).rest, isNull);
     });
 
-    test('edited workouts give no rest', () {
-      expect(insights(workout(run(5), editedAtMs: t0 + 1)).rest, isNull);
-    });
-
     test('fewer than 3 pairs is null, 3 is enough', () {
       expect(insights(workout(run(3))).rest, isNull);
       expect(insights(workout(run(4))).rest!.count, 3);
@@ -575,6 +571,331 @@ void main() {
       final n = engine.summary('b').pbs.length;
       expect(n, greaterThan(0));
       expect(engine.insightsOrNull('b')!.verdict, contains('$n new best'));
+    });
+  });
+
+  group('rest after removed sets (real engine paths)', () {
+    late MemoryStore store;
+    late GymEngine engine;
+    setUp(() {
+      store = MemoryStore();
+      engine = GymEngine(
+        catalog: catalog,
+        store: store,
+        nowMs: () => t0 + 100 * day,
+        tzOffsetMin: () => 0,
+        random: Random(1),
+      );
+    });
+
+    // Six sets of one lift, ordinals 1..6, each 60 s rest + 30 s work.
+    WorkoutRecord six() {
+      final sets = run(6);
+      return workout([
+        for (var i = 0; i < 6; i++)
+          SetRecord(
+            setId: 'k$i',
+            exerciseId: bench,
+            exerciseName: bench,
+            exercisePosition: 0,
+            setOrdinal: i + 1,
+            completion: Completion.tapUnchanged,
+            loadG: sets[i].loadG,
+            reps: sets[i].reps,
+            startedAtMs: sets[i].startedAtMs,
+            endedAtMs: sets[i].endedAtMs,
+            offsetMs: sets[i].offsetMs,
+          ),
+      ], uuid: 'six');
+    }
+
+    test('a value edit keeps every rest', () {
+      store.upsertWorkout(six());
+      engine.editWorkout('six', [
+        WorkoutEdit.setValues('k2', loadG: 62500, reps: 7),
+      ]);
+      expect(store.workout('six')!.editedAtMs, isNotNull);
+      final r = engine.insightsOrNull('six')!.rest!;
+      expect(r.count, 5);
+      expect(r.avgMs, 60000);
+    });
+
+    test('removing a counted set drops only the pair that spanned it', () {
+      store.upsertWorkout(six());
+      engine.editWorkout('six', [const WorkoutEdit.removeSet('k2')]);
+      // Pairs left: (0,1), (3,4), (4,5); (1,3) spanned the removed set.
+      final r = engine.insightsOrNull('six')!.rest!;
+      expect(r.count, 3);
+      expect(r.avgMs, 60000);
+    });
+
+    test('removing the last set drops nothing; the first drops nothing', () {
+      store.upsertWorkout(six());
+      engine.editWorkout('six', [const WorkoutEdit.removeSet('k5')]);
+      expect(engine.insightsOrNull('six')!.rest!.count, 4);
+      engine.editWorkout('six', [const WorkoutEdit.removeSet('k0')]);
+      expect(engine.insightsOrNull('six')!.rest!.count, 3);
+    });
+
+    test('removing a skipped set keeps rest as it was', () {
+      final w = six();
+      final skipped = SetRecord(
+        setId: 'sk',
+        exerciseId: bench,
+        exerciseName: bench,
+        exercisePosition: 1,
+        setOrdinal: 1,
+        skipped: true,
+        endedAtMs: w.sets.last.endedAtMs! + 5000,
+      );
+      store.upsertWorkout(workout([...w.sets, skipped], uuid: 'six'));
+      expect(engine.insightsOrNull('six')!.rest!.count, 5);
+      engine.editWorkout('six', [const WorkoutEdit.removeSet('sk')]);
+      expect(engine.insightsOrNull('six')!.rest!.count, 5);
+    });
+
+    PlannedItem item(int sets) => PlannedItem(
+      exerciseId: bench,
+      name: bench,
+      unit: LoadUnit.ea,
+      sets: [
+        for (var i = 0; i < sets; i++) const PlannedSet(loadG: 60000, reps: 8),
+      ],
+      repLo: 8,
+      repHi: 12,
+      restS: 60,
+      reason: '',
+      primary: const ['chest'],
+    );
+
+    // Sets are done 90 s apart: 60 s rest then 30 s work.
+    SessionSnapshot live(int n) {
+      var snap = Session.start(
+        SessionPlan(
+          gymId: 'g',
+          typeId: 'push',
+          muscles: const ['chest'],
+          estimatedMinutes: 30,
+          uncovered: const [],
+          items: [item(8)],
+        ),
+        nowMs: t0,
+        tzOffsetMin: 0,
+        workoutUuid: 'live',
+        loadKinds: const {bench: 'barbell'},
+      );
+      for (var i = 0; i < n; i++) {
+        snap = Session.done(snap, 'live:$i', nowMs: t0 + 30000 + i * 90000);
+      }
+      return snap;
+    }
+
+    List<int> liveRests(SessionSnapshot snap) =>
+        restsMs(Session.finish(snap, nowMs: t0 + 2000000).toRecord());
+
+    test('live: untouched session has a 60 s rest per pair', () {
+      // First set started at t0 (no rest before it), then 60 s gaps.
+      expect(liveRests(live(5)), [60000, 60000, 60000, 60000]);
+    });
+
+    test('live deleteDoneSet drops the pair that spanned the deleted set', () {
+      final snap = Session.deleteDoneSet(live(6), 'live:2', nowMs: t0 + 700000);
+      // Pairs: (0,1), (1,3) spans the deleted set, (3,4), (4,5).
+      expect(liveRests(snap), [60000, 60000, 60000]);
+      expect(snap.removedAtMs, [t0 + 30000 + 2 * 90000]);
+    });
+
+    test('live: deleting the latest set, then logging the next, drops it', () {
+      var snap = Session.deleteDoneSet(live(4), 'live:3', nowMs: t0 + 400000);
+      snap = Session.done(snap, 'live:4', nowMs: t0 + 500000);
+      snap = Session.done(snap, 'live:5', nowMs: t0 + 590000);
+      // The rest before live:4 includes the deleted set; only (0,1),(1,2),
+      // (4,5) remain.
+      expect(liveRests(snap), [60000, 60000, 60000]);
+    });
+
+    test('removal marks survive the journal codec and a lock-screen Done', () {
+      final snap = Session.deleteDoneSet(live(4), 'live:1', nowMs: t0 + 400000);
+      final back = SessionSnapshot.decode(snap.encode());
+      expect(back.removedAtMs, snap.removedAtMs);
+      expect(back.encode(), snap.encode());
+      expect(SessionSnapshot.decode(live(3).encode()).removedAtMs, isEmpty);
+      expect(live(3).toJson().containsKey('removed_at_ms'), isFalse);
+    });
+
+    test('a live skip keeps its end time and still breaks the pair', () {
+      var snap = live(3);
+      snap = Session.skip(snap, 'live:3', nowMs: t0 + 30000 + 3 * 90000);
+      snap = Session.done(snap, 'live:4', nowMs: t0 + 30000 + 4 * 90000);
+      snap = Session.done(snap, 'live:5', nowMs: t0 + 30000 + 5 * 90000);
+      snap = Session.done(snap, 'live:6', nowMs: t0 + 30000 + 6 * 90000);
+      final rec = Session.finish(snap, nowMs: t0 + 2000000).toRecord();
+      final skipped = rec.sets.firstWhere((x) => x.skipped);
+      expect(skipped.startedAtMs, isNull);
+      expect(skipped.offsetMs, isNull);
+      expect(skipped.endedAtMs, isNotNull);
+      // (0,1), (1,2), then the skip breaks (2,4); (4,5), (5,6).
+      expect(restsMs(rec).length, greaterThanOrEqualTo(4));
+      expect(restsMs(rec).every((r) => r <= 600000 + 5000), isTrue);
+    });
+
+    test('ten-minute cap: 10 min + 5 s passes, a second more does not', () {
+      expect(insights(workout(run(5, rest: 605000))).rest, isNotNull);
+      expect(insights(workout(run(5, rest: 606000))).rest, isNull);
+    });
+  });
+
+  group('review follow-ups', () {
+    test('a muscle id missing from the taxonomy sorts after real muscles', () {
+      final c = Catalog(
+        muscles: catalog.muscles,
+        equipment: catalog.equipment,
+        presets: catalog.presets,
+        exercises: [
+          ...catalog.exercises,
+          const Exercise(
+            id: 'ghost-move',
+            name: 'Ghost',
+            primary: ['not-a-muscle'],
+            secondary: [],
+            equipmentSets: [],
+            load: 'bodyweight',
+            unilateral: false,
+            cue: '',
+          ),
+        ],
+      );
+      final w = workout([
+        ...run(1, ex: 'ghost-move', loadG: 0),
+        ...run(1, ex: 'crunches', loadG: 0),
+      ]);
+      final s = muscleShares([w], c);
+      expect([for (final x in s) x.muscleId], ['abs', 'not-a-muscle']);
+    });
+
+    test('60% threshold is integer-exact', () {
+      // 3 of 5 = 60% -> bucket; 5 of 9 (55.6%) -> mix.
+      expect(
+        insights(
+          workout([...run(3, reps: 8), ...run(2, reps: 3, from: 1000000)]),
+        ).verdictEmphasis,
+        'hypertrophy for your chest',
+      );
+      expect(
+        insights(
+          workout([...run(5, reps: 8), ...run(4, reps: 3, from: 1000000)]),
+        ).verdictEmphasis,
+        'your chest',
+      );
+    });
+
+    test('counted reps sets with no reps get a neutral line', () {
+      final i = insights(
+        workout([for (var k = 0; k < 4; k++) set_(reps: null)]),
+        pbs: 1,
+      );
+      expect(
+        i.verdict,
+        'Worked your chest, with front delts and triceps as support. '
+        '1 new best.',
+      );
+      expect(i.verdictEmphasis, 'your chest');
+    });
+
+    test('mixed timed + reps: buckets use the reps sets only', () {
+      final i = insights(
+        workout([
+          ...run(3, reps: 8),
+          set_(ex: 'dead-bug', kind: SetKind.timed, loadG: null, reps: null),
+          set_(ex: 'dead-bug', kind: SetKind.timed, loadG: null, reps: null),
+        ]),
+      );
+      expect(i.verdictEmphasis, 'hypertrophy for your chest');
+    });
+
+    test(
+      'Other that rounds to 0% is left out and the rows still sum to 100',
+      () {
+        final w = workout([
+          ...run(300),
+          ...run(1, ex: 'dumbbell-shrug'),
+          ...run(1, ex: 'dumbbell-seated-one-leg-calf-raise'),
+        ]);
+        final s = muscleShares([w], catalog);
+        expect(s.any((x) => x.muscleId == 'other'), isFalse);
+        expect(s.length, 3);
+        expect(s.fold(0, (a, x) => a + x.pct), 100);
+      },
+    );
+
+    test('top set tie on count and volume: the earlier position wins', () {
+      final old = workout(
+        [...run(2, ex: bench, pos: 1), ...run(2, ex: curl, pos: 0)],
+        uuid: 'o',
+        at: t0 - day,
+      );
+      final w = workout([
+        ...run(2, ex: bench, pos: 1),
+        ...run(2, ex: curl, pos: 0),
+      ]);
+      expect(insights(w, earlier: [old]).topSet!.exerciseId, curl);
+    });
+
+    test('earlier sessions without counted sets are not a baseline', () {
+      final empty = [
+        for (var i = 0; i < 3; i++)
+          workout([set_(skipped: true)], uuid: 'e$i', at: t0 - (i + 1) * day),
+      ];
+      final real = [workout(run(4), uuid: 'r', at: t0 - 10 * day), ...empty];
+      final i = insights(workout(run(4)), earlier: real);
+      expect(i.earlierSameType, 1);
+      expect(i.trend, isNull);
+    });
+
+    test('zero mean volume gives no trend', () {
+      final bw = [
+        for (var i = 0; i < 3; i++)
+          workout(
+            run(3, ex: 'crunches', loadG: 0),
+            uuid: 'z$i',
+            at: t0 - (i + 1) * day,
+          ),
+      ];
+      final i = insights(
+        workout(run(4, ex: 'crunches', loadG: 0)),
+        earlier: bw,
+      );
+      expect(i.earlierSameType, 3);
+      expect(i.trend, isNull);
+    });
+
+    test('a deleted earlier workout counts for neither usual nor trend', () {
+      final store = MemoryStore();
+      final engine = GymEngine(
+        catalog: catalog,
+        store: store,
+        nowMs: () => t0 + 100 * day,
+        tzOffsetMin: () => 0,
+        random: Random(1),
+      );
+      for (var i = 0; i < 3; i++) {
+        store.upsertWorkout(
+          workout(run(4, loadG: 50000), uuid: 'e$i', at: t0 + i * day),
+        );
+      }
+      store.upsertWorkout(
+        workout(run(4, loadG: 90000), uuid: 'heavy', at: t0 + 3 * day),
+      );
+      store.upsertWorkout(
+        workout(run(4, loadG: 55000), uuid: 'now', at: t0 + 4 * day),
+      );
+      final before = engine.insightsOrNull('now')!;
+      expect(before.earlierSameType, 4);
+      engine.deleteWorkout('heavy');
+      final after = engine.insightsOrNull('now')!;
+      expect(after.earlierSameType, 3);
+      expect(after.topSet!.usualKg, closeTo(50 * (1 + 8 / 30), 1e-9));
+      expect(after.trend!.volumeDeltaPct, closeTo(10, 1e-9));
     });
   });
 }

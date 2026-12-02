@@ -35,6 +35,7 @@ One JSON object, used three ways: the Pigeon event payload, one journal line (fs
 | next_set_n | int\|null | next set id number; ids are never reused. Decode rejects a value ≤ the highest `<uuid>:n` present. Null only in lines written before this field: derive from the highest id |
 | swaps | int | exercises swapped out this session (plan 3 gate); 0 at start |
 | exercises | object[] | in current order (drag reorder changes it) |
+| removed_at_ms | int[] | **optional**, written only when non-empty, last key. End times of done sets deleted in this session (`Session.deleteDoneSet`). When the sets are stored, the next counted set by end time has its `started_at_ms` forgotten (null), so the deleted set's time never reads as rest in the summary insights. Dart reads absent as empty; Kotlin keeps unknown top-level keys when it copies the map (not verified by a Kotlin test) |
 
 ## rest
 `{set_id, ends_at_wall_ms, duration_ms}`. The set whose Done started it. Kotlin re-anchors to elapsedRealtime on receipt. Null when skipped, when a rest cut (-15 s) reaches now, on pause, on finish, and after the last pending set.
