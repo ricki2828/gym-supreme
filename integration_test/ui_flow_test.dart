@@ -128,11 +128,23 @@ void main() {
             w.key is ValueKey<String> &&
             (w.key! as ValueKey<String>).value.startsWith('planner.next.'),
       );
-      await _tap(tester, next.first);
-      await _settle(tester);
-      final upNext = tester
-          .widget<Text>(find.byKey(const Key('rest.up_next_name')))
-          .data!;
+      String upNextName() =>
+          tester.widget<Text>(find.byKey(const Key('rest.up_next_name'))).data!;
+      final before = upNextName();
+      // _tap scrolls the lazy list and takes .first itself.
+      await _tap(tester, next);
+      if (upNextName() == before) {
+        // The first candidate was the planned up-next lift (a no-op): take
+        // the next built candidate so the pick is proven.
+        final keys = next
+            .evaluate()
+            .map((e) => e.widget.key! as ValueKey<String>)
+            .toList();
+        expect(keys.length, greaterThan(1), reason: 'a second candidate');
+        await _tap(tester, find.byKey(keys[1]));
+      }
+      final upNext = upNextName();
+      expect(upNext, isNot(before), reason: 'NEXT made another lift up next');
       await _tap(tester, find.text('SKIP REST'));
       await _waitFor(tester, 'picked_current', find.text('DONE'));
       expect(find.text(upNext), findsWidgets);
