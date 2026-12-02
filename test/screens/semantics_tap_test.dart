@@ -7,7 +7,9 @@ import 'package:gym_supreme/screens/body_screen.dart';
 import 'package:gym_supreme/screens/diagnostics_panel.dart';
 import 'package:gym_supreme/screens/gym_setup_screen.dart';
 import 'package:gym_supreme/screens/history_screen.dart';
+import 'package:gym_supreme/screens/lift_detail_screen.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
+import 'package:gym_supreme/screens/progress_model.dart';
 import 'package:gym_supreme/screens/picker_screen.dart';
 import 'package:gym_supreme/screens/post_workout_screen.dart';
 import 'package:gym_supreme/screens/starting_weights_screen.dart';
@@ -21,6 +23,7 @@ import 'fixtures.dart';
 import 'gym_setup_fixtures.dart';
 import 'live_fixtures.dart';
 import 'planner_fixtures.dart';
+import 'progress_fixtures.dart' as pf;
 import 'summary_fixtures.dart';
 
 /// Every enabled button a screen reader announces must also have a tap
@@ -116,6 +119,23 @@ void main() {
         onSave: (_, _, _) async => true,
         onDelete: (_) async => true,
       ),
+    ),
+    // F5: the lift page (range chips, show more, left-out toggle).
+    'lift page': LiftDetailScreen(
+      view: buildLiftDetailFrom(
+        LiftDetailInput(
+          ProgressInput(
+            workouts: pf.typoWorkouts(),
+            catalog: pf.progressCatalog,
+            gymNames: pf.gymNames,
+            profile: const Profile(),
+            nowMs: pf.progressNow,
+            tzOffsetMin: 0,
+          ),
+          pf.bench,
+        ),
+      )!,
+      onConfirm: (_) {},
     ),
     'picker': PickerScreen(
       gym: condo,

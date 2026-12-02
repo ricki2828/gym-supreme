@@ -5,6 +5,7 @@ library;
 import '../catalog.dart';
 import '../model.dart';
 import 'e1rm.dart';
+import 'lift_detail.dart';
 
 const int _dayMs = 86400000;
 
@@ -645,6 +646,115 @@ class StrengthAnalysis {
       }
     }
     return out;
+  }
+
+  /// F5: the lift page for one lift. [gymId] picks the gym of a per-gym lift
+  /// (default: the one trained most recently, as [bestFor]) and limits a
+  /// merged lift to one gym's workouts when given. [tzOffsetMin] places "this
+  /// week" (as [weekly]). Null when the lift has no stored set at all.
+  LiftDetail? liftDetail(String exerciseId, {String? gymId, int? tzOffsetMin}) {
+    final key = _resolve(exerciseId, gymId);
+    if (key == null) return null;
+    final at = key.indexOf('@');
+    final locked = at < 0 ? null : key.substring(at + 1);
+    final gym = locked ?? gymId;
+    final live = {for (final w in _live) w.uuid: w};
+    final verdicts = [
+      for (final v in _byExercise[exerciseId] ?? const <SetVerdict>[])
+        if (live.containsKey(v.workoutUuid) && (gym == null || v.gymId == gym))
+          v,
+    ];
+    if (verdicts.isEmpty) return null;
+    final es = _strengthFor(
+      exerciseId,
+      key,
+      locked,
+      gymFilter: locked == null ? gymId : null,
+    );
+    final allDays = [
+      for (final d in _days[key] ?? const <_LiftDay>[])
+        if (gym == null || d.point.gymId == gym) d.point,
+    ];
+    final inWin = [
+      for (final p in allDays)
+        if (_inWindow(p.startedAtMs)) p,
+    ];
+    final change = inWin.length < 2 || inWin.first.e1rm.grams <= 0
+        ? null
+        : (inWin.last.e1rm.grams - inWin.first.e1rm.grams) /
+              inWin.first.e1rm.grams;
+
+    // Rep maxes: heaviest load for at least n reps, from the sets that
+    // counted (plus those over 12 reps, which have no e1RM but did happen).
+    final rm = <int, int>{};
+    for (final v in verdicts) {
+      if (v.reason != null && v.reason != RejectReason.repsOver12) continue;
+      final r = v.set.reps, l = v.set.loadG;
+      if (r == null || l == null || l <= 0) continue;
+      for (final n in repMaxLadder) {
+        if (r >= n && l > (rm[n] ?? 0)) rm[n] = l;
+      }
+    }
+
+    // Sessions, newest first; weekly volume of this lift.
+    final byWorkout = <String, List<SetVerdict>>{};
+    for (final v in verdicts) {
+      if (v.reason == RejectReason.skipped || v.reason == RejectReason.timed) {
+        continue;
+      }
+      (byWorkout[v.workoutUuid] ??= []).add(v);
+    }
+    final sessions = [
+      for (final e in byWorkout.entries)
+        if (e.value.isNotEmpty)
+          LiftSession(
+            workoutUuid: e.key,
+            startedAtMs: live[e.key]!.startedAtMs,
+            tzOffsetMin: live[e.key]!.tzOffsetMin,
+            gymId: live[e.key]!.gymId,
+            sets: [
+              for (final v in e.value)
+                LiftSessionSet(
+                  setId: v.set.setId,
+                  reps: v.set.reps,
+                  loadG: v.set.loadG,
+                  counted:
+                      v.reason == null || v.reason == RejectReason.repsOver12,
+                ),
+            ],
+          ),
+    ]..sort((a, b) => b.startedAtMs.compareTo(a.startedAtMs));
+
+    final volByWeek = <int, int>{};
+    for (final v in verdicts) {
+      if (v.reason == RejectReason.typoUnconfirmed) continue;
+      final w = live[v.workoutUuid]!;
+      final k = _weekStart(w).millisecondsSinceEpoch;
+      volByWeek[k] = (volByWeek[k] ?? 0) + v.set.volumeGReps;
+    }
+    final offset = tzOffsetMin ?? (_live.isEmpty ? 0 : _live.last.tzOffsetMin);
+    final thisWeek = _mondayOf(
+      DateTime.fromMillisecondsSinceEpoch(nowMs + offset * 60000, isUtc: true),
+    );
+    int vol(int back) =>
+        volByWeek[thisWeek
+            .subtract(Duration(days: 7 * back))
+            .millisecondsSinceEpoch] ??
+        0;
+    final avg4 = (vol(1) + vol(2) + vol(3) + vol(4)) / 4;
+
+    return LiftDetail(
+      exerciseId: exerciseId,
+      gymId: locked,
+      best: es?.best,
+      bestSolid: es?.bestSolid,
+      points: allDays,
+      changePct: change,
+      repMaxesG: rm,
+      weekVolumeGReps: vol(0),
+      avg4WeekVolumeGReps: avg4,
+      sessions: sessions,
+    );
   }
 
   /// Weekly volume and hard sets for the last [weeks] weeks, ending with the
