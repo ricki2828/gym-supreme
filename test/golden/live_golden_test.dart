@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
+import 'package:gym_supreme/widgets/session_log_sheet.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
@@ -178,5 +179,124 @@ void main() {
   testWidgets(
     'reorder sheet, 1.3x text',
     (t) => sheet(t, 'reorder_sheet_large_font', 1.3),
+  );
+
+  // F3: "THIS SESSION" over the set screen, and the edit sheet over it.
+  Future<void> logShot(WidgetTester tester, String name, Widget sheet) async {
+    phone(tester);
+    final home = Scaffold(
+      backgroundColor: WorkoutType.pull.colour,
+      body: Stack(
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Material(
+              color: Lit.ground,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
+              child: sheet,
+            ),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
+        home: home,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byWidget(home),
+      matchesGoldenFile('goldens/$name.png'),
+    );
+  }
+
+  LogSet done(String id, int n, int reps, int loadG) => LogSet(
+    setId: id,
+    ordinal: n,
+    state: LogSetState.done,
+    reps: reps,
+    loadG: loadG,
+    unit: LoadUnit.kgEach,
+  );
+  final logView = SessionLogView(
+    doneSets: 6,
+    totalSets: 8,
+    minutes: 21,
+    groups: [
+      LogGroup(
+        exerciseId: 'bench',
+        name: 'Dumbbell bench press',
+        state: LogGroupState.done,
+        sets: [
+          done('a', 1, 10, 22000),
+          done('b', 2, 10, 22000),
+          done('c', 3, 8, 22000),
+        ],
+      ),
+      LogGroup(
+        exerciseId: 'incline',
+        name: 'Incline dumbbell press',
+        state: LogGroupState.done,
+        sets: [
+          done('d', 1, 10, 18000),
+          done('e', 2, 10, 18000),
+          done('f', 3, 9, 18000),
+        ],
+      ),
+      const LogGroup(
+        exerciseId: 'fly',
+        name: 'Cable fly',
+        state: LogGroupState.now,
+        sets: [
+          LogSet(
+            setId: 'g',
+            ordinal: 1,
+            state: LogSetState.current,
+            reps: 12,
+            loadG: 15000,
+            unit: LoadUnit.kg,
+          ),
+        ],
+      ),
+    ],
+  );
+  testWidgets(
+    'session log',
+    (t) => logShot(
+      t,
+      'live_session_log',
+      SessionLogSheet(
+        view: logView,
+        accent: WorkoutType.pull.colour,
+        onEdit: (_, _) {},
+        onAddSet: (_) {},
+      ),
+    ),
+  );
+  testWidgets(
+    'session log: edit a set',
+    (t) => logShot(
+      t,
+      'live_session_log_edit',
+      Container(
+        color: Lit.ink,
+        child: EditSetSheet(
+          group: logView.groups.first,
+          set: logView.groups.first.sets[2],
+          accent: WorkoutType.pull.colour,
+          canDelete: true,
+          stepLoad: (g, d) => g,
+          onSave: (_, _, _) async => true,
+          onDelete: (_) async => true,
+        ),
+      ),
+    ),
   );
 }

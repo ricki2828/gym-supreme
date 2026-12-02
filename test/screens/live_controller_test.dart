@@ -1122,10 +1122,47 @@ void main() {
       final id = c.snapshot!.exercises.first.exerciseId;
       final n = c.snapshot!.exercises.first.sets.length;
       final rev = port.rev;
-      expect(await c.addSetTo(id), isTrue);
+      expect((await c.addSetTo(id)).ok, isTrue);
       expect(port.rev, rev + 1);
       expect(c.snapshot!.exercises.first.sets.length, n + 1);
-      expect(await c.addSetTo('no-such-lift'), isFalse);
+      expect((await c.addSetTo('no-such-lift')).ok, isFalse);
+    });
+
+    test('+ add a set on a FINISHED lift keeps the current lift current', () async {
+      await startPush();
+      // Finish the first lift, so the second is current and the first is done.
+      while (c.snapshot!.current?.exercise == 0) {
+        if (c.snapshot!.currentSet!.targetLoadG == null) await c.load(1);
+        await c.done();
+        await c.skipRest();
+      }
+      final s0 = c.snapshot!;
+      final doneId = s0.exercises[0].exerciseId;
+      final curId = s0.exercises[s0.current!.exercise].exerciseId;
+      final curName = s0.exercises[s0.current!.exercise].name;
+      final rev = port.rev;
+      final r = await c.addSetTo(doneId);
+      expect(r.ok, isTrue);
+      expect(r.after, curName);
+      expect(port.rev, rev + 1, reason: 'add + move is one rev');
+      final s = c.snapshot!;
+      expect(s.exercises[s.current!.exercise].exerciseId, curId);
+      expect(s.exercises[s.current!.exercise + 1].exerciseId, doneId);
+      expect(
+        s.exercises[s.current!.exercise + 1].sets.last.state,
+        eng.SetState.pending,
+      );
+    });
+
+    test('+ add a set on the CURRENT lift just adds', () async {
+      await startPush();
+      final cur = c.snapshot!;
+      final id = cur.exercises[cur.current!.exercise].exerciseId;
+      final n = cur.exercises[cur.current!.exercise].sets.length;
+      final r = await c.addSetTo(id);
+      expect(r.ok, isTrue);
+      expect(r.after, isNull);
+      expect(c.snapshot!.exercises[cur.current!.exercise].sets.length, n + 1);
     });
   });
 }

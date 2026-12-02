@@ -544,3 +544,67 @@ int liveWeeklyStreak({
       weekOfMs(latestStartedAtMs, latestTzOffsetMin);
   return gap > 1 ? 0 : streakAsOfLatest();
 }
+
+/// The session log (F3): every lift of the running session as a group, done
+/// lifts first, the one on screen next, the rest after, each in session order.
+SessionLogView sessionLogViewOf(
+  eng.SessionSnapshot s, {
+  required int elapsedS,
+}) {
+  final cur = s.current?.exercise;
+  var done = 0, total = 0;
+  final groups = <LogGroup>[];
+  for (var i = 0; i < s.exercises.length; i++) {
+    final ex = s.exercises[i];
+    final unit = unitOfKind(ex.loadKind);
+    final cursor = s.currentSet?.setId;
+    final sets = <LogSet>[];
+    for (final x in ex.sets) {
+      total++;
+      if (x.state == eng.SetState.done) done++;
+      final tile = switch (x.state) {
+        eng.SetState.done => LogSetState.done,
+        eng.SetState.skipped => LogSetState.skipped,
+        eng.SetState.pending =>
+          x.setId == cursor ? LogSetState.current : LogSetState.pending,
+      };
+      final d = x.state == eng.SetState.done;
+      sets.add(
+        LogSet(
+          setId: x.setId,
+          ordinal: x.setOrdinal,
+          state: tile,
+          reps: d ? x.reps : x.targetReps,
+          loadG: d ? x.loadG : x.targetLoadG,
+          unit: unit,
+          timed: x.kind == eng.SetKind.timed,
+        ),
+      );
+    }
+    groups.add(
+      LogGroup(
+        exerciseId: ex.exerciseId,
+        name: ex.name,
+        state: i == cur
+            ? LogGroupState.now
+            : ex.sets.any((x) => x.state == eng.SetState.pending)
+            ? LogGroupState.next
+            : LogGroupState.done,
+        sets: sets,
+      ),
+    );
+  }
+  int rank(LogGroupState g) => g.index;
+  // Stable: finished lifts, then the one on screen, then what is still to do.
+  final order = [for (var i = 0; i < groups.length; i++) i]
+    ..sort((a, b) {
+      final r = rank(groups[a].state).compareTo(rank(groups[b].state));
+      return r != 0 ? r : a.compareTo(b);
+    });
+  return SessionLogView(
+    groups: [for (final i in order) groups[i]],
+    doneSets: done,
+    totalSets: total,
+    minutes: elapsedS ~/ 60,
+  );
+}

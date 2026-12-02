@@ -177,3 +177,77 @@ String thousands(int n) {
   }
   return b.toString();
 }
+
+// ---- the session log (F3) -----------------------------------------------
+
+enum LogSetState { done, current, pending, skipped }
+
+/// One set row in the session log.
+class LogSet {
+  const LogSet({
+    required this.setId,
+    required this.ordinal,
+    required this.state,
+    required this.reps,
+    required this.loadG,
+    required this.unit,
+    this.timed = false,
+  });
+  final String setId;
+
+  /// 1-based within its lift.
+  final int ordinal;
+
+  /// done, current (the set on screen), pending (target) or skipped.
+  final LogSetState state;
+
+  /// Logged reps for a done set, the target for a pending one.
+  final int? reps;
+  final int? loadG;
+  final LoadUnit unit;
+
+  /// A timer block: shown, never edited here.
+  final bool timed;
+
+  bool get canEdit => state == LogSetState.done && !timed && reps != null;
+}
+
+enum LogGroupState { done, now, next }
+
+/// One lift in the session log.
+class LogGroup {
+  const LogGroup({
+    required this.exerciseId,
+    required this.name,
+    required this.state,
+    required this.sets,
+  });
+  final String exerciseId;
+  final String name;
+  final LogGroupState state;
+  final List<LogSet> sets;
+}
+
+/// Everything the "THIS SESSION" sheet shows: finished lifts first, then the
+/// one on screen, then the ones still to come.
+class SessionLogView {
+  const SessionLogView({
+    required this.groups,
+    required this.doneSets,
+    required this.totalSets,
+    required this.minutes,
+  });
+  final List<LogGroup> groups;
+  final int doneSets;
+  final int totalSets;
+  final int minutes;
+}
+
+/// "10 × 22 kg ea", "12 reps" (no load), "skipped".
+String logSetLine(LogSet s) {
+  if (s.state == LogSetState.skipped) return 'skipped';
+  if (s.timed) return 'timer block';
+  final reps = s.reps == null ? '?' : '${s.reps}';
+  final load = loadLabel(s.loadG, s.unit);
+  return load.isEmpty ? '$reps reps' : '$reps × $load';
+}

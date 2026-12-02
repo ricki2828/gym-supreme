@@ -200,6 +200,7 @@ class LiveScreen extends StatelessWidget {
     this.onUndo,
     this.onSwap,
     this.onAddSet,
+    this.onOpenLog,
     this.setExtra,
     this.actions = const [],
     this.restPlanner,
@@ -273,6 +274,9 @@ class LiveScreen extends StatelessWidget {
 
   /// One more set on the current exercise.
   final VoidCallback? onAddSet;
+
+  /// F3: open the session log (the header's LOG pill and the set rail).
+  final VoidCallback? onOpenLog;
 
   /// Finish with sets still pending asks first (P1-6: Finish used to sit
   /// beside Pause and end the workout in one tap).
@@ -424,7 +428,12 @@ class LiveScreen extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 20, 16, 20),
                 children: [
-                  _Header(view: view, ink: ink, onPause: onPause),
+                  _Header(
+                    view: view,
+                    ink: ink,
+                    onPause: onPause,
+                    onOpenLog: onOpenLog,
+                  ),
                   const SizedBox(height: 6),
                   Text(
                     view.exerciseName.toUpperCase(),
@@ -529,7 +538,12 @@ class LiveScreen extends StatelessWidget {
                 ],
               ),
             ),
-            _SetRail(rail: view.rail, accent: bg),
+            _SetRail(
+              rail: view.rail,
+              accent: bg,
+              onTap: onOpenLog,
+              label: _logLabel(view),
+            ),
           ],
         ),
       ),
@@ -620,11 +634,21 @@ class LiveScreen extends StatelessWidget {
   }
 }
 
+/// "Session log, 7 sets logged": the pill and the rail say the same.
+String _logLabel(LiveView v) =>
+    'Session log, ${v.doneSets} ${v.doneSets == 1 ? 'set' : 'sets'} logged';
+
 class _Header extends StatelessWidget {
-  const _Header({required this.view, required this.ink, this.onPause});
+  const _Header({
+    required this.view,
+    required this.ink,
+    this.onPause,
+    this.onOpenLog,
+  });
   final LiveView view;
   final Color ink;
   final VoidCallback? onPause;
+  final VoidCallback? onOpenLog;
   @override
   Widget build(BuildContext context) => Row(
     children: [
@@ -652,6 +676,40 @@ class _Header extends StatelessWidget {
         style: LitType.cap(14, ink),
         semanticsLabel: '${view.elapsedS ~/ 60} minutes in',
       ),
+      if (onOpenLog != null) ...[
+        const SizedBox(width: 4),
+        Semantics(
+          button: true,
+          label: _logLabel(view),
+          excludeSemantics: true,
+          onTap: onOpenLog,
+          child: InkWell(
+            key: const Key('live.log'),
+            onTap: onOpenLog,
+            customBorder: const StadiumBorder(),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: ShapeDecoration(
+                  shape: StadiumBorder(
+                    side: BorderSide(color: ink, width: 1.5),
+                  ),
+                ),
+                child: Text(
+                  'LOG ${view.doneSets}',
+                  style: LitType.cap(12, ink),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
       if (onPause != null) ...[
         const SizedBox(width: 4),
         TextButton.icon(
@@ -661,8 +719,19 @@ class _Header extends StatelessWidget {
             foregroundColor: ink,
             minimumSize: const Size(48, 48),
           ),
-          icon: const Icon(Icons.pause, size: 20),
-          label: Text('Pause', style: LitType.body(14, ink, FontWeight.w700)),
+          // With the LOG pill on a narrow phone or at large text the label
+          // would squeeze the set count out of the header: icon only (the
+          // icon then carries the name for screen readers).
+          icon: Icon(
+            Icons.pause,
+            size: 20,
+            semanticLabel: onOpenLog != null && _narrowHeader(context)
+                ? 'Pause'
+                : null,
+          ),
+          label: onOpenLog != null && _narrowHeader(context)
+              ? const SizedBox.shrink()
+              : Text('Pause', style: LitType.body(14, ink, FontWeight.w700)),
         ),
       ],
     ],
@@ -1382,13 +1451,22 @@ class _Pill extends StatelessWidget {
 
 /// The set strip on the right edge (b-live): last set on top.
 class _SetRail extends StatelessWidget {
-  const _SetRail({required this.rail, required this.accent});
+  const _SetRail({
+    required this.rail,
+    required this.accent,
+    this.onTap,
+    this.label = 'Session log',
+  });
+  final String label;
   final List<SetTile> rail;
   final Color accent;
+
+  /// F3: a tap on any tile opens the session log.
+  final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
     final n = rail.length;
-    return ExcludeSemantics(
+    final tiles = ExcludeSemantics(
       child: SizedBox(
         width: 46,
         child: Padding(
@@ -1406,6 +1484,19 @@ class _SetRail extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+    if (onTap == null) return tiles;
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        key: const Key('live.rail'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: tiles,
       ),
     );
   }

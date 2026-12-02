@@ -18,6 +18,7 @@ void main() {
     expect(Features.lockDone, _want('lockdone'));
     expect(Features.health, _want('health'));
     expect(Features.planner, _want('planner'));
+    expect(Features.sessionLog, _want('sessionlog'));
     if (_features == 'all') {
       // Direct check, independent of the parser copy above.
       expect([

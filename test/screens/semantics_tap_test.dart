@@ -13,6 +13,7 @@ import 'package:gym_supreme/screens/post_workout_screen.dart';
 import 'package:gym_supreme/screens/starting_weights_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/screens/weight_list_screen.dart';
+import 'package:gym_supreme/widgets/session_log_sheet.dart';
 import 'package:gym_supreme/screens/workout_detail_screen.dart';
 
 import 'diagnostics_fixtures.dart';
@@ -56,6 +57,66 @@ void main() {
   void noop1(Object? _) {}
 
   final screens = <String, Widget>{
+    // F3: the LOG pill and the rail, the session log and its edit sheet.
+    'live (log pill)': LiveScreen(
+      view: liveView(doneSets: 3),
+      onDone: noop,
+      onPause: noop,
+      onFinish: noop,
+      onOpenLog: noop,
+    ),
+    'session log': Scaffold(
+      body: SessionLogSheet(
+        view: SessionLogView(
+          doneSets: 1,
+          totalSets: 2,
+          minutes: 3,
+          groups: [
+            LogGroup(
+              exerciseId: 'bench',
+              name: 'Bench',
+              state: LogGroupState.now,
+              sets: const [
+                LogSet(
+                  setId: 'a',
+                  ordinal: 1,
+                  state: LogSetState.done,
+                  reps: 10,
+                  loadG: 20000,
+                  unit: LoadUnit.kgEach,
+                ),
+              ],
+            ),
+          ],
+        ),
+        accent: const Color(0xFFFF6FB5),
+        onEdit: (_, _) {},
+        onAddSet: (_) {},
+      ),
+    ),
+    'session log edit': Scaffold(
+      body: EditSetSheet(
+        group: const LogGroup(
+          exerciseId: 'bench',
+          name: 'Bench',
+          state: LogGroupState.now,
+          sets: [],
+        ),
+        set: const LogSet(
+          setId: 'a',
+          ordinal: 1,
+          state: LogSetState.done,
+          reps: 10,
+          loadG: 20000,
+          unit: LoadUnit.kgEach,
+        ),
+        accent: const Color(0xFFFF6FB5),
+        canDelete: true,
+        stepLoad: (g, d) => g,
+        onSave: (_, _, _) async => true,
+        onDelete: (_) async => true,
+      ),
+    ),
     'picker': PickerScreen(
       gym: condo,
       days: storyDays,
