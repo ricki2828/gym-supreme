@@ -528,7 +528,7 @@ void main() {
     (tester) async {
       engine.saveGym(engine.gymFromPreset('condo'));
       await pumpRoot(tester);
-      await tapText(tester, 'LIGHT SOMETHING UP');
+      await tapText(tester, kPickEntry);
       await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
       await tester.pumpAndSettle();
       await tapText(tester, 'START PUSH');
