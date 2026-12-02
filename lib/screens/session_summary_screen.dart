@@ -279,6 +279,8 @@ class _StatsCard extends StatelessWidget {
           Expanded(
             child: _Stat(label: 'TIME', value: clock(view.durationS)),
           ),
+          // A gutter, so big numerals never touch at large text (2x golden).
+          const SizedBox(width: 12),
           Expanded(
             child: _Stat(
               label: 'VOLUME',
@@ -286,6 +288,7 @@ class _StatsCard extends StatelessWidget {
               note: note,
             ),
           ),
+          const SizedBox(width: 12),
           Expanded(
             child: _Stat(label: 'SETS', value: '${view.setCount}', end: true),
           ),
