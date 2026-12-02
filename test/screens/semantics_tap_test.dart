@@ -19,6 +19,7 @@ import 'diagnostics_fixtures.dart';
 import 'fixtures.dart';
 import 'gym_setup_fixtures.dart';
 import 'live_fixtures.dart';
+import 'planner_fixtures.dart';
 import 'summary_fixtures.dart';
 
 /// Every enabled button a screen reader announces must also have a tap
@@ -136,6 +137,19 @@ void main() {
       onReorder: (_, _) {},
       onDoLater: noop,
       onFinish: noop,
+    ),
+    // F2: the planner rest screen (Change set, NEXT, + Queue, chips).
+    'rest (planner)': LiveScreen(
+      view: liveView(restLeftS: 60),
+      onReps: noop1,
+      onLoad: noop1,
+      onRestDelta: noop1,
+      onSkipRest: noop,
+      onReorder: (_, _) {},
+      onDoLater: noop,
+      onChangeOrder: noop,
+      onFinish: noop,
+      restPlanner: fakePlanner(),
     ),
     // 0.3 P1: bar and plates rows, the pairs editor, the plate line.
     'gym setup (bar and plates)': GymSetupScreen(

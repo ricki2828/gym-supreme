@@ -6,6 +6,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/fixtures.dart';
 import '../screens/live_fixtures.dart';
+import '../screens/planner_fixtures.dart';
 
 /// Live logging goldens against b-live.png (condo kit: dumbbells, no plate
 /// line; plate math is phase 2).
@@ -15,6 +16,7 @@ void main() {
     String name,
     LiveView v, {
     double textScale = 1.0,
+    Widget? planner,
   }) async {
     phone(tester, textScale: textScale);
     await tester.pumpWidget(
@@ -34,6 +36,7 @@ void main() {
           onChangeOrder: () {},
           onPause: () {},
           onFinish: () {},
+          restPlanner: planner,
         ),
       ),
     );
@@ -82,6 +85,26 @@ void main() {
       t,
       'all_done',
       liveView(allDone: true, doneSets: 15, volumeKg: 6420),
+    ),
+  );
+  // F2: the rest screen with the planner (Features.planner on).
+  testWidgets(
+    'rest, planner',
+    (t) => shot(
+      t,
+      'rest_planner',
+      liveView(restLeftS: 75),
+      planner: fakePlanner(),
+    ),
+  );
+  testWidgets(
+    'rest, planner, 1.3x text',
+    (t) => shot(
+      t,
+      'rest_planner_large_font',
+      liveView(restLeftS: 75),
+      textScale: 1.3,
+      planner: fakePlanner(),
     ),
   );
   testWidgets(

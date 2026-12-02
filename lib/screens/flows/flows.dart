@@ -32,6 +32,7 @@ import '../view_models.dart';
 import '../weight_list_screen.dart';
 import '../workout_detail_screen.dart';
 import '../../widgets/lit_widgets.dart';
+import '../../widgets/rest_planner.dart';
 
 /// What every flow needs. Built once by the app shell (lib/app, t5t).
 class GymDeps {
@@ -1193,6 +1194,8 @@ class LiveFlow extends StatefulWidget {
 
 class _LiveFlowState extends State<LiveFlow> {
   LiveController get c => widget.controller;
+  int? _equipRev;
+  List<eng.Equipment> _equip = const [];
 
   /// The error whose banner he dismissed; a new failure shows again.
   Object? _dismissedError;
@@ -1280,6 +1283,26 @@ class _LiveFlowState extends State<LiveFlow> {
       if (g != null) return GhostSetLine(line: g, perHand: c.currentPerHand);
     }
     return null;
+  }
+
+  /// F2: the rest screen's "Plan next" section; null (the classic rest
+  /// screen) with the flag off or no session.
+  Widget? _restPlanner() {
+    final s = c.snapshot;
+    if (!Features.planner || s == null || s.finished) return null;
+    // The kit list only changes with the session (a gym never changes
+    // mid-workout): once per rev, not on every clock tick.
+    if (_equipRev != s.rev) {
+      _equipRev = s.rev;
+      _equip = c.planEquipment();
+    }
+    return RestPlanner(
+      revision: s.rev,
+      equipment: _equip,
+      candidates: c.candidates,
+      onNext: c.slotNext,
+      onQueue: c.queueEnd,
+    );
   }
 
   /// DONE on a timer set: start an armed block, else log it (AMRAP asks for
@@ -1494,6 +1517,7 @@ class _LiveFlowState extends State<LiveFlow> {
                   onSwap: _swap,
                   onAddSet: c.addSet,
                   setExtra: _setExtra(),
+                  restPlanner: _restPlanner(),
                   actions: [
                     if (Features.timers &&
                         c.active &&
