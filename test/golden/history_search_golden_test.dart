@@ -6,13 +6,13 @@ import 'package:supreme_ui/supreme_ui.dart';
 import '../screens/fixtures.dart';
 import '../screens/history_search_fixtures.dart';
 
-/// F19 golden: the History search screen with a search typed and a filter on.
+/// F19 golden: the History search screen with the Push chip and a 3-month range on (rows are filtered by the fake).
 /// New: red on the first CI run by design.
 void main() {
   testWidgets('history search', (t) async {
     phone(t);
     t.view.physicalSize = const Size(412 * 2.625, 900 * 2.625);
-    final fake = FakeHistory(historyRowsOf(8));
+    final fake = FakeHistory(historyRowsOf(30), filter: true);
     await t.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -20,12 +20,11 @@ void main() {
         home: HistorySearchScreen(
           fetch: fake.call,
           gyms: historyGyms,
-          nowMs: 1795000000000,
+          nowMs: DateTime.utc(2026, 12, 1).millisecondsSinceEpoch,
           onOpen: (_) async {},
         ),
       ),
     );
-    await t.enterText(find.byKey(const Key('history.search')), 'bench');
     await t.tap(find.byKey(const Key('history.type.push')));
     await t.tap(find.byKey(const Key('history.range.3m')));
     await t.pumpAndSettle();

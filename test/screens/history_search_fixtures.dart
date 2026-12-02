@@ -22,16 +22,40 @@ const historyGyms = [
   (id: 'basement', name: 'Basement'),
 ];
 
-/// A fetch over [rows] that records each query it is asked.
+/// A fetch over [rows] that records each query it is asked. With [filter],
+/// it also applies the query's type, mixed, gym (by name, lower-cased) and
+/// since parts to the rows, so a screenshot shows rows that match its chips.
+/// The text part is never applied (rows carry no exercise names).
 class FakeHistory {
-  FakeHistory(this.rows);
+  FakeHistory(this.rows, {this.filter = false});
   final List<HistoryRowView> rows;
+  final bool filter;
   final queries = <eng.HistoryQuery>[];
   int lastLimit = 0;
+
+  bool _matches(HistoryRowView r, eng.HistoryQuery q) {
+    if (q.mixedOnly) {
+      if (r.type != null) return false;
+    } else if (q.typeId != null && r.type?.name != q.typeId) {
+      return false;
+    }
+    if (q.gymId != null && r.gymName.toLowerCase() != q.gymId) return false;
+    final since = q.sinceMs;
+    if (since != null && r.startedAt.millisecondsSinceEpoch < since) {
+      return false;
+    }
+    return true;
+  }
 
   List<HistoryRowView> call(eng.HistoryQuery q, int limit, int offset) {
     queries.add(q);
     lastLimit = limit;
-    return rows.skip(offset).take(limit).toList();
+    final all = filter
+        ? [
+            for (final r in rows)
+              if (_matches(r, q)) r,
+          ]
+        : rows;
+    return all.skip(offset).take(limit).toList();
   }
 }
