@@ -5,10 +5,9 @@ import 'package:gym_supreme/app/feature_flags.dart';
 /// for the names it lists (CI also runs the suite with GS_FEATURES=all).
 const String _features = String.fromEnvironment('GS_FEATURES');
 
-bool _want(String name) {
-  final names = _features.split(',').map((s) => s.trim());
-  return names.contains('all') || names.contains(name);
-}
+bool _want(String name) =>
+    _features == 'all' ||
+    _features.split(',').map((s) => s.trim()).contains(name);
 
 void main() {
   test('cut-2 flags follow GS_FEATURES (default: all off)', () {

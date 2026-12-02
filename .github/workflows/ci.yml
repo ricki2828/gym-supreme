@@ -119,11 +119,11 @@ jobs:
       - name: App tests with every cut-2 feature ON (GS_FEATURES=all; goldens excluded, they are drawn flags-off)
         # Flagged code must not rot while its flag is off in a release (review 0.1.1, item 5c).
         run: flutter test --dart-define=GS_FEATURES=all test/app test/screens test/cut2
-      - name: App tests with the zones set screen too (GS_FEATURES=all,zones; zones is opt-in, `all` does not turn it on)
+      - name: App tests with the zones set screen too (explicit list; `all` only works as the whole string, so `all,zones` would mean zones only)
         # The live flows tap Finish / Pause / Swap through the zones layout; the rest of test/screens
         # does not touch the set screen.
         run: >
-          flutter test --dart-define=GS_FEATURES=all,zones test/app
+          flutter test --dart-define=GS_FEATURES=timers,ghost,rotation,plates,lockdone,health,program,planner,zones test/app
           test/screens/flows_test.dart test/screens/discard_test.dart test/screens/lockscreen_adopt_test.dart
           test/screens/live_screen_test.dart test/screens/live_zones_test.dart
           test/screens/notification_access_test.dart test/screens/whats_next_test.dart
