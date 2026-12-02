@@ -57,6 +57,59 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  group('hero warning line', () {
+    Future<void> pumpCard(
+      WidgetTester tester, {
+      String? warning,
+      VoidCallback? onAccept,
+    }) async {
+      phone(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: RotationHeroCard(
+                type: WorkoutType.push,
+                title: 'Push',
+                dayLine: 'ROTATION · DAY 1 OF 3',
+                muscleLine: 'Chest',
+                plan: pushPlan,
+                gymName: 'Condo gym',
+                alternatives: const [('pull', 'Pull')],
+                onStart: () {},
+                onAlternative: (_) {},
+                onPickMuscles: () {},
+                warning: warning,
+                onWarningAccept: onAccept,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('no warning: no line', (tester) async {
+      await pumpCard(tester);
+      expect(find.byKey(const Key('today.hero.warning')), findsNothing);
+    });
+
+    testWidgets('warning line shows and its tap arrives', (tester) async {
+      var taps = 0;
+      await pumpCard(
+        tester,
+        warning: 'Chest trained yesterday — do Pull instead?',
+        onAccept: () => taps++,
+      );
+      expect(
+        find.text('Chest trained yesterday — do Pull instead?'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('today.hero.warning')));
+      expect(taps, 1);
+    });
+  });
+
   group('flag on', () {
     final skip = !Features.rotation; // needs GS_FEATURES=rotation|all
 

@@ -1429,7 +1429,32 @@ class _RotationHeroState extends State<RotationHero> {
     final vt = workoutTypeOf(shown);
     if (plan == null || t == null || vt == null) return _fallback();
     final names = {for (final m in widget.deps.catalog.muscles) m.id: m.name};
+    final warn = shown == r.nextId
+        ? c2.rotationWarning(
+            upcoming: r.upcoming,
+            status: _engine.muscleStatus(gymId: widget.gym.id),
+          )
+        : null;
+    final tired = warn == null
+        ? null
+        : [for (final m in warn.muscleIds.take(2)) names[m] ?? m].join(' · ');
+    final when = warn == null
+        ? ''
+        : warn.daysSince == 0
+        ? 'today'
+        : 'yesterday';
+    final suggest = warn?.suggestId == null
+        ? null
+        : eng.workoutType(warn!.suggestId!)?.name;
     return RotationHeroCard(
+      warning: warn == null
+          ? null
+          : suggest == null
+          ? '$tired trained $when'
+          : '$tired trained $when — do $suggest instead?',
+      onWarningAccept: suggest == null
+          ? null
+          : () => setState(() => _override = warn!.suggestId),
       type: vt,
       title: t.name,
       dayLine: 'ROTATION · DAY ${order.indexOf(shown) + 1} OF ${order.length}',

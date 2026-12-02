@@ -76,6 +76,31 @@ void main() {
       expect(out.last.nextId, 'pull');
     });
 
+    testWidgets('remove drops a type; the last one has no remove', (t) async {
+      final out = await pump(t, Rotation.defaults());
+      await t.tap(find.byKey(const Key('rotation.remove.pull')));
+      expect(out.single.order, ['push', 'legs']);
+      final one = await pump(t, Rotation(['push']));
+      expect(find.byKey(const Key('rotation.remove.push')), findsNothing);
+      expect(one, isEmpty);
+    });
+
+    testWidgets('add chips list the types not in the rotation', (t) async {
+      final out = await pump(t, Rotation.defaults());
+      final others = names.keys.where(
+        (k) => !['push', 'pull', 'legs'].contains(k),
+      );
+      for (final id in others) {
+        expect(find.byKey(Key('rotation.add.$id')), findsOneWidget);
+      }
+      expect(find.byKey(const Key('rotation.add.push')), findsNothing);
+      if (others.isNotEmpty) {
+        await t.tap(find.byKey(Key('rotation.add.${others.first}')));
+        expect(out.single.order.last, others.first);
+        expect(out.single.nextId, 'push');
+      }
+    });
+
     testWidgets('drag reorders and keeps next', (t) async {
       final out = await pump(t, Rotation.defaults());
       final handle = find.byIcon(Icons.drag_handle).first;
