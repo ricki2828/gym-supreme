@@ -238,6 +238,46 @@ void main() {
       expect(jsonDecode(snap.encode())['type_id'], 'push');
       await leave(tester);
     }, skip: skip);
+
+    testWidgets('starting weights set after the first-run pill reach START', (
+      tester,
+    ) async {
+      await pumpRoot(tester);
+      await tester.ensureVisible(
+        find.byKey(const Key('today.hero.minutes.45')),
+      );
+      await tester.tap(find.byKey(const Key('today.hero.minutes.45')));
+      await tester.pumpAndSettle();
+      // The hero is built cold: no starting weights yet.
+      final cold = suggest(45);
+      final lift = cold.items.firstWhere((i) => i.unit == eng.LoadUnit.kg);
+      expect(lift.loadFromStartingWeight, isFalse);
+
+      await tester.ensureVisible(
+        find.byKey(const Key('today.hero.starting_weights')),
+      );
+      await tester.tap(find.byKey(const Key('today.hero.starting_weights')));
+      await tester.pumpAndSettle();
+      engine.setStartingWeight(lift.exerciseId, 33000);
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pumpAndSettle();
+
+      final warm = suggest(45).items
+          .firstWhere((i) => i.exerciseId == lift.exerciseId);
+      expect(warm.loadFromStartingWeight, isTrue);
+      expect(warm.sets.first.loadG, 33000);
+      await tester.ensureVisible(find.byKey(const Key('today.hero.start')));
+      await tester.tap(find.byKey(const Key('today.hero.start')));
+      await tester.pumpAndSettle();
+      final snap = eng.SessionSnapshot.decode(
+        (await port.readPendingJournal())!,
+      );
+      final ex = snap.exercises.firstWhere(
+        (e) => e.exerciseId == lift.exerciseId,
+      );
+      expect(ex.sets.first.loadG, 33000);
+      await leave(tester);
+    }, skip: skip);
   });
 
   group('RotationHeroCard shaping controls', () {

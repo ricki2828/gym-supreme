@@ -1220,21 +1220,37 @@ class _RotationHeroState extends State<RotationHero> {
   /// The plan shown, and what it was built for. A new type, budget, gym or
   /// finished workout builds a fresh one (his edits belong to one plan); edits
   /// replace [_plan] through the pure plan functions. START passes [_plan].
+  String? _baseKey;
   String? _planKey;
-  eng.SessionPlan? _plan;
+  final Map<String, eng.SessionPlan?> _plans = {};
+
+  eng.SessionPlan? get _plan => _plans[_planKey];
 
   eng.GymApi get _engine => widget.deps.engine;
+
+  /// Everything a plan depends on besides the type: budget, gym, finished
+  /// workouts and his starting weights (setting them after the first-run pill
+  /// must rebuild, or START would hand out cold-start sets).
+  String _baseKeyNow(int minutes) {
+    final w = _engine.startingWeights().entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
+    final fp = [for (final e in w) '${e.key}=${e.value}'].join(',');
+    return '$minutes|${widget.gym.id}|${_engine.counters().sessionsTotal}|$fp';
+  }
 
   eng.SessionPlan? _planFor(String typeId) {
     final minutes =
         _minutes ?? _nearestBudget(_engine.settings().defaultMinutes);
-    final key =
-        '$typeId|$minutes|${widget.gym.id}|${_engine.counters().sessionsTotal}';
-    if (key != _planKey) {
-      _planKey = key;
-      _plan = _heroPlan(widget.deps, widget.gym, typeId, minutes: minutes);
+    final base = _baseKeyNow(minutes);
+    if (base != _baseKey) {
+      _baseKey = base;
+      _plans.clear();
     }
-    return _plan;
+    _planKey = typeId;
+    return _plans.putIfAbsent(
+      typeId,
+      () => _heroPlan(widget.deps, widget.gym, typeId, minutes: minutes),
+    );
   }
 
   Future<eng.PlanCandidate?> _pick(
@@ -1244,47 +1260,46 @@ class _RotationHeroState extends State<RotationHero> {
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (ctx) => SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(ctx).height * 0.75,
-        ),
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text(title, style: LitType.display(26)),
-            ),
-            if (opts.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(20),
-                child: Text('Nothing else here fits.'),
+    builder: (ctx) {
+      final muscleNames = {
+        for (final m in widget.deps.catalog.muscles) m.id: m.name,
+      };
+      return SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(ctx).height * 0.75,
+          ),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(title, style: LitType.display(26)),
               ),
-            for (final o in opts)
-              ListTile(
-                key: Key('plan.pick.${o.exerciseId}'),
-                minTileHeight: 56,
-                title: Text(o.name),
-                subtitle: Text(
-                  [
-                    o.primary
-                        .map(
-                          (m) =>
-                              '${m[0].toUpperCase()}'
-                              '${m.substring(1).replaceAll('-', ' ')}',
-                        )
-                        .join(', '),
-                    o.equipment,
-                    o.lastLine == null ? 'New' : 'Last ${o.lastLine}',
-                  ].join(' · '),
+              if (opts.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(20),
+                  child: Text('Nothing else here fits.'),
                 ),
-                onTap: () => Navigator.of(ctx).pop(o),
-              ),
-          ],
+              for (final o in opts)
+                ListTile(
+                  key: Key('plan.pick.${o.exerciseId}'),
+                  minTileHeight: 56,
+                  title: Text(o.name),
+                  subtitle: Text(
+                    [
+                      o.primary.map((m) => muscleNames[m] ?? m).join(', '),
+                      o.equipment,
+                      o.lastLine == null ? 'New' : 'Last ${o.lastLine}',
+                    ].join(' · '),
+                  ),
+                  onTap: () => Navigator.of(ctx).pop(o),
+                ),
+            ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 
   Future<void> _swap(String exerciseId, String name) async {
@@ -1302,7 +1317,9 @@ class _RotationHeroState extends State<RotationHero> {
       muscles: now.muscles,
     );
     if (add == null) return;
-    setState(() => _plan = eng.planWithSwap(now, exerciseId, add.item));
+    setState(
+      () => _plans[_planKey!] = eng.planWithSwap(now, exerciseId, add.item),
+    );
   }
 
   Future<void> _addLift() async {
@@ -1320,7 +1337,7 @@ class _RotationHeroState extends State<RotationHero> {
       muscles: now.muscles,
     );
     if (add == null) return;
-    setState(() => _plan = eng.planWithAdded(now, add.item));
+    setState(() => _plans[_planKey!] = eng.planWithAdded(now, add.item));
   }
 
   @override
@@ -1366,8 +1383,9 @@ class _RotationHeroState extends State<RotationHero> {
       onToggleEdit: () => setState(() => _editing = !_editing),
       onSwapItem: (id) =>
           _swap(id, plan!.items.firstWhere((i) => i.exerciseId == id).name),
-      onRemoveItem: (id) =>
-          setState(() => _plan = eng.planWithout(_plan ?? plan!, id)),
+      onRemoveItem: (id) => setState(
+        () => _plans[_planKey!] = eng.planWithout(_plan ?? plan!, id),
+      ),
       onAddItem: _addLift,
       onAlternative: (id) => setState(() => _override = id),
       onPickMuscles: widget.onPickMuscles,
