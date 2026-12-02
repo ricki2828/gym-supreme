@@ -16,6 +16,7 @@ import 'program/model.dart' show Variant;
 import 'program/program_store.dart' show ProgramDay, ProgramFinish;
 import 'snapshot.dart';
 import 'starting_weights.dart';
+import 'summary/session_insights.dart';
 
 /// Days-since for one muscle (plan 5.2; body map and picker).
 class MuscleStatus {
@@ -606,6 +607,10 @@ abstract interface class GymApi {
   /// [summary], or null when the uuid is unknown or deleted (0.2.1: a
   /// screen still open on a workout he just deleted).
   WorkoutSummary? summaryOrNull(String workoutUuid);
+
+  /// Summary-card insights computed as of that workout (earlier = workouts
+  /// before it, deleted excluded); null for an unknown or deleted uuid.
+  SessionInsights? insightsOrNull(String workoutUuid);
   List<HistoryRow> history({int limit, int offset});
 
   /// [history] through [query]; newest first, then [offset] / [limit] applied

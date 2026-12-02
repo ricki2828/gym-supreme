@@ -25,6 +25,7 @@ import 'program/program_store.dart';
 import 'snapshot.dart';
 import 'starting_weights.dart';
 import 'store.dart';
+import 'summary/session_insights.dart';
 
 /// Weighted sets a muscle needs in one workout to count as "trained hard"
 /// (primary 1.0, secondary 0.5). Tunable; covered by tests.
@@ -1468,6 +1469,20 @@ class GymEngine implements GymApi {
   @override
   WorkoutSummary? summaryOrNull(String workoutUuid) =>
       store.workout(workoutUuid) == null ? null : summary(workoutUuid);
+
+  @override
+  SessionInsights? insightsOrNull(String workoutUuid) {
+    final all = store.workouts();
+    final i = all.indexWhere((w) => w.uuid == workoutUuid);
+    if (i < 0) return null;
+    final earlier = all.sublist(0, i);
+    return sessionInsights(
+      all[i],
+      earlier,
+      catalog,
+      pbCount: _pbs(all[i], earlier).length,
+    );
+  }
 
   @override
   WorkoutSummary summary(String workoutUuid) {
