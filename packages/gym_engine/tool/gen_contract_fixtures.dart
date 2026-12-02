@@ -247,6 +247,19 @@ Map<String, (SessionSnapshot, List<Map<String, Object?>>)> lockCases() {
   // NEXT (Session.insertNext, one rev) and a curl queued at the END
   // (Session.queueEnd, one more rev). The lock screen finishes the bench,
   // then logs the slotted lift's sets, which no start plan ever held.
+  // F3: bench sets 0 and 1 logged, then set 0 fixed in the app (reps 8 at
+  // 25 kg, `completion: typed`, one rev, nothing carried). The lock screen
+  // then logs set 2, still at its own target.
+  final editedDone = Session.editDoneSet(
+    Session.done(
+      Session.done(fresh, '$uuid:0', nowMs: t0 + 60000),
+      '$uuid:1',
+      nowMs: t0 + 200000,
+    ),
+    '$uuid:0',
+    reps: 8,
+    loadG: 25000,
+  );
   final slotted = Session.queueEnd(
     Session.insertNext(
       Session.done(fresh, '$uuid:0', nowMs: t0 + 60000),
@@ -344,6 +357,10 @@ Map<String, (SessionSnapshot, List<Map<String, Object?>>)> lockCases() {
         _step('done', 4, 560000),
         _step('done', 1, 700000),
       ],
+    ),
+    'lockscreen_v1_after_edit_done_set': (
+      editedDone,
+      [_step('done', 2, 380000)],
     ),
     // Set ids of the planner's lifts continue the plan's (5, 6, then 7).
     'lockscreen_v1_after_planner_insert': (

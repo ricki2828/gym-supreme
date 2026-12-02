@@ -238,6 +238,92 @@ class Session {
     return _replaceSet(s, at.e, at.s, next).copyWith(rev: s.rev + 1);
   }
 
+  /// F3: fixes a DONE set's reps and/or load while the session runs. One rev.
+  /// The set stays where it is and keeps its times, source and rest; it is
+  /// marked as a hand edit: `completion: typed` and `entry: typed`, so the
+  /// one-tap rate never counts it. A first-time set stays `cold_start` (the
+  /// edit does not change that it had nothing to start from).
+  ///
+  /// Carry-forward runs as it does for Done: later PENDING sets of the lift,
+  /// planned like this one and still holding the value it logged, take the
+  /// corrected value (so a typo does not leak into the sets still to do). Sets
+  /// he stepped himself, a planned pyramid, and DONE sets are left alone: a
+  /// later done set is a fact he logged.
+  ///
+  /// No-op for a finished session, an unknown, pending, skipped or timed set,
+  /// or when nothing changes. Throws [ArgumentError] for reps < 1, a negative
+  /// load, or no load on a loaded lift (the post-workout editor's rules).
+  static SessionSnapshot editDoneSet(
+    SessionSnapshot s,
+    String setId, {
+    Object? loadG = _keep,
+    Object? reps = _keep,
+  }) {
+    if (s.finished) return s;
+    final at = _find(s, setId);
+    if (at == null) return s;
+    final ex = s.exercises[at.e];
+    final set = ex.sets[at.s];
+    if (set.state != SetState.done || set.kind != SetKind.reps) return s;
+    final load = identical(loadG, _keep) ? set.loadG : loadG as int?;
+    final r = identical(reps, _keep) ? set.reps : reps as int?;
+    if (load == set.loadG && r == set.reps) return s;
+    if (r == null || r < 1) throw ArgumentError('reps must be >= 1, got $r');
+    if (load != null && load < 0) {
+      throw ArgumentError('load must be >= 0, got $load');
+    }
+    final loaded = const {'dumbbell', 'stack', 'barbell'}.contains(ex.loadKind);
+    if (loaded && (load == null || load == 0)) {
+      throw ArgumentError('a loaded lift needs a load > 0, got $load');
+    }
+    final edited = _replaceSet(
+      s,
+      at.e,
+      at.s,
+      set.copyWith(
+        loadG: load,
+        reps: r,
+        completion: set.completion == Completion.coldStart
+            ? Completion.coldStart
+            : Completion.typed,
+        entry: SetEntry.typed,
+      ),
+    );
+    return _carryForward(
+      edited,
+      at.e,
+      at.s,
+      fromLoadG: set.loadG,
+      toLoadG: load,
+      fromReps: set.reps,
+      toReps: r,
+    ).copyWith(rev: s.rev + 1);
+  }
+
+  /// F3: removes a DONE set from the session (a set logged by mistake). One
+  /// rev; ordinals of that lift's later sets close up and a rest that set was
+  /// running ends (the next set is then ready at [nowMs], as after Skip rest).
+  /// No-op for a finished session, an unknown or not-done set, or a lift's
+  /// only set (remove the lift instead). Later targets are left alone.
+  static SessionSnapshot deleteDoneSet(
+    SessionSnapshot s,
+    String setId, {
+    required int nowMs,
+  }) {
+    if (s.finished) return s;
+    final at = _find(s, setId);
+    if (at == null) return s;
+    final ex = s.exercises[at.e];
+    if (ex.sets[at.s].state != SetState.done || ex.sets.length < 2) return s;
+    final sets = [...ex.sets]..removeAt(at.s);
+    final owned = s.rest?.setId == setId;
+    return _replaceExercise(s, at.e, ex.withSets(_renumber(sets))).copyWith(
+      rev: s.rev + 1,
+      rest: owned ? null : s.rest,
+      setReadyAtMs: owned ? nowMs : s.setReadyAtMs,
+    );
+  }
+
   /// Marks a pending set skipped. Kept for history; no volume.
   static SessionSnapshot skip(
     SessionSnapshot s,

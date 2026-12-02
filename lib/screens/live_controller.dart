@@ -322,6 +322,53 @@ class LiveController extends ChangeNotifier {
     return c == null ? s : eng.Session.addSet(s, c.exercise);
   });
 
+  /// F3: fix a logged set's reps and/or load (grams). One rev; it counts as
+  /// a hand edit (`typed`), nothing carries to later sets. False when nothing
+  /// changed, the set is not a done reps set, the values are invalid, or the
+  /// change did not reach the journal (see [lastError]).
+  Future<bool> editDoneSet(String setId, {int? reps, int? loadG}) => _applied((
+    s,
+  ) {
+    try {
+      // Omitted = unchanged (the engine's sentinel is private).
+      if (reps != null && loadG != null) {
+        return eng.Session.editDoneSet(s, setId, reps: reps, loadG: loadG);
+      }
+      if (reps != null) return eng.Session.editDoneSet(s, setId, reps: reps);
+      if (loadG != null) {
+        return eng.Session.editDoneSet(s, setId, loadG: loadG);
+      }
+      return s;
+    } on ArgumentError {
+      return s;
+    }
+  });
+
+  /// F3: delete a logged set (not a lift's only set). One rev.
+  Future<bool> deleteDoneSet(String setId) =>
+      _applied((s) => eng.Session.deleteDoneSet(s, setId, nowMs: nowMs()));
+
+  /// F3: one more set on [exerciseId], done or not, copying its last set's
+  /// targets. One rev. False when the lift is not in the session.
+  Future<bool> addSetTo(String exerciseId) => _applied((s) {
+    final i = s.exercises.indexWhere((e) => e.exerciseId == exerciseId);
+    return i < 0 ? s : eng.Session.addSet(s, i);
+  });
+
+  /// Runs [f] as one transition; true when it changed the snapshot and the
+  /// change was accepted (a stale-rev catch-up drops it).
+  Future<bool> _applied(
+    eng.SessionSnapshot Function(eng.SessionSnapshot) f,
+  ) async {
+    var changed = false;
+    await _transition((s) {
+      final next = f(s);
+      changed = !identical(next, s);
+      return next;
+    });
+    return changed && !_caughtUp && lastError == null;
+  }
+
   /// Swap the current exercise for [item] (only before any set of it is
   /// logged; the engine refuses otherwise). Counts toward the swaps metric.
   /// [replacingId]: the exercise the swap sheet was opened for. If a Done
