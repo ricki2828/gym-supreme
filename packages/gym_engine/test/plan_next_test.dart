@@ -1,7 +1,7 @@
 // F2 slice 1: the rest-screen planner. Session.insertNext / queueEnd (one rev
 // each, resume-safe, order-safe) and GymEngine.planNextCandidates /
 // plannedAdd (kit, equipment and muscle filters, last performance).
-import 'package:gym_engine/cut2.dart' show ghostsForSession;
+import 'package:gym_engine/cut2.dart' show ghostFor, ghostInputFromRecord;
 import 'package:gym_engine/gym_engine.dart';
 import 'package:test/test.dart';
 
@@ -418,22 +418,23 @@ void main() {
         expect(last.sets.map((x) => x.reps), [
           for (var i = 0; i < total; i++) 10 - i,
         ]);
-        // Ghost of the next session: same sets, ordinals ascending.
-        final next = Session.start(
-          e.suggest(gymId: r.g1, muscleIds: const ['chest'], typeId: 'push'),
-          nowMs: r.now + 86400000,
-          tzOffsetMin: 480,
-          workoutUuid: 'u2',
+        // Ghost of the next session, asked for this lift directly: all the
+        // sets, ordinals ascending, in the order logged.
+        final ghost = ghostFor(
+          gymId: r.g1,
+          exerciseId: id,
+          beforeMs: r.now + 86400000,
+          workouts: [
+            for (final w in e.store.workouts()) ghostInputFromRecord(w),
+          ],
         );
-        final ghost = ghostsForSession(next, e.store.workouts())[id];
-        if (ghost != null) {
-          expect(ghost.sets.map((x) => x.setOrdinal), [
-            for (var i = 1; i <= total; i++) i,
-          ]);
-          expect(ghost.sets.map((x) => x.reps), [
-            for (var i = 0; i < total; i++) 10 - i,
-          ]);
-        }
+        expect(ghost, isNotNull);
+        expect(ghost!.sets.map((x) => x.setOrdinal), [
+          for (var i = 1; i <= total; i++) i,
+        ]);
+        expect(ghost.sets.map((x) => x.reps), [
+          for (var i = 0; i < total; i++) 10 - i,
+        ]);
       },
     );
 
