@@ -59,7 +59,7 @@ data class SnapshotView(
         val unit = if (c.timed) "timed" else c.loadKind
         val loaded = unit != "timed" && unit != "bodyweight" && unit != "distance"
         if (loaded && c.loadG == null) return "Set starting weight in the app"
-        return formatSet(c.reps, c.loadG, unit, c.unilateral)
+        return formatSet(c.reps, c.loadG, unit)
     }
 
     companion object {
@@ -141,19 +141,19 @@ data class SnapshotView(
         /**
          * The one set notation (U40), twin of gym_engine formatSet: "10 × 22.5 kg ea", "10 × 40 kg",
          * "12 reps", "12 × bodyweight + 10 kg", "0:45". Pinned by setformat_v1_vectors.json, which the
-         * Dart test reads too. [kind] is the snapshot load kind ("dumbbell", "stack", "bodyweight", "timed", ...).
+         * Dart test reads too. [kind] is the snapshot load kind ("dumbbell", "stack", "bodyweight", "timed", ...);
+         * "ea" means per implement (dumbbell), never the `unilateral` flag.
          */
-        fun formatSet(reps: Long?, loadG: Long?, kind: String, unilateral: Boolean = false): String {
-            val each = kind == "dumbbell" || (unilateral && kind != "timed" && kind != "distance")
+        fun formatSet(reps: Long?, loadG: Long?, kind: String): String {
             return when (kind) {
                 "timed", "distance" -> {
                     if (reps == null) return "Timed"
                     val t = clock(reps)
                     if (loadG == null || loadG == 0L) t else "$t · ${kg(loadG)}"
                 }
-                "stack", "barbell", "plates", "dumbbell" -> loaded(reps, loadG, each)
+                "stack", "barbell", "plates" -> loaded(reps, loadG, false)
+                "dumbbell" -> loaded(reps, loadG, true)
                 else -> {
-                    if (unilateral) return loaded(reps, loadG, true)
                     val added = if (loadG == null || loadG == 0L) null else "+ " + kg(loadG)
                     when {
                         added == null -> if (reps == null) "bodyweight" else "$reps reps"

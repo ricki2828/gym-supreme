@@ -360,7 +360,6 @@ class PbRow {
     required this.date,
     required this.setText,
     required this.ago,
-    this.gainKg,
   });
   final String lift;
 
@@ -373,9 +372,6 @@ class PbRow {
 
   /// "today", "3 days ago", "2 weeks ago", or the date past two months.
   final String ago;
-
-  /// Null for a lift's first best.
-  final double? gainKg;
 }
 
 class MuscleSets {
@@ -632,9 +628,6 @@ ProgressView buildProgress({
           unit: eng.setUnitOfKind(catalog.exercise(ex)?.load ?? 'stack'),
         ),
         ago: pbAgoLabel(nowMs - at, date: dayOf(at)),
-        gainKg: e.previousG == null
-            ? null
-            : (e.point.e1rm.grams - e.previousG!) / 1000,
       ),
     ));
   }

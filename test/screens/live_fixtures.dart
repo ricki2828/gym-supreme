@@ -45,7 +45,7 @@ LiveView liveView({
   unit: unit,
   targetReps: targetReps,
   targetLoadG: targetLoadG,
-  lastTime: targetLoadG == null ? null : 'Last time 3 × 10 · 22 kg ea',
+  lastTime: targetLoadG == null ? null : 'Last time 3 sets · 10 × 22 kg ea',
   restS: restS,
   upNext: pushPlan.items.sublist(1),
   queue: pushPlan.items,

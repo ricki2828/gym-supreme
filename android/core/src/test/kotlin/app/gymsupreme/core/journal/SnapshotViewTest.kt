@@ -72,10 +72,21 @@ class SnapshotViewTest {
         for (v in vectors) {
             assertEquals(
                 v["expected"],
-                SnapshotView.formatSet(v["reps"] as Long?, v["loadG"] as Long?, v["kind"] as String, v["unilateral"] as Boolean),
+                SnapshotView.formatSet(v["reps"] as Long?, v["loadG"] as Long?, v["kind"] as String),
                 v.toString(),
             )
         }
+    }
+
+    @Test
+    fun `a unilateral flag does not add ea (one-arm cable row reads plain kg)`() {
+        val v = SnapshotView.of(
+            snap(
+                "active", "null",
+                """{"exercise_id":"x","name":"Row","load_kind":"stack","unilateral":true,"rest_s":90,"rep_lo":8,"rep_hi":12,"sets":[${set("a", "pending", 15000, 10)}]}""",
+            ),
+        )
+        assertEquals("10 × 15 kg", v.doneLine())
     }
 
     @Test

@@ -334,10 +334,6 @@ void main() {
       expect(pbAgoLabel(80 * day, date: '2 Sep'), '2 Sep');
       expect(pbAgoLabel(-5, date: 'x'), 'today');
     });
-
-    test('first data: the one best has no gain', () {
-      expect(firstData().pbs.every((p) => p.gainKg == null), isTrue);
-    });
   });
 }
 

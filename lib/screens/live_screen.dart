@@ -69,7 +69,7 @@ class LiveView {
   final int? targetReps;
   final int? targetLoadG;
 
-  /// "Last time 3 × 10 · 22 kg ea", or null.
+  /// "Last time 3 sets · 10 × 22 kg ea", or null.
   final String? lastTime;
 
   /// The starting weight he typed for this lift (0.3 S1) when it seeded

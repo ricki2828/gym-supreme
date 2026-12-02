@@ -20,16 +20,14 @@ enum SetUnit {
   timed,
 }
 
-/// Snapshot load kind to unit. Dumbbells and unilateral lifts read "ea".
-SetUnit setUnitOfKind(String loadKind, {bool unilateral = false}) =>
-    switch (loadKind) {
-      'dumbbell' => SetUnit.kgEach,
-      'timed' || 'distance' => SetUnit.timed,
-      'stack' ||
-      'barbell' ||
-      'plates' => unilateral ? SetUnit.kgEach : SetUnit.kg,
-      _ => unilateral ? SetUnit.kgEach : SetUnit.bodyweight,
-    };
+/// Snapshot load kind to unit. "ea" means per implement (dumbbells), as the
+/// app has always shown it; a one-sided stack or cable lift reads plain kg.
+SetUnit setUnitOfKind(String loadKind) => switch (loadKind) {
+  'dumbbell' => SetUnit.kgEach,
+  'timed' || 'distance' => SetUnit.timed,
+  'stack' || 'barbell' || 'plates' => SetUnit.kg,
+  _ => SetUnit.bodyweight,
+};
 
 /// Grams as kg: up to two decimals, trailing zeros trimmed ("22.5", "21.25").
 String _kg(int grams) {

@@ -74,14 +74,19 @@ SessionPlanView planViewOf(
   ],
 );
 
-/// "Last time 3 × 10 · 22 kg ea" (sets equal) or "Last time 10, 10, 8 · 22 kg ea".
+/// "Last time 3 sets · 10 × 22 kg ea" (sets equal) or "Last time 10, 10, 8 ·
+/// 22 kg ea". The set is in the one notation, so the × always reads reps ×
+/// load, as on the ghost line.
 String? lastTimeLine(eng.LastTime? t, LoadUnit unit) {
   if (t == null || t.sets.isEmpty) return null;
   final reps = {for (final s in t.sets) s.reps};
   final loads = {for (final s in t.sets) s.loadG};
-  final work = reps.length == 1
-      ? '${t.sets.length} × ${t.sets.first.reps}'
-      : t.sets.map((s) => s.reps).join(', ');
+  if (reps.length == 1) {
+    final load = loads.length == 1 ? t.sets.first.loadG : null;
+    return 'Last time ${t.sets.length} sets · '
+        '${setText(reps.first, load, unit)}';
+  }
+  final work = t.sets.map((s) => s.reps).join(', ');
   final load = loads.length == 1 ? loadLabel(t.sets.first.loadG, unit) : '';
   return load.isEmpty ? 'Last time $work' : 'Last time $work · $load';
 }

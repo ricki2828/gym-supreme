@@ -14,10 +14,7 @@ void main() {
   test('shared vectors', () {
     expect(vectors.length, greaterThan(10));
     for (final v in vectors) {
-      final unit = setUnitOfKind(
-        v['kind']! as String,
-        unilateral: v['unilateral']! as bool,
-      );
+      final unit = setUnitOfKind(v['kind']! as String);
       expect(
         formatSet(
           reps: v['reps'] as int?,
