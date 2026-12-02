@@ -841,11 +841,24 @@ void main() {
       },
     );
 
+    /// Logs every set of the first exercise: the rest after it is the break
+    /// BETWEEN exercises (the next one is current, nothing of it logged).
+    Future<void> finishFirstLift() async {
+      final n = c.snapshot!.exercises.first.sets.length;
+      for (var i = 0; i < n; i++) {
+        if (c.view()!.loadG == null) await c.load(1);
+        await c.done();
+      }
+    }
+
     test(
-      'slotNext adds the lift right after the current one, one rev',
+      'mid-exercise, slotNext adds the lift right after the current one',
       () async {
         await startPush();
+        await c.load(1);
+        await c.done(); // first set of the first lift logged, resting
         final before = c.snapshot!;
+        final first = before.exercises.first.exerciseId;
         final cand = fresh();
         final rev = port.rev;
         expect(await c.slotNext(cand.exerciseId), PlanResult.added);
@@ -853,15 +866,83 @@ void main() {
         final ids = order();
         expect(ids.length, before.exercises.length + 1);
         expect(ids[1], cand.exerciseId);
-        expect(curId(), before.exercises.first.exerciseId);
-        final added = c.snapshot!.exercises[1];
-        expect(added.sets.length, 3);
-        expect(added.loadKind, isNotEmpty);
+        expect(curId(), first, reason: 'the lift in progress carries on');
+        expect(c.snapshot!.exercises[1].sets.length, 3);
+        expect(c.snapshot!.exercises[1].loadKind, isNotEmpty);
         // The same tap again is a no-op: it is already next.
         expect(await c.slotNext(cand.exerciseId), PlanResult.unchanged);
         expect(port.rev, rev + 1);
       },
     );
+
+    test(
+      'between exercises, NEXT puts the lift first: it is the next set',
+      () async {
+        await startPush();
+        await finishFirstLift();
+        final s0 = c.snapshot!;
+        expect(c.view()!.restLeftS, greaterThan(0));
+        final b = s0.exercises[s0.current!.exercise];
+        expect(b.anyLogged, isFalse);
+        final cand = fresh();
+        final rev = port.rev;
+        expect(await c.slotNext(cand.exerciseId), PlanResult.added);
+        expect(port.rev, rev + 1, reason: 'one rev');
+        expect(curId(), cand.exerciseId);
+        expect(
+          c.view()!.exerciseName,
+          c.snapshot!.exercises
+              .firstWhere((e) => e.exerciseId == cand.exerciseId)
+              .name,
+        );
+        expect(c.view()!.exerciseName, isNot(b.name));
+        expect(
+          c.view()!.restLeftS,
+          greaterThan(0),
+          reason: 'rest keeps running',
+        );
+        // Change set: more reps changes the planner lift's set, not B's.
+        final x = c.snapshot!.exercises.firstWhere(
+          (e) => e.exerciseId == cand.exerciseId,
+        );
+        final xReps = x.sets.first.targetReps;
+        final bReps = b.sets.first.targetReps;
+        await c.reps(1);
+        final after = c.snapshot!;
+        expect(
+          after.exercises
+              .firstWhere((e) => e.exerciseId == cand.exerciseId)
+              .sets
+              .first
+              .targetReps,
+          xReps! + 1,
+        );
+        expect(
+          after.exercises
+              .firstWhere((e) => e.exerciseId == b.exerciseId)
+              .sets
+              .first
+              .targetReps,
+          bReps,
+        );
+      },
+    );
+
+    test('between exercises, a queued lift moves to the front', () async {
+      await startPush();
+      await finishFirstLift();
+      final s0 = c.snapshot!;
+      final pend = pendingExercises(s0);
+      final b = s0.exercises[pend[0]].exerciseId;
+      final z = s0.exercises[pend.last].exerciseId;
+      expect(z, isNot(b));
+      expect(await c.slotNext(z), PlanResult.moved);
+      expect(curId(), z);
+      expect(order().where((x) => x == z).length, 1);
+      // b was current and is now second.
+      final pend2 = pendingExercises(c.snapshot!);
+      expect(c.snapshot!.exercises[pend2[1]].exerciseId, b);
+    });
 
     test('queueEnd appends; the journal head has it', () async {
       await startPush();
@@ -879,8 +960,10 @@ void main() {
 
     test('a lift already waiting is moved, not duplicated', () async {
       await startPush();
+      await c.load(1);
+      await c.done(); // mid-exercise: NEXT means right after the current lift
       final ids = order();
-      expect(ids.length, greaterThan(2));
+      expect(ids.length, greaterThan(3));
       final last = ids.last;
       expect(await c.slotNext(last), PlanResult.moved);
       expect(order()[1], last);
@@ -905,14 +988,16 @@ void main() {
       expect(curId(), cand.exerciseId);
       await c.pickNow(cand.exerciseId); // already current: nothing moves
       expect(curId(), cand.exerciseId);
-      // A second planned lift lands right after the new current one.
+      // The new current lift has nothing logged: a second planned lift goes
+      // in front of it and is the next set.
       final other = c
           .candidates(
             const eng.PlanNextFilter(scope: eng.PlanScope.anyRested, limit: 40),
           )
           .first;
       expect(await c.slotNext(other.exerciseId), PlanResult.added);
-      expect(order()[order().indexOf(cand.exerciseId) + 1], other.exerciseId);
+      expect(curId(), other.exerciseId);
+      expect(order()[order().indexOf(other.exerciseId) + 1], cand.exerciseId);
     });
 
     test('the planner lift can be logged and survives a resume', () async {
