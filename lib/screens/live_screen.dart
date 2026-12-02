@@ -207,8 +207,6 @@ class LiveScreen extends StatelessWidget {
     this.restPlanner,
     this.zones = false,
     this.onAddTimer,
-    this.onOpenLog,
-    this.logCount = 0,
   });
 
   final LiveView view;
@@ -225,11 +223,6 @@ class LiveScreen extends StatelessWidget {
   /// Zones: "Add timer" in the menu (the classic layout builds its own
   /// button in [actions]). Null hides it.
   final VoidCallback? onAddTimer;
-
-  /// Zones: the "LOG n" pill in the top bar (F3's session log); null hides it.
-  /// [logCount] is the sets logged so far.
-  final VoidCallback? onOpenLog;
-  final int logCount;
 
   /// Cut-2 slot under the last-time line (ghost line for the current set).
   final Widget? setExtra;
@@ -680,7 +673,7 @@ class LiveScreen extends StatelessWidget {
               onPause: onPause,
               menu: _menu(context),
               onOpenLog: onOpenLog,
-              logCount: logCount,
+              logCount: view.doneSets,
             ),
             Expanded(
               child: ListView(

@@ -26,7 +26,7 @@ void main() {
     bool zones = true,
     bool swap = true,
     VoidCallback? onLog,
-    int logCount = 0,
+    int? logCount,
   }) => MaterialApp(
     theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
     home: StatefulBuilder(
@@ -35,10 +35,14 @@ void main() {
         return LiveScreen(
           zones: zones,
           onOpenLog: onLog,
-          logCount: logCount,
           view:
               view ??
-              liveView(canSwap: swap, doneSets: 2, leftSets: 6, restS: restS),
+              liveView(
+                canSwap: swap,
+                doneSets: logCount ?? 2,
+                leftSets: 6,
+                restS: restS,
+              ),
           onReps: (_) {},
           onLoad: (_) {},
           onDone: () {},
