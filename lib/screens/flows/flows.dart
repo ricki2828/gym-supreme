@@ -32,6 +32,7 @@ import '../view_models.dart';
 import '../weight_list_screen.dart';
 import '../workout_detail_screen.dart';
 import '../../widgets/lit_widgets.dart';
+import '../../widgets/rest_planner.dart';
 
 /// What every flow needs. Built once by the app shell (lib/app, t5t).
 class GymDeps {
@@ -1282,6 +1283,20 @@ class _LiveFlowState extends State<LiveFlow> {
     return null;
   }
 
+  /// F2: the rest screen's "Plan next" section; null (the classic rest
+  /// screen) with the flag off or no session.
+  Widget? _restPlanner() {
+    final s = c.snapshot;
+    if (!Features.planner || s == null || s.finished) return null;
+    return RestPlanner(
+      revision: s.rev,
+      equipment: c.planEquipment(),
+      candidates: c.candidates,
+      onNext: c.slotNext,
+      onQueue: c.queueEnd,
+    );
+  }
+
   /// DONE on a timer set: start an armed block, else log it (AMRAP asks for
   /// rounds). Any other set: a plain Done.
   Future<void> _onDone() async {
@@ -1494,6 +1509,7 @@ class _LiveFlowState extends State<LiveFlow> {
                   onSwap: _swap,
                   onAddSet: c.addSet,
                   setExtra: _setExtra(),
+                  restPlanner: _restPlanner(),
                   actions: [
                     if (Features.timers &&
                         c.active &&

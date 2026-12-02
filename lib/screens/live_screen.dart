@@ -202,9 +202,15 @@ class LiveScreen extends StatelessWidget {
     this.onAddSet,
     this.setExtra,
     this.actions = const [],
+    this.restPlanner,
   });
 
   final LiveView view;
+
+  /// F2 (Features.planner): the "Plan next" section of the rest screen
+  /// ([RestPlanner]). When set, the rest screen is the planner layout; null
+  /// keeps the classic one.
+  final Widget? restPlanner;
 
   /// Cut-2 slot under the last-time line (ghost line for the current set).
   final Widget? setExtra;
@@ -382,6 +388,7 @@ class LiveScreen extends StatelessWidget {
         onMoveItem: onMoveItem,
         onChangeOrder: onChangeOrder,
         onUndo: onUndo,
+        planner: restPlanner,
         // Edit the next set while resting (X1): the current set is the next
         // one, so the same steppers apply. Not for a timer block.
         nextEdit: view.timerBlock || (onReps == null && onLoad == null)
@@ -1447,7 +1454,11 @@ class _RestScreen extends StatelessWidget {
     this.onUndo,
     this.finishBar,
     this.nextEdit,
+    this.planner,
   });
+
+  /// F2: the planner section; non-null switches to [_plannerLayout].
+  final Widget? planner;
 
   /// Steppers for the next set's reps and load; null hides them.
   final Widget? nextEdit;
@@ -1469,6 +1480,7 @@ class _RestScreen extends StatelessWidget {
     final left = view.restLeftS!;
     final choose = view.atExerciseEnd && onPickNext != null;
     final next = view.blockTitle ?? setText(view.reps, view.loadG, view.unit);
+    if (planner != null) return _plannerLayout(context, next);
     return Scaffold(
       backgroundColor: bg,
       bottomNavigationBar: finishBar,
@@ -1609,6 +1621,248 @@ class _RestScreen extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  /// F2 layout: a compact Rest Dock (clock, -15 / +15, SKIP REST), the UP
+  /// NEXT card (the next set, with its steppers behind "Change set", and the
+  /// order actions), then the planner. No duplicate Start now (U11), no
+  /// second set of steppers (U12), no inline order list.
+  Widget _plannerLayout(BuildContext context, String next) {
+    const ink = Lit.ink;
+    final left = view.restLeftS!;
+    final small = MediaQuery.sizeOf(context).height < 620;
+    return Scaffold(
+      backgroundColor: Lit.rest,
+      bottomNavigationBar: finishBar,
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          key: const Key('rest.planner'),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'REST · ${clock(view.elapsedS)}',
+                        style: LitType.cap(13, ink),
+                      ),
+                      Semantics(
+                        liveRegion: true,
+                        label: '${clock(left)} rest left',
+                        excludeSemantics: true,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            clock(left),
+                            style: LitType.display(small ? 80 : 104, ink),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 5,
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _Pill(
+                            '−15',
+                            ink,
+                            onRestDelta == null
+                                ? null
+                                : () => onRestDelta!(-15),
+                          ),
+                          _Pill(
+                            '+15',
+                            ink,
+                            onRestDelta == null ? null : () => onRestDelta!(15),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      BigButton(
+                        label: 'SKIP REST',
+                        colour: Lit.ink,
+                        ink: Colors.white,
+                        fontSize: 24,
+                        height: 52,
+                        onTap: onSkipRest,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _UpNextCard(
+              view: view,
+              next: next,
+              small: small,
+              nextEdit: nextEdit,
+              onChangeOrder: view.queue.length > 1 ? onChangeOrder : null,
+              onDoLater: view.queue.length > 1 && !view.atExerciseEnd
+                  ? onDoLater
+                  : null,
+            ),
+            const SizedBox(height: 12),
+            planner!,
+            if (view.undoLabel != null && onUndo != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: _SetLinks(
+                  ink: ink,
+                  undoLabel: view.undoLabel,
+                  onUndo: onUndo,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// UP NEXT (F2): the next set in one place. "Change set" opens its reps and
+/// weight steppers in the card; Do later and Change order sit beside it.
+class _UpNextCard extends StatefulWidget {
+  const _UpNextCard({
+    required this.view,
+    required this.next,
+    required this.small,
+    this.nextEdit,
+    this.onChangeOrder,
+    this.onDoLater,
+  });
+  final LiveView view;
+  final String next;
+  final bool small;
+  final Widget? nextEdit;
+  final VoidCallback? onChangeOrder;
+  final VoidCallback? onDoLater;
+
+  @override
+  State<_UpNextCard> createState() => _UpNextCardState();
+}
+
+class _UpNextCardState extends State<_UpNextCard> {
+  bool _open = false;
+
+  Widget _btn(
+    String label,
+    VoidCallback? onTap, {
+    required Key key,
+    required String semantic,
+    bool on = false,
+  }) => Semantics(
+    button: true,
+    enabled: onTap != null,
+    label: semantic,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: OutlinedButton(
+      key: key,
+      onPressed: onTap,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: on ? Colors.white : Lit.ink,
+        backgroundColor: on ? Lit.ink : null,
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        side: const BorderSide(color: Lit.ink, width: 1.5),
+        shape: const StadiumBorder(),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          label,
+          style: LitType.body(14, on ? Colors.white : Lit.ink, FontWeight.w800),
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final v = widget.view;
+    const ink = Lit.ink;
+    final edit = widget.nextEdit;
+    final buttons = [
+      if (edit != null)
+        _btn(
+          _open ? 'Done' : 'Change set',
+          () => setState(() => _open = !_open),
+          key: const Key('rest.change_set'),
+          semantic: _open ? 'Close the set editor' : 'Change the next set',
+          on: _open,
+        ),
+      if (widget.onDoLater != null)
+        _btn(
+          'Do later',
+          widget.onDoLater,
+          key: const Key('live.do_later'),
+          semantic: 'Do this exercise later: move it after the next one',
+        ),
+      if (widget.onChangeOrder != null)
+        _btn(
+          'Change order',
+          widget.onChangeOrder,
+          key: const Key('live.change_order'),
+          semantic: 'Change order of the exercises still to do',
+        ),
+    ];
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: Lit.ground,
+        border: Border.all(color: v.type?.colour ?? ink, width: 3),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            v.atExerciseEnd
+                ? 'UP NEXT · STARTS WHEN THE REST ENDS'
+                : 'UP NEXT · SET ${v.set} OF ${v.sets}',
+            style: LitType.cap(13, ink),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            v.exerciseName.toUpperCase(),
+            key: const Key('rest.up_next_name'),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: LitType.display(widget.small ? 26 : 32, ink),
+          ),
+          Text(
+            widget.next,
+            key: const Key('rest.up_next_set'),
+            style: LitType.body(15, Lit.inkSecondary, FontWeight.w700),
+          ),
+          if (v.plateLine != null)
+            Text(
+              v.plateLine!,
+              key: const Key('rest.plates'),
+              style: LitType.body(14, ink, FontWeight.w800),
+            ),
+          if (buttons.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 6, children: buttons),
+          ],
+          if (_open && edit != null) edit,
+        ],
       ),
     );
   }
