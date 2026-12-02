@@ -22,12 +22,16 @@ void main() {
     );
     expect(find.text('SAVE · 3'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('12 kg'));
-    // Let the snackbar finish sliding in, or the tap below misses its action.
-    await tester.pump(const Duration(milliseconds: 500));
+    // The entrance animation starts on the first frame: pump it, then let it
+    // finish, or the tap below misses its action.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 750));
     expect(find.text('SAVE · 2'), findsOneWidget);
     expect(find.textContaining('Removed 12'), findsOneWidget);
+    expect(find.text('Undo').hitTestable(), findsOneWidget);
     await tester.tap(find.text('Undo'));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 750));
     expect(find.text('SAVE · 3'), findsOneWidget);
   });
 }
