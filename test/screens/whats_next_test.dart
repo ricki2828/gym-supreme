@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:gym_supreme/app/feature_flags.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/live_controller.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
@@ -444,7 +445,7 @@ void main() {
       expect(doneIn[order().indexOf(o[3])], 1);
       expect(doneIn[order().indexOf(o[1])], 0);
       await endLive(tester);
-    });
+    }, skip: Features.planner); // planner layout: NEXT in Plan next covers this (rest_planner_test)
 
     testWidgets('rest: the default card is one tap (Start now = Skip rest)', (
       tester,
@@ -459,7 +460,7 @@ void main() {
       expect(cur(), o[1], reason: 'the default stayed current');
       expect(port.submits, before + 1, reason: 'one submit: skip rest');
       await endLive(tester);
-    });
+    }, skip: Features.planner); // the planner rest screen has no START NOW (U11)
 
     testWidgets('set screen variant: rest 0 shows the rows under DONE', (
       tester,
