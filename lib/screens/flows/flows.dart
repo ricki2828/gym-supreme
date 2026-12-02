@@ -533,6 +533,9 @@ class _TodayState extends State<_Today> {
   eng.SessionSnapshot? get pending => widget.pending;
   VoidCallback get onStart => widget.onStart;
   VoidCallback get onResume => widget.onResume;
+  Future<void> Function(eng.SessionPlan plan)? get onStartPlan =>
+      widget.onStartPlan;
+  VoidCallback? get onSwitchGym => widget.onSwitchGym;
   VoidCallback? get onDiscard => widget.onDiscard;
   VoidCallback? get onHistoryChanged => widget.onHistoryChanged;
   VoidCallback? get onOpenDiagnostics => widget.onOpenDiagnostics;
