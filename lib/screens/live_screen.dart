@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
@@ -206,6 +207,8 @@ class LiveScreen extends StatelessWidget {
     this.restPlanner,
     this.zones = false,
     this.onAddTimer,
+    this.onOpenLog,
+    this.logCount = 0,
   });
 
   final LiveView view;
@@ -222,6 +225,11 @@ class LiveScreen extends StatelessWidget {
   /// Zones: "Add timer" in the menu (the classic layout builds its own
   /// button in [actions]). Null hides it.
   final VoidCallback? onAddTimer;
+
+  /// Zones: the "LOG n" pill in the top bar (F3's session log); null hides it.
+  /// [logCount] is the sets logged so far.
+  final VoidCallback? onOpenLog;
+  final int logCount;
 
   /// Cut-2 slot under the last-time line (ghost line for the current set).
   final Widget? setExtra;
@@ -667,7 +675,13 @@ class LiveScreen extends StatelessWidget {
         bottom: false,
         child: Column(
           children: [
-            _TopBar(view: view, onPause: onPause, menu: _menu(context)),
+            _TopBar(
+              view: view,
+              onPause: onPause,
+              menu: _menu(context),
+              onOpenLog: onOpenLog,
+              logCount: logCount,
+            ),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
@@ -863,13 +877,25 @@ String _logLabel(LiveView v) =>
 /// F4 top bar: back (pause), lift and set, clock, menu. A LOG pill (F3, key
 /// 'live.log') goes between the clock and the menu.
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.view, required this.menu, this.onPause});
+  const _TopBar({
+    required this.view,
+    required this.menu,
+    this.onPause,
+    this.onOpenLog,
+    this.logCount = 0,
+  });
   final LiveView view;
   final Widget menu;
   final VoidCallback? onPause;
+  final VoidCallback? onOpenLog;
+  final int logCount;
   @override
   Widget build(BuildContext context) {
-    final line = _narrowHeader(context)
+    // With the LOG pill there is less room: drop to "SET 3/3" below 400 dp.
+    final narrow =
+        _narrowHeader(context) ||
+        (onOpenLog != null && MediaQuery.sizeOf(context).width < 400);
+    final line = narrow
         ? 'SET ${view.set}/${view.sets}'
         : 'LIFT ${view.lift}/${view.lifts} · SET ${view.set}/${view.sets}';
     return Container(
@@ -908,7 +934,37 @@ class _TopBar extends StatelessWidget {
             style: LitType.cap(13, Colors.white),
             semanticsLabel: '${view.elapsedS ~/ 60} minutes in',
           ),
-          // F3: the LOG pill goes here (key 'live.log').
+          if (onOpenLog != null) ...[
+            const SizedBox(width: 8),
+            Semantics(
+              button: true,
+              label:
+                  'Session log, $logCount ${logCount == 1 ? 'set' : 'sets'} logged',
+              excludeSemantics: true,
+              onTap: onOpenLog,
+              child: InkWell(
+                key: const Key('live.log'),
+                onTap: onOpenLog,
+                customBorder: const StadiumBorder(),
+                child: Container(
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 40,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  alignment: Alignment.center,
+                  decoration: const ShapeDecoration(
+                    color: Colors.white,
+                    shape: StadiumBorder(),
+                  ),
+                  child: Text(
+                    'LOG $logCount',
+                    style: LitType.body(13, Lit.ink, FontWeight.w800),
+                  ),
+                ),
+              ),
+            ),
+          ],
           menu,
         ],
       ),
@@ -954,105 +1010,125 @@ class _ZoneButton extends StatelessWidget {
   );
 }
 
-/// "Rest 1:30 ▾": the planned rest after this set; tap for -15 / +15.
-class _RestPill extends StatelessWidget {
+/// "Rest 1:30": the planned rest after this set; tap for -15 / +15. The
+/// sheet reads the value through [_seconds], which follows the screen's view
+/// (so it shows what the controller saved, not a local guess).
+class _RestPill extends StatefulWidget {
   const _RestPill({required this.seconds, required this.ink, this.onDelta});
   final int seconds;
   final Color ink;
   final ValueChanged<int>? onDelta;
+  @override
+  State<_RestPill> createState() => _RestPillState();
+}
+
+class _RestPillState extends State<_RestPill> {
+  late final ValueNotifier<int> _seconds = ValueNotifier(widget.seconds);
+
+  @override
+  void didUpdateWidget(_RestPill old) {
+    super.didUpdateWidget(old);
+    // After this frame: the sheet listens from another route, and a listener
+    // must not be told in the middle of a build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _seconds.value = widget.seconds;
+    });
+  }
+
+  @override
+  void dispose() {
+    _seconds.dispose();
+    super.dispose();
+  }
 
   Future<void> _open(BuildContext context) => showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
-    builder: (_) => _RestSheet(seconds: seconds, onDelta: onDelta!),
+    builder: (_) => _RestSheet(seconds: _seconds, onDelta: widget.onDelta!),
   );
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    enabled: onDelta != null,
-    label: 'Rest after this set, ${clock(seconds)}. Change',
-    excludeSemantics: true,
-    onTap: onDelta == null ? null : () => _open(context),
-    child: OutlinedButton(
-      key: const Key('live.rest'),
-      onPressed: onDelta == null ? null : () => _open(context),
-      style: OutlinedButton.styleFrom(
-        foregroundColor: ink,
-        backgroundColor: Colors.white.withValues(alpha: 0.6),
-        minimumSize: const Size(0, 44),
-        side: BorderSide(color: ink, width: 1.5),
-        shape: const StadiumBorder(),
+  Widget build(BuildContext context) {
+    final ink = widget.ink;
+    final onDelta = widget.onDelta;
+    return Semantics(
+      button: true,
+      enabled: onDelta != null,
+      label: 'Rest after this set, ${clock(widget.seconds)}. Change',
+      excludeSemantics: true,
+      onTap: onDelta == null ? null : () => _open(context),
+      child: OutlinedButton(
+        key: const Key('live.rest'),
+        onPressed: onDelta == null ? null : () => _open(context),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: ink,
+          backgroundColor: Colors.white.withValues(alpha: 0.6),
+          minimumSize: const Size(0, 44),
+          side: BorderSide(color: ink, width: 1.5),
+          shape: const StadiumBorder(),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Rest ${clock(widget.seconds)}',
+              style: LitType.body(15, ink, FontWeight.w800),
+            ),
+            // An icon, not a ▾: the bundled fonts lack that glyph (tofu).
+            Icon(Icons.arrow_drop_down, color: ink, size: 24),
+          ],
+        ),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'Rest ${clock(seconds)}',
-            style: LitType.body(15, ink, FontWeight.w800),
-          ),
-          // An icon, not a ▾: the bundled fonts lack that glyph (tofu).
-          Icon(Icons.arrow_drop_down, color: ink, size: 24),
-        ],
-      ),
-    ),
-  );
-}
-
-/// The -15 / +15 sheet. Keeps its own copy of the seconds so it moves at
-/// once (the controller saves the same change; 0..600 s like the engine).
-class _RestSheet extends StatefulWidget {
-  const _RestSheet({required this.seconds, required this.onDelta});
-  final int seconds;
-  final ValueChanged<int> onDelta;
-  @override
-  State<_RestSheet> createState() => _RestSheetState();
-}
-
-class _RestSheetState extends State<_RestSheet> {
-  late int _s = widget.seconds;
-  void _bump(int d) {
-    final next = (_s + d).clamp(0, 600);
-    if (next == _s) return;
-    widget.onDelta(next - _s);
-    setState(() => _s = next);
+    );
   }
+}
+
+/// The -15 / +15 sheet. It shows the rest the screen's view holds (0..600 s,
+/// like the engine); a tap asks the controller, and the number follows when
+/// the new snapshot arrives.
+class _RestSheet extends StatelessWidget {
+  const _RestSheet({required this.seconds, required this.onDelta});
+  final ValueListenable<int> seconds;
+  final ValueChanged<int> onDelta;
 
   @override
   Widget build(BuildContext context) => SafeArea(
     child: Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text('REST AFTER THIS SET', style: LitType.cap(13)),
-          const SizedBox(height: 4),
-          Text(
-            clock(_s),
-            key: const Key('rest.sheet.value'),
-            style: LitType.display(64),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: _Pill(
-                  '\u221215',
-                  Lit.ink,
-                  _s <= 0 ? null : () => _bump(-15),
+      child: ValueListenableBuilder<int>(
+        valueListenable: seconds,
+        builder: (_, s, _) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('REST AFTER THIS SET', style: LitType.cap(13)),
+            const SizedBox(height: 4),
+            Text(
+              clock(s),
+              key: const Key('rest.sheet.value'),
+              style: LitType.display(64),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: _Pill(
+                    '\u221215',
+                    Lit.ink,
+                    s <= 0 ? null : () => onDelta(-15),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _Pill(
-                  '+15',
-                  Lit.ink,
-                  _s >= 600 ? null : () => _bump(15),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _Pill(
+                    '+15',
+                    Lit.ink,
+                    s >= 600 ? null : () => onDelta(15),
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     ),
   );

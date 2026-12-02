@@ -394,7 +394,7 @@ void main() {
           ),
         ),
       );
-      await tapLiveFinish(tester);
+      await tester.tap(find.byKey(const Key('live.finish')));
       await tester.pumpAndSettle();
       expect(
         find.byKey(Key(nothing ? 'finish.nothing_discard' : 'finish.discard')),

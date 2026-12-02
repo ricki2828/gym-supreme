@@ -7,9 +7,10 @@
 /// lane A owns this file and decides what each APK enables.
 const String _features = String.fromEnvironment('GS_FEATURES');
 
-bool _on(String name) =>
-    _features == 'all' ||
-    _features.split(',').map((s) => s.trim()).contains(name);
+bool _on(String name) {
+  final names = _features.split(',').map((s) => s.trim());
+  return names.contains('all') || names.contains(name);
+}
 
 abstract final class Features {
   static bool get timers => _on('timers');

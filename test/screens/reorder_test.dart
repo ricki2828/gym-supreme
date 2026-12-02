@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/app/feature_flags.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/live_controller.dart';
@@ -235,23 +236,25 @@ void main() {
     }
 
     for (final scale in [1.0, 1.3]) {
-      testWidgets('Do later moves to the next exercise (text x$scale)', (
-        tester,
-      ) async {
-        await pumpLive(tester, scale: scale);
-        final first = c.view()!.exerciseName;
-        final second = c.snapshot!.exercises[1].name;
-        await reveal(tester, find.text('NOW'));
-        expect(find.text('NOW'), findsOneWidget);
-        final link = find.byKey(const Key('live.do_later'));
-        await tester.ensureVisible(link);
-        await tester.pumpAndSettle();
-        await tester.tap(link);
-        await tester.pumpAndSettle();
-        expect(c.view()!.exerciseName, second);
-        expect(c.snapshot!.exercises[1].name, first);
-        await endLive(tester);
-      });
+      testWidgets(
+        'Do later moves to the next exercise (text x$scale)',
+        (tester) async {
+          await pumpLive(tester, scale: scale);
+          final first = c.view()!.exerciseName;
+          final second = c.snapshot!.exercises[1].name;
+          await reveal(tester, find.text('NOW'));
+          expect(find.text('NOW'), findsOneWidget);
+          final link = find.byKey(const Key('live.do_later'));
+          await tester.ensureVisible(link);
+          await tester.pumpAndSettle();
+          await tester.tap(link);
+          await tester.pumpAndSettle();
+          expect(c.view()!.exerciseName, second);
+          expect(c.snapshot!.exercises[1].name, first);
+          await endLive(tester);
+        },
+        skip: Features.zones,
+      ); // classic: the inline list; zones: strip + menu (live_zones_test)
     }
 
     testWidgets('the drag list holds the current exercise first', (
@@ -268,7 +271,7 @@ void main() {
       );
       expect(find.text('NOW'), findsOneWidget);
       await endLive(tester);
-    });
+    }, skip: Features.zones); // classic only: the inline ORDER list
 
     testWidgets('Do later fits at 320x580 with 1.3x text', (tester) async {
       tester.view.physicalSize = const Size(640, 1160);

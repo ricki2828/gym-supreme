@@ -16,28 +16,47 @@ void main() {
   var timer = 0;
   final rest = <int>[];
 
+  /// The rest the "controller" holds: a tap moves it and the screen rebuilds.
+  var restS = 90;
+  void Function()? rebuild;
+
   Widget host({
     LiveView? view,
     bool timers = false,
     bool zones = true,
     bool swap = true,
+    VoidCallback? onLog,
+    int logCount = 0,
   }) => MaterialApp(
     theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
-    home: LiveScreen(
-      zones: zones,
-      view: view ?? liveView(canSwap: swap, doneSets: 2, leftSets: 6),
-      onReps: (_) {},
-      onLoad: (_) {},
-      onDone: () {},
-      onPause: () => paused++,
-      onFinish: () => finished++,
-      onDiscard: () => discarded++,
-      onDoLater: () => later++,
-      onChangeOrder: () => order++,
-      onSwap: () {},
-      onAddSet: () {},
-      onRestPlanDelta: rest.add,
-      onAddTimer: timers ? () => timer++ : null,
+    home: StatefulBuilder(
+      builder: (context, set) {
+        rebuild = () => set(() {});
+        return LiveScreen(
+          zones: zones,
+          onOpenLog: onLog,
+          logCount: logCount,
+          view:
+              view ??
+              liveView(canSwap: swap, doneSets: 2, leftSets: 6, restS: restS),
+          onReps: (_) {},
+          onLoad: (_) {},
+          onDone: () {},
+          onPause: () => paused++,
+          onFinish: () => finished++,
+          onDiscard: () => discarded++,
+          onDoLater: () => later++,
+          onChangeOrder: () => order++,
+          onSwap: () {},
+          onAddSet: () {},
+          onRestPlanDelta: (d) {
+            rest.add(d);
+            restS = (restS + d).clamp(0, 600);
+            rebuild?.call();
+          },
+          onAddTimer: timers ? () => timer++ : null,
+        );
+      },
     ),
   );
 
@@ -51,6 +70,7 @@ void main() {
 
   setUp(() {
     paused = finished = discarded = later = order = timer = 0;
+    restS = 90;
     rest.clear();
   });
 
@@ -185,5 +205,29 @@ void main() {
     expect(find.byKey(const Key('live.finish')), findsOneWidget);
     expect(find.byKey(const Key('live.menu')), findsNothing);
     expect(find.text('THIS SET'), findsNothing);
+  });
+
+  testWidgets('LOG pill (F3 slot): shown with a callback, hidden without', (
+    tester,
+  ) async {
+    screen(tester, 412, 915);
+    await tester.pumpWidget(host());
+    expect(find.byKey(const Key('live.log')), findsNothing);
+    var opened = 0;
+    await tester.pumpWidget(host(onLog: () => opened++, logCount: 7));
+    expect(find.text('LOG 7'), findsOneWidget);
+    expect(find.bySemanticsLabel('Session log, 7 sets logged'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('live.log')));
+    expect(opened, 1);
+    // At 320 dp the line drops to SET 3/3 so the pill, clock and menu fit.
+    screen(tester, 320, 580);
+    await tester.pumpWidget(host(onLog: () => opened++, logCount: 12));
+    expect(find.text('SET 3/3'), findsOneWidget);
+    expect(find.text('LOG 12'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    final log = tester.getRect(find.byKey(const Key('live.log')));
+    final menu = tester.getRect(find.byKey(const Key('live.menu')));
+    expect(log.right, lessThanOrEqualTo(menu.left + 1));
+    expect(menu.right, lessThanOrEqualTo(320));
   });
 }
