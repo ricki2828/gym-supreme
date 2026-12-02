@@ -1089,6 +1089,7 @@ class _ProgressTabState extends State<ProgressTab> {
     return ProgressScreen(
       view: v,
       onOpenProfile: _openProfile,
+      showDashboard: Features.liftPage,
       onOpenLift: (c) => Features.liftPage
           ? _openLiftPage(c)
           : showLiftSheet(
@@ -1121,17 +1122,12 @@ class _BodyTab extends StatelessWidget {
       return null;
     }
 
-    final latest = deps.engine.history(limit: 1);
-    final streak = latest.isEmpty
-        ? 0
-        : liveWeeklyStreak(
-            latestStartedAtMs: latest.first.startedAtMs,
-            latestTzOffsetMin: latest.first.tzOffsetMin,
-            nowMs: deps.nowMs(),
-            nowTzOffsetMin: deps.tzOffsetMin(),
-            streakAsOfLatest: () =>
-                deps.engine.summary(latest.first.uuid).weeklyStreak,
-          );
+    // One streak rule, shared with the Progress consistency section.
+    final streak = bodyStreakOf(
+      deps.store?.workouts() ?? const [],
+      nowMs: deps.nowMs(),
+      tzOffsetMin: deps.tzOffsetMin(),
+    );
     return BodyScreen(
       muscles: bodyMusclesOf(deps.catalog.muscles, status, lastTypeOf: home),
       weeklyStreak: streak,

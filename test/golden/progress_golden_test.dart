@@ -16,6 +16,7 @@ void main() {
     ProgressView v, {
     double textScale = 1.0,
     double height = 2400,
+    bool dashboard = false,
   }) async {
     tester.view.physicalSize = Size(412 * 2.625, height * 2.625);
     tester.view.devicePixelRatio = 2.625;
@@ -29,6 +30,7 @@ void main() {
       onConfirm: (_) {},
       onEditFlag: (_) {},
       onIgnoreFlag: (_) {},
+      showDashboard: dashboard,
     );
     await tester.pumpWidget(
       MaterialApp(
@@ -78,6 +80,29 @@ void main() {
       staleBodyweight(),
       textScale: 1.3,
       height: 2500,
+    ),
+  );
+
+  // F5 slice 2: the richer Progress tab (new goldens: red the first time).
+  testWidgets(
+    'dashboard',
+    (t) => shot(
+      t,
+      'progress_dashboard',
+      view(typedWeeks(), profile: weighed('2026-11-20')),
+      height: 3600,
+      dashboard: true,
+    ),
+  );
+  testWidgets(
+    'dashboard at 1.3x',
+    (t) => shot(
+      t,
+      'progress_dashboard_large_font',
+      view(typedWeeks(), profile: weighed('2026-11-20')),
+      textScale: 1.3,
+      height: 5000,
+      dashboard: true,
     ),
   );
 
