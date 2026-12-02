@@ -46,6 +46,8 @@ final fullSummary = SessionSummaryView(
   ),
   topSetLiftName: 'Bench',
   earlierSameType: 2,
+  topSetMissing: null,
+  trendMissing: SummaryTrendMissing.fewSessions,
 );
 
 /// First ever Push session: real sets, but no history yet, so only the
@@ -69,6 +71,8 @@ final firstEverSummary = SessionSummaryView(
   ],
   topSetLiftName: 'Bench',
   earlierSameType: 0,
+  topSetMissing: SummaryTopSetMissing.noHistory,
+  trendMissing: SummaryTrendMissing.fewSessions,
 );
 
 /// A session with no counted sets.
@@ -81,8 +85,9 @@ final nothingLoggedSummary = SessionSummaryView(
   setCount: 0,
   weeklyStreak: 0,
   verdict: 'Nothing logged this session.',
-  topSetMissing: TopSetMissing.noLoadedSets,
   earlierSameType: 0,
+  topSetMissing: SummaryTopSetMissing.noLoadedSets,
+  trendMissing: SummaryTrendMissing.fewSessions,
 );
 
 /// Two sets, nothing else.
@@ -99,6 +104,8 @@ final shortSummary = SessionSummaryView(
   shares: const [SummaryShare(muscleId: 'lats', name: 'Lats', pct: 100)],
   topSetLiftName: 'Row',
   earlierSameType: 1,
+  topSetMissing: SummaryTopSetMissing.noHistory,
+  trendMissing: SummaryTrendMissing.fewSessions,
 );
 
 /// Timed-only (core): no load, so no top set or volume trend.
@@ -117,9 +124,9 @@ final timedOnlySummary = SessionSummaryView(
     SummaryShare(muscleId: 'obliques', name: 'Obliques', pct: 33),
   ],
   rest: const SummaryRest(avgS: 45, count: 5),
-  topSetMissing: TopSetMissing.noLoadedSets,
-  trendMissing: TrendMissing.noVolume,
   earlierSameType: 4,
+  topSetMissing: SummaryTopSetMissing.noLoadedSets,
+  trendMissing: SummaryTrendMissing.noVolume,
 );
 
 /// Six muscles with an Other row, PB, and a full trends card.
@@ -164,6 +171,8 @@ final sixMuscleSummary = SessionSummaryView(
   ),
   trend: const SummaryTrend(volumeDeltaPct: -4, restDeltaS: 12),
   earlierSameType: 5,
+  topSetMissing: null,
+  trendMissing: null,
 );
 
 /// The full session opened from History.
@@ -186,6 +195,8 @@ final historySummary = SessionSummaryView(
   trend: const SummaryTrend(volumeDeltaPct: 6, restDeltaS: -8),
   earlierSameType: 5,
   mode: SummaryMode.history,
+  topSetMissing: null,
+  trendMissing: null,
 );
 
 /// Top set below the usual (negative delta), PB with no previous best.
@@ -215,6 +226,8 @@ final topSetDownSummary = SessionSummaryView(
   ),
   trend: const SummaryTrend(volumeDeltaPct: 0, restDeltaS: 0),
   earlierSameType: 6,
+  topSetMissing: null,
+  trendMissing: null,
 );
 
 /// Untyped session (no workout type): trends cannot be shown.
@@ -230,6 +243,6 @@ final untypedSummary = SessionSummaryView(
   verdictEmphasis: 'your chest',
   shares: const [SummaryShare(muscleId: 'chest', name: 'Chest', pct: 100)],
   topSetLiftName: 'Bench',
-  topSetMissing: TopSetMissing.noE1rm,
-  trendMissing: TrendMissing.untyped,
+  topSetMissing: SummaryTopSetMissing.noE1rm,
+  trendMissing: SummaryTrendMissing.untyped,
 );

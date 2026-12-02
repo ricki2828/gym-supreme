@@ -131,6 +131,26 @@ void main() {
     );
     await pump(t, firstEverSummary);
     expect(find.text('No earlier sets of Bench in 90 days'), findsOneWidget);
+    await pump(
+      t,
+      SessionSummaryView(
+        type: WorkoutType.push,
+        startedAt: DateTime(2026, 12, 1),
+        gymName: 'Condo gym',
+        durationS: 600,
+        volumeKg: 900,
+        setCount: 3,
+        weeklyStreak: 0,
+        verdict: 'A short session: 3 sets for your chest.',
+        topSetLiftName: 'Bench',
+        topSetMissing: SummaryTopSetMissing.noEarlierE1rm,
+        trendMissing: SummaryTrendMissing.fewSessions,
+      ),
+    );
+    expect(
+      find.text('Bench: no comparable earlier sets (all high-rep)'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('negative top set: down arrow, muted, signs consistent', (

@@ -588,17 +588,20 @@ class _TopSetCard extends StatelessWidget {
   });
   final SummaryTopSet? topSet;
   final String? liftName;
-  final TopSetMissing missing;
+  final SummaryTopSetMissing? missing;
 
   @override
   Widget build(BuildContext context) {
     final t = topSet;
     if (t == null) {
       final lift = liftName ?? 'this lift';
-      final line = switch (missing) {
-        TopSetMissing.noLoadedSets => 'No loaded sets this session',
-        TopSetMissing.noE1rm => '$lift: sets too high-rep to estimate a max',
-        TopSetMissing.noHistory => 'No earlier sets of $lift in 90 days',
+      final line = switch (missing ?? SummaryTopSetMissing.noHistory) {
+        SummaryTopSetMissing.noLoadedSets => 'No loaded sets this session',
+        SummaryTopSetMissing.noE1rm =>
+          '$lift: sets too high-rep to estimate a max',
+        SummaryTopSetMissing.noHistory => 'No earlier sets of $lift in 90 days',
+        SummaryTopSetMissing.noEarlierE1rm =>
+          '$lift: no comparable earlier sets (all high-rep)',
       };
       return _Card(
         semantics: 'Top set versus usual. $line',
@@ -641,10 +644,12 @@ class _TrendsCard extends StatelessWidget {
     final t = view.trend;
     final label = view.type?.label ?? 'session';
     if (t == null) {
-      final msg = switch (view.trendMissing) {
-        TrendMissing.untyped => 'Trends need a workout type',
-        TrendMissing.noVolume => 'No load volume to compare yet (timed work)',
-        TrendMissing.fewSessions =>
+      final msg = switch (view.trendMissing ??
+          SummaryTrendMissing.fewSessions) {
+        SummaryTrendMissing.untyped => 'Trends need a workout type',
+        SummaryTrendMissing.noVolume =>
+          'No load volume to compare yet (timed work)',
+        SummaryTrendMissing.fewSessions =>
           'Rest and volume trends show after 3 earlier $label sessions '
               '(you have ${view.earlierSameType}).',
       };
