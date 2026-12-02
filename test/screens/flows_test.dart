@@ -116,9 +116,7 @@ void main() {
     expect(engine.history(), hasLength(1));
     await tapText(tester, 'DONE');
 
-    // Back on Today with the history row (scrolled back up: the hero is tall).
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
-    await tester.pumpAndSettle();
+    // Back on Today at the top (no kept scroll offset after a workout).
     expect(find.text('GYM SUPREME'), findsOneWidget);
     // The history row may sit below the rotation hero (lazily built).
     await tester.scrollUntilVisible(
@@ -506,6 +504,8 @@ void main() {
       await tester.pumpAndSettle();
     }
     await tapText(tester, 'DONE');
+    // Today opens at the top after a workout; the row may be below the hero.
+    await scrollTodayToEnd(tester);
     await tester.ensureVisible(find.byType(HistoryRowTile).first);
     await tester.pumpAndSettle();
     await tester.tap(find.byType(HistoryRowTile).first);

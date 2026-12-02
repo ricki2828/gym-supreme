@@ -357,6 +357,9 @@ class _GymRootState extends State<GymRoot> {
         ?.showSnackBar(SnackBar(content: Text(text)));
   }
 
+  /// See [_Today.scrollEpoch].
+  int _todayEpoch = 0;
+
   Future<void> _runLive(LiveController c) async {
     final uuid = await Navigator.of(context).push<String>(
       MaterialPageRoute(
@@ -388,7 +391,10 @@ class _GymRootState extends State<GymRoot> {
       );
     }
     if (!mounted) return;
-    setState(() => _pending = paused);
+    setState(() {
+      _pending = paused;
+      _todayEpoch++;
+    });
   }
 
   @override
@@ -402,6 +408,7 @@ class _GymRootState extends State<GymRoot> {
     final gym = _engine.gym(_gymId!)!;
     final tabs = [
       _Today(
+        scrollEpoch: _todayEpoch,
         deps: widget.deps,
         gym: gym,
         pending: _pending,
@@ -480,7 +487,12 @@ class _GymRootState extends State<GymRoot> {
 
 /// Today: Resume if a session is waiting, start a new one, history below.
 class _Today extends StatefulWidget {
+  /// Bumped after each workout so Today opens at the top again (the hero
+  /// is tall; a kept scroll offset hid the header and the new card).
+  final int scrollEpoch;
+
   const _Today({
+    this.scrollEpoch = 0,
     required this.deps,
     required this.gym,
     required this.pending,
@@ -566,6 +578,7 @@ class _TodayState extends State<_Today> {
         : null;
     return SafeArea(
       child: ListView(
+        key: ValueKey('today-list-${widget.scrollEpoch}'),
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
         children: [
           Row(
