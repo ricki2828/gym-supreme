@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gym_supreme/app/feature_flags.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 
-/// How a test opens the muscle picker from Today: the old button, or the
-/// rotation hero's "Pick muscles" (F1) when the rotation flag is on.
-final String kPickEntry = Features.rotation
+/// How a test opens the muscle picker from Today: the rotation hero's
+/// "Pick muscles" (F1) when it is on screen, else the old button (flag off,
+/// or deps without a store). Read at call time.
+String get kPickEntry => find.text('Pick muscles').evaluate().isNotEmpty
     ? 'Pick muscles'
     : 'LIGHT SOMETHING UP';
 

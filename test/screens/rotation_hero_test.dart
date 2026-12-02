@@ -86,6 +86,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(LiveScreen), findsOneWidget);
       expect(find.byType(PickerScreen), findsNothing);
+      // Leave via Pause: disposes the live 1 s ticker (no pending timer).
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('live.pause')));
+      await tester.pumpAndSettle();
     }, skip: skip);
 
     testWidgets('a double tap on START starts once', (tester) async {
@@ -96,6 +101,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(LiveScreen), findsOneWidget);
       expect(find.textContaining('still waiting to be saved'), findsNothing);
+      // Leave via Pause: disposes the live 1 s ticker (no pending timer).
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('live.pause')));
+      await tester.pumpAndSettle();
     }, skip: skip);
 
     testWidgets('no lifts for the next type: old Today, chip included', (
@@ -121,6 +131,11 @@ void main() {
       await tester.tap(find.byKey(const Key('today.hero.start')));
       await tester.pumpAndSettle();
       expect(find.byType(LiveScreen), findsOneWidget);
+      // Leave via Pause: disposes the live 1 s ticker (no pending timer).
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('live.pause')));
+      await tester.pumpAndSettle();
     }, skip: skip);
 
     testWidgets('Pick muscles opens the picker', (tester) async {

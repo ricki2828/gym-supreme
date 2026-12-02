@@ -116,8 +116,16 @@ void main() {
     expect(engine.history(), hasLength(1));
     await tapText(tester, 'DONE');
 
-    // Back on Today with the history row.
+    // Back on Today with the history row (scrolled back up: the hero is tall).
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+    await tester.pumpAndSettle();
     expect(find.text('GYM SUPREME'), findsOneWidget);
+    // The history row may sit below the rotation hero (lazily built).
+    await tester.scrollUntilVisible(
+      find.text('PUSH'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('PUSH'), findsOneWidget);
   });
 
