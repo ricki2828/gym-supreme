@@ -40,6 +40,10 @@ abstract final class Features {
   /// sheet. Dart only, so not in [featuresLogLine].
   static bool get liftPage => _on('liftpage');
 
+  /// Session summary card: a dark summary screen after a workout and from
+  /// History. Dart only, so not in [featuresLogLine].
+  static bool get summary => _on('summary');
+
   /// F2 rest-screen planner (Plan Next on the rest screen; slice 1 is the
   /// engine + LiveController only, the UI is slice 2). Dart only, so not in
   /// [featuresLogLine] (the emulator smoke compares that line with Kotlin's).

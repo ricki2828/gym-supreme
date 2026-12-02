@@ -1,0 +1,691 @@
+import 'package:flutter/material.dart';
+import 'package:supreme_ui/supreme_ui.dart';
+
+import '../widgets/body_map.dart';
+import '../widgets/lit_widgets.dart';
+import 'post_workout_screen.dart' show PbView;
+import 'session_summary_view.dart';
+import 'view_models.dart';
+
+/// Dark palette for the summary (mock_summary.png). One accent per metric.
+abstract final class _Dark {
+  static const ground = Color(0xFF0F1114);
+  static const card = Color(0xFF1A1D22);
+  static const track = Color(0xFF2B2F36);
+  static const text = Color(0xFFF2F3F5);
+  static const muted = Color(0xFF8E96A2);
+  static const line = Color(0xFF4B525C);
+  static const unlit = Color(0xFF2A2E35);
+  static const rest = Color(0xFF9BCBFF);
+  static const topSet = Color(0xFFB6F5A1);
+  static const other = Color(0xFF8E96A2);
+}
+
+const _days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+const _months = [
+  'JAN',
+  'FEB',
+  'MAR',
+  'APR',
+  'MAY',
+  'JUN',
+  'JUL',
+  'AUG',
+  'SEP',
+  'OCT',
+  'NOV',
+  'DEC',
+];
+
+/// Session summary: verdict, stats, muscle emphasis, insights. Dark, per the
+/// approved mock. Honest empty states: never a made-up number.
+class SessionSummaryScreen extends StatelessWidget {
+  const SessionSummaryScreen({
+    super.key,
+    required this.view,
+    this.onDone,
+    this.ghostTotal,
+  });
+  final SessionSummaryView view;
+  final VoidCallback? onDone;
+
+  /// Ghost session-total line slot (same as PostWorkoutScreen.totalExtra).
+  final Widget? ghostTotal;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = view.type;
+    final colour = type?.colour ?? Colors.white;
+    final typeLabel = (type?.label ?? 'Session').toUpperCase();
+    final history = view.mode == SummaryMode.history;
+    final d = view.startedAt;
+    final date = '${_days[d.weekday - 1]} ${d.day} ${_months[d.month - 1]}';
+    final header = history
+        ? 'SESSION · ${view.gymName.toUpperCase()}'
+        : '$typeLabel · $date · ${view.gymName.toUpperCase()}';
+    final title = history ? typeLabel : '$typeLabel, DONE';
+    final delta = view.volumeDeltaPct;
+
+    return Scaffold(
+      backgroundColor: _Dark.ground,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          header,
+                          style: LitType.cap(12, _Dark.muted),
+                        ),
+                      ),
+                      if (view.weeklyStreak > 0)
+                        Semantics(
+                          label: '${view.weeklyStreak} week streak',
+                          excludeSemantics: true,
+                          child: Container(
+                            margin: const EdgeInsets.only(left: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              border: Border.all(color: colour),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '${view.weeklyStreak} WK STREAK',
+                              style: LitType.body(12, colour, FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(title, style: LitType.display(46, colour)),
+                  if (history) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      '$date ${d.year}',
+                      style: LitType.cap(13, _Dark.muted),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  _Verdict(text: view.verdict, emphasis: view.verdictEmphasis),
+                  const SizedBox(height: 14),
+                  _StatsCard(view: view, delta: delta),
+                  ?ghostTotal,
+                  const SizedBox(height: 12),
+                  _EmphasisCard(view: view, colour: colour),
+                  const SizedBox(height: 22),
+                  Text('KEY INSIGHTS', style: LitType.cap(11, _Dark.muted)),
+                  const SizedBox(height: 10),
+                  _RestCard(rest: view.rest),
+                  const SizedBox(height: 10),
+                  _PbCard(pbs: view.pbs),
+                  const SizedBox(height: 10),
+                  _TopSetCard(
+                    topSet: view.topSet,
+                    liftName: view.topSetLiftName,
+                  ),
+                  const SizedBox(height: 10),
+                  _TrendsCard(view: view),
+                  const SizedBox(height: 16),
+                  _WeekChips(weekTypes: view.weekTypes),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: BigButton(
+                label: history ? 'BACK' : 'DONE',
+                colour: const Color(0xFFEDEEF0),
+                ink: Lit.ink,
+                height: 60,
+                fontSize: 36,
+                radius: 18,
+                onTap: onDone,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Verdict extends StatelessWidget {
+  const _Verdict({required this.text, this.emphasis});
+  final String text;
+  final String? emphasis;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = LitType.body(17, _Dark.text);
+    final e = emphasis;
+    final at = e == null || e.isEmpty ? -1 : text.indexOf(e);
+    if (at < 0) return Text(text, style: base);
+    return Text.rich(
+      TextSpan(
+        style: base,
+        children: [
+          TextSpan(text: text.substring(0, at)),
+          TextSpan(
+            text: e,
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          TextSpan(text: text.substring(at + e!.length)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Card extends StatelessWidget {
+  const _Card({
+    required this.child,
+    required this.semantics,
+    this.dashed = false,
+  });
+  final Widget child;
+  final String semantics;
+  final bool dashed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: semantics,
+    excludeSemantics: true,
+    child: Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: dashed ? Colors.transparent : _Dark.card,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      foregroundDecoration: dashed
+          ? const _DashedBox(radius: 18, colour: _Dark.line)
+          : null,
+      child: child,
+    ),
+  );
+}
+
+class _StatsCard extends StatelessWidget {
+  const _StatsCard({required this.view, required this.delta});
+  final SessionSummaryView view;
+  final double? delta;
+
+  @override
+  Widget build(BuildContext context) {
+    final note = delta == null
+        ? null
+        : delta!.round() == 0
+        ? 'same as last time'
+        : '${delta! > 0 ? 'up' : 'down'} ${delta!.abs().round()}%';
+    return _Card(
+      semantics:
+          'Time ${clock(view.durationS)}. Volume ${thousands(view.volumeKg.round())} kilograms'
+          '${note == null ? '' : ', $note'}. ${view.setCount} sets.',
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: _Stat(label: 'TIME', value: clock(view.durationS)),
+          ),
+          Expanded(
+            flex: 11,
+            child: _Stat(
+              label: 'VOLUME',
+              value: thousands(view.volumeKg.round()),
+              unit: 'kg',
+              note: note,
+            ),
+          ),
+          Expanded(
+            child: _Stat(label: 'SETS', value: '${view.setCount}', end: true),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({
+    required this.label,
+    required this.value,
+    this.unit,
+    this.note,
+    this.end = false,
+  });
+  final String label;
+  final String value;
+  final String? unit;
+  final String? note;
+  final bool end;
+
+  @override
+  Widget build(BuildContext context) {
+    final align = end ? CrossAxisAlignment.end : CrossAxisAlignment.start;
+    return Column(
+      crossAxisAlignment: align,
+      children: [
+        Text(label, style: LitType.cap(11, _Dark.muted)),
+        const SizedBox(height: 4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: end ? Alignment.centerRight : Alignment.centerLeft,
+          child: Text.rich(
+            TextSpan(
+              style: LitType.display(38, _Dark.text),
+              children: [
+                TextSpan(text: value),
+                if (unit != null)
+                  TextSpan(
+                    text: ' $unit',
+                    style: LitType.display(16, _Dark.muted),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        if (note != null) Text(note!, style: LitType.body(12, _Dark.muted)),
+      ],
+    );
+  }
+}
+
+class _EmphasisCard extends StatelessWidget {
+  const _EmphasisCard({required this.view, required this.colour});
+  final SessionSummaryView view;
+  final Color colour;
+
+  @override
+  Widget build(BuildContext context) {
+    final real = [
+      for (final s in view.shares)
+        if (!s.isOther) s,
+    ];
+    final top = real.isEmpty ? 0 : real.first.pct;
+    final fills = <String, Color>{};
+    for (final s in real) {
+      final a = top <= 0 ? 0.35 : 0.35 + 0.65 * (s.pct / top).clamp(0.0, 1.0);
+      fills[s.muscleId] = colour.withValues(alpha: a);
+    }
+    for (final id in view.otherMuscleIds) {
+      fills.putIfAbsent(id, () => colour.withValues(alpha: 0.35));
+    }
+    final heading = real.isEmpty
+        ? 'NOTHING LOGGED'
+        : real.take(2).map((s) => s.name).join(' & ').toUpperCase();
+    final rows = view.shares;
+    return _Card(
+      semantics:
+          'Emphasis, $heading. ${rows.isEmpty ? 'No sets logged.' : rows.map((s) => '${s.name} ${s.pct} percent').join(', ')}',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('EMPHASIS', style: LitType.cap(11, _Dark.muted)),
+          const SizedBox(height: 6),
+          Text(heading, style: LitType.display(30, _Dark.text)),
+          const SizedBox(height: 12),
+          Center(
+            child: BodyMap(
+              fills: fills,
+              unlit: _Dark.unlit,
+              outline: _Dark.line,
+              width: 250,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(
+                child: Center(
+                  child: Text('FRONT', style: LitType.cap(10, _Dark.muted)),
+                ),
+              ),
+              Expanded(
+                child: Center(
+                  child: Text('BACK', style: LitType.cap(10, _Dark.muted)),
+                ),
+              ),
+            ],
+          ),
+          if (rows.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text(
+              'MUSCLE BREAKDOWN · SHARE OF HARD SETS',
+              style: LitType.cap(11, _Dark.muted),
+            ),
+            const SizedBox(height: 8),
+            for (final s in rows) ...[
+              _ShareRow(
+                share: s,
+                colour: s.isOther
+                    ? _Dark.other
+                    : colour.withValues(
+                        alpha: top <= 0
+                            ? 0.35
+                            : 0.35 + 0.65 * (s.pct / top).clamp(0.0, 1.0),
+                      ),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ShareRow extends StatelessWidget {
+  const _ShareRow({required this.share, required this.colour});
+  final SummaryShare share;
+  final Color colour;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              share.name,
+              style: LitType.body(16, _Dark.text, FontWeight.w500),
+            ),
+          ),
+          Text(
+            '${share.pct}%',
+            style: LitType.body(16, _Dark.muted, FontWeight.w500),
+          ),
+        ],
+      ),
+      const SizedBox(height: 4),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(3),
+        child: LinearProgressIndicator(
+          value: (share.pct / 100).clamp(0.0, 1.0),
+          minHeight: 5,
+          backgroundColor: _Dark.track,
+          valueColor: AlwaysStoppedAnimation(colour),
+        ),
+      ),
+    ],
+  );
+}
+
+/// Label + sub-line left, accent numeral right.
+class _InsightRow extends StatelessWidget {
+  const _InsightRow({
+    required this.label,
+    required this.accent,
+    required this.lines,
+    this.numeral,
+  });
+  final String label;
+  final Color accent;
+  final List<String> lines;
+  final String? numeral;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.center,
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: LitType.cap(12, accent)),
+            const SizedBox(height: 4),
+            for (final l in lines)
+              Text(l, style: LitType.body(13, _Dark.muted)),
+          ],
+        ),
+      ),
+      if (numeral != null) ...[
+        const SizedBox(width: 12),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 110),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(numeral!, style: LitType.display(44, accent)),
+          ),
+        ),
+      ],
+    ],
+  );
+}
+
+class _RestCard extends StatelessWidget {
+  const _RestCard({required this.rest});
+  final SummaryRest? rest;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = rest;
+    if (r == null) {
+      return const _Card(
+        semantics: 'Average rest. Still building, needs 3 timed rests.',
+        child: _InsightRow(
+          label: 'AVERAGE REST',
+          accent: _Dark.rest,
+          lines: ['Still building — needs 3 timed rests'],
+        ),
+      );
+    }
+    return _Card(
+      semantics: 'Average rest ${clock(r.avgS)}, ${r.count} rests recorded.',
+      child: _InsightRow(
+        label: 'AVERAGE REST',
+        accent: _Dark.rest,
+        lines: ['${r.count} rests recorded'],
+        numeral: clock(r.avgS),
+      ),
+    );
+  }
+}
+
+class _PbCard extends StatelessWidget {
+  const _PbCard({required this.pbs});
+  final List<PbView> pbs;
+
+  @override
+  Widget build(BuildContext context) {
+    if (pbs.isEmpty) {
+      return const _Card(
+        semantics: 'Personal bests. No new bests.',
+        child: _InsightRow(
+          label: 'PERSONAL BESTS',
+          accent: _Dark.muted,
+          lines: ['No new bests'],
+        ),
+      );
+    }
+    final lines = [
+      for (final pb in pbs)
+        '${pb.exercise} · ${setText(pb.reps, pb.loadG, pb.unit)}',
+    ];
+    return _Card(
+      semantics: 'Personal bests, ${pbs.length}. ${lines.join('. ')}',
+      child: _InsightRow(
+        label: '★ PERSONAL BESTS',
+        accent: Lit.pb,
+        lines: lines,
+        numeral: '${pbs.length}',
+      ),
+    );
+  }
+}
+
+class _TopSetCard extends StatelessWidget {
+  const _TopSetCard({required this.topSet, required this.liftName});
+  final SummaryTopSet? topSet;
+  final String? liftName;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = topSet;
+    if (t == null) {
+      final line = liftName == null
+          ? 'Still building — no earlier loaded sets in 90 days'
+          : 'Still building — no earlier sets of $liftName in 90 days';
+      return _Card(
+        semantics: 'Top set versus usual. $line',
+        child: _InsightRow(
+          label: 'TOP SET VS USUAL',
+          accent: _Dark.muted,
+          lines: [line],
+        ),
+      );
+    }
+    final pct = t.deltaPct.round();
+    final signed = pct > 0
+        ? '+$pct%'
+        : pct < 0
+        ? '−${pct.abs()}%'
+        : '0%';
+    final line =
+        '${t.exerciseName} e1RM ${t.e1rmKg.toStringAsFixed(1)} vs '
+        '${t.usualKg.toStringAsFixed(1)} (90-day best)';
+    return _Card(
+      semantics: 'Top set versus usual, $signed. $line',
+      child: _InsightRow(
+        label: '↗ TOP SET VS USUAL',
+        accent: _Dark.topSet,
+        lines: [line],
+        numeral: signed,
+      ),
+    );
+  }
+}
+
+class _TrendsCard extends StatelessWidget {
+  const _TrendsCard({required this.view});
+  final SessionSummaryView view;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = view.trend;
+    final label = view.type?.label ?? 'session';
+    if (t == null) {
+      final n = view.earlierSameType;
+      final msg =
+          'Rest and volume trends show after 3 earlier $label sessions '
+          '(you have $n).';
+      return _Card(
+        dashed: true,
+        semantics: 'Trends, still building. $msg',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'TRENDS · STILL BUILDING',
+              style: LitType.cap(12, _Dark.muted),
+            ),
+            const SizedBox(height: 6),
+            Text(msg, style: LitType.body(15, _Dark.text)),
+          ],
+        ),
+      );
+    }
+    final v = t.volumeDeltaPct.round();
+    final vol = 'Volume ${v >= 0 ? '+' : '−'}${v.abs()}%';
+    final rd = t.restDeltaS;
+    final rest = rd == null ? null : 'Rest ${rd >= 0 ? '+' : '−'}${rd.abs()}s';
+    final line = [vol, ?rest].join(' · ');
+    return _Card(
+      semantics: 'Trends. $line versus the last 3 $label sessions.',
+      child: _InsightRow(
+        label: 'TRENDS',
+        accent: _Dark.text,
+        lines: [line, 'vs last 3 $label sessions'],
+      ),
+    );
+  }
+}
+
+class _WeekChips extends StatelessWidget {
+  const _WeekChips({required this.weekTypes});
+  final Set<WorkoutType> weekTypes;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = weekTypes.length;
+    return Semantics(
+      container: true,
+      label: 'This week: $n of 5 types trained',
+      excludeSemantics: true,
+      child: Row(
+        children: [
+          for (final t in WorkoutType.values) ...[
+            if (t != WorkoutType.values.first) const SizedBox(width: 6),
+            Expanded(
+              child: Container(
+                height: 40,
+                alignment: Alignment.center,
+                decoration: weekTypes.contains(t)
+                    ? BoxDecoration(
+                        color: t.colour,
+                        borderRadius: BorderRadius.circular(12),
+                      )
+                    : null,
+                foregroundDecoration: weekTypes.contains(t)
+                    ? null
+                    : const _DashedBox(radius: 12, colour: _Dark.line),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    t.label,
+                    style: LitType.body(
+                      13,
+                      weekTypes.contains(t) ? t.onColour : _Dark.muted,
+                      FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DashedBox extends Decoration {
+  const _DashedBox({required this.radius, required this.colour});
+  final double radius;
+  final Color colour;
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) =>
+      _DashedPainter(radius, colour);
+}
+
+class _DashedPainter extends BoxPainter {
+  _DashedPainter(this.radius, this.colour);
+  final double radius;
+  final Color colour;
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration cfg) {
+    final rect = (offset & cfg.size!).deflate(1);
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
+    final paint = Paint()
+      ..color = colour
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    for (final m in path.computeMetrics()) {
+      for (double d = 0; d < m.length; d += 7) {
+        canvas.drawPath(m.extractPath(d, d + 4), paint);
+      }
+    }
+  }
+}
