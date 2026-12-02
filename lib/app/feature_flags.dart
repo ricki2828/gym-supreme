@@ -7,6 +7,8 @@
 /// lane A owns this file and decides what each APK enables.
 const String _features = String.fromEnvironment('GS_FEATURES');
 
+// `all` only as the whole string, exactly like Kotlin FeatureSet, Gradle's
+// BuildConfig parsing and the CI shell checks (one contract, review of #91).
 bool _on(String name) =>
     _features == 'all' ||
     _features.split(',').map((s) => s.trim()).contains(name);
@@ -42,6 +44,12 @@ abstract final class Features {
   /// engine + LiveController only, the UI is slice 2). Dart only, so not in
   /// [featuresLogLine] (the emulator smoke compares that line with Kotlin's).
   static bool get planner => _on('planner');
+
+  /// F4 set screen in zones (top bar, stage, NEXT strip; Finish in the menu).
+  /// Opt-in only: `all` does not turn it on, because the set screen loses its
+  /// pinned Finish bar and name it in GS_FEATURES (e.g. `...,zones`).
+  static bool get zones =>
+      _features.split(',').map((s) => s.trim()).contains('zones');
 }
 
 /// One startup log line (`GymSupreme/features ghost=1 ...`); the CI emulator

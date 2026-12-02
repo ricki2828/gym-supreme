@@ -217,3 +217,20 @@ void phone(WidgetTester tester, {double textScale = 1.0}) {
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 }
+
+/// Finish on the live set screen: the pinned bar (classic layout) or, with the
+/// zones layout (Features.zones), the top bar's menu. Settles after.
+Future<void> tapLiveFinish(WidgetTester tester, {bool scroll = true}) async {
+  if (find.byKey(const Key('live.finish')).evaluate().isEmpty &&
+      find.byKey(const Key('live.menu')).evaluate().isNotEmpty) {
+    await tester.tap(find.byKey(const Key('live.menu')));
+    await tester.pumpAndSettle();
+  }
+  final f = find.byKey(const Key('live.finish'));
+  if (scroll) {
+    await tester.ensureVisible(f);
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(f);
+  await tester.pumpAndSettle();
+}

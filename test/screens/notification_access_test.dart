@@ -153,7 +153,7 @@ void main() {
       await tester.pumpAndSettle();
       await tapText(tester, 'DONE');
       await tapText(tester, 'SKIP REST');
-      await tester.tap(find.byKey(const Key('live.finish')));
+      await tapLiveFinish(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('finish.confirm')));
       await tester.pumpAndSettle();
@@ -161,7 +161,8 @@ void main() {
       await startChest(tester);
       expect(find.byType(LiveScreen), findsOneWidget);
       expect(access.calls, ['mark', 'request']);
-      await tapText(tester, 'Pause');
+      await tester.tap(find.byKey(const Key('live.pause')));
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('today.notifications_off')), findsOneWidget);
     });
 
@@ -170,7 +171,8 @@ void main() {
       await pumpRoot(tester);
       expect(find.byKey(const Key('today.notifications_off')), findsOneWidget);
       await startChest(tester);
-      await tapText(tester, 'Pause');
+      await tester.tap(find.byKey(const Key('live.pause')));
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('today.notifications_off')), findsNothing);
     });
 
@@ -179,7 +181,8 @@ void main() {
       await pumpRoot(tester);
       await startChest(tester);
       expect(find.byType(LiveScreen), findsOneWidget);
-      await tapText(tester, 'Pause');
+      await tester.tap(find.byKey(const Key('live.pause')));
+      await tester.pumpAndSettle();
     });
 
     testWidgets('no access given: no banner, no ask', (tester) async {
@@ -194,7 +197,8 @@ void main() {
       expect(find.byKey(const Key('today.notifications_off')), findsNothing);
       await startChest(tester);
       expect(find.byType(LiveScreen), findsOneWidget);
-      await tapText(tester, 'Pause');
+      await tester.tap(find.byKey(const Key('live.pause')));
+      await tester.pumpAndSettle();
     });
 
     testWidgets('back from settings with them on: banner goes', (tester) async {
@@ -215,7 +219,8 @@ void main() {
       expect(find.byKey(const Key('today.notifications_off')), findsNothing);
       await startChest(tester);
       expect(find.byType(LiveScreen), findsOneWidget);
-      await tapText(tester, 'Pause');
+      await tester.tap(find.byKey(const Key('live.pause')));
+      await tester.pumpAndSettle();
     });
   });
 }

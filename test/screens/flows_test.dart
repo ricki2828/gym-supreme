@@ -106,7 +106,7 @@ void main() {
 
     // Finish: B1 order, then post-workout.
     now += 20 * 60000;
-    await tester.tap(find.byKey(const Key('live.finish')));
+    await tapLiveFinish(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('finish.confirm')));
     await tester.pumpAndSettle();
@@ -157,7 +157,8 @@ void main() {
     await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
     await tester.pumpAndSettle();
     await tapText(tester, 'START PUSH');
-    await tapText(tester, 'Pause');
+    await tester.tap(find.byKey(const Key('live.pause')));
+    await tester.pumpAndSettle();
     expect(find.textContaining('Paused'), findsOneWidget);
 
     // A fresh app open (Flutter restarted): the journal is offered as Resume.
@@ -168,7 +169,8 @@ void main() {
     expect(find.byType(LiveScreen), findsOneWidget);
     expect(find.text('Set a weight first'), findsOneWidget, reason: 'same set');
     // Leave again: the controller and its 1 s ticker are disposed.
-    await tapText(tester, 'Pause');
+    await tester.tap(find.byKey(const Key('live.pause')));
+    await tester.pumpAndSettle();
     expect(find.textContaining('Paused'), findsOneWidget);
   });
 
@@ -489,7 +491,7 @@ void main() {
     await tapText(tester, 'DONE');
     await tapText(tester, 'SKIP REST');
     now += 600000;
-    await tester.tap(find.byKey(const Key('live.finish')));
+    await tapLiveFinish(tester);
     await tester.pumpAndSettle();
     if (find.byKey(const Key('finish.confirm')).evaluate().isNotEmpty) {
       await tester.tap(find.byKey(const Key('finish.confirm')));

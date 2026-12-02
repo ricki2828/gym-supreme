@@ -17,6 +17,11 @@ void main() {
     expect(Features.plateMath, _want('plates'));
     expect(Features.lockDone, _want('lockdone'));
     expect(Features.health, _want('health'));
+    // zones is opt-in: `all` does not turn it on.
+    expect(
+      Features.zones,
+      _features.split(',').map((s) => s.trim()).contains('zones'),
+    );
     expect(Features.planner, _want('planner'));
     expect(Features.sessionLog, _want('sessionlog'));
     expect(Features.liftPage, _want('liftpage'));
