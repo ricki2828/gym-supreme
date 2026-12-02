@@ -782,8 +782,12 @@ class LiftPoint {
     required this.kg,
     required this.reps,
     required this.loadKg,
+    required this.set,
   });
   final int ms;
+
+  /// The set behind the point, in the one notation ("10 × 24 kg ea").
+  final String set;
 
   /// "24 Nov".
   final String date;
@@ -806,7 +810,7 @@ class LiftSessionRow {
   final String date;
   final String gymName;
 
-  /// "10×24 · 10×24 · 9×24".
+  /// The sets in the one notation, joined: "10 × 24 kg ea · 9 × 24 kg ea".
   final String line;
   final int leftOut;
   final String semantic;
@@ -838,7 +842,7 @@ class LiftDetailView {
   final double? bestKg;
   final bool rough;
 
-  /// "10 × 24" and its date.
+  /// "10 × 24 kg ea" and its date.
   final String? bestSet;
   final String? bestSetDate;
 
@@ -877,8 +881,6 @@ String weekdayDate(int ms, int tzOffsetMin, {required String today}) {
       '${dateLabel(isoDate(d), today: today)}';
 }
 
-String _kgOf(int g) => kgText(g / 1000);
-
 /// The lift page's view, or null when the lift is not found. Builds the
 /// Progress view for the lift's card (name, bodyweight ratio, left-out sets)
 /// and asks the analysis for the rest, so the two never disagree.
@@ -905,6 +907,9 @@ LiftDetailView? buildLiftDetailFrom(LiftDetailInput inp) {
   final today = todayIso(i.nowMs, i.tzOffsetMin);
   final offsetOf = {for (final w in i.workouts) w.uuid: w.tzOffsetMin};
   final kind = i.catalog.exercise(ex)?.load ?? '';
+  final setUnit = eng.setUnitOfKind(kind);
+  String fmt(int? reps, int? loadG) =>
+      eng.formatSet(reps: reps, loadG: loadG, unit: setUnit);
   final unit = switch (kind) {
     'dumbbell' => 'KG EA',
     'bodyweight' => '',
@@ -919,7 +924,7 @@ LiftDetailView? buildLiftDetailFrom(LiftDetailInput inp) {
     nowMs: i.nowMs,
     bestKg: d.best?.e1rm.kg,
     rough: d.best?.e1rm.rough ?? false,
-    bestSet: best == null ? null : '${best.reps} × ${_kgOf(best.loadG)}',
+    bestSet: best == null ? null : fmt(best.reps, best.loadG),
     bestSetDate: best == null
         ? null
         : dayOf(best.startedAtMs, best.workoutUuid),
@@ -934,6 +939,7 @@ LiftDetailView? buildLiftDetailFrom(LiftDetailInput inp) {
           kg: p.e1rm.kg,
           reps: p.reps,
           loadKg: p.loadG / 1000,
+          set: fmt(p.reps, p.loadG),
         ),
     ],
     repMaxes: [
@@ -943,12 +949,7 @@ LiftDetailView? buildLiftDetailFrom(LiftDetailInput inp) {
     sessions: [
       for (final s in d.sessions)
         () {
-          final parts = [
-            for (final x in s.sets)
-              x.loadG == null || unit.isEmpty
-                  ? '${x.reps ?? '?'}'
-                  : '${x.reps ?? '?'}×${_kgOf(x.loadG!)}',
-          ];
+          final parts = [for (final x in s.sets) fmt(x.reps, x.loadG)];
           final date = weekdayDate(s.startedAtMs, s.tzOffsetMin, today: today);
           final gymName = i.gymNames[s.gymId] ?? 'Deleted gym';
           return LiftSessionRow(
@@ -957,8 +958,7 @@ LiftDetailView? buildLiftDetailFrom(LiftDetailInput inp) {
             line: parts.join(' · '),
             leftOut: s.leftOut,
             semantic:
-                '$date, $gymName: ${parts.join(', ').replaceAll('×', ' times ')}'
-                '${unit.isEmpty ? '' : ' $unit'}',
+                '$date, $gymName: ${parts.join(', ').replaceAll('×', 'times')}',
           );
         }(),
     ],

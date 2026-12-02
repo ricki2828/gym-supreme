@@ -117,7 +117,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                 child: _Kpi(
                   key: const Key('lift.kpi.bestset'),
                   label: 'BEST SET',
-                  value: v.bestSet == null ? '—' : '${v.bestSet}$_unitSuffix',
+                  value: v.bestSet == null ? '—' : v.bestSet!.toUpperCase(),
                   sub: v.bestSetDate ?? '',
                 ),
               ),
@@ -265,7 +265,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
               padding: const EdgeInsets.only(top: 4),
               child: Text(
                 '${kgText(pts[sel].kg)} kg e1RM · ${pts[sel].date} · '
-                '${pts[sel].reps} × ${kgText(pts[sel].loadKg)}$_unitSuffix',
+                '${pts[sel].set}',
                 key: const Key('lift.chart.picked'),
                 style: LitType.body(13, Lit.inkSecondary, FontWeight.w700),
               ),
@@ -347,29 +347,20 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                     '${s.semantic}'
                     '${s.leftOut == 0 ? '' : ', ${s.leftOut} left out of the stats'}',
                 excludeSemantics: true,
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        '${s.date} · ${s.gymName}',
-                        style: LitType.body(14, Lit.ink, FontWeight.w600),
+                    Text(
+                      '${s.date} · ${s.gymName}',
+                      style: LitType.body(
+                        13,
+                        Lit.inkSecondary,
+                        FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      flex: 3,
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            '${s.line}$_unitSuffix',
-                            style: LitType.display(20, Lit.ink),
-                          ),
-                        ),
-                      ),
+                    Text(
+                      s.line,
+                      style: LitType.body(15, Lit.ink, FontWeight.w800),
                     ),
                   ],
                 ),

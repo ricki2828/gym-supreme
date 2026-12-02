@@ -684,16 +684,50 @@ class StrengthAnalysis {
         : (inWin.last.e1rm.grams - inWin.first.e1rm.grams) /
               inWin.first.e1rm.grams;
 
-    // Rep maxes: heaviest load for at least n reps, from the sets that
-    // counted (plus those over 12 reps, which have no e1RM but did happen).
-    final rm = <int, int>{};
+    // Rep maxes: heaviest load for at least n reps. Sets that counted feed
+    // it directly. Sets over 12 reps (no e1RM) and first-session guesses
+    // (cold start) are real lifts too, but nothing checked them for typos, so
+    // they pass a plausibility band first: not above 10% over the heaviest
+    // counted load of the lift, or, with nothing counted yet, not above twice
+    // the median of those sets.
+    int? heaviestCounted;
     for (final v in verdicts) {
-      if (v.reason != null && v.reason != RejectReason.repsOver12) continue;
+      final l = v.set.loadG;
+      if (v.reason == null && l != null && l > 0) {
+        if (heaviestCounted == null || l > heaviestCounted) heaviestCounted = l;
+      }
+    }
+    final unchecked = [
+      for (final v in verdicts)
+        if ((v.reason == RejectReason.repsOver12 ||
+                v.reason == RejectReason.coldStart) &&
+            (v.set.loadG ?? 0) > 0 &&
+            (v.set.reps ?? 0) >= 1)
+          v,
+    ];
+    final int? ceiling;
+    if (heaviestCounted != null) {
+      ceiling = (heaviestCounted * (1 + typoConfirmBand)).floor();
+    } else if (unchecked.isEmpty) {
+      ceiling = null;
+    } else {
+      final loads = [for (final v in unchecked) v.set.loadG!]..sort();
+      ceiling = loads[loads.length ~/ 2] * 2;
+    }
+    final rm = <int, int>{};
+    void ladder(SetVerdict v) {
       final r = v.set.reps, l = v.set.loadG;
-      if (r == null || l == null || l <= 0) continue;
+      if (r == null || l == null || l <= 0) return;
       for (final n in repMaxLadder) {
         if (r >= n && l > (rm[n] ?? 0)) rm[n] = l;
       }
+    }
+
+    for (final v in verdicts) {
+      if (v.reason == null) ladder(v);
+    }
+    for (final v in unchecked) {
+      if (ceiling == null || v.set.loadG! <= ceiling) ladder(v);
     }
 
     // Sessions, newest first; weekly volume of this lift.
@@ -703,6 +737,9 @@ class StrengthAnalysis {
         continue;
       }
       (byWorkout[v.workoutUuid] ??= []).add(v);
+    }
+    for (final l in byWorkout.values) {
+      l.sort((a, b) => a.set.setOrdinal.compareTo(b.set.setOrdinal));
     }
     final sessions = [
       for (final e in byWorkout.entries)

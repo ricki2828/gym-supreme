@@ -53,8 +53,7 @@ void main() {
     expect(d.repMaxesG.containsKey(10), isTrue);
   });
 
-  test('rep maxes leave out rejected sets (warm-up, first session)', () {
-    // A lone first session: cold start, nothing counts.
+  test('a first session (cold start) fills the ladder', () {
     final cold = t
         .analyse([
           t.w('c', t.monday, [
@@ -62,10 +61,38 @@ void main() {
           ]),
         ])
         .liftDetail(bench, tzOffsetMin: 0)!;
-    expect(cold.repMaxesG, isEmpty);
-    expect(cold.best, isNull);
+    expect(cold.repMaxesG[5], 100000);
+    expect(cold.repMaxesG[1], 100000);
+    expect(cold.repMaxesG.containsKey(8), isFalse);
+    expect(cold.best, isNull, reason: 'still not a counted e1RM');
     expect(cold.sessions.single.sets.single.counted, isFalse);
     expect(cold.sessions.single.leftOut, 1);
+  });
+
+  test('a typed over-12 set cannot become every rep max', () {
+    // counted: 70 kg x 5; a 15-rep set typed at 225 instead of 22.5.
+    final typo = t
+        .analyse([
+          t.w('a', t.monday - 7 * day, [t.s(bench, 1, 70, 5)]),
+          t.w('b', t.monday, [t.s(bench, 1, 225, 15), t.s(bench, 2, 40, 15)]),
+        ])
+        .liftDetail(bench, tzOffsetMin: 0)!;
+    expect(typo.repMaxesG[15], 40000, reason: '225 kg is out of the band');
+    expect(typo.repMaxesG[1], 70000);
+    expect(typo.repMaxesG[5], 70000);
+  });
+
+  test('session sets are in set order', () {
+    final shuffled = t
+        .analyse([
+          t.w('z', t.monday, [
+            t.s(bench, 3, 60, 8),
+            t.s(bench, 1, 60, 10),
+            t.s(bench, 2, 60, 9),
+          ]),
+        ])
+        .liftDetail(bench, tzOffsetMin: 0)!;
+    expect(shuffled.sessions.single.sets.map((s) => s.reps), [10, 9, 8]);
   });
 
   test('weekly volume: this week and the average of the four before', () {

@@ -81,7 +81,8 @@ class LiftDetail {
   final double? changePct;
 
   /// Heaviest load (grams) lifted for AT LEAST n reps, per [repMaxLadder]
-  /// entry; missing = never. Counted sets only, plus sets over 12 reps.
+  /// entry; missing = never. Counted sets, plus sets over 12 reps and
+  /// first-session sets that pass a plausibility band against typos.
   final Map<int, int> repMaxesG;
 
   /// This week's volume of the lift (gram-reps) and the average of the four
