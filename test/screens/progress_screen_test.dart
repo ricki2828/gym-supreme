@@ -9,6 +9,7 @@ import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/progress_model.dart';
 import 'package:gym_supreme/screens/progress_screen.dart';
 import 'package:gym_supreme/screens/settings_profile.dart';
+import 'package:supreme_ui/supreme_ui.dart';
 
 import 'fixtures.dart';
 import 'flaky_port.dart';
@@ -186,9 +187,18 @@ void main() {
       );
     });
 
-    Future<void> openTab(WidgetTester tester, {bool settle = true}) async {
+    Future<void> openTab(
+      WidgetTester tester, {
+      bool settle = true,
+      ThemeData? theme,
+    }) async {
       phone(tester);
-      await tester.pumpWidget(MaterialApp(home: GymRoot(deps: deps)));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: GymRoot(deps: deps),
+        ),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Progress'));
       if (settle) {
@@ -235,6 +245,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('progress.error')), findsNothing);
       expect(find.text('PROGRESS'), findsOneWidget);
+    });
+
+    testWidgets('the error card lays out under the real app theme (B34)', (
+      tester,
+    ) async {
+      progressRunner = (_) => Future.error(StateError('boom'));
+      await openTab(
+        tester,
+        theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('progress.retry')), findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(const Key('progress.retry'))).width,
+        lessThan(300),
+      );
     });
 
     testWidgets('building the input can throw: error, not a spinner', (

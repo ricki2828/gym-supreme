@@ -1628,32 +1628,45 @@ class _AllDone extends StatelessWidget {
     return Scaffold(
       backgroundColor: bg,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(clock(view.elapsedS), style: LitType.cap(14, ink)),
-              const Spacer(),
-              Text('EVERY SET LOGGED', style: LitType.display(64, ink)),
-              const SizedBox(height: 8),
-              Text(
-                'Finish to save it and see what lit up.',
-                style: LitType.body(17, ink, FontWeight.w600),
+        // Scrolls when large text or a banner leaves too little height; the
+        // Spacer look stays when there is room.
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight - 40),
+              child: IntrinsicHeight(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(clock(view.elapsedS), style: LitType.cap(14, ink)),
+                    const Spacer(),
+                    Text('EVERY SET LOGGED', style: LitType.display(64, ink)),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Finish to save it and see what lit up.',
+                      style: LitType.body(17, ink, FontWeight.w600),
+                    ),
+                    const SizedBox(height: 24),
+                    BigButton(
+                      label: 'FINISH',
+                      colour: Lit.ink,
+                      ink: Colors.white,
+                      height: 96,
+                      fontSize: 64,
+                      radius: 28,
+                      onTap: onFinish,
+                    ),
+                    if (view.undoLabel != null && onUndo != null)
+                      _SetLinks(
+                        ink: ink,
+                        undoLabel: view.undoLabel,
+                        onUndo: onUndo,
+                      ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 24),
-              BigButton(
-                label: 'FINISH',
-                colour: Lit.ink,
-                ink: Colors.white,
-                height: 96,
-                fontSize: 64,
-                radius: 28,
-                onTap: onFinish,
-              ),
-              if (view.undoLabel != null && onUndo != null)
-                _SetLinks(ink: ink, undoLabel: view.undoLabel, onUndo: onUndo),
-            ],
+            ),
           ),
         ),
       ),

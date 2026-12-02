@@ -212,6 +212,7 @@ class GymSetupScreen extends StatelessWidget {
                         children: [
                           for (final item in s.value)
                             _KitPill(
+                              key: Key('kit.${item.id}'),
                               label: item.name,
                               on: kit.contains(item.id),
                               onTap: onToggle == null
@@ -292,13 +293,18 @@ class GymSetupScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
               child: BigButton(
-                label: 'SAVE · $count ON THE FLOOR',
+                // Bodyweight is always there, so 0 kit still saves (B31).
+                label: count == 0
+                    ? 'SAVE · BODYWEIGHT ONLY'
+                    : 'SAVE · $count ON THE FLOOR',
                 colour: Lit.ink,
                 ink: Colors.white,
                 height: 64,
                 fontSize: 34,
-                onTap: count == 0 ? null : onSave,
-                semanticLabel: 'Save gym, $count bits of kit',
+                onTap: onSave,
+                semanticLabel: count == 0
+                    ? 'Save gym, bodyweight only'
+                    : 'Save gym, $count bits of kit',
               ),
             ),
           ],
@@ -443,6 +449,7 @@ class _PresetBanner extends StatelessWidget {
 
 class _KitPill extends StatelessWidget {
   const _KitPill({
+    super.key,
     required this.label,
     required this.on,
     this.onTap,

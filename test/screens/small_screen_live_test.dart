@@ -57,4 +57,50 @@ void main() {
       );
     });
   }
+
+  // B7 follow-up: all-done with the failed-finish banner under it, large text
+  // on the smallest phone: no overflow, FINISH reachable.
+  testWidgets('all-done with the error banner at 320x580, 1.3x text', (
+    tester,
+  ) async {
+    small(tester, 580);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    var finished = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Column(
+            children: [
+              Expanded(
+                child: MediaQuery.removePadding(
+                  context: context,
+                  removeBottom: true,
+                  child: LiveScreen(
+                    view: liveView(allDone: true, undoLabel: undo),
+                    onFinish: () => finished++,
+                    onUndo: () {},
+                  ),
+                ),
+              ),
+              const SizedBox(
+                key: Key('banner'),
+                height: 96,
+                child: ColoredBox(color: Colors.black),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final finish = find.text('FINISH');
+    await tester.ensureVisible(finish);
+    await tester.pumpAndSettle();
+    final r = tester.getRect(finish);
+    final banner = tester.getRect(find.byKey(const Key('banner')));
+    expect(r.bottom, lessThanOrEqualTo(banner.top));
+    expect(r.top, greaterThanOrEqualTo(0));
+  });
 }

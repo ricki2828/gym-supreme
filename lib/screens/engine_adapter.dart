@@ -156,7 +156,7 @@ LiveView? liveViewOf(
       targetLoadG: null,
       restS: 0,
       upNext: const [],
-      elapsedS: elapsedS,
+      elapsedS: elapsedS < 0 ? 0 : elapsedS,
       allDone: true,
       undoLabel: s.finished ? null : undoLabel,
       doneSets: doneSets,

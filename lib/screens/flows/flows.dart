@@ -335,6 +335,8 @@ class _GymRootState extends State<GymRoot> {
         ? c.lastError
         : null;
     c.dispose();
+    // B11: a stored workout is in the backup snapshot at once.
+    if (uuid != null) widget.deps.persist?.call();
     if (!mounted) return;
     if (discardFailed != null) {
       _say(
@@ -386,17 +388,33 @@ class _GymRootState extends State<GymRoot> {
             : () => widget.deps.notifications!.openSettings(),
       ),
       _BodyTab(deps: widget.deps, gymId: gym.id),
-      GymFlow(
-        key: ValueKey(gym.id),
-        deps: widget.deps,
-        gym: gym,
-        onSaved: _refresh,
-      ),
+      const SizedBox.shrink(), // Gyms: kept alive below (B28)
       ProgressTab(deps: widget.deps),
     ];
+    // B28: the gym editor holds unsaved toggles, so it stays mounted (hidden)
+    // while another tab shows. The other tabs rebuild on every visit so
+    // Today and Progress stay fresh.
+    final gymTab = Offstage(
+      offstage: _tab != 2,
+      child: TickerMode(
+        enabled: _tab == 2,
+        child: GymFlow(
+          key: ValueKey(gym.id),
+          deps: widget.deps,
+          gym: gym,
+          onSaved: _refresh,
+        ),
+      ),
+    );
     return Scaffold(
       backgroundColor: Lit.ground,
-      body: tabs[_tab],
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          gymTab,
+          if (_tab != 2) KeyedSubtree(key: ValueKey(_tab), child: tabs[_tab]),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         backgroundColor: Colors.white,
@@ -423,7 +441,7 @@ class _GymRootState extends State<GymRoot> {
 }
 
 /// Today: Resume if a session is waiting, start a new one, history below.
-class _Today extends StatelessWidget {
+class _Today extends StatefulWidget {
   const _Today({
     required this.deps,
     required this.gym,
@@ -456,10 +474,35 @@ class _Today extends StatelessWidget {
   final VoidCallback? onOpenDiagnostics;
 
   @override
+  State<_Today> createState() => _TodayState();
+}
+
+/// History page size: the list grows by this many rows per "Load more" (B39).
+const int _historyPage = 50;
+
+class _TodayState extends State<_Today> {
+  /// How many history rows are shown; grows by [_historyPage] on Load more.
+  int _limit = _historyPage;
+
+  GymDeps get deps => widget.deps;
+  eng.Gym get gym => widget.gym;
+  eng.SessionSnapshot? get pending => widget.pending;
+  VoidCallback get onStart => widget.onStart;
+  VoidCallback get onResume => widget.onResume;
+  VoidCallback? get onDiscard => widget.onDiscard;
+  VoidCallback? get onHistoryChanged => widget.onHistoryChanged;
+  VoidCallback? get onOpenDiagnostics => widget.onOpenDiagnostics;
+  Object? get recoveryError => widget.recoveryError;
+  bool get notificationsOff => widget.notificationsOff;
+  VoidCallback? get onOpenNotificationSettings =>
+      widget.onOpenNotificationSettings;
+
+  @override
   Widget build(BuildContext context) {
-    final rows = [
-      for (final r in deps.engine.history(limit: 50)) historyRowOf(r),
-    ];
+    // One extra row tells whether anything lies beyond this page.
+    final fetched = deps.engine.history(limit: _limit + 1);
+    final hasMore = fetched.length > _limit;
+    final rows = [for (final r in fetched.take(_limit)) historyRowOf(r)];
     final p = pending;
     final pv = p == null ? null : liveViewOf(p, nowMs: deps.nowMs());
     return SafeArea(
@@ -598,6 +641,18 @@ class _Today extends StatelessWidget {
                     ? null
                     : (uuid) => _confirmDelete(context, uuid),
               ),
+          if (hasMore)
+            Center(
+              child: TextButton(
+                key: const Key('today.history_more'),
+                onPressed: () => setState(() => _limit += _historyPage),
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                child: Text(
+                  'Load more',
+                  style: LitType.body(15, Lit.ink, FontWeight.w800),
+                ),
+              ),
+            ),
           if (onOpenDiagnostics != null) ...[
             const SizedBox(height: 24),
             Center(
@@ -780,6 +835,10 @@ class _ProgressTabState extends State<ProgressTab> {
                   children: [
                     FilledButton(
                       key: const Key('progress.retry'),
+                      // Theme minimumSize is infinite-width: unsafe in a Row.
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(64, 56),
+                      ),
                       onPressed: () {
                         setState(() => _failed = false);
                         _reload();
@@ -1022,6 +1081,9 @@ class LiveFlow extends StatefulWidget {
 class _LiveFlowState extends State<LiveFlow> {
   LiveController get c => widget.controller;
 
+  /// The error whose banner he dismissed; a new failure shows again.
+  Object? _dismissedError;
+
   @override
   void initState() {
     super.initState();
@@ -1148,6 +1210,7 @@ class _LiveFlowState extends State<LiveFlow> {
     final ex = s.exercises[cur.exercise];
     final kit = c.engine.gym(s.gymId)?.equipmentIds ?? const <String>{};
     final options = swapCandidates(widget.catalog, s, ex.exerciseId, kit);
+    final muscleNames = {for (final m in widget.catalog.muscles) m.id: m.name};
     final picked = await showModalBottomSheet<eng.Exercise>(
       context: context,
       showDragHandle: true,
@@ -1171,7 +1234,9 @@ class _LiveFlowState extends State<LiveFlow> {
               ListTile(
                 minTileHeight: 56,
                 title: Text(o.name),
-                subtitle: Text(o.primary.join(', ')),
+                subtitle: Text(
+                  [for (final m in o.primary) muscleNames[m] ?? m].join(', '),
+                ),
                 onTap: () => Navigator.of(ctx).pop(o),
               ),
           ],
@@ -1268,72 +1333,115 @@ class _LiveFlowState extends State<LiveFlow> {
     if (v == null) {
       return const Scaffold(backgroundColor: Lit.ground, body: SizedBox());
     }
+    final showErr =
+        c.lastError != null &&
+        c.lastError is! StaleRevException &&
+        !identical(c.lastError, _dismissedError);
     return PopScope(
       // Back = pause, so a stray back gesture never loses the session.
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) unawaited(_pause());
       },
-      child: Stack(
-        children: [
-          LiveScreen(
-            view: v,
-            onReps: c.reps,
-            onLoad: c.load,
-            onTypeReps: (v, id) => c.setReps(v, setId: id),
-            onTypeLoad: (g, id) => c.setLoad(g, setId: id),
-            onDone: _onDone,
-            onSkipSet: c.skipSet,
-            onRestDelta: c.restDelta,
-            onRestPlanDelta: c.restPlanDelta,
-            onSkipRest: c.skipRest,
-            onReorder: c.reorderQueue,
-            onDoLater: c.doLater,
-            onPickNext: c.pickNow,
-            onMoveItem: c.moveQueueItem,
-            onChangeOrder: _changeOrder,
-            onPause: _pause,
-            onFinish: _finish,
-            onDiscard: c.active ? _discard : null,
-            onUndo: c.undoLast,
-            onSwap: _swap,
-            onAddSet: c.addSet,
-            setExtra: _setExtra(),
-            actions: [
-              if (Features.timers &&
-                  c.active &&
-                  c.snapshot?.currentSet != null &&
-                  c.currentTimer == null)
-                BigButton(
-                  label: 'ADD TIMER',
-                  colour: Lit.ink.withValues(alpha: 0.12),
-                  ink: Lit.ink,
-                  fontSize: 22,
-                  height: 52,
-                  onTap: _addTimer,
-                  semanticLabel: 'Add a timer block to this exercise',
-                ),
-            ],
-          ),
-          if (c.lastError != null && c.lastError is! StaleRevException)
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 16,
-              child: Material(
-                color: Lit.ink,
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text(
-                    'That did not go through (${_reason(c.lastError!)}). '
-                    'Your sets so far are safe; try again.',
-                    style: LitType.body(14, Colors.white, FontWeight.w600),
-                  ),
+      child: ColoredBox(
+        // The screen's own flood colour, so no stripe shows round the banner.
+        color: v.allDone
+            ? (v.type?.colour ?? Lit.ground)
+            : v.restLeftS != null
+            ? Lit.rest
+            : (v.type?.colour ?? Lit.ground),
+        child: Column(
+          children: [
+            Expanded(
+              // With the banner under it, the banner already sits on the bottom
+              // inset: LiveScreen must not pad for it a second time.
+              child: MediaQuery.removePadding(
+                context: context,
+                removeBottom: showErr,
+                child: LiveScreen(
+                  view: v,
+                  onReps: c.reps,
+                  onLoad: c.load,
+                  onTypeReps: (v, id) => c.setReps(v, setId: id),
+                  onTypeLoad: (g, id) => c.setLoad(g, setId: id),
+                  onDone: _onDone,
+                  onSkipSet: c.skipSet,
+                  onRestDelta: c.restDelta,
+                  onRestPlanDelta: c.restPlanDelta,
+                  onSkipRest: c.skipRest,
+                  onReorder: c.reorderQueue,
+                  onDoLater: c.doLater,
+                  onPickNext: c.pickNow,
+                  onMoveItem: c.moveQueueItem,
+                  onChangeOrder: _changeOrder,
+                  onPause: _pause,
+                  onFinish: _finish,
+                  onDiscard: c.active ? _discard : null,
+                  onUndo: c.undoLast,
+                  onSwap: _swap,
+                  onAddSet: c.addSet,
+                  setExtra: _setExtra(),
+                  actions: [
+                    if (Features.timers &&
+                        c.active &&
+                        c.snapshot?.currentSet != null &&
+                        c.currentTimer == null)
+                      BigButton(
+                        label: 'ADD TIMER',
+                        colour: Lit.ink.withValues(alpha: 0.12),
+                        ink: Lit.ink,
+                        fontSize: 22,
+                        height: 52,
+                        onTap: _addTimer,
+                        semanticLabel: 'Add a timer block to this exercise',
+                      ),
+                  ],
                 ),
               ),
             ),
-        ],
+            if (showErr)
+              // In the layout below the screen, not over it: an overlay hid
+              // Finish at the bottom and Pause in the header (B7).
+              SafeArea(
+                top: false,
+                minimum: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Material(
+                  key: const Key('live.error_banner'),
+                  color: Lit.ink,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'That did not go through (${_reason(c.lastError!)}). '
+                            'Your sets so far are safe; try again.',
+                            style: LitType.body(
+                              14,
+                              Colors.white,
+                              FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          key: const Key('live.error_dismiss'),
+                          tooltip: 'Dismiss',
+                          constraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 48,
+                          ),
+                          icon: const Icon(Icons.close, color: Colors.white),
+                          onPressed: () =>
+                              setState(() => _dismissedError = c.lastError),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -1487,6 +1595,7 @@ class _GymFlowState extends State<GymFlow> {
     // Only for kit already stored: an unsaved tick waits for the floor Save.
     if (stored != null && stored.has(id)) {
       widget.deps.engine.saveGym(stored.withWeights(id, list));
+      widget.deps.persist?.call();
     }
     setState(() => _gym = _gym.withWeights(id, list));
   }
@@ -1665,6 +1774,7 @@ class _GymFlowState extends State<GymFlow> {
     final stored = widget.deps.engine.gym(_gym.id);
     if (stored != null && stored.has(id)) {
       widget.deps.engine.saveGym(stored.withWeights(id, chosen));
+      widget.deps.persist?.call();
     }
     setState(() => _gym = _gym.withWeights(id, chosen));
   }
@@ -1719,6 +1829,8 @@ class _GymFlowState extends State<GymFlow> {
       }),
       onSave: () {
         widget.deps.engine.saveGym(_gym);
+        // B11: the backup snapshot follows the save, not only app hide.
+        widget.deps.persist?.call();
         widget.onSaved(_gym.id);
       },
     );
