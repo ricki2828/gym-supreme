@@ -110,42 +110,68 @@ void main() {
       logged++;
       await _waitFor(tester, 'rest_$logged', find.text('SKIP REST'));
       if (find.text("WHAT'S NEXT?").evaluate().isNotEmpty) break;
+      // F2 planner layout (Features.planner): no "What's next?" card; the
+      // exercise boundary shows "UP NEXT · STARTS WHEN THE REST ENDS".
+      if (find
+          .text('UP NEXT · STARTS WHEN THE REST ENDS')
+          .evaluate()
+          .isNotEmpty) {
+        break;
+      }
       await _tap(tester, find.text('SKIP REST'));
       await _waitFor(tester, 'after_rest_$logged', find.text('DONE'));
     }
-    expect(find.text("WHAT'S NEXT?"), findsOneWidget);
-    final pickRow = find.byKey(const Key('whatsnext.pick.1'));
-    if (pickRow.evaluate().isEmpty) {
-      await tester.scrollUntilVisible(
-        pickRow,
-        200,
-        scrollable: find.byType(Scrollable).first,
+    if (find.byKey(const Key('rest.planner')).evaluate().isNotEmpty) {
+      // Planner: NEXT on the first candidate makes it the up-next lift.
+      final next = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('planner.next.'),
       );
+      await _tap(tester, next.first);
+      await _settle(tester);
+      final upNext = tester
+          .widget<Text>(find.byKey(const Key('rest.up_next_name')))
+          .data!;
+      await _tap(tester, find.text('SKIP REST'));
+      await _waitFor(tester, 'picked_current', find.text('DONE'));
+      expect(find.text(upNext), findsWidgets);
+      step('planner_picked', {'picked': upNext, 'sets_logged': logged});
+    } else {
+      expect(find.text("WHAT'S NEXT?"), findsOneWidget);
+      final pickRow = find.byKey(const Key('whatsnext.pick.1'));
+      if (pickRow.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          pickRow,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+      }
+      final pickedName = tester
+          .widget<Text>(
+            find.descendant(of: pickRow, matching: find.byType(Text)).first,
+          )
+          .data!;
+      await _tap(tester, pickRow);
+      await tester.fling(
+        find.byType(Scrollable).first,
+        const Offset(0, 1500),
+        3000,
+      );
+      await _settle(tester);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('whatsnext.default')),
+          matching: find.text(pickedName.toUpperCase()),
+        ),
+        findsOneWidget,
+        reason: 'the tapped exercise is now the default',
+      );
+      await _tap(tester, find.byKey(const Key('whatsnext.start')));
+      await _waitFor(tester, 'picked_current', find.text('DONE'));
+      expect(find.text(pickedName.toUpperCase()), findsWidgets);
+      step('whatsnext_picked', {'picked': pickedName, 'sets_logged': logged});
     }
-    final pickedName = tester
-        .widget<Text>(
-          find.descendant(of: pickRow, matching: find.byType(Text)).first,
-        )
-        .data!;
-    await _tap(tester, pickRow);
-    await tester.fling(
-      find.byType(Scrollable).first,
-      const Offset(0, 1500),
-      3000,
-    );
-    await _settle(tester);
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('whatsnext.default')),
-        matching: find.text(pickedName.toUpperCase()),
-      ),
-      findsOneWidget,
-      reason: 'the tapped exercise is now the default',
-    );
-    await _tap(tester, find.byKey(const Key('whatsnext.start')));
-    await _waitFor(tester, 'picked_current', find.text('DONE'));
-    expect(find.text(pickedName.toUpperCase()), findsWidgets);
-    step('whatsnext_picked', {'picked': pickedName, 'sets_logged': logged});
 
     // Item 6: finish → post-workout (B1 order inside the controller).
     // Finish is pinned under the list (item 2); with sets left it asks.
