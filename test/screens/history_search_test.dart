@@ -41,11 +41,21 @@ void main() {
       .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
       .first;
 
-  Future<void> toLoadMore(WidgetTester tester) => tester.scrollUntilVisible(
-    find.byKey(const Key('history.more')),
-    400,
-    scrollable: listScrollable,
-  );
+  /// Scrolls until [key] is built, then until it is really on screen (the
+  /// list builds a margin beyond the viewport, so "built" is not "tappable").
+  Future<void> reveal(WidgetTester tester, String key, double delta) async {
+    final f = find.byKey(Key(key));
+    await tester.scrollUntilVisible(f, delta, scrollable: listScrollable);
+    await tester.ensureVisible(f);
+    await tester.pumpAndSettle();
+    expect(f.hitTestable(), findsOneWidget);
+  }
+
+  Future<void> loadMore(WidgetTester tester) async {
+    await reveal(tester, 'history.more', 400);
+    await tester.tap(find.byKey(const Key('history.more')));
+    await tester.pumpAndSettle();
+  }
 
   testWidgets('first page is 30 rows, Load more adds 30 until the end', (
     tester,
@@ -53,13 +63,9 @@ void main() {
     final fake = await pump(tester);
     // One extra row is fetched to know whether more lies beyond the page.
     expect(fake.lastLimit, historySearchPage + 1);
-    await toLoadMore(tester);
-    await tester.tap(find.byKey(const Key('history.more')));
-    await tester.pumpAndSettle();
+    await loadMore(tester);
     expect(fake.lastLimit, 2 * historySearchPage + 1);
-    await toLoadMore(tester);
-    await tester.tap(find.byKey(const Key('history.more')));
-    await tester.pumpAndSettle();
+    await loadMore(tester);
     expect(fake.lastLimit, 3 * historySearchPage + 1);
     // 70 rows: all shown, so no more button, even at the very end.
     await tester.drag(listScrollable, const Offset(0, -3000));
@@ -73,15 +79,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(fake.queries.last.text, 'incline');
     expect(fake.lastLimit, historySearchPage + 1);
-    await toLoadMore(tester);
-    await tester.tap(find.byKey(const Key('history.more')));
-    await tester.pumpAndSettle();
+    await loadMore(tester);
     expect(fake.lastLimit, 2 * historySearchPage + 1);
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('history.type.push')),
-      -400,
-      scrollable: listScrollable,
-    );
+    await reveal(tester, 'history.type.push', -400);
     await tester.tap(find.byKey(const Key('history.type.push')));
     await tester.pumpAndSettle();
     expect(fake.queries.last.typeId, 'push');
