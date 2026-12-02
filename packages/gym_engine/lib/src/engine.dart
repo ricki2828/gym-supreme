@@ -1562,9 +1562,47 @@ class GymEngine implements GymApi {
   }
 
   @override
-  List<HistoryRow> history({int limit = 100, int offset = 0}) {
+  List<HistoryRow> history({int limit = 100, int offset = 0}) =>
+      historySearch(const HistoryQuery(), limit: limit, offset: offset);
+
+  @override
+  List<HistoryRow> historySearch(
+    HistoryQuery query, {
+    int limit = 100,
+    int offset = 0,
+  }) {
     final gyms = {for (final g in store.gyms()) g.id: g.name};
-    final all = store.workouts().reversed.skip(offset).take(limit);
+    final words = [
+      for (final w
+          in query.text
+              .toLowerCase()
+              .replaceAll('-', ' ')
+              .split(RegExp(r'\s+')))
+        if (w.isNotEmpty) w,
+    ];
+    bool matches(WorkoutRecord w) {
+      if (query.mixedOnly) {
+        if (w.typeId != null) return false;
+      } else if (query.typeId != null && w.typeId != query.typeId) {
+        return false;
+      }
+      if (query.gymId != null && w.gymId != query.gymId) return false;
+      final since = query.sinceMs;
+      if (since != null && w.startedAtMs < since) return false;
+      if (words.isEmpty) return true;
+      for (final s in w.doneSets) {
+        final name = s.exerciseName.toLowerCase().replaceAll('-', ' ');
+        if (words.every(name.contains)) return true;
+      }
+      return false;
+    }
+
+    final all = store
+        .workouts()
+        .reversed
+        .where(matches)
+        .skip(offset)
+        .take(limit);
     return [
       for (final w in all)
         HistoryRow(

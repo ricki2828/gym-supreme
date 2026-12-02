@@ -19,6 +19,7 @@ import '../body_screen.dart';
 import '../engine_adapter.dart';
 import '../gym_setup_screen.dart';
 import '../history_screen.dart';
+import '../history_search_screen.dart';
 import '../lift_detail_screen.dart';
 import '../live_controller.dart';
 import '../live_screen.dart';
@@ -609,7 +610,21 @@ class _TodayState extends State<_Today> {
                 : 'Finish or resume the paused session first',
           ),
           const SizedBox(height: 24),
-          Text('HISTORY', style: LitType.display(32)),
+          Row(
+            children: [
+              Expanded(child: Text('HISTORY', style: LitType.display(32))),
+              if (rows.isNotEmpty && deps.store != null)
+                TextButton(
+                  key: const Key('today.history_all'),
+                  onPressed: () => _openAllHistory(context),
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                  child: Text(
+                    'See all',
+                    style: LitType.body(15, Lit.ink, FontWeight.w800),
+                  ),
+                ),
+            ],
+          ),
           const SizedBox(height: 8),
           if (rows.isEmpty) ...[
             Text(
@@ -678,6 +693,40 @@ class _TodayState extends State<_Today> {
         ],
       ),
     );
+  }
+
+  /// F19: the searchable, filterable, paged history.
+  Future<void> _openAllHistory(BuildContext context) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => HistorySearchScreen(
+          nowMs: deps.nowMs(),
+          gyms: [for (final g in deps.engine.gyms()) (id: g.id, name: g.name)],
+          fetch: (q, limit, offset) => [
+            for (final r in deps.engine.historySearch(
+              q,
+              limit: limit,
+              offset: offset,
+            ))
+              historyRowOf(r),
+          ],
+          onOpen: (uuid) async {
+            final w = deps.store?.workout(uuid);
+            if (w == null) return;
+            await Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) => WorkoutDetailFlow(
+                  deps: deps,
+                  uuid: uuid,
+                  onChanged: onHistoryChanged,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    onHistoryChanged?.call();
   }
 
   void _openDetail(BuildContext context, String uuid) {
