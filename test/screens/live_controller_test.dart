@@ -605,6 +605,76 @@ void main() {
     expect(c.snapshot!.exercises.first.exerciseId, before);
   });
 
+  group('barbell lifts (B5)', () {
+    const bench = 'barbell-bench-press-medium-grip';
+    eng.PlannedItem barbell() => const eng.PlannedItem(
+      exerciseId: bench,
+      name: 'Barbell bench press',
+      unit: eng.LoadUnit.kg,
+      sets: [eng.PlannedSet(loadG: null, reps: 8)],
+      repLo: 6,
+      repHi: 10,
+      restS: 120,
+      reason: '',
+      primary: ['chest'],
+    );
+
+    String barGym() {
+      var g = engine.gymFromPreset('condo', name: 'Bar gym');
+      for (final id in ['barbell', 'squat-rack', 'flat-bench']) {
+        g = g.toggle(id);
+      }
+      engine.saveGym(g); // no plates listed: unlimited standard plates
+      return g.id;
+    }
+
+    test('a new barbell lift starts at the empty bar on the first +', () async {
+      final g = barGym();
+      await c.start(
+        eng.SessionPlan(
+          gymId: g,
+          muscles: const ['chest'],
+          estimatedMinutes: 10,
+          uncovered: const [],
+          items: [barbell()],
+        ),
+      );
+      expect(c.snapshot!.exercises.single.loadKind, 'barbell');
+      await c.load(1);
+      final first = engine.loadSteps(gymId: g, exerciseId: bench).loadsG.first;
+      expect(c.snapshot!.currentSet!.targetLoadG, first);
+      expect(first, 20000);
+    });
+
+    test('a swapped-in barbell lift is a barbell too', () async {
+      final g = barGym();
+      await c.start(
+        eng.SessionPlan(
+          gymId: g,
+          muscles: const ['chest'],
+          estimatedMinutes: 10,
+          uncovered: const [],
+          items: [
+            eng.PlannedItem(
+              exerciseId: 'dumbbell-bench-press',
+              name: 'Dumbbell bench press',
+              unit: eng.LoadUnit.ea,
+              sets: const [eng.PlannedSet(loadG: null, reps: 8)],
+              repLo: 8,
+              repHi: 12,
+              restS: 90,
+              reason: '',
+              primary: const ['chest'],
+            ),
+          ],
+        ),
+      );
+      await c.swapCurrent(barbell());
+      expect(c.snapshot!.exercises.single.exerciseId, bench);
+      expect(c.snapshot!.exercises.single.loadKind, 'barbell');
+    });
+  });
+
   test('undo reaches across exercises and undoes a skip', () async {
     await startPush();
     final first = c.snapshot!.exercises.first;

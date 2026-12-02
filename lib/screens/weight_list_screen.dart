@@ -56,6 +56,43 @@ class _WeightListScreenState extends State<WeightListScreen> {
 
   String get _unit => widget.row.perHand ? 'kg ea' : 'kg';
 
+  ScaffoldMessengerState? _messenger;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.maybeOf(context);
+  }
+
+  @override
+  void dispose() {
+    // The Undo only makes sense on this screen (Save or Back leaves it).
+    _messenger?.hideCurrentSnackBar();
+    super.dispose();
+  }
+
+  /// Tap on a weight removes it from the draft; the snackbar puts it back.
+  void _remove(int g) {
+    setState(() => _w.remove(g));
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          // Floating, clear of the Save button below (a fixed snackbar sat on
+          // top of it and swallowed the tap).
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+          content: Text('Removed ${kg(g)} $_unit'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () {
+              if (mounted) setState(() => _w.add(g));
+            },
+          ),
+        ),
+      );
+  }
+
   Future<void> _addOne() async {
     final v = await askNumber(
       context,
@@ -160,12 +197,12 @@ class _WeightListScreenState extends State<WeightListScreen> {
                           label: '${kg(g)} $_unit',
                           onTapHint: 'remove',
                           excludeSemantics: true,
-                          onTap: () => setState(() => _w.remove(g)),
+                          onTap: () => _remove(g),
                           child: Material(
                             color: Lit.ink,
                             shape: const StadiumBorder(),
                             child: InkWell(
-                              onTap: () => setState(() => _w.remove(g)),
+                              onTap: () => _remove(g),
                               customBorder: const StadiumBorder(),
                               child: Container(
                                 constraints: const BoxConstraints(

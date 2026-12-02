@@ -131,8 +131,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // At 1.3x the row sits half behind the Finish bar: scroll it clear, and
+    // fail if the sheet did not open (the golden once showed the closed screen).
+    await tester.ensureVisible(find.byKey(const Key('live.change_order')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('live.change_order')));
     await tester.pumpAndSettle();
+    expect(find.byType(ReorderSheet), findsOneWidget);
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/live_$name.png'),

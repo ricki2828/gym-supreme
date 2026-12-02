@@ -372,6 +372,28 @@ void main() {
     expect(find.textContaining('REPS'), findsNothing);
   });
 
+  testWidgets('a timed set of a minute or more reads M:SS with no SEC', (
+    tester,
+  ) async {
+    phone(tester);
+    await tester.pumpWidget(
+      app(
+        LiveScreen(
+          view: liveView(
+            name: 'Plank',
+            unit: LoadUnit.timed,
+            reps: 90,
+            targetReps: 90,
+            loadG: null,
+            targetLoadG: null,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('1:30'), findsWidgets);
+    expect(find.text('SEC'), findsNothing);
+  });
+
   testWidgets('1.3x text: Done keeps its sub line, nothing overflows', (
     tester,
   ) async {

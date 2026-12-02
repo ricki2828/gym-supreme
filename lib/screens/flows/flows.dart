@@ -896,8 +896,20 @@ class _BodyTab extends StatelessWidget {
       return null;
     }
 
+    final latest = deps.engine.history(limit: 1);
+    final streak = latest.isEmpty
+        ? 0
+        : liveWeeklyStreak(
+            latestStartedAtMs: latest.first.startedAtMs,
+            latestTzOffsetMin: latest.first.tzOffsetMin,
+            nowMs: deps.nowMs(),
+            nowTzOffsetMin: deps.tzOffsetMin(),
+            streakAsOfLatest: () =>
+                deps.engine.summary(latest.first.uuid).weeklyStreak,
+          );
     return BodyScreen(
       muscles: bodyMusclesOf(deps.catalog.muscles, status, lastTypeOf: home),
+      weeklyStreak: streak,
     );
   }
 }

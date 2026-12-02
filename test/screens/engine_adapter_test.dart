@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -198,5 +199,31 @@ void main() {
     final v = liveViewOf(s, nowMs: now - 5000)!;
     expect(v.allDone, isTrue);
     expect(v.elapsedS, greaterThanOrEqualTo(0));
+  });
+
+  test('B22 the Body streak lapses after a whole week without a workout', () {
+    // Wed 2026-11-11 and Mon 2026-11-23 (tz 0): one week between = still live.
+    final wed = DateTime.utc(2026, 11, 11, 10).millisecondsSinceEpoch;
+    int s(int now) => liveWeeklyStreak(
+      latestStartedAtMs: wed,
+      latestTzOffsetMin: 0,
+      nowMs: now,
+      nowTzOffsetMin: 0,
+      streakAsOfLatest: () => 4,
+    );
+    expect(s(DateTime.utc(2026, 11, 18).millisecondsSinceEpoch), 4);
+    expect(s(DateTime.utc(2026, 11, 22).millisecondsSinceEpoch), 4);
+    expect(s(DateTime.utc(2026, 11, 23).millisecondsSinceEpoch), 0);
+  });
+
+  test('B3 a timer set shows the time it ran, not 0:00', () {
+    final amrap = c2.TimerBlock.amrap(capMs: 12 * 60000);
+    final full = jsonEncode(amrap.toJson());
+    expect(timedSeconds(full), 720);
+    final stopped = jsonEncode({...amrap.toJson(), 'stopped_at_ms': 305000});
+    expect(timedSeconds(stopped), 305);
+    expect(timedSeconds(null), isNull);
+    expect(timedSeconds('{oops'), isNull);
+    expect(timedSeconds('[1]'), isNull);
   });
 }

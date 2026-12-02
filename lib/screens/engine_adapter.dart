@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:gym_engine/cut2.dart' as c2;
 import 'package:gym_engine/gym_engine.dart' as eng;
 
@@ -474,7 +476,10 @@ WorkoutDetailView workoutDetailOf(
               DetailSet(
                 setId: s.setId,
                 loadG: s.loadG,
-                reps: s.reps,
+                // A timer set logs no reps: show the time the block ran.
+                reps: s.kind == eng.SetKind.timed
+                    ? (s.skipped ? null : (s.reps ?? timedSeconds(s.blockJson)))
+                    : s.reps,
                 skipped: s.skipped,
                 timed: s.kind == eng.SetKind.timed,
               ),
@@ -493,4 +498,40 @@ WorkoutDetailView workoutDetailOf(
     volumeKg: w.volumeGReps / 1000,
     lifts: lifts,
   );
+}
+
+/// Seconds a stored timer block ran: when he stopped it early, else its full
+/// length (lead-in excluded). Null when there is no readable block.
+int? timedSeconds(String? blockJson) {
+  if (blockJson == null) return null;
+  try {
+    final j = jsonDecode(blockJson);
+    if (j is! Map<String, Object?>) return null;
+    final def = c2.TimerBlock.fromJson(j);
+    final stopped = j['stopped_at_ms'];
+    final ms = stopped is int && stopped >= 0 ? stopped : def.blockMs;
+    return ms ~/ 1000;
+  } on Object {
+    return null;
+  }
+}
+
+/// Local Monday-start week number (same rule as the engine's streak).
+int weekOfMs(int ms, int tzOffsetMin) =>
+    (((ms + tzOffsetMin * 60000) / 86400000).floor() + 3) ~/ 7;
+
+/// The Body tab's streak: the engine's streak as of his latest workout, but 0
+/// once a whole week has passed without a workout (the streak counts back
+/// from the latest workout's week and would otherwise never lapse).
+int liveWeeklyStreak({
+  required int latestStartedAtMs,
+  required int latestTzOffsetMin,
+  required int nowMs,
+  required int nowTzOffsetMin,
+  required int Function() streakAsOfLatest,
+}) {
+  final gap =
+      weekOfMs(nowMs, nowTzOffsetMin) -
+      weekOfMs(latestStartedAtMs, latestTzOffsetMin);
+  return gap > 1 ? 0 : streakAsOfLatest();
 }
