@@ -482,11 +482,12 @@ class _RestCard extends StatelessWidget {
       );
     }
     return _Card(
-      semantics: 'Average rest ${clock(r.avgS)}, ${r.count} rests recorded.',
+      semantics:
+          'Average rest ${clock(r.avgS)}, ${r.count} rests, rest timer as run.',
       child: _InsightRow(
         label: 'AVERAGE REST',
         accent: _Dark.rest,
-        lines: ['${r.count} rests recorded'],
+        lines: ['${r.count} rests · rest timer as run'],
         numeral: clock(r.avgS),
       ),
     );
