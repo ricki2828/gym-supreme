@@ -68,11 +68,16 @@ String kgText(double kg) {
 }
 
 class BodyweightEntry {
-  const BodyweightEntry(this.date, this.grams);
+  const BodyweightEntry(this.date, this.grams, {this.imported = false});
 
   /// "YYYY-MM-DD", the day he weighed in.
   final String date;
   final int grams;
+
+  /// Brought in from Health Connect (JSON `"src":"hc"`). Absent = typed by
+  /// hand, which is also how entries from before 0.4.1 read. A typed day is
+  /// never overwritten by an import; an imported day may be refreshed.
+  final bool imported;
 
   double get kg => grams / 1000;
 }
@@ -119,6 +124,7 @@ class Profile {
     log: [
       for (final e in log)
         if (e.date != date) e,
+      // Typed by hand: no source marker, so an import never touches it.
       BodyweightEntry(date, grams),
     ]..sort((a, b) => a.date.compareTo(b.date)),
   );
@@ -170,7 +176,8 @@ class Profile {
     if (birthYear != null) 'birth_year': birthYear,
     if (sex != null) 'sex': sex,
     'bodyweight': [
-      for (final e in log) {'d': e.date, 'g': e.grams},
+      for (final e in log)
+        {'d': e.date, 'g': e.grams, if (e.imported) 'src': 'hc'},
     ],
   });
 
@@ -189,7 +196,7 @@ class Profile {
           if (e is! Map) continue;
           final d = e['d'], g = e['g'];
           if (d is String && _parseIso(d) != null && g is int && g > 0) {
-            log.add(BodyweightEntry(d, g));
+            log.add(BodyweightEntry(d, g, imported: e['src'] == 'hc'));
           }
         }
       }

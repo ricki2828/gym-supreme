@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../app/health_weight.dart';
+import '../platform/platform_api.g.dart' show HealthAvailability, WeightStatus;
 import '../widgets/lit_widgets.dart';
 import 'progress_model.dart';
 
@@ -13,6 +15,7 @@ class SettingsProfileScreen extends StatefulWidget {
     required this.initial,
     required this.today,
     required this.onSave,
+    this.weight,
   });
 
   final Profile initial;
@@ -22,6 +25,9 @@ class SettingsProfileScreen extends StatefulWidget {
 
   /// Saves; false when it could not (the screen then keeps the old value).
   final bool Function(Profile profile) onSave;
+
+  /// "Import weight from Health Connect" (0.4.1, flag `health`); null hides it.
+  final WeightImportControl? weight;
 
   @override
   State<SettingsProfileScreen> createState() => _SettingsProfileScreenState();
@@ -36,6 +42,55 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
   late String _date = widget.today;
   String? _yearError;
   String? _kgError;
+  WeightStatus? _ws;
+  bool _wsBusy = false;
+  String? _wsResult;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadWeightStatus();
+  }
+
+  Future<void> _loadWeightStatus() async {
+    final w = widget.weight;
+    if (w == null) return;
+    WeightStatus? st;
+    try {
+      st = await w.status();
+    } on Object {
+      st = null;
+    }
+    if (mounted) setState(() => _ws = st);
+  }
+
+  Future<void> _setWeightImport(bool on) async {
+    final w = widget.weight;
+    if (w == null) return;
+    setState(() => _wsBusy = true);
+    String? result;
+    try {
+      final st = await w.setEnabled(on);
+      _ws = st;
+      if (on && !(st?.enabled ?? false)) {
+        result = st?.availability == HealthAvailability.available
+            ? 'Health Connect permission was not given; the switch stays off.'
+            : 'Health Connect is not available here; the switch stays off.';
+      } else if (on) {
+        final p = await w.importNow();
+        if (p != null && mounted) _p = p;
+        result = p == null ? 'No new weights in Health Connect.' : null;
+      }
+    } on Object {
+      result = 'Could not change it. Try again.';
+    }
+    if (mounted) {
+      setState(() {
+        _wsBusy = false;
+        _wsResult = result;
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -96,6 +151,40 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
       lastDate: now,
     );
     if (d != null) setState(() => _date = isoDate(d));
+  }
+
+  List<Widget> _weightRow() {
+    final st = _ws;
+    final r = _wsResult;
+    final canTurnOn = st?.availability == HealthAvailability.available;
+    final on = st?.enabled ?? false;
+    return [
+      const SizedBox(height: 10),
+      SwitchListTile(
+        key: const Key('profile.hc.switch'),
+        contentPadding: EdgeInsets.zero,
+        title: Text(
+          'Import weight from Health Connect',
+          style: LitType.body(16, Lit.ink, FontWeight.w700),
+        ),
+        value: on,
+        // Off is always allowed; on only where Health Connect can take it.
+        onChanged: _wsBusy || st == null || (!on && !canTurnOn)
+            ? null
+            : _setWeightImport,
+      ),
+      Text(
+        weightStatusText(st),
+        key: const Key('profile.hc.status'),
+        style: LitType.body(14, Lit.inkSecondary),
+      ),
+      if (r != null)
+        Text(
+          r,
+          key: const Key('profile.hc.result'),
+          style: LitType.body(14, Lit.inkSecondary),
+        ),
+    ];
   }
 
   @override
@@ -192,6 +281,7 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
                 ),
               ],
             ),
+            if (widget.weight != null) ..._weightRow(),
             const SizedBox(height: 10),
             if (log.isEmpty)
               Text(
@@ -212,6 +302,12 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
                           style: LitType.body(15, Lit.ink, FontWeight.w700),
                         ),
                       ),
+                      if (e.imported)
+                        Text(
+                          'Health Connect',
+                          key: Key('profile.src.${e.date}'),
+                          style: LitType.body(12, Lit.inkSecondary),
+                        ),
                       IconButton(
                         key: Key('profile.remove.${e.date}'),
                         tooltip: 'Remove',

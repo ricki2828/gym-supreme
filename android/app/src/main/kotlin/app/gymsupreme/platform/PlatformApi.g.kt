@@ -475,6 +475,101 @@ data class HealthResult (
     return result
   }
 }
+
+/**
+ * One bodyweight reading from Health Connect (0.4.1).
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class WeightSample (
+  /** When it was measured (UTC epoch ms). */
+  val epochMs: Long,
+  val grams: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): WeightSample {
+      val epochMs = pigeonVar_list[0] as Long
+      val grams = pigeonVar_list[1] as Long
+      return WeightSample(epochMs, grams)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      epochMs,
+      grams,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as WeightSample
+    return PlatformApiPigeonUtils.deepEquals(this.epochMs, other.epochMs) && PlatformApiPigeonUtils.deepEquals(this.grams, other.grams)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + PlatformApiPigeonUtils.deepHash(this.epochMs)
+    result = 31 * result + PlatformApiPigeonUtils.deepHash(this.grams)
+    return result
+  }
+}
+
+/**
+ * Bodyweight import state (0.4.1): his import switch (kept on the phone,
+ * like the write switch) and whether `READ_WEIGHT` is granted.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class WeightStatus (
+  /**
+   * Same meaning as [HealthStatus.availability]. [HealthAvailability.notDeclared]
+   * also covers a build without `READ_WEIGHT`.
+   */
+  val availability: HealthAvailability,
+  /** `READ_WEIGHT` is granted. */
+  val granted: Boolean,
+  val enabled: Boolean
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): WeightStatus {
+      val availability = pigeonVar_list[0] as HealthAvailability
+      val granted = pigeonVar_list[1] as Boolean
+      val enabled = pigeonVar_list[2] as Boolean
+      return WeightStatus(availability, granted, enabled)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      availability,
+      granted,
+      enabled,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as WeightStatus
+    return PlatformApiPigeonUtils.deepEquals(this.availability, other.availability) && PlatformApiPigeonUtils.deepEquals(this.granted, other.granted) && PlatformApiPigeonUtils.deepEquals(this.enabled, other.enabled)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + PlatformApiPigeonUtils.deepHash(this.availability)
+    result = 31 * result + PlatformApiPigeonUtils.deepHash(this.granted)
+    result = 31 * result + PlatformApiPigeonUtils.deepHash(this.enabled)
+    return result
+  }
+}
 private open class PlatformApiPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -513,6 +608,16 @@ private open class PlatformApiPigeonCodec : StandardMessageCodec() {
           HealthResult.fromList(it)
         }
       }
+      136.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          WeightSample.fromList(it)
+        }
+      }
+      137.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          WeightStatus.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -544,6 +649,14 @@ private open class PlatformApiPigeonCodec : StandardMessageCodec() {
       }
       is HealthResult -> {
         stream.write(135)
+        writeValue(stream, value.toList())
+      }
+      is WeightSample -> {
+        stream.write(136)
+        writeValue(stream, value.toList())
+      }
+      is WeightStatus -> {
+        stream.write(137)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -956,8 +1069,8 @@ interface WorkoutApi {
   }
 }
 /**
- * Health Connect write of finished sessions (0.3 H1, flag `health`). Write
- * only: no read permission is declared or asked. Never throws for a Health
+ * Health Connect write of finished sessions (0.3 H1, flag `health`). The
+ * only read is bodyweight (0.4.1, `READ_WEIGHT`). Never throws for a Health
  * Connect problem: it answers with a [HealthOutcome]. Logcat
  * `GymSupreme/service` lines: `health_status`, `health_permission_shown`,
  * `health_permission`, `health_write`, `health_delete`.
@@ -980,6 +1093,21 @@ interface HealthApi {
   fun writeSessions(sessions: List<HealthSession>, callback: (Result<HealthResult>) -> Unit)
   /** Deletes by `clientRecordId` (an id with no record is fine). */
   fun deleteSessions(clientRecordIds: List<String>, callback: (Result<HealthResult>) -> Unit)
+  /** Bodyweight import (0.4.1). Never asks for anything. */
+  fun weightStatus(callback: (Result<WeightStatus>) -> Unit)
+  /**
+   * On asks for `READ_WEIGHT` on Health Connect's screen when it is not
+   * granted yet; it stays off when he refuses or Health Connect is not
+   * available. Off never asks. Refusal code `already_pending` while a
+   * permission screen is open.
+   */
+  fun setWeightImport(enabled: Boolean, callback: (Result<WeightStatus>) -> Unit)
+  /**
+   * Weight records measured at or after [sinceEpochMs], oldest first.
+   * Empty (never an error) when the flag, his switch, Health Connect or the
+   * permission is missing, or when Health Connect throws.
+   */
+  fun readWeights(sinceEpochMs: Long, callback: (Result<List<WeightSample>>) -> Unit)
 
   companion object {
     /** The codec used by HealthApi. */
@@ -1055,6 +1183,64 @@ interface HealthApi {
             val args = message as List<Any?>
             val clientRecordIdsArg = args[0] as List<String>
             api.deleteSessions(clientRecordIdsArg) { result: Result<HealthResult> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(PlatformApiPigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(PlatformApiPigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.gym_supreme.HealthApi.weightStatus$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            api.weightStatus{ result: Result<WeightStatus> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(PlatformApiPigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(PlatformApiPigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.gym_supreme.HealthApi.setWeightImport$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val enabledArg = args[0] as Boolean
+            api.setWeightImport(enabledArg) { result: Result<WeightStatus> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(PlatformApiPigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(PlatformApiPigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.gym_supreme.HealthApi.readWeights$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val sinceEpochMsArg = args[0] as Long
+            api.readWeights(sinceEpochMsArg) { result: Result<List<WeightSample>> ->
               val error = result.exceptionOrNull()
               if (error != null) {
                 reply.reply(PlatformApiPigeonUtils.wrapError(error))

@@ -3,6 +3,16 @@
 Dogfood releases. The version label is `version:` in pubspec.yaml; API and contract changes are in
 packages/gym_engine/API_CHANGES.md and contracts/CHANGES.md.
 
+## 0.4.1
+
+- Bodyweight from Health Connect: Profile has a new "Import weight from Health Connect" switch
+  (dogfood builds with the health flag only). Turn it on, allow weight access on Health Connect's
+  screen, and weights that Google Fit, Samsung Health or your scale put there come into your
+  bodyweight log when you open the app. Imported days are labelled "Health Connect"; the newest
+  reading of a day wins and a later one refreshes it. A weight you typed yourself is never
+  replaced. The first import looks back 30 days.
+- Needs a phone with Health Connect. Only your weight is read, and it stays on the phone.
+
 ## 0.4.0
 
 The 1-Dec overnight run: the Gemini design review's bug list, ten design fixes, and your five asks.

@@ -386,6 +386,108 @@ class HealthResult {
   int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
 }
 
+/// One bodyweight reading from Health Connect (0.4.1).
+class WeightSample {
+  WeightSample({
+    required this.epochMs,
+    required this.grams,
+  });
+
+  /// When it was measured (UTC epoch ms).
+  int epochMs;
+
+  int grams;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      epochMs,
+      grams,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static WeightSample decode(Object result) {
+    result as List<Object?>;
+    return WeightSample(
+      epochMs: result[0]! as int,
+      grams: result[1]! as int,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! WeightSample || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(epochMs, other.epochMs) && _deepEquals(grams, other.grams);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
+/// Bodyweight import state (0.4.1): his import switch (kept on the phone,
+/// like the write switch) and whether `READ_WEIGHT` is granted.
+class WeightStatus {
+  WeightStatus({
+    required this.availability,
+    required this.granted,
+    required this.enabled,
+  });
+
+  /// Same meaning as [HealthStatus.availability]. [HealthAvailability.notDeclared]
+  /// also covers a build without `READ_WEIGHT`.
+  HealthAvailability availability;
+
+  /// `READ_WEIGHT` is granted.
+  bool granted;
+
+  bool enabled;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      availability,
+      granted,
+      enabled,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static WeightStatus decode(Object result) {
+    result as List<Object?>;
+    return WeightStatus(
+      availability: result[0]! as HealthAvailability,
+      granted: result[1]! as bool,
+      enabled: result[2]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! WeightStatus || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(availability, other.availability) && _deepEquals(granted, other.granted) && _deepEquals(enabled, other.enabled);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -415,6 +517,12 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is HealthResult) {
       buffer.putUint8(135);
       writeValue(buffer, value.encode());
+    }    else if (value is WeightSample) {
+      buffer.putUint8(136);
+      writeValue(buffer, value.encode());
+    }    else if (value is WeightStatus) {
+      buffer.putUint8(137);
+      writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
     }
@@ -440,6 +548,10 @@ class _PigeonCodec extends StandardMessageCodec {
         return HealthSession.decode(readValue(buffer)!);
       case 135:
         return HealthResult.decode(readValue(buffer)!);
+      case 136:
+        return WeightSample.decode(readValue(buffer)!);
+      case 137:
+        return WeightStatus.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -824,8 +936,8 @@ class WorkoutApi {
   }
 }
 
-/// Health Connect write of finished sessions (0.3 H1, flag `health`). Write
-/// only: no read permission is declared or asked. Never throws for a Health
+/// Health Connect write of finished sessions (0.3 H1, flag `health`). The
+/// only read is bodyweight (0.4.1, `READ_WEIGHT`). Never throws for a Health
 /// Connect problem: it answers with a [HealthOutcome]. Logcat
 /// `GymSupreme/service` lines: `health_status`, `health_permission_shown`,
 /// `health_permission`, `health_write`, `health_delete`.
@@ -923,6 +1035,71 @@ class HealthApi {
     )
     ;
     return pigeonVar_replyValue! as HealthResult;
+  }
+
+  /// Bodyweight import (0.4.1). Never asks for anything.
+  Future<WeightStatus> weightStatus() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.gym_supreme.HealthApi.weightStatus$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as WeightStatus;
+  }
+
+  /// On asks for `READ_WEIGHT` on Health Connect's screen when it is not
+  /// granted yet; it stays off when he refuses or Health Connect is not
+  /// available. Off never asks. Refusal code `already_pending` while a
+  /// permission screen is open.
+  Future<WeightStatus> setWeightImport(bool enabled) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.gym_supreme.HealthApi.setWeightImport$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[enabled]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as WeightStatus;
+  }
+
+  /// Weight records measured at or after [sinceEpochMs], oldest first.
+  /// Empty (never an error) when the flag, his switch, Health Connect or the
+  /// permission is missing, or when Health Connect throws.
+  Future<List<WeightSample>> readWeights(int sinceEpochMs) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.gym_supreme.HealthApi.readWeights$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[sinceEpochMs]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return (pigeonVar_replyValue! as List<Object?>).cast<WeightSample>();
   }
 }
 

@@ -5,6 +5,9 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.request.ReadRecordsRequest
+import androidx.health.connect.client.time.TimeRangeFilter
 import app.gymsupreme.platform.FlutterError
 import app.gymsupreme.platform.HealthApi
 import app.gymsupreme.platform.HealthAvailability
@@ -12,6 +15,8 @@ import app.gymsupreme.platform.HealthOutcome
 import app.gymsupreme.platform.HealthResult
 import app.gymsupreme.platform.HealthSession
 import app.gymsupreme.platform.HealthStatus
+import app.gymsupreme.platform.WeightSample
+import app.gymsupreme.platform.WeightStatus
 import app.gymsupreme.workout.Features
 import app.gymsupreme.workout.SelfCheckLog
 import app.gymsupreme.workout.SpikeLog
@@ -21,6 +26,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 /** Shows Health Connect's permission screen; answers the permissions granted afterwards, or null if one is already open. */
 fun interface HealthPrompter {
@@ -30,8 +37,8 @@ fun interface HealthPrompter {
 /**
  * Writes finished workouts to Health Connect (0.3 H1, flag `health`, dogfood flavour only: the
  * permission is merged from `src/health/AndroidManifest.xml` only when the build has the flag).
- * Write only: no read permission is declared or asked. The permission is asked only from his tap
- * on the Diagnostics switch, never from the background. His switch lives in this app's own
+ * Writes workouts; the only read is bodyweight (0.4.1, `READ_WEIGHT`, his own import switch).
+ * Permissions are asked only from his tap on a switch, never from the background. His switch lives in this app's own
  * preferences (not in Auto Backup, which copies only the snapshot database). A Health Connect
  * problem never throws to Dart: it comes back as a [HealthOutcome] and a `GymSupreme/service` line.
  */
@@ -52,11 +59,19 @@ class HealthApiImpl(
             prefs.edit().putBoolean(KEY_ENABLED, v).commit()
         }
 
+    private var weightEnabled: Boolean
+        get() = prefs.getBoolean(KEY_WEIGHT_ENABLED, false)
+        set(v) {
+            prefs.edit().putBoolean(KEY_WEIGHT_ENABLED, v).commit()
+        }
+
     /** True when this APK's merged manifest asks for WRITE_EXERCISE. */
-    private fun declared(): Boolean = try {
+    private fun declared(): Boolean = declared(WRITE_EXERCISE)
+
+    private fun declared(permission: String): Boolean = try {
         @Suppress("DEPRECATION")
         val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
-        info.requestedPermissions?.contains(WRITE_EXERCISE) == true
+        info.requestedPermissions?.contains(permission) == true
     } catch (_: Exception) {
         false
     }
@@ -80,6 +95,128 @@ class HealthApiImpl(
         WRITE_EXERCISE in HealthConnectClient.getOrCreate(context).permissionController.getGrantedPermissions()
     } catch (_: Exception) {
         false
+    }
+
+    private suspend fun weightGranted(): Boolean = try {
+        READ_WEIGHT in HealthConnectClient.getOrCreate(context).permissionController.getGrantedPermissions()
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun weightAvailability(): HealthAvailability {
+        val a = availability()
+        return if (a == HealthAvailability.AVAILABLE && !declared(READ_WEIGHT)) HealthAvailability.NOT_DECLARED else a
+    }
+
+    private suspend fun currentWeightStatus(): WeightStatus {
+        val a = weightAvailability()
+        val g = a == HealthAvailability.AVAILABLE && weightGranted()
+        return WeightStatus(a, g, weightEnabled)
+    }
+
+    private fun logWeight(event: String, s: WeightStatus, extra: Map<String, Any?> = emptyMap()) {
+        val l = SpikeLog.line(event).put("availability", s.availability.name.lowercase())
+            .put("granted", s.granted).put("enabled", s.enabled)
+        for ((k, v) in extra) l.put(k, v)
+        SpikeLog.write(context, l)
+    }
+
+    override fun weightStatus(callback: (Result<WeightStatus>) -> Unit) {
+        scope.launch {
+            val s = currentWeightStatus()
+            logWeight("health_weight_status", s)
+            callback(Result.success(s))
+        }
+    }
+
+    override fun setWeightImport(enabled: Boolean, callback: (Result<WeightStatus>) -> Unit) {
+        scope.launch {
+            if (!enabled) {
+                weightEnabled = false
+                val s = currentWeightStatus()
+                logWeight("health_weight_permission", s, mapOf("asked" to false, "on" to false))
+                callback(Result.success(s))
+                return@launch
+            }
+            if (weightAvailability() != HealthAvailability.AVAILABLE) {
+                val s = currentWeightStatus()
+                logWeight("health_weight_permission", s, mapOf("asked" to false, "on" to true))
+                callback(Result.success(s))
+                return@launch
+            }
+            if (weightGranted()) {
+                weightEnabled = true
+                val s = currentWeightStatus()
+                logWeight("health_weight_permission", s, mapOf("asked" to false, "on" to true))
+                callback(Result.success(s))
+                return@launch
+            }
+            SpikeLog.write(context, SpikeLog.line("health_weight_permission_shown"))
+            prompter.request(setOf(READ_WEIGHT)) { got ->
+                if (got == null) {
+                    callback(Result.failure(FlutterError("already_pending", "a Health Connect permission screen is open", null)))
+                    return@request
+                }
+                scope.launch {
+                    // Ask Health Connect, not the result intent: BACK after an outside grant reports nothing.
+                    val ok = READ_WEIGHT in got || weightGranted()
+                    if (ok) weightEnabled = true
+                    val s = currentWeightStatus()
+                    logWeight("health_weight_permission", s, mapOf("asked" to true, "on" to true))
+                    callback(Result.success(s))
+                }
+            }
+        }
+    }
+
+    override fun readWeights(sinceEpochMs: Long, callback: (Result<List<WeightSample>>) -> Unit) {
+        scope.launch {
+            val out = ArrayList<WeightSample>()
+            var outcome = "ok"
+            try {
+                val gate = when {
+                    weightAvailability() != HealthAvailability.AVAILABLE -> "not_available"
+                    !weightEnabled -> "disabled"
+                    !weightGranted() -> "permission_denied"
+                    else -> null
+                }
+                if (gate != null) {
+                    outcome = gate
+                } else {
+                    val client = HealthConnectClient.getOrCreate(context)
+                    // Up to a day past now: a scale with a clock a little ahead still counts.
+                    val range = TimeRangeFilter.between(
+                        Instant.ofEpochMilli(sinceEpochMs),
+                        Instant.now().plus(1, ChronoUnit.DAYS),
+                    )
+                    var token: String? = null
+                    var pages = 0
+                    do {
+                        val resp = client.readRecords(
+                            ReadRecordsRequest(
+                                recordType = WeightRecord::class,
+                                timeRangeFilter = range,
+                                pageSize = WEIGHT_PAGE,
+                                pageToken = token,
+                            ),
+                        )
+                        for (r in resp.records) {
+                            out.add(WeightSample(r.time.toEpochMilli(), Math.round(r.weight.inKilograms * 1000.0)))
+                        }
+                        token = resp.pageToken?.takeIf { it.isNotEmpty() }
+                        pages++
+                    } while (token != null && pages < MAX_WEIGHT_PAGES)
+                }
+            } catch (e: SecurityException) {
+                out.clear()
+                outcome = "permission_denied"
+            } catch (e: Exception) {
+                out.clear()
+                outcome = "failed:${e.javaClass.simpleName}"
+            }
+            SpikeLog.write(context, SpikeLog.line("health_weight_read").put("outcome", outcome).put("count", out.size))
+            callback(Result.success(out))
+        }
     }
 
     private suspend fun currentStatus(): HealthStatus {
@@ -224,6 +361,10 @@ class HealthApiImpl(
 
     companion object {
         const val WRITE_EXERCISE = "android.permission.health.WRITE_EXERCISE"
+        const val READ_WEIGHT = "android.permission.health.READ_WEIGHT"
+        private const val KEY_WEIGHT_ENABLED = "weight_enabled"
+        private const val WEIGHT_PAGE = 1000
+        private const val MAX_WEIGHT_PAGES = 20
         private const val PREFS = "gym_health"
         private const val KEY_ENABLED = "enabled"
 
