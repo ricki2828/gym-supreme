@@ -90,7 +90,7 @@ void main() {
               onPickMuscles: () {},
               onGymTap: () {},
               onRotation: () {},
-              minutes: shaped ? 30 : null,
+              minutes: shaped ? 45 : null,
               onMinutes: shaped ? (_) {} : null,
               editing: shaped,
               onToggleEdit: shaped ? () {} : null,
