@@ -11,6 +11,24 @@ import 'engine_adapter.dart';
 import 'live_screen.dart';
 import 'screen_awake.dart';
 
+/// What a planner tap ([LiveController.slotNext] / [LiveController.queueEnd])
+/// did.
+enum PlanResult {
+  /// A new exercise went into the session and was saved.
+  added,
+
+  /// The lift was already waiting in the queue; it was moved.
+  moved,
+
+  /// Nothing to do: already where asked, an unknown or timed lift, or no
+  /// session, or the current exercise is the one asked for.
+  unchanged,
+
+  /// The save failed (see [LiveController.lastError]), or the session moved
+  /// on under the tap (a lock-screen Done won).
+  failed,
+}
+
 /// Why [LiveController.swapCurrent] did what it did.
 enum SwapResult {
   /// The exercise was swapped and saved.
@@ -519,6 +537,76 @@ class LiveController extends ChangeNotifier {
     if ((i == 0 || to == 0) && _currentHasBlock(s)) return s;
     return eng.Session.reorder(s, pend[i], pend[to]);
   });
+
+  // ---- rest-screen planner (F2; the UI is slice 2, behind Features.planner)
+
+  /// Lifts that could go in next at this gym, best first (see
+  /// [eng.PlanNextFilter]). Empty with no session.
+  List<eng.PlanCandidate> candidates([
+    eng.PlanNextFilter filter = const eng.PlanNextFilter(),
+  ]) {
+    final s = _s;
+    if (s == null || s.finished) return const [];
+    return engine.planNextCandidates(
+      gymId: s.gymId,
+      session: s,
+      filter: filter,
+    );
+  }
+
+  /// The filter chips: equipment at this gym that unlocks a lift.
+  List<eng.Equipment> planEquipment() {
+    final s = _s;
+    return s == null ? const [] : engine.planNextEquipment(gymId: s.gymId);
+  }
+
+  /// "NEXT": [exerciseId] is done next: in front of the current exercise
+  /// between exercises (nothing of it logged), else right after it. A lift
+  /// already waiting in the queue is moved there; any other is added with the
+  /// prescription suggest would give it at this gym. One rev either way. Taken
+  /// by id and resolved inside the transition, so a Done that landed first
+  /// can never move or duplicate the wrong thing.
+  Future<PlanResult> slotNext(String exerciseId) =>
+      _plan(exerciseId, atEnd: false);
+
+  /// "+ Queue": [exerciseId] goes to the end of the queue (an exercise
+  /// already waiting moves there). One rev.
+  Future<PlanResult> queueEnd(String exerciseId) =>
+      _plan(exerciseId, atEnd: true);
+
+  Future<PlanResult> _plan(String exerciseId, {required bool atEnd}) async {
+    var result = PlanResult.unchanged;
+    await _transition((s) {
+      final pend = pendingExercises(s);
+      final i = pend.indexWhere((x) => s.exercises[x].exerciseId == exerciseId);
+      if (i >= 0) {
+        // Already in the queue: move it. "Next" is the front of the queue
+        // when nothing of the current exercise is logged (the rest between
+        // exercises) and no timer block runs on it, else right after it.
+        final front = !s.exercises[pend[0]].anyLogged && !_currentHasBlock(s);
+        final to = atEnd ? pend.length - 1 : (front ? 0 : 1);
+        // The current exercise stays put (it is already next / in progress).
+        if (i == 0 || i == to || to >= pend.length) return s;
+        result = PlanResult.moved;
+        return eng.Session.reorder(s, pend[i], pend[to]);
+      }
+      final add = engine.plannedAdd(
+        gymId: s.gymId,
+        exerciseId: exerciseId,
+        muscles: s.muscles,
+      );
+      if (add == null) return s;
+      final next = atEnd
+          ? eng.Session.queueEnd(s, add.item, loadKind: add.loadKind)
+          : eng.Session.insertNext(s, add.item, loadKind: add.loadKind);
+      if (!identical(next, s)) result = PlanResult.added;
+      return next;
+    });
+    if (result == PlanResult.unchanged) return result;
+    // A stale-rev catch-up (a lock-screen tap won) dropped the change.
+    if (_caughtUp || lastError != null) return PlanResult.failed;
+    return result;
+  }
 
   bool _currentHasBlock(eng.SessionSnapshot s) => s.currentSet?.block != null;
 

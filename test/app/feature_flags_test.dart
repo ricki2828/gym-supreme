@@ -17,6 +17,7 @@ void main() {
     expect(Features.plateMath, _want('plates'));
     expect(Features.lockDone, _want('lockdone'));
     expect(Features.health, _want('health'));
+    expect(Features.planner, _want('planner'));
     if (_features == 'all') {
       // Direct check, independent of the parser copy above.
       expect([

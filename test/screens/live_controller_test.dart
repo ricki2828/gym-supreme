@@ -804,4 +804,252 @@ void main() {
     expect(item.sets.first.reps, 10, reason: 'not 45 seconds as reps');
     expect(item.repLo, 8);
   });
+
+  group('rest-screen planner (F2 slice 1)', () {
+    List<String> order() => [
+      for (final e in c.snapshot!.exercises) e.exerciseId,
+    ];
+    String curId() {
+      final s = c.snapshot!;
+      return s.exercises[s.current!.exercise].exerciseId;
+    }
+
+    /// A candidate from the planner that is not in the session yet.
+    eng.PlanCandidate fresh({
+      eng.PlanNextFilter filter = const eng.PlanNextFilter(
+        scope: eng.PlanScope.anyRested,
+        limit: 40,
+      ),
+    }) => c.candidates(filter).first;
+
+    test(
+      'candidates: nothing in the session, gym lifts only, no session = none',
+      () async {
+        expect(c.candidates(), isEmpty);
+        expect(c.planEquipment(), isEmpty);
+        await startPush();
+        final inSession = {for (final x in order()) x};
+        final list = c.candidates(
+          const eng.PlanNextFilter(scope: eng.PlanScope.anyRested, limit: 40),
+        );
+        expect(list, isNotEmpty);
+        expect(list.length, lessThanOrEqualTo(40));
+        for (final x in list) {
+          expect(inSession, isNot(contains(x.exerciseId)));
+        }
+        expect(c.planEquipment().map((e) => e.id), contains('dumbbells'));
+      },
+    );
+
+    /// Logs every set of the first exercise: the rest after it is the break
+    /// BETWEEN exercises (the next one is current, nothing of it logged).
+    Future<void> finishFirstLift() async {
+      final n = c.snapshot!.exercises.first.sets.length;
+      for (var i = 0; i < n; i++) {
+        if (c.view()!.loadG == null) await c.load(1);
+        await c.done();
+      }
+    }
+
+    test(
+      'mid-exercise, slotNext adds the lift right after the current one',
+      () async {
+        await startPush();
+        await c.load(1);
+        await c.done(); // first set of the first lift logged, resting
+        final before = c.snapshot!;
+        final first = before.exercises.first.exerciseId;
+        final cand = fresh();
+        final rev = port.rev;
+        expect(await c.slotNext(cand.exerciseId), PlanResult.added);
+        expect(port.rev, rev + 1);
+        final ids = order();
+        expect(ids.length, before.exercises.length + 1);
+        expect(ids[1], cand.exerciseId);
+        expect(curId(), first, reason: 'the lift in progress carries on');
+        expect(c.snapshot!.exercises[1].sets.length, 3);
+        expect(c.snapshot!.exercises[1].loadKind, isNotEmpty);
+        // The same tap again is a no-op: it is already next.
+        expect(await c.slotNext(cand.exerciseId), PlanResult.unchanged);
+        expect(port.rev, rev + 1);
+      },
+    );
+
+    test(
+      'between exercises, NEXT puts the lift first: it is the next set',
+      () async {
+        await startPush();
+        await finishFirstLift();
+        final s0 = c.snapshot!;
+        expect(c.view()!.restLeftS, greaterThan(0));
+        final b = s0.exercises[s0.current!.exercise];
+        expect(b.anyLogged, isFalse);
+        final cand = fresh();
+        final rev = port.rev;
+        expect(await c.slotNext(cand.exerciseId), PlanResult.added);
+        expect(port.rev, rev + 1, reason: 'one rev');
+        expect(curId(), cand.exerciseId);
+        expect(
+          c.view()!.exerciseName,
+          c.snapshot!.exercises
+              .firstWhere((e) => e.exerciseId == cand.exerciseId)
+              .name,
+        );
+        expect(c.view()!.exerciseName, isNot(b.name));
+        expect(
+          c.view()!.restLeftS,
+          greaterThan(0),
+          reason: 'rest keeps running',
+        );
+        // Change set: more reps changes the planner lift's set, not B's.
+        final x = c.snapshot!.exercises.firstWhere(
+          (e) => e.exerciseId == cand.exerciseId,
+        );
+        final xReps = x.sets.first.targetReps;
+        final bReps = b.sets.first.targetReps;
+        await c.reps(1);
+        final after = c.snapshot!;
+        expect(
+          after.exercises
+              .firstWhere((e) => e.exerciseId == cand.exerciseId)
+              .sets
+              .first
+              .targetReps,
+          xReps! + 1,
+        );
+        expect(
+          after.exercises
+              .firstWhere((e) => e.exerciseId == b.exerciseId)
+              .sets
+              .first
+              .targetReps,
+          bReps,
+        );
+      },
+    );
+
+    test('between exercises, a queued lift moves to the front', () async {
+      await startPush();
+      await finishFirstLift();
+      final s0 = c.snapshot!;
+      final pend = pendingExercises(s0);
+      final b = s0.exercises[pend[0]].exerciseId;
+      final z = s0.exercises[pend.last].exerciseId;
+      expect(z, isNot(b));
+      expect(await c.slotNext(z), PlanResult.moved);
+      expect(curId(), z);
+      expect(order().where((x) => x == z).length, 1);
+      // b was current and is now second.
+      final pend2 = pendingExercises(c.snapshot!);
+      expect(c.snapshot!.exercises[pend2[1]].exerciseId, b);
+    });
+
+    test('queueEnd appends; the journal head has it', () async {
+      await startPush();
+      final cand = fresh();
+      final rev = port.rev;
+      expect(await c.queueEnd(cand.exerciseId), PlanResult.added);
+      expect(port.rev, rev + 1);
+      expect(order().last, cand.exerciseId);
+      final saved = eng.SessionSnapshot.decode(
+        (await port.readPendingJournal())!,
+      );
+      expect(saved.exercises.last.exerciseId, cand.exerciseId);
+      expect(saved.rev, port.rev);
+    });
+
+    test('a lift already waiting is moved, not duplicated', () async {
+      await startPush();
+      await c.load(1);
+      await c.done(); // mid-exercise: NEXT means right after the current lift
+      final ids = order();
+      expect(ids.length, greaterThan(3));
+      final last = ids.last;
+      expect(await c.slotNext(last), PlanResult.moved);
+      expect(order()[1], last);
+      expect(order().where((x) => x == last).length, 1);
+      expect(await c.queueEnd(last), PlanResult.moved);
+      expect(order().last, last);
+      // The current exercise never moves.
+      expect(await c.slotNext(ids.first), PlanResult.unchanged);
+      expect(await c.queueEnd(ids.first), PlanResult.unchanged);
+    });
+
+    test('works while resting, and after Do later and What is next', () async {
+      await startPush();
+      await c.load(1);
+      await c.done();
+      expect(c.view()!.restLeftS, greaterThan(0));
+      final cand = fresh();
+      expect(await c.slotNext(cand.exerciseId), PlanResult.added);
+      expect(c.view()!.restLeftS, greaterThan(0), reason: 'rest keeps running');
+      await c
+          .doLater(); // the current one goes after the next: the planner lift
+      expect(curId(), cand.exerciseId);
+      await c.pickNow(cand.exerciseId); // already current: nothing moves
+      expect(curId(), cand.exerciseId);
+      // The new current lift has nothing logged: a second planned lift goes
+      // in front of it and is the next set.
+      final other = c
+          .candidates(
+            const eng.PlanNextFilter(scope: eng.PlanScope.anyRested, limit: 40),
+          )
+          .first;
+      expect(await c.slotNext(other.exerciseId), PlanResult.added);
+      expect(curId(), other.exerciseId);
+      expect(order()[order().indexOf(other.exerciseId) + 1], cand.exerciseId);
+    });
+
+    test('the planner lift can be logged and survives a resume', () async {
+      await startPush();
+      final cand = fresh();
+      await c.slotNext(cand.exerciseId);
+      await c.pickNow(cand.exerciseId);
+      expect(curId(), cand.exerciseId);
+      await c.load(1);
+      await c.done();
+      final head = eng.SessionSnapshot.decode(
+        (await port.readPendingJournal())!,
+      );
+      final ex = head.exercises.firstWhere(
+        (e) => e.exerciseId == cand.exerciseId,
+      );
+      expect(ex.sets.first.state, eng.SetState.done);
+      // Resume from the journal head: same order, the lift is still there.
+      final c2 = LiveController(
+        engine: engine,
+        port: port,
+        nowMs: () => now,
+        tzOffsetMin: 480,
+        tick: const Duration(days: 1),
+      );
+      addTearDown(c2.dispose);
+      await c2.resume(head);
+      expect(c2.snapshot!.exercises.map((e) => e.exerciseId), [
+        for (final e in head.exercises) e.exerciseId,
+      ]);
+    });
+
+    test(
+      'an unknown or timed lift is unchanged; no session is a no-op',
+      () async {
+        expect(await c.slotNext('squat'), PlanResult.unchanged);
+        await startPush();
+        final rev = port.rev;
+        expect(await c.slotNext('no-such-lift'), PlanResult.unchanged);
+        expect(await c.queueEnd('plank'), PlanResult.unchanged);
+        expect(port.rev, rev);
+      },
+    );
+
+    test('a refused save is reported as failed and changes nothing', () async {
+      await startPush();
+      final cand = fresh();
+      final before = order();
+      port.failNext['submitSnapshot'] = WorkoutPortException('io');
+      expect(await c.slotNext(cand.exerciseId), PlanResult.failed);
+      expect(order(), before);
+      expect(c.lastError, isNotNull);
+    });
+  });
 }

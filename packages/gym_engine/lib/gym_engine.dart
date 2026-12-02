@@ -14,6 +14,7 @@ export 'src/import.dart'
         importMaxExportFormat,
         importMaxSchemaVersion;
 export 'src/model.dart';
+export 'src/plan_next.dart';
 export 'src/session.dart';
 export 'src/snapshot.dart';
 export 'src/starting_weights.dart'

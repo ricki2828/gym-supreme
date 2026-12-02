@@ -455,6 +455,92 @@ class Session {
     return s.copyWith(rev: s.rev + 1, exercises: list, nextSetN: n);
   }
 
+  /// Rest-screen planner (F2): [item] becomes the exercise done next: right
+  /// after the current one (the first with a set pending) finishes, or, when
+  /// nothing of the current exercise is logged yet (the rest between
+  /// exercises), in front of it, so it IS the next set. With nothing
+  /// pending it is simply appended and becomes current. One rev, like every
+  /// transition: never chain this with another (Kotlin takes rev + 1 only).
+  /// A lift that still has sets to do is left alone (same snapshot): move
+  /// it with [reorder] instead. A lift already DONE in this session gets its
+  /// planned sets appended to that same block, ordinals continuing, and the
+  /// block moves up next: one exercise_id never has two blocks, so set
+  /// ordinals stay unique and last time / ghosts read it as one lift.
+  static SessionSnapshot insertNext(
+    SessionSnapshot s,
+    PlannedItem item, {
+    String? loadKind,
+  }) => _plan(s, item, loadKind, next: true);
+
+  /// Rest-screen planner (F2): [item] goes to the end of the queue. One rev.
+  /// A lift that still has sets to do is left alone (same snapshot); one
+  /// already done is extended and moved to the end, as in [insertNext].
+  static SessionSnapshot queueEnd(
+    SessionSnapshot s,
+    PlannedItem item, {
+    String? loadKind,
+  }) => _plan(s, item, loadKind, next: false);
+
+  static SessionSnapshot _plan(
+    SessionSnapshot s,
+    PlannedItem item,
+    String? loadKind, {
+    required bool next,
+  }) {
+    if (s.finished || _hasPending(s, item.exerciseId)) return s;
+    final cur = s.current;
+    // "Next" is in front of the current exercise when nothing of it is logged
+    // (the rest between exercises: it is only the default pick, and a block
+    // in progress never moves); else right after it.
+    final front =
+        cur != null &&
+        !s.exercises[cur.exercise].anyLogged &&
+        s.currentSet?.block == null;
+    final have = s.exercises.lastIndexWhere(
+      (e) => e.exerciseId == item.exerciseId,
+    );
+    if (have < 0) {
+      return addExercise(
+        s,
+        item,
+        at: !next || cur == null
+            ? null
+            : (front ? cur.exercise : cur.exercise + 1),
+        loadKind: loadKind,
+      );
+    }
+    // Done earlier this session: more sets on the same block.
+    final ex = s.exercises[have];
+    var n = _nextSetNumber(s);
+    final more = [
+      for (var i = 0; i < item.sets.length; i++)
+        SnapshotSet(
+          setId: '${s.workoutUuid}:${n++}',
+          setOrdinal: ex.sets.length + i + 1,
+          kind: item.unit == LoadUnit.timed ? SetKind.timed : SetKind.reps,
+          planLoadG: item.loadFromStartingWeight ? null : item.sets[i].loadG,
+          planReps: item.sets[i].reps,
+          targetLoadG: item.sets[i].loadG,
+          targetReps: item.sets[i].reps,
+        ),
+    ];
+    final list = [...s.exercises]..removeAt(have);
+    var at = list.length;
+    if (next && cur != null) {
+      // The current exercise's place once the block is lifted out.
+      at = (cur.exercise - (have < cur.exercise ? 1 : 0)) + (front ? 0 : 1);
+    }
+    list.insert(at.clamp(0, list.length), ex.withSets([...ex.sets, ...more]));
+    return s.copyWith(rev: s.rev + 1, exercises: list, nextSetN: n);
+  }
+
+  static bool _hasPending(SessionSnapshot s, String exerciseId) =>
+      s.exercises.any(
+        (e) =>
+            e.exerciseId == exerciseId &&
+            e.sets.any((x) => x.state == SetState.pending),
+      );
+
   /// Swaps an exercise that has nothing logged yet for another.
   static SessionSnapshot swap(
     SessionSnapshot s,
