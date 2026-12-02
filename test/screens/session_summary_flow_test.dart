@@ -208,6 +208,34 @@ void main() {
       );
     });
 
+    test('week types are as of the session: a later one in the week is out', () {
+      // Tue 24 Nov Push (early), Thu 26 Nov Legs (later), same Monday week.
+      final early = workout('tue', 2, [set(bench, 1, 60, 10)], type: 'push');
+      final later = workout('thu', 0, [set(bench, 1, 60, 10)], type: 'legs');
+      final ordered = [early, later];
+      final tue = DateTime.utc(2026, 11, 24, 9);
+      expect(weekTypesAsOf(ordered, 'tue', tue), {WorkoutType.push});
+      expect(weekTypesAsOf(ordered, 'thu', DateTime.utc(2026, 11, 26, 9)), {
+        WorkoutType.push,
+        WorkoutType.legs,
+      });
+      // Same timestamp: store order decides (the session and those before it).
+      final twin = eng.WorkoutRecord(
+        uuid: 'twin',
+        gymId: 'g1',
+        typeId: 'core',
+        startedAtMs: early.startedAtMs,
+        tzOffsetMin: 0,
+        endedAtMs: early.endedAtMs,
+        sets: [set(bench, 1, 60, 10)],
+      );
+      expect(weekTypesAsOf([early, twin], 'tue', tue), {WorkoutType.push});
+      expect(weekTypesAsOf([early, twin], 'twin', tue), {
+        WorkoutType.push,
+        WorkoutType.core,
+      });
+    });
+
     test('week types come from the session\'s own week', () {
       final types = weekTypesOfRecords(
         store.workouts(),
@@ -277,6 +305,25 @@ void main() {
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('an earlier session does not show a later one as trained', (
+      tester,
+    ) async {
+      // w3 is 3 days before progressNow (Thu 26 Nov): Mon 23 Nov. w1 (Wed 25
+      // Nov) is a later Push in the same week, but make it Legs.
+      final handle = tester.ensureSemantics();
+      store.upsertWorkout(
+        workout('late', 1, [set(bench, 1, 60, 10)], type: 'legs'),
+      );
+      await pump(tester, SessionSummaryFlow(deps: deps, uuid: 'w3'));
+      // Only Push (w3 itself) is trained as of w3; w1, w2 and 'late' are
+      // later in the same week.
+      expect(
+        find.bySemanticsLabel('This week: 1 of 5 types trained'),
+        findsOneWidget,
+      );
+      handle.dispose();
     });
 
     testWidgets('SessionSummaryFlow works without the flag (history mode)', (

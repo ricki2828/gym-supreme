@@ -2314,35 +2314,54 @@ class _WorkoutGone extends StatelessWidget {
 /// The session summary for a stored workout, opened from its History detail
 /// (flag `summary`). Looks the workout up by uuid (stored record, engine
 /// summary and insights), so sessions older than the recent list work.
-class SessionSummaryFlow extends StatelessWidget {
+class SessionSummaryFlow extends StatefulWidget {
   const SessionSummaryFlow({super.key, required this.deps, required this.uuid});
   final GymDeps deps;
   final String uuid;
   @override
-  Widget build(BuildContext context) {
+  State<SessionSummaryFlow> createState() => _SessionSummaryFlowState();
+}
+
+class _SessionSummaryFlowState extends State<SessionSummaryFlow> {
+  /// Looked up once; null = unknown or deleted (the gone screen). Production
+  /// always has a store (AppServices.store is required); a null one only
+  /// happens in tests and reads as "not found".
+  SessionSummaryView? _view;
+
+  @override
+  void initState() {
+    super.initState();
+    final deps = widget.deps;
     final e = deps.engine;
     final store = deps.store;
-    final w = store?.workout(uuid);
-    final summary = e.summaryOrNull(uuid);
-    final insights = e.insightsOrNull(uuid);
+    final w = store?.workout(widget.uuid);
+    final summary = e.summaryOrNull(widget.uuid);
+    final insights = e.insightsOrNull(widget.uuid);
     if (store == null || w == null || summary == null || insights == null) {
-      return const _WorkoutGone();
+      return;
     }
     final units = {
       for (final x in deps.catalog.exercises) x.id: unitOfKind(x.load),
     };
     final startedAt = localOf(w.startedAtMs, w.tzOffsetMin);
+    _view = sessionSummaryViewOf(
+      insights,
+      summary,
+      type: workoutTypeOf(w.typeId),
+      startedAt: startedAt,
+      gymName: e.gym(w.gymId)?.name ?? '',
+      weekTypes: weekTypesAsOf(store.workouts(), widget.uuid, startedAt),
+      unitByExercise: units,
+      mode: SummaryMode.history,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final view = _view;
+    if (view == null) return const _WorkoutGone();
     return SessionSummaryScreen(
-      view: sessionSummaryViewOf(
-        insights,
-        summary,
-        type: workoutTypeOf(w.typeId),
-        startedAt: startedAt,
-        gymName: e.gym(w.gymId)?.name ?? '',
-        weekTypes: weekTypesOfRecords(store.workouts(), startedAt),
-        unitByExercise: units,
-        mode: SummaryMode.history,
-      ),
+      view: view,
       onDone: () => Navigator.of(context).pop(),
     );
   }

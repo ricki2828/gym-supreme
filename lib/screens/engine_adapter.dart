@@ -307,6 +307,23 @@ Set<WorkoutType> weekTypesOfRecords(
   };
 }
 
+/// [weekTypesOfRecords] as of [uuid]'s session: only that session and the
+/// ones before it in store order ([ordered] is oldest first, as
+/// `HistoryStore.workouts()` returns it), so a session opened from History
+/// does not show a later session of the same week as trained. An unknown
+/// uuid counts everything.
+Set<WorkoutType> weekTypesAsOf(
+  List<eng.WorkoutRecord> ordered,
+  String uuid,
+  DateTime anchorLocal,
+) {
+  final at = ordered.indexWhere((w) => w.uuid == uuid);
+  return weekTypesOfRecords(
+    at < 0 ? ordered : ordered.sublist(0, at + 1),
+    anchorLocal,
+  );
+}
+
 bool _inWeek(DateTime t, DateTime monday, DateTime next) =>
     !t.isBefore(monday) && t.isBefore(next);
 
