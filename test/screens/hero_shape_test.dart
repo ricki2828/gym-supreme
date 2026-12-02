@@ -278,7 +278,9 @@ void main() {
       final ex = snap.exercises.firstWhere(
         (e) => e.exerciseId == lift.exerciseId,
       );
-      expect(ex.sets.first.loadG, want);
+      // Nothing is logged yet: the started set carries the target load.
+      expect(ex.sets.first.targetLoadG, want);
+      expect(ex.sets.first.loadG, isNull);
       await leave(tester);
     }, skip: skip);
 
