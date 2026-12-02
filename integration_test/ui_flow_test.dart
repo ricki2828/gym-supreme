@@ -128,22 +128,39 @@ void main() {
             w.key is ValueKey<String> &&
             (w.key! as ValueKey<String>).value.startsWith('planner.next.'),
       );
-      String upNextName() =>
-          tester.widget<Text>(find.byKey(const Key('rest.up_next_name'))).data!;
-      final before = upNextName();
+      // The UP NEXT card sits at the top of the lazy rest.planner list: after
+      // scrolling down to a candidate it is no longer built, so scroll back.
+      final planner = find
+          .descendant(
+            of: find.byKey(const Key('rest.planner')),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      Future<String> upNextName() async {
+        final f = find.byKey(const Key('rest.up_next_name'));
+        if (f.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(f, -200, scrollable: planner);
+          await _settle(tester);
+        }
+        return tester.widget<Text>(f).data!;
+      }
+
+      final before = await upNextName();
       // _tap scrolls the lazy list and takes .first itself.
       await _tap(tester, next);
-      if (upNextName() == before) {
+      // Candidates built now, before scrolling back up to read the name.
+      final built = next
+          .evaluate()
+          .map((e) => e.widget.key! as ValueKey<String>)
+          .toList();
+      var upNext = await upNextName();
+      if (upNext == before) {
         // The first candidate was the planned up-next lift (a no-op): take
-        // the next built candidate so the pick is proven.
-        final keys = next
-            .evaluate()
-            .map((e) => e.widget.key! as ValueKey<String>)
-            .toList();
-        expect(keys.length, greaterThan(1), reason: 'a second candidate');
-        await _tap(tester, find.byKey(keys[1]));
+        // the next candidate so the pick is proven.
+        expect(built.length, greaterThan(1), reason: 'a second candidate');
+        await _tap(tester, find.byKey(built[1]));
+        upNext = await upNextName();
       }
-      final upNext = upNextName();
       expect(upNext, isNot(before), reason: 'NEXT made another lift up next');
       await _tap(tester, find.text('SKIP REST'));
       await _waitFor(tester, 'picked_current', find.text('DONE'));
