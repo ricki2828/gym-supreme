@@ -68,6 +68,7 @@ void main() {
       ('legs', 'Legs'),
     ],
     double textScale = 1,
+    bool shaped = false,
   }) async {
     phone(tester, textScale: textScale);
     final home = Scaffold(
@@ -89,6 +90,13 @@ void main() {
               onPickMuscles: () {},
               onGymTap: () {},
               onRotation: () {},
+              minutes: shaped ? 30 : null,
+              onMinutes: shaped ? (_) {} : null,
+              editing: shaped,
+              onToggleEdit: shaped ? () {} : null,
+              onSwapItem: shaped ? (_) {} : null,
+              onRemoveItem: shaped ? (_) {} : null,
+              onAddItem: shaped ? () {} : null,
             ),
           ],
         ),
@@ -133,5 +141,10 @@ void main() {
       'Push',
       textScale: 1.3,
     ),
+  );
+  // F9: shape mode (Swap / Remove per lift, + Add exercise, 30-45-60 chips).
+  testWidgets(
+    'today hero: shaped',
+    (t) => shot(t, 'today_hero_shaped', WorkoutType.push, 'Push', shaped: true),
   );
 }

@@ -1186,7 +1186,12 @@ class RotationHero extends StatefulWidget {
 
 /// The plan the picker would build for [typeId]'s muscles (same minutes rule
 /// and seed), or null when the type has no muscles or nothing fits the gym.
-eng.SessionPlan? _heroPlan(GymDeps deps, eng.Gym gym, String typeId) {
+eng.SessionPlan? _heroPlan(
+  GymDeps deps,
+  eng.Gym gym,
+  String typeId, {
+  int? minutes,
+}) {
   final t = eng.workoutType(typeId);
   if (t == null || t.muscles.isEmpty) return null;
   final e = deps.engine;
@@ -1194,7 +1199,7 @@ eng.SessionPlan? _heroPlan(GymDeps deps, eng.Gym gym, String typeId) {
     gymId: gym.id,
     muscleIds: t.muscles,
     typeId: t.id,
-    minutes: _nearestBudget(e.settings().defaultMinutes),
+    minutes: minutes ?? _nearestBudget(e.settings().defaultMinutes),
     seed: e.counters().sessionsTotal + 1,
   );
   return plan.items.isEmpty ? null : plan;
@@ -1205,7 +1210,118 @@ class _RotationHeroState extends State<RotationHero> {
   String? _override;
   String? _forNext;
 
+  /// F9: the budget he picked on the chips. Kept only while Today is up (not
+  /// stored): a new day or a restart goes back to his default.
+  int? _minutes;
+
+  /// Shape mode: swap / remove / add on the lifts.
+  bool _editing = false;
+
+  /// The plan shown, and what it was built for. A new type, budget, gym or
+  /// finished workout builds a fresh one (his edits belong to one plan); edits
+  /// replace [_plan] through the pure plan functions. START passes [_plan].
+  String? _planKey;
+  eng.SessionPlan? _plan;
+
   eng.GymApi get _engine => widget.deps.engine;
+
+  eng.SessionPlan? _planFor(String typeId) {
+    final minutes =
+        _minutes ?? _nearestBudget(_engine.settings().defaultMinutes);
+    final key =
+        '$typeId|$minutes|${widget.gym.id}|${_engine.counters().sessionsTotal}';
+    if (key != _planKey) {
+      _planKey = key;
+      _plan = _heroPlan(widget.deps, widget.gym, typeId, minutes: minutes);
+    }
+    return _plan;
+  }
+
+  Future<eng.PlanCandidate?> _pick(
+    String title,
+    List<eng.PlanCandidate> opts,
+  ) => showModalBottomSheet<eng.PlanCandidate>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(ctx).height * 0.75,
+        ),
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(title, style: LitType.display(26)),
+            ),
+            if (opts.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(20),
+                child: Text('Nothing else here fits.'),
+              ),
+            for (final o in opts)
+              ListTile(
+                key: Key('plan.pick.${o.exerciseId}'),
+                minTileHeight: 56,
+                title: Text(o.name),
+                subtitle: Text(
+                  [
+                    o.primary
+                        .map(
+                          (m) =>
+                              '${m[0].toUpperCase()}'
+                              '${m.substring(1).replaceAll('-', ' ')}',
+                        )
+                        .join(', '),
+                    o.equipment,
+                    o.lastLine == null ? 'New' : 'Last ${o.lastLine}',
+                  ].join(' · '),
+                ),
+                onTap: () => Navigator.of(ctx).pop(o),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Future<void> _swap(String exerciseId, String name) async {
+    final plan = _plan;
+    if (plan == null) return;
+    final picked = await _pick(
+      'SWAP ${name.toUpperCase()}',
+      _engine.planSwapOptions(plan: plan, exerciseId: exerciseId),
+    );
+    final now = _plan;
+    if (picked == null || !mounted || now == null) return;
+    final add = _engine.plannedAdd(
+      gymId: widget.gym.id,
+      exerciseId: picked.exerciseId,
+      muscles: now.muscles,
+    );
+    if (add == null) return;
+    setState(() => _plan = eng.planWithSwap(now, exerciseId, add.item));
+  }
+
+  Future<void> _addLift() async {
+    final plan = _plan;
+    if (plan == null) return;
+    final picked = await _pick(
+      'ADD AN EXERCISE',
+      _engine.planAddOptions(plan: plan),
+    );
+    final now = _plan;
+    if (picked == null || !mounted || now == null) return;
+    final add = _engine.plannedAdd(
+      gymId: widget.gym.id,
+      exerciseId: picked.exerciseId,
+      muscles: now.muscles,
+    );
+    if (add == null) return;
+    setState(() => _plan = eng.planWithAdded(now, add.item));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1219,10 +1335,10 @@ class _RotationHeroState extends State<RotationHero> {
     var shown = _override != null && order.contains(_override)
         ? _override!
         : r.nextId!;
-    var plan = _heroPlan(widget.deps, widget.gym, shown);
+    var plan = _planFor(shown);
     if (plan == null && shown != r.nextId) {
       shown = r.nextId!;
-      plan = _heroPlan(widget.deps, widget.gym, shown);
+      plan = _planFor(shown);
     }
     final t = eng.workoutType(shown);
     final vt = workoutTypeOf(shown);
@@ -1244,6 +1360,15 @@ class _RotationHeroState extends State<RotationHero> {
             (id, eng.workoutType(id)!.name),
       ],
       onStart: () => widget.onStartPlan(plan!),
+      minutes: _minutes ?? _nearestBudget(_engine.settings().defaultMinutes),
+      onMinutes: (m) => setState(() => _minutes = m),
+      editing: _editing,
+      onToggleEdit: () => setState(() => _editing = !_editing),
+      onSwapItem: (id) =>
+          _swap(id, plan!.items.firstWhere((i) => i.exerciseId == id).name),
+      onRemoveItem: (id) =>
+          setState(() => _plan = eng.planWithout(_plan ?? plan!, id)),
+      onAddItem: _addLift,
       onAlternative: (id) => setState(() => _override = id),
       onPickMuscles: widget.onPickMuscles,
       onGymTap: _engine.gyms().length > 1 ? widget.onSwitchGym : null,

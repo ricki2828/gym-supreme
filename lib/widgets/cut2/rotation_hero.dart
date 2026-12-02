@@ -23,7 +23,26 @@ class RotationHeroCard extends StatelessWidget {
     this.onGymTap,
     this.onRotation,
     this.onStartingWeights,
+    this.minutes,
+    this.onMinutes,
+    this.editing = false,
+    this.onToggleEdit,
+    this.onSwapItem,
+    this.onRemoveItem,
+    this.onAddItem,
   });
+
+  /// F9, shaping before Start. [onMinutes] set: the 30 / 45 / 60 min chips
+  /// ([minutes] is the selected one). [onToggleEdit] set: the "Swap a lift"
+  /// pill; while [editing], each lift row gets Swap and Remove and a
+  /// "+ Add exercise" row ends the list. All null = the plain hero.
+  final int? minutes;
+  final ValueChanged<int>? onMinutes;
+  final bool editing;
+  final VoidCallback? onToggleEdit;
+  final void Function(String exerciseId)? onSwapItem;
+  final void Function(String exerciseId)? onRemoveItem;
+  final VoidCallback? onAddItem;
 
   final WorkoutType type;
 
@@ -128,7 +147,63 @@ class RotationHeroCard extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            if (editing && onSwapItem != null)
+                              _RowIcon(
+                                key: Key(
+                                  'today.hero.swap.${plan.items[i].exerciseId}',
+                                ),
+                                icon: Icons.swap_horiz,
+                                semantic: 'Swap ${plan.items[i].name}',
+                                onTap: () =>
+                                    onSwapItem!(plan.items[i].exerciseId),
+                              ),
+                            if (editing && onRemoveItem != null)
+                              _RowIcon(
+                                key: Key(
+                                  'today.hero.remove.${plan.items[i].exerciseId}',
+                                ),
+                                icon: Icons.close,
+                                semantic: 'Remove ${plan.items[i].name}',
+                                // A plan keeps at least one lift.
+                                onTap: plan.items.length <= 1
+                                    ? null
+                                    : () => onRemoveItem!(
+                                        plan.items[i].exerciseId,
+                                      ),
+                              ),
                           ],
+                        ),
+                      ),
+                    if (editing && onAddItem != null)
+                      Container(
+                        decoration: BoxDecoration(
+                          border: Border(
+                            top: BorderSide(
+                              color: Lit.ink.withValues(alpha: 0.15),
+                            ),
+                          ),
+                        ),
+                        child: InkWell(
+                          key: const Key('today.hero.add'),
+                          onTap: onAddItem,
+                          child: Semantics(
+                            button: true,
+                            label: 'Add an exercise',
+                            excludeSemantics: true,
+                            onTap: onAddItem,
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 48),
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                '+ Add exercise',
+                                style: LitType.body(
+                                  15,
+                                  Lit.ink,
+                                  FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                   ],
@@ -153,6 +228,25 @@ class RotationHeroCard extends StatelessWidget {
                 radius: 24,
                 onTap: onStart,
               ),
+              if (onToggleEdit != null || onMinutes != null) ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (onToggleEdit != null)
+                      HeroPill(
+                        key: const Key('today.hero.shape'),
+                        label: editing ? 'Done shaping' : 'Swap a lift',
+                        onTap: onToggleEdit!,
+                      ),
+                    if (onMinutes != null)
+                      _MinutesChips(selected: minutes, onPick: onMinutes!),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -231,12 +325,101 @@ class HeroPill extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 48),
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        alignment: Alignment.center,
         decoration: ShapeDecoration(
           shape: StadiumBorder(side: BorderSide(color: Lit.ink, width: 1.5)),
         ),
-        child: Text(label, style: LitType.body(14, Lit.ink, FontWeight.w800)),
+        // widthFactor: the pill is as wide as its label, not the whole row.
+        child: Center(
+          widthFactor: 1,
+          child: Text(label, style: LitType.body(14, Lit.ink, FontWeight.w800)),
+        ),
       ),
+    ),
+  );
+}
+
+/// A 44 dp round-ish icon button inside a lift row.
+class _RowIcon extends StatelessWidget {
+  const _RowIcon({
+    super.key,
+    required this.icon,
+    required this.semantic,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String semantic;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    enabled: onTap != null,
+    label: semantic,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: InkResponse(
+      onTap: onTap,
+      radius: 24,
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Icon(
+          icon,
+          size: 22,
+          color: onTap == null ? Lit.ink.withValues(alpha: 0.3) : Lit.ink,
+        ),
+      ),
+    ),
+  );
+}
+
+/// "30 · 45 · 60 min": three tappable segments, the chosen one filled.
+class _MinutesChips extends StatelessWidget {
+  const _MinutesChips({required this.selected, required this.onPick});
+  final int? selected;
+  final ValueChanged<int> onPick;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 4),
+    decoration: ShapeDecoration(
+      shape: StadiumBorder(side: BorderSide(color: Lit.ink, width: 1.5)),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final m in const [30, 45, 60])
+          Semantics(
+            button: true,
+            selected: selected == m,
+            label: '$m minutes',
+            excludeSemantics: true,
+            onTap: () => onPick(m),
+            child: InkWell(
+              key: Key('today.hero.minutes.$m'),
+              onTap: () => onPick(m),
+              customBorder: const StadiumBorder(),
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                alignment: Alignment.center,
+                decoration: ShapeDecoration(
+                  color: selected == m ? Lit.ink : Colors.transparent,
+                  shape: const StadiumBorder(),
+                ),
+                child: Text(
+                  '$m',
+                  style: LitType.body(
+                    14,
+                    selected == m ? Colors.white : Lit.ink,
+                    FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.only(left: 4, right: 10),
+          child: Text('min', style: LitType.body(14, Lit.ink, FontWeight.w800)),
+        ),
+      ],
     ),
   );
 }
