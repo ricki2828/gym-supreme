@@ -322,7 +322,10 @@ void main() {
         expect(p.setText, contains('kg'));
         expect(p.ago, isNotEmpty);
       }
-      expect(v.pbs.first.date, isNot(v.pbs.last.date));
+      // Both lifts peaked on the same day (21 Nov) in this history, so the dates
+      // cannot show the order; the rows' ages are equal then, and never reversed.
+      expect(v.pbs.first.date, v.pbs.last.date);
+      expect(v.pbs.first.ago, v.pbs.last.ago);
     });
 
     test('PB age wording', () {
