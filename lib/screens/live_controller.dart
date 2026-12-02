@@ -20,8 +20,9 @@ enum PlanResult {
   /// The lift was already waiting in the queue; it was moved.
   moved,
 
-  /// Nothing to do: already where asked, unknown or timed lift, no session,
-  /// or a timer block holds the current set.
+  /// Nothing to do: already where asked, an unknown or timed lift, or no
+  /// session. (A timer block on the current set does not matter: the lift
+  /// goes after the current exercise, never in front of it.)
   unchanged,
 
   /// The save failed (see [LiveController.lastError]), or the session moved

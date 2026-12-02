@@ -459,32 +459,68 @@ class Session {
   /// the current one (the first with a set pending) finishes. With nothing
   /// pending it is simply appended and becomes current. One rev, like every
   /// transition: never chain this with another (Kotlin takes rev + 1 only).
-  /// A lift that already has sets to do is left alone (same snapshot): move
-  /// it with [reorder] instead.
+  /// A lift that still has sets to do is left alone (same snapshot): move
+  /// it with [reorder] instead. A lift already DONE in this session gets its
+  /// planned sets appended to that same block, ordinals continuing, and the
+  /// block moves up next: one exercise_id never has two blocks, so set
+  /// ordinals stay unique and last time / ghosts read it as one lift.
   static SessionSnapshot insertNext(
     SessionSnapshot s,
     PlannedItem item, {
     String? loadKind,
-  }) {
-    if (s.finished || _hasPending(s, item.exerciseId)) return s;
-    final cur = s.current;
-    return addExercise(
-      s,
-      item,
-      at: cur == null ? null : cur.exercise + 1,
-      loadKind: loadKind,
-    );
-  }
+  }) => _plan(s, item, loadKind, next: true);
 
   /// Rest-screen planner (F2): [item] goes to the end of the queue. One rev.
-  /// A lift that already has sets to do is left alone (same snapshot).
+  /// A lift that still has sets to do is left alone (same snapshot); one
+  /// already done is extended and moved to the end, as in [insertNext].
   static SessionSnapshot queueEnd(
     SessionSnapshot s,
     PlannedItem item, {
     String? loadKind,
+  }) => _plan(s, item, loadKind, next: false);
+
+  static SessionSnapshot _plan(
+    SessionSnapshot s,
+    PlannedItem item,
+    String? loadKind, {
+    required bool next,
   }) {
     if (s.finished || _hasPending(s, item.exerciseId)) return s;
-    return addExercise(s, item, loadKind: loadKind);
+    final cur = s.current;
+    final have = s.exercises.lastIndexWhere(
+      (e) => e.exerciseId == item.exerciseId,
+    );
+    if (have < 0) {
+      return addExercise(
+        s,
+        item,
+        at: !next || cur == null ? null : cur.exercise + 1,
+        loadKind: loadKind,
+      );
+    }
+    // Done earlier this session: more sets on the same block.
+    final ex = s.exercises[have];
+    var n = _nextSetNumber(s);
+    final more = [
+      for (var i = 0; i < item.sets.length; i++)
+        SnapshotSet(
+          setId: '${s.workoutUuid}:${n++}',
+          setOrdinal: ex.sets.length + i + 1,
+          kind: item.unit == LoadUnit.timed ? SetKind.timed : SetKind.reps,
+          planLoadG: item.loadFromStartingWeight ? null : item.sets[i].loadG,
+          planReps: item.sets[i].reps,
+          targetLoadG: item.sets[i].loadG,
+          targetReps: item.sets[i].reps,
+        ),
+    ];
+    final list = [...s.exercises]..removeAt(have);
+    var at = list.length;
+    if (next && cur != null) {
+      // The current exercise's place once the block is lifted out.
+      at = (cur.exercise - (have < cur.exercise ? 1 : 0)) + 1;
+    }
+    list.insert(at.clamp(0, list.length), ex.withSets([...ex.sets, ...more]));
+    return s.copyWith(rev: s.rev + 1, exercises: list, nextSetN: n);
   }
 
   static bool _hasPending(SessionSnapshot s, String exerciseId) =>
