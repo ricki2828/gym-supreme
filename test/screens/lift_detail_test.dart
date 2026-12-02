@@ -132,6 +132,28 @@ void main() {
       expect(await picked(), isNot(latest));
     });
 
+    testWidgets('the trend plots every session in the range', (tester) async {
+      final v = detailOf(sixWeeks(), bench);
+      await pump(tester, v);
+      int plotted() =>
+          (tester
+                      .widget<CustomPaint>(
+                        find.byKey(const Key('lift.chart.paint')),
+                      )
+                      .painter!
+                  as TrendPainter)
+              .pointCount;
+      expect(v.points, hasLength(8));
+      expect(plotted(), 8); // default 3M: all eight sessions, not first+last
+      await tester.tap(find.byKey(const Key('lift.range.1m')));
+      await tester.pumpAndSettle();
+      expect(plotted(), greaterThan(2));
+      expect(plotted(), lessThan(8));
+      await tester.tap(find.byKey(const Key('lift.range.all')));
+      await tester.pumpAndSettle();
+      expect(plotted(), 8);
+    });
+
     testWidgets('a range with one session says so', (tester) async {
       final v = detailOf(sixWeeks(), bench);
       await pump(tester, v);

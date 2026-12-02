@@ -507,6 +507,10 @@ ProgressView buildProgress({
 }) {
   final today = todayIso(nowMs, tzOffsetMin);
   final bw = profile.bodyweight(today, legacyG: legacyBodyweightG);
+  final setsById = {
+    for (final w in workouts)
+      for (final st in w.sets) st.setId: st,
+  };
   // An ignore holds only while the set is as it was (an edit voids it).
   final ignoredIds = {
     for (final c in ignoredFlags)

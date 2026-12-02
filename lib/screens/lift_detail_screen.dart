@@ -194,31 +194,33 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            runSpacing: 4,
+          Row(
             children: [
-              Text('E1RM TREND', style: LitType.cap(12, Lit.ink)),
-              Wrap(
-                spacing: 6,
-                children: [
-                  for (final (r, label, key) in const [
-                    (_Range.m1, '1M', 'lift.range.1m'),
-                    (_Range.m3, '3M', 'lift.range.3m'),
-                    (_Range.all, 'ALL', 'lift.range.all'),
-                  ])
-                    _RangeChip(
-                      key: Key(key),
-                      label: label,
-                      on: _range == r,
-                      onTap: () => setState(() {
-                        _range = r;
-                        _picked = null;
-                      }),
-                    ),
-                ],
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('E1RM TREND', style: LitType.cap(12, Lit.ink)),
+                  ),
+                ),
               ),
+              for (final (r, label, key) in const [
+                (_Range.m1, '1M', 'lift.range.1m'),
+                (_Range.m3, '3M', 'lift.range.3m'),
+                (_Range.all, 'ALL', 'lift.range.all'),
+              ]) ...[
+                const SizedBox(width: 4),
+                _RangeChip(
+                  key: Key(key),
+                  label: label,
+                  on: _range == r,
+                  onTap: () => setState(() {
+                    _range = r;
+                    _picked = null;
+                  }),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 8),
@@ -254,7 +256,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                     width: double.infinity,
                     child: CustomPaint(
                       key: const Key('lift.chart.paint'),
-                      painter: _TrendPainter(pts, sel),
+                      painter: TrendPainter(pts, sel),
                     ),
                   ),
                 ),
@@ -276,7 +278,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
   }
 
   static int _nearest(List<LiftPoint> pts, double x, BoxConstraints box) {
-    final xs = _TrendPainter.xs(pts, box.maxWidth);
+    final xs = TrendPainter.xs(pts, box.maxWidth);
     var best = 0;
     for (var i = 1; i < xs.length; i++) {
       if ((xs[i] - x).abs() < (xs[best] - x).abs()) best = i;
@@ -294,31 +296,47 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
           style: LitType.cap(12, Lit.ink),
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            for (final (n, kg) in v.repMaxes)
-              Expanded(
-                child: Semantics(
-                  label: kg == null
-                      ? '$n rep max: none yet'
-                      : '$n rep max: ${kgText(kg)} kilograms',
-                  excludeSemantics: true,
-                  child: Column(
-                    children: [
-                      Text('${n}RM', style: LitType.cap(11, Lit.inkSecondary)),
-                      const SizedBox(height: 2),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          kg == null ? '—' : kgText(kg),
-                          style: LitType.display(28, Lit.ink),
+        LayoutBuilder(
+          builder: (context, box) {
+            // Cells never narrower than 60 dp, so a 7-rung ladder wraps to a
+            // second row on a narrow screen or at large text.
+            final perRow = (box.maxWidth / 60).floor().clamp(1, 7);
+            final cell = box.maxWidth / perRow;
+            return Wrap(
+              runSpacing: 8,
+              children: [
+                for (final (n, kg) in v.repMaxes)
+                  SizedBox(
+                    width: cell,
+                    child: Semantics(
+                      label: kg == null
+                          ? '$n rep max: none yet'
+                          : '$n rep max: ${kgText(kg)} kilograms',
+                      excludeSemantics: true,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: Column(
+                          children: [
+                            Text(
+                              '${n}RM',
+                              style: LitType.cap(11, Lit.inkSecondary),
+                            ),
+                            const SizedBox(height: 2),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                kg == null ? '—' : kgText(kg),
+                                style: LitType.display(28, Lit.ink),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-          ],
+              ],
+            );
+          },
         ),
       ],
     ),
@@ -566,10 +584,15 @@ class _RangeChip extends StatelessWidget {
 
 /// The e1RM line: time on x, kg on y, a dot on the selected point (the
 /// latest by default) with its label above.
-class _TrendPainter extends CustomPainter {
-  _TrendPainter(this.pts, this.sel);
+/// The e1RM trend: one dot per plotted session, joined by a line.
+@visibleForTesting
+class TrendPainter extends CustomPainter {
+  TrendPainter(this.pts, this.sel);
   final List<LiftPoint> pts;
   final int sel;
+
+  /// Sessions drawn (one dot each).
+  int get pointCount => pts.length;
 
   static const double _padX = 10;
 
@@ -615,6 +638,10 @@ class _TrendPainter extends CustomPainter {
       path.lineTo(x[i], y(pts[i].kg));
     }
     canvas.drawPath(path, line);
+    final dot = Paint()..color = Lit.push;
+    for (var i = 0; i < pts.length; i++) {
+      canvas.drawCircle(Offset(x[i], y(pts[i].kg)), 4, dot);
+    }
     final latest = Offset(x.last, y(pts.last.kg));
     canvas.drawCircle(latest, 5, Paint()..color = Lit.ink);
     if (sel != pts.length - 1) {
@@ -632,5 +659,5 @@ class _TrendPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_TrendPainter o) => o.pts != pts || o.sel != sel;
+  bool shouldRepaint(TrendPainter o) => o.pts != pts || o.sel != sel;
 }
