@@ -284,9 +284,10 @@ void main() {
     tester,
   ) async {
     phone(tester);
+    final changed = <String>[];
     await tester.pumpWidget(
       MaterialApp(
-        home: PickerFlow(deps: deps, gym: home),
+        home: PickerFlow(deps: deps, gym: home, onGymChanged: changed.add),
       ),
     );
     await tester.pumpAndSettle();
