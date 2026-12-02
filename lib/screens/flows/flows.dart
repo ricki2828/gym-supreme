@@ -1550,6 +1550,14 @@ class _LiveFlowState extends State<LiveFlow> {
                   onOpenLog: Features.sessionLog && c.active ? _openLog : null,
                   setExtra: _setExtra(),
                   restPlanner: _restPlanner(),
+                  zones: Features.zones,
+                  onAddTimer:
+                      Features.timers &&
+                          c.active &&
+                          c.snapshot?.currentSet != null &&
+                          c.currentTimer == null
+                      ? _addTimer
+                      : null,
                   actions: [
                     if (Features.timers &&
                         c.active &&

@@ -18,6 +18,7 @@ void main() {
     LiveView v, {
     double textScale = 1.0,
     Widget? planner,
+    bool zones = false,
   }) async {
     phone(tester, textScale: textScale);
     await tester.pumpWidget(
@@ -38,6 +39,9 @@ void main() {
           onPause: () {},
           onFinish: () {},
           restPlanner: planner,
+          onDiscard: () {},
+          onRestPlanDelta: (_) {},
+          zones: zones,
         ),
       ),
     );
@@ -78,6 +82,21 @@ void main() {
       t,
       'rest_pull',
       liveView(restLeftS: 75, type: WorkoutType.pull, name: 'Lat pulldown'),
+    ),
+  );
+  // F4: the set screen in zones.
+  testWidgets(
+    'set, zones',
+    (t) => shot(t, 'set_zones', liveView(canSwap: true), zones: true),
+  );
+  testWidgets(
+    'set, zones, 1.3x text',
+    (t) => shot(
+      t,
+      'set_zones_large_font',
+      liveView(canSwap: true),
+      textScale: 1.3,
+      zones: true,
     ),
   );
   testWidgets(

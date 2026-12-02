@@ -184,6 +184,23 @@ void main() {
       onReorder: (_, _) {},
       onFinish: noop,
     ),
+    'live (zones)': LiveScreen(
+      zones: true,
+      view: liveView(canSwap: true, undoLabel: 'x'),
+      onReps: noop1,
+      onLoad: noop1,
+      onDone: noop,
+      onPause: noop,
+      onFinish: noop,
+      onDiscard: noop,
+      onDoLater: noop,
+      onChangeOrder: noop,
+      onSwap: noop,
+      onAddSet: noop,
+      onUndo: noop,
+      onSkipSet: noop,
+      onRestPlanDelta: noop1,
+    ),
     'reorder sheet': Scaffold(
       body: ReorderSheet(view: liveView(), onMove: (_, _) {}),
     ),
@@ -377,7 +394,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byKey(const Key('live.finish')));
+      await tapLiveFinish(tester);
       await tester.pumpAndSettle();
       expect(
         find.byKey(Key(nothing ? 'finish.nothing_discard' : 'finish.discard')),

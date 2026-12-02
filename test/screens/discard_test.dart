@@ -266,7 +266,7 @@ void main() {
             ),
           ),
         );
-        await tapKey(tester, 'live.finish');
+        await tapLiveFinish(tester);
         expect(find.byKey(const Key('finish.discard')), findsOneWidget);
         // Keep it on the second confirm: nothing happens.
         await tapKey(tester, 'finish.discard');
@@ -274,7 +274,7 @@ void main() {
         await tapKey(tester, 'discard.keep');
         expect(discarded, 0);
         // Confirm.
-        await tapKey(tester, 'live.finish');
+        await tapLiveFinish(tester);
         await tapKey(tester, 'finish.discard');
         await tapKey(tester, 'discard.confirm');
         expect(discarded, 1);
@@ -298,12 +298,12 @@ void main() {
           ),
         ),
       );
-      await tapKey(tester, 'live.finish');
+      await tapLiveFinish(tester);
       expect(find.text('Nothing logged'), findsOneWidget);
       expect(find.byKey(const Key('finish.confirm')), findsNothing);
       await tapKey(tester, 'finish.keep');
       expect(discarded + finished, 0);
-      await tapKey(tester, 'live.finish');
+      await tapLiveFinish(tester);
       await tapKey(tester, 'finish.nothing_discard');
       expect(discarded, 1);
       expect(finished, 0);
@@ -365,7 +365,7 @@ void main() {
         await tester.pumpWidget(
           app(LiveScreen(view: v, onFinish: () {}, onDiscard: () {})),
         );
-        await tapKey(tester, 'live.finish');
+        await tapLiveFinish(tester);
         expect(tester.takeException(), isNull);
         final discard = find.byKey(
           Key(v.doneSets == 0 ? 'finish.nothing_discard' : 'finish.discard'),
@@ -436,7 +436,8 @@ void main() {
       await pumpRoot(tester);
       await startChest(tester);
       await logOneSet(tester);
-      await tapText(tester, 'Pause');
+      await tester.tap(find.byKey(const Key('live.pause')));
+      await tester.pumpAndSettle();
       await tester.pumpWidget(const SizedBox());
       await pumpRoot(tester);
       expect(find.textContaining('LIFT 1 OF'), findsOneWidget);
@@ -492,7 +493,7 @@ void main() {
         await startChest(tester);
         await logOneSet(tester);
         port.calls.clear();
-        await tester.tap(find.byKey(const Key('live.finish')));
+        await tapLiveFinish(tester);
         await tester.pumpAndSettle();
         await tapKey(tester, 'finish.discard');
         await tapKey(tester, 'discard.confirm');
@@ -519,12 +520,12 @@ void main() {
     ) async {
       await pumpRoot(tester);
       await startChest(tester);
-      await tester.tap(find.byKey(const Key('live.finish')));
+      await tapLiveFinish(tester);
       await tester.pumpAndSettle();
       expect(find.text('Nothing logged'), findsOneWidget);
       await tapKey(tester, 'finish.keep');
       expect(find.byType(LiveScreen), findsOneWidget);
-      await tester.tap(find.byKey(const Key('live.finish')));
+      await tapLiveFinish(tester);
       await tester.pumpAndSettle();
       await tapKey(tester, 'finish.nothing_discard');
       expect(find.byType(LiveScreen), findsNothing);
@@ -538,7 +539,7 @@ void main() {
         await pumpRoot(tester);
         await startChest(tester);
         await logOneSet(tester);
-        await tester.tap(find.byKey(const Key('live.finish')));
+        await tapLiveFinish(tester);
         await tester.pumpAndSettle();
         await tapKey(tester, 'finish.discard');
         // Between the confirm and the paused submit the workout finishes
@@ -559,7 +560,7 @@ void main() {
       await startChest(tester);
       await logOneSet(tester);
       port.failNext['submitSnapshot'] = WorkoutPortException('bad_snapshot');
-      await tester.tap(find.byKey(const Key('live.finish')));
+      await tapLiveFinish(tester);
       await tester.pumpAndSettle();
       await tapKey(tester, 'finish.discard');
       await tapKey(tester, 'discard.confirm');
@@ -568,7 +569,8 @@ void main() {
       expect(await port.readPendingJournal(), isNotNull);
       expect(port.calls.contains('delete'), isFalse);
       // Still usable: Pause leaves normally, with no "could not discard".
-      await tapText(tester, 'Pause');
+      await tester.tap(find.byKey(const Key('live.pause')));
+      await tester.pumpAndSettle();
       expect(find.byType(LiveScreen), findsNothing);
       expect(find.textContaining('Could not discard'), findsNothing);
       expect(find.textContaining('LIFT 1 OF'), findsOneWidget);
@@ -580,7 +582,7 @@ void main() {
       await logOneSet(tester);
       // The finished snapshot is journalled, then the save fails.
       port.failNext['finishSession'] = WorkoutPortException('io_error');
-      await tester.tap(find.byKey(const Key('live.finish')));
+      await tapLiveFinish(tester);
       await tester.pumpAndSettle();
       await tapKey(tester, 'finish.confirm');
       expect(find.byType(LiveScreen), findsOneWidget);
@@ -620,7 +622,7 @@ void main() {
         await startChest(tester);
         await logOneSet(tester);
         port.failNext['deleteJournal'] = WorkoutPortException('still_running');
-        await tester.tap(find.byKey(const Key('live.finish')));
+        await tapLiveFinish(tester);
         await tester.pumpAndSettle();
         await tapKey(tester, 'finish.discard');
         await tapKey(tester, 'discard.confirm');

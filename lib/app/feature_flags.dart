@@ -37,6 +37,12 @@ abstract final class Features {
   /// engine + LiveController only, the UI is slice 2). Dart only, so not in
   /// [featuresLogLine] (the emulator smoke compares that line with Kotlin's).
   static bool get planner => _on('planner');
+
+  /// F4 set screen in zones (top bar, stage, NEXT strip; Finish in the menu).
+  /// Opt-in only: `all` does not turn it on, because the set screen loses its
+  /// pinned Finish bar and name it in GS_FEATURES (e.g. `...,zones`).
+  static bool get zones =>
+      _features.split(',').map((s) => s.trim()).contains('zones');
 }
 
 /// One startup log line (`GymSupreme/features ghost=1 ...`); the CI emulator

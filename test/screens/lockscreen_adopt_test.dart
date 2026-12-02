@@ -381,7 +381,7 @@ void main() {
   ) async {
     await liveWithOneSet(tester);
     port.collisions = 1;
-    await tapKey(tester, 'live.finish');
+    await tapLiveFinish(tester);
     await tapKey(tester, 'finish.confirm');
     expect(find.byType(LiveScreen), findsNothing);
     expect(find.byType(PostWorkoutScreen), findsOneWidget);
@@ -393,7 +393,7 @@ void main() {
   ) async {
     await liveWithOneSet(tester);
     port.collisions = 1;
-    await tapKey(tester, 'live.finish');
+    await tapLiveFinish(tester);
     await tapKey(tester, 'finish.discard');
     await tapKey(tester, 'discard.confirm');
     expect(find.byType(LiveScreen), findsNothing);

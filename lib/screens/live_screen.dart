@@ -204,6 +204,8 @@ class LiveScreen extends StatelessWidget {
     this.setExtra,
     this.actions = const [],
     this.restPlanner,
+    this.zones = false,
+    this.onAddTimer,
   });
 
   final LiveView view;
@@ -212,6 +214,14 @@ class LiveScreen extends StatelessWidget {
   /// ([RestPlanner]). When set, the rest screen is the planner layout; null
   /// keeps the classic one.
   final Widget? restPlanner;
+
+  /// F4 (Features.zones): the set screen as clear one-job zones (top bar,
+  /// stage, NEXT strip). False keeps the classic layout.
+  final bool zones;
+
+  /// Zones: "Add timer" in the menu (the classic layout builds its own
+  /// button in [actions]). Null hides it.
+  final VoidCallback? onAddTimer;
 
   /// Cut-2 slot under the last-time line (ghost line for the current set).
   final Widget? setExtra;
@@ -411,6 +421,7 @@ class LiveScreen extends StatelessWidget {
         finishBar: _finishBar(context, Lit.ink, Lit.rest),
       );
     }
+    if (zones) return _zonesSet(context);
     final bg = view.type?.colour ?? Lit.ground;
     final ink = view.type?.onColour ?? Lit.ink;
     // Hand the set to the timer panel only when one is given: a block opened
@@ -619,6 +630,217 @@ class LiveScreen extends StatelessWidget {
           },
   );
 
+  // ---- F4: the set screen in zones -----------------------------------------
+
+  Future<void> _discardFromMenu(BuildContext context) async {
+    final d = onDiscard;
+    if (d == null) return;
+    if (await askDiscard(context, view.doneSets) && context.mounted) d();
+  }
+
+  /// Top bar (back = pause, lift and set, clock, menu), the stage (name,
+  /// last time, THIS SET, DONE, rest pill, set segments, small links), and a
+  /// NEXT strip pinned under it. Finish lives in the menu (and on All done).
+  Widget _zonesSet(BuildContext context) {
+    final bg = view.type?.colour ?? Lit.ground;
+    final ink = view.type?.onColour ?? Lit.ink;
+    final blockUi = view.timerBlock && setExtra != null;
+    final loaded = view.unit == LoadUnit.kg || view.unit == LoadUnit.kgEach;
+    final lastLine = view.coldStart && view.startingWeightG != null
+        ? 'Starting weight you set: '
+              '${loadLabel(view.startingWeightG, view.unit)}.'
+        : view.coldStart
+        ? 'First time here. Pick a starting weight.'
+        : (view.lastTime ?? 'No history at this gym yet.');
+    // Short phone and big text together: smaller steppers and DONE keep DONE
+    // fully above the NEXT strip.
+    final tight =
+        MediaQuery.sizeOf(context).height < 620 &&
+        MediaQuery.textScalerOf(context).scale(10) > 11.5;
+    final nameSize = view.exerciseName.length > 18
+        ? (tight ? 28.0 : 34.0)
+        : (tight ? 34.0 : 44.0);
+    return Scaffold(
+      backgroundColor: bg,
+      bottomNavigationBar: _NextStrip(view: view, onChangeOrder: onChangeOrder),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            _TopBar(view: view, onPause: onPause, menu: _menu(context)),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          view.exerciseName.toUpperCase(),
+                          style: LitType.display(nameSize, ink),
+                          semanticsLabel: view.exerciseName,
+                        ),
+                      ),
+                      if (view.canSwap && onSwap != null) ...[
+                        const SizedBox(width: 8),
+                        _ZoneButton(
+                          label: 'Swap',
+                          icon: Icons.swap_horiz,
+                          ink: ink,
+                          onTap: onSwap,
+                          buttonKey: const Key('live.swap'),
+                          semantic: 'Swap this exercise',
+                        ),
+                      ],
+                    ],
+                  ),
+                  Text(lastLine, style: LitType.body(14, ink, FontWeight.w600)),
+                  if (!blockUi) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.4),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('THIS SET', style: LitType.cap(12, ink)),
+                          _repsStepper(
+                            context,
+                            ink: ink,
+                            bg: bg,
+                            size: tight ? 44 : 60,
+                          ),
+                          if (loaded) ...[
+                            const SizedBox(height: 4),
+                            _loadStepper(
+                              context,
+                              ink: ink,
+                              bg: bg,
+                              size: tight ? 44 : 60,
+                            ),
+                            if (view.plateLine != null)
+                              Text(
+                                view.plateLine!,
+                                key: const Key('live.plates'),
+                                style: LitType.body(15, ink, FontWeight.w800),
+                              ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                  ?setExtra,
+                  if (!blockUi) ...[
+                    const SizedBox(height: 12),
+                    BigButton(
+                      label: 'DONE',
+                      sub: _doneSub(),
+                      colour: Lit.ink,
+                      ink: Colors.white,
+                      subColour: view.type?.colour ?? Colors.white,
+                      height: tight ? 84 : 104,
+                      fontSize: tight ? 56 : 72,
+                      radius: 24,
+                      onTap: view.coldStart && view.loadG == null
+                          ? null
+                          : onDone,
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Then rest',
+                            style: LitType.body(14, ink, FontWeight.w600),
+                          ),
+                        ),
+                        _RestPill(
+                          seconds: view.restS,
+                          ink: ink,
+                          onDelta: onRestPlanDelta,
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 8),
+                  _SetSegments(rail: view.rail, ink: ink),
+                  if (view.atExerciseEnd && onPickNext != null) ...[
+                    const SizedBox(height: 12),
+                    _WhatsNext(view: view, ink: ink, onPick: onPickNext),
+                  ],
+                  _SetLinks(
+                    ink: ink,
+                    undoLabel: view.undoLabel,
+                    onUndo: onUndo,
+                    onAddSet: onAddSet,
+                    onSkipSet: onSkipSet,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The top bar's menu: Pause, Add timer, Do later, Finish, Discard.
+  Widget _menu(BuildContext context) => PopupMenuButton<String>(
+    key: const Key('live.menu'),
+    tooltip: 'Menu',
+    icon: const Icon(Icons.more_vert, color: Colors.white),
+    onSelected: (v) {
+      switch (v) {
+        case 'pause':
+          onPause?.call();
+        case 'timer':
+          onAddTimer?.call();
+        case 'later':
+          onDoLater?.call();
+        case 'finish':
+          _confirmFinish(context);
+        case 'discard':
+          _discardFromMenu(context);
+      }
+    },
+    itemBuilder: (_) => [
+      PopupMenuItem(
+        key: const Key('menu.pause'),
+        value: 'pause',
+        enabled: onPause != null,
+        child: const Text('Pause'),
+      ),
+      if (onAddTimer != null)
+        const PopupMenuItem(
+          key: Key('menu.timer'),
+          value: 'timer',
+          child: Text('Add timer'),
+        ),
+      if (view.canDoLater && onDoLater != null && view.queue.length > 1)
+        const PopupMenuItem(
+          key: Key('live.do_later'),
+          value: 'later',
+          child: Text('Do this lift later'),
+        ),
+      PopupMenuItem(
+        key: const Key('live.finish'),
+        value: 'finish',
+        enabled: onFinish != null,
+        child: const Text('Finish workout'),
+      ),
+      if (onDiscard != null)
+        PopupMenuItem(
+          key: const Key('live.discard'),
+          value: 'discard',
+          child: Text('Discard workout', style: TextStyle(color: _destructive)),
+        ),
+    ],
+  );
+
   String _doneSub() {
     if (view.blockTitle != null) return view.blockTitle!;
     final what = setText(view.reps, view.loadG, view.unit);
@@ -637,6 +859,310 @@ class LiveScreen extends StatelessWidget {
 /// "Session log, 7 sets logged": the pill and the rail say the same.
 String _logLabel(LiveView v) =>
     'Session log, ${v.doneSets} ${v.doneSets == 1 ? 'set' : 'sets'} logged';
+
+/// F4 top bar: back (pause), lift and set, clock, menu. A LOG pill (F3, key
+/// 'live.log') goes between the clock and the menu.
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.view, required this.menu, this.onPause});
+  final LiveView view;
+  final Widget menu;
+  final VoidCallback? onPause;
+  @override
+  Widget build(BuildContext context) {
+    final line = _narrowHeader(context)
+        ? 'SET ${view.set}/${view.sets}'
+        : 'LIFT ${view.lift}/${view.lifts} · SET ${view.set}/${view.sets}';
+    return Container(
+      color: Lit.ink,
+      constraints: const BoxConstraints(minHeight: 52),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(
+        children: [
+          Semantics(
+            button: true,
+            label: 'Pause workout',
+            excludeSemantics: true,
+            onTap: onPause,
+            child: IconButton(
+              key: const Key('live.pause'),
+              onPressed: onPause,
+              icon: const Icon(Icons.chevron_left, color: Colors.white),
+              iconSize: 30,
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            ),
+          ),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                line,
+                semanticsLabel:
+                    'Lift ${view.lift} of ${view.lifts}, set ${view.set} of ${view.sets}',
+                style: LitType.cap(13, Colors.white),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            clock(view.elapsedS),
+            style: LitType.cap(13, Colors.white),
+            semanticsLabel: '${view.elapsedS ~/ 60} minutes in',
+          ),
+          // F3: the LOG pill goes here (key 'live.log').
+          menu,
+        ],
+      ),
+    );
+  }
+}
+
+/// A compact outlined pill button (Swap).
+class _ZoneButton extends StatelessWidget {
+  const _ZoneButton({
+    required this.label,
+    required this.icon,
+    required this.ink,
+    required this.onTap,
+    required this.buttonKey,
+    required this.semantic,
+  });
+  final String label;
+  final IconData icon;
+  final Color ink;
+  final VoidCallback? onTap;
+  final Key buttonKey;
+  final String semantic;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    enabled: onTap != null,
+    label: semantic,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: OutlinedButton.icon(
+      key: buttonKey,
+      onPressed: onTap,
+      icon: Icon(icon, size: 18),
+      label: Text(label, style: LitType.body(14, ink, FontWeight.w800)),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: ink,
+        minimumSize: const Size(0, 44),
+        side: BorderSide(color: ink, width: 1.5),
+        shape: const StadiumBorder(),
+      ),
+    ),
+  );
+}
+
+/// "Rest 1:30 ▾": the planned rest after this set; tap for -15 / +15.
+class _RestPill extends StatelessWidget {
+  const _RestPill({required this.seconds, required this.ink, this.onDelta});
+  final int seconds;
+  final Color ink;
+  final ValueChanged<int>? onDelta;
+
+  Future<void> _open(BuildContext context) => showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (_) => _RestSheet(seconds: seconds, onDelta: onDelta!),
+  );
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    enabled: onDelta != null,
+    label: 'Rest after this set, ${clock(seconds)}. Change',
+    excludeSemantics: true,
+    onTap: onDelta == null ? null : () => _open(context),
+    child: OutlinedButton(
+      key: const Key('live.rest'),
+      onPressed: onDelta == null ? null : () => _open(context),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: ink,
+        backgroundColor: Colors.white.withValues(alpha: 0.6),
+        minimumSize: const Size(0, 44),
+        side: BorderSide(color: ink, width: 1.5),
+        shape: const StadiumBorder(),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Rest ${clock(seconds)}',
+            style: LitType.body(15, ink, FontWeight.w800),
+          ),
+          // An icon, not a ▾: the bundled fonts lack that glyph (tofu).
+          Icon(Icons.arrow_drop_down, color: ink, size: 24),
+        ],
+      ),
+    ),
+  );
+}
+
+/// The -15 / +15 sheet. Keeps its own copy of the seconds so it moves at
+/// once (the controller saves the same change; 0..600 s like the engine).
+class _RestSheet extends StatefulWidget {
+  const _RestSheet({required this.seconds, required this.onDelta});
+  final int seconds;
+  final ValueChanged<int> onDelta;
+  @override
+  State<_RestSheet> createState() => _RestSheetState();
+}
+
+class _RestSheetState extends State<_RestSheet> {
+  late int _s = widget.seconds;
+  void _bump(int d) {
+    final next = (_s + d).clamp(0, 600);
+    if (next == _s) return;
+    widget.onDelta(next - _s);
+    setState(() => _s = next);
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('REST AFTER THIS SET', style: LitType.cap(13)),
+          const SizedBox(height: 4),
+          Text(
+            clock(_s),
+            key: const Key('rest.sheet.value'),
+            style: LitType.display(64),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: _Pill(
+                  '\u221215',
+                  Lit.ink,
+                  _s <= 0 ? null : () => _bump(-15),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _Pill(
+                  '+15',
+                  Lit.ink,
+                  _s >= 600 ? null : () => _bump(15),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// One segment per set: done filled, current thick outline, pending thin.
+class _SetSegments extends StatelessWidget {
+  const _SetSegments({required this.rail, required this.ink});
+  final List<SetTile> rail;
+  final Color ink;
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Row(
+      children: [
+        for (var i = 0; i < rail.length; i++) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(
+            child: Container(
+              height: 10,
+              decoration: BoxDecoration(
+                color: rail[i] == SetTile.done ? ink : Colors.transparent,
+                border: Border.all(
+                  color:
+                      rail[i] == SetTile.pending || rail[i] == SetTile.skipped
+                      ? ink.withValues(alpha: 0.45)
+                      : ink,
+                  width: rail[i] == SetTile.current ? 3 : 2,
+                ),
+                borderRadius: BorderRadius.circular(5),
+              ),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+/// The pinned NEXT strip: the lift after this one, and the order sheet.
+class _NextStrip extends StatelessWidget {
+  const _NextStrip({required this.view, this.onChangeOrder});
+  final LiveView view;
+  final VoidCallback? onChangeOrder;
+  @override
+  Widget build(BuildContext context) {
+    final next = view.queue.length > 1 ? view.queue[1] : null;
+    return Container(
+      decoration: const BoxDecoration(
+        color: Lit.ground,
+        border: Border(top: BorderSide(color: Lit.ink, width: 2)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('NEXT', style: LitType.cap(12)),
+                    Text(
+                      next?.name ?? 'Last lift',
+                      key: const Key('live.up_next'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: LitType.body(16, Lit.ink, FontWeight.w800),
+                    ),
+                    if (next != null)
+                      Text(
+                        prescription(next),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: LitType.body(13, Lit.inkSecondary),
+                      ),
+                  ],
+                ),
+              ),
+              if (next != null && onChangeOrder != null) ...[
+                const SizedBox(width: 8),
+                Semantics(
+                  button: true,
+                  label: 'Change order of the exercises still to do',
+                  excludeSemantics: true,
+                  onTap: onChangeOrder,
+                  child: OutlinedButton(
+                    key: const Key('live.change_order'),
+                    onPressed: onChangeOrder,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Lit.ink,
+                      minimumSize: const Size(0, 44),
+                      side: const BorderSide(color: Lit.ink, width: 1.5),
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Text(
+                      'Order \u00b7 ${view.queue.length - 1} left',
+                      style: LitType.body(14, Lit.ink, FontWeight.w800),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _Header extends StatelessWidget {
   const _Header({

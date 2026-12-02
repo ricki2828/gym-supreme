@@ -146,6 +146,12 @@ void main() {
     // Item 6: finish → post-workout (B1 order inside the controller).
     // Finish is pinned under the list (item 2); with sets left it asks.
     final allDone = find.text('FINISH').evaluate().isNotEmpty;
+    // With the zones layout (Features.zones) Finish is in the top bar's menu.
+    if (!allDone &&
+        find.byKey(const Key('live.finish')).evaluate().isEmpty &&
+        find.byKey(const Key('live.menu')).evaluate().isNotEmpty) {
+      await _tap(tester, find.byKey(const Key('live.menu')));
+    }
     await _tap(
       tester,
       allDone ? find.text('FINISH') : find.byKey(const Key('live.finish')),
