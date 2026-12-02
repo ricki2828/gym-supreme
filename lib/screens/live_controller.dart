@@ -536,6 +536,13 @@ class LiveController extends ChangeNotifier {
     );
   });
 
+  /// A preset for the rest planned after the current exercise's sets.
+  Future<void> restPlanSet(int seconds) => _transition((s) {
+    final c = s.current;
+    if (c == null) return s;
+    return eng.Session.setExerciseRest(s, c.exercise, seconds);
+  });
+
   Future<void> skipRest() =>
       _transition((s) => eng.Session.skipRest(s, nowMs: nowMs()));
 

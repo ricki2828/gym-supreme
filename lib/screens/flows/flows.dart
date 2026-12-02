@@ -1481,6 +1481,7 @@ class _LiveFlowState extends State<LiveFlow> {
                   onSkipSet: c.skipSet,
                   onRestDelta: c.restDelta,
                   onRestPlanDelta: c.restPlanDelta,
+                  onRestPlanSet: c.restPlanSet,
                   onSkipRest: c.skipRest,
                   onReorder: c.reorderQueue,
                   onDoLater: c.doLater,

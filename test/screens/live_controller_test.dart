@@ -143,6 +143,16 @@ void main() {
     },
   );
 
+  test('rest preset sets the planned rest in one rev', () async {
+    await startPush();
+    final rev = port.rev;
+    await c.restPlanSet(120);
+    expect(c.view()!.restS, 120);
+    expect(port.rev, rev + 1);
+    await c.restPlanSet(120);
+    expect(port.rev, rev + 1, reason: 'same value: no-op');
+  });
+
   test(
     '+/- on a rest that already ended changes nothing and sends nothing',
     () async {
