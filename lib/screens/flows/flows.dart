@@ -12,6 +12,7 @@ import '../../widgets/cut2/amrap_entry.dart';
 import '../../widgets/cut2/ghost_lines.dart';
 import '../../widgets/cut2/rotation_chip.dart';
 import '../../widgets/cut2/timer_panel.dart';
+import '../../widgets/session_log_sheet.dart';
 import '../cut2/rotation_screen.dart';
 import '../cut2/timer_picker_screen.dart';
 import '../body_screen.dart';
@@ -1255,6 +1256,32 @@ class _LiveFlowState extends State<LiveFlow> {
     }
   }
 
+  /// F3: "THIS SESSION": every set so far and still to come, edit reps and
+  /// load, add or delete a set. Stays live with the controller.
+  Future<void> _openLog() {
+    final accent = c.view()?.type?.colour ?? Lit.push;
+    return showSessionLogSheet(
+      context,
+      listenable: c,
+      accent: accent,
+      view: () {
+        final s = c.snapshot;
+        return s == null
+            ? const SessionLogView(
+                groups: [],
+                doneSets: 0,
+                totalSets: 0,
+                minutes: 0,
+              )
+            : sessionLogViewOf(s, elapsedS: c.view()?.elapsedS ?? 0);
+      },
+      onSave: (id, reps, loadG) => c.editDoneSet(id, reps: reps, loadG: loadG),
+      onDelete: c.deleteDoneSet,
+      onAddSet: c.addSetTo,
+      stepLoad: c.stepLoadFor,
+    );
+  }
+
   // ---- cut 2 (each entry gated by its Features flag) ----------------------
 
   /// Under the current set: the timer panel on a timer block, else the
@@ -1493,6 +1520,7 @@ class _LiveFlowState extends State<LiveFlow> {
                   onUndo: c.undoLast,
                   onSwap: _swap,
                   onAddSet: c.addSet,
+                  onOpenLog: Features.sessionLog && c.active ? _openLog : null,
                   setExtra: _setExtra(),
                   actions: [
                     if (Features.timers &&

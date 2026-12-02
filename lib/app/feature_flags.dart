@@ -26,6 +26,11 @@ abstract final class Features {
   /// smoke checks that line).
   static bool get program => _on('program');
 
+  /// F3 in-session log: a LOG pill on the live screen opens "THIS SESSION"
+  /// (every set, edit reps and load, add or delete a set). Dart only, so not
+  /// in [featuresLogLine].
+  static bool get sessionLog => _on('sessionlog');
+
   /// F2 rest-screen planner (Plan Next on the rest screen; slice 1 is the
   /// engine + LiveController only, the UI is slice 2). Dart only, so not in
   /// [featuresLogLine] (the emulator smoke compares that line with Kotlin's).

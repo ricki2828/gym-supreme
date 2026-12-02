@@ -355,6 +355,19 @@ class LiveController extends ChangeNotifier {
     return i < 0 ? s : eng.Session.addSet(s, i);
   });
 
+  /// The next load up/down along the gym's weight list for [exerciseId]
+  /// from [currentG] ([delta] > 0 up, < 0 down); null at the end of the list
+  /// or when the lift has no list. The session log's edit sheet steps with it.
+  int? stepLoadFor(String exerciseId, int? currentG, int delta) {
+    final s = _s;
+    if (s == null) return null;
+    final steps = _steps.putIfAbsent(
+      '${s.gymId}/$exerciseId',
+      () => engine.loadSteps(gymId: s.gymId, exerciseId: exerciseId),
+    );
+    return delta > 0 ? steps.next(currentG) : steps.prev(currentG);
+  }
+
   /// Runs [f] as one transition; true when it changed the snapshot and the
   /// change was accepted (a stale-rev catch-up drops it).
   Future<bool> _applied(
