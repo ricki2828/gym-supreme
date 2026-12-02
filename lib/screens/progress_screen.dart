@@ -548,7 +548,7 @@ class _VolumeChart extends StatelessWidget {
             ),
           if (avg4 != null)
             Text(
-              '4-week average ${thousandsKg(avg4!)} kg a week',
+              'Average of the weeks before this one: ${thousandsKg(avg4!)} kg a week',
               key: const Key('progress.volume.avg'),
               style: LitType.body(12, Lit.inkSecondary),
             ),

@@ -8,14 +8,31 @@ const day = 86400000;
 final thursday = DateTime.utc(2026, 11, 26, 12).millisecondsSinceEpoch;
 final monday = DateTime.utc(2026, 11, 23, 9).millisecondsSinceEpoch;
 
-WorkoutRecord w(String id, int ms, {String? type, int tz = 0}) => WorkoutRecord(
+WorkoutRecord w(
+  String id,
+  int ms, {
+  String? type,
+  int tz = 0,
+  bool done = true,
+}) => WorkoutRecord(
   uuid: id,
   gymId: 'g',
   startedAtMs: ms,
   tzOffsetMin: tz,
   endedAtMs: ms + 3600000,
   typeId: type,
-  sets: const [],
+  sets: [
+    if (done)
+      const SetRecord(
+        setId: 's',
+        exerciseId: 'x',
+        exerciseName: 'x',
+        exercisePosition: 0,
+        setOrdinal: 1,
+        loadG: 10000,
+        reps: 5,
+      ),
+  ],
 );
 
 Consistency c(List<WorkoutRecord> ws, {int now = 0, int tz = 0}) =>
@@ -55,6 +72,18 @@ void main() {
     final r = c([w('a', sunNight, tz: 480)]);
     expect(r.weeks.last[0].sessions, 1);
     expect(r.weeks[10][6].sessions, 0);
+  });
+
+  test('a workout with nothing done is not a session', () {
+    final r = c([
+      w('a', monday, done: false),
+      w('b', monday + day, done: false),
+      w('c', monday + 2 * day),
+    ]);
+    expect(r.sessionsInRange, 1);
+    expect(r.sessionsThisMonth, 1);
+    expect(r.weeks.last[0].sessions, 0);
+    expect(r.streakWeeks, 0, reason: 'one real session is under two');
   });
 
   group('weekly streak (2+ sessions a week)', () {

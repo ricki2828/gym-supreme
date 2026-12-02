@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:gym_supreme/screens/engine_adapter.dart';
 import 'package:gym_supreme/screens/progress_model.dart';
 import 'package:gym_supreme/screens/progress_screen.dart';
 import 'package:gym_supreme/widgets/progress_dashboard.dart';
@@ -57,7 +59,7 @@ void main() {
       final n = v.weeks.length;
       final prev = v.weeks.sublist(n - 5, n - 1).map((w) => w.kgReps);
       expect(
-        v.avg4WeekVolume,
+        v.avg4WeekVolume!,
         closeTo(prev.fold<double>(0, (a, b) => a + b) / 4, 1e-9),
       );
     });
@@ -70,6 +72,61 @@ void main() {
     expect(dayColour('core'), Lit.core);
     expect(dayColour('engine'), Lit.engine);
     expect(dayColour(null), Lit.ink, reason: 'Mixed');
+  });
+
+  group('thin history', () {
+    // Two full weeks before this one, 12 chest sets in each.
+    List<eng.WorkoutRecord> twoWeeks() => [
+      for (final d in [17, 10])
+        workout('t$d', d, [for (var i = 1; i <= 12; i++) set(bench, i, 60, 8)]),
+      workout('now', 3, [set(bench, 1, 60, 8)]),
+    ];
+
+    test('averages over the weeks that exist, so 12 a week is not flagged', () {
+      final v = view(twoWeeks(), profile: weighed('2026-11-20'));
+      expect(v.historyWeeks, 2);
+      final chest = [for (final g in v.muscleGroups) ...g.rows]
+          .firstWhere((r) => r.name == 'Chest');
+      expect(chest.known, isTrue);
+      expect(chest.avg4, greaterThan(weeklySetTarget - 1));
+      expect(chest.under, isFalse);
+    });
+
+    test('no full week behind: no average, never flagged', () {
+      final v = view([
+        workout('a', 2, [for (var i = 1; i <= 3; i++) set(bench, i, 60, 8)]),
+      ]);
+      expect(v.historyWeeks, 0);
+      expect(v.avg4WeekVolume, isNull);
+      for (final g in v.muscleGroups) {
+        for (final r in g.rows) {
+          expect(r.known, isFalse);
+          expect(r.under, isFalse);
+        }
+      }
+    });
+
+    test('volume average divides by the weeks of history too', () {
+      final v = view(twoWeeks());
+      final n = v.weeks.length;
+      final sum = v.weeks[n - 3].kgReps + v.weeks[n - 2].kgReps;
+      expect(v.avg4WeekVolume, closeTo(sum / 2, 1e-9));
+    });
+  });
+
+  test('the Body tab and the dashboard show the same streak', () {
+    final ws = [
+      workout('a', 17, [set(bench, 1, 60, 8)]),
+      workout('b', 16, [set(bench, 1, 60, 8)]),
+      workout('c', 10, [set(bench, 1, 60, 8)]),
+      workout('d', 9, [set(bench, 1, 60, 8)]),
+    ];
+    final v = view(ws);
+    expect(
+      bodyStreakOf(ws, nowMs: progressNow, tzOffsetMin: 0),
+      v.consistency!.streakWeeks,
+    );
+    expect(v.consistency!.streakWeeks, 2);
   });
 
   group('screen', () {

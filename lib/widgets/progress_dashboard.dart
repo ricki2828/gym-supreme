@@ -191,8 +191,9 @@ class MuscleSetsSection extends StatelessWidget {
     children: [
       _heading(
         'WEEKLY SETS BY MUSCLE',
-        'Hard sets: this week, and the 4-week average. Target '
-            '$weeklySetTarget a week for the big muscles.',
+        'Hard sets: this week, and the average of up to 4 weeks before. '
+            'Target $weeklySetTarget a week for the big muscles. A set counts '
+            'in full for every muscle it works, secondary ones too.',
       ),
       for (final g in groups)
         _box(
@@ -231,14 +232,16 @@ class MuscleSetsSection extends StatelessWidget {
   );
 
   Widget _row(MuscleWeekRow r) {
-    final avg = r.avg4 == r.avg4.roundToDouble()
+    final avg = !r.known
+        ? '–'
+        : r.avg4 == r.avg4.roundToDouble()
         ? r.avg4.round().toString()
         : r.avg4.toStringAsFixed(1);
     final under = r.under;
     return Semantics(
       label:
-          '${r.name}: ${r.thisWeek} hard sets this week, average $avg over '
-          'the last four weeks'
+          '${r.name}: ${r.thisWeek} hard sets this week, '
+          '${r.known ? 'average $avg over the weeks before' : 'no average yet'}'
           '${under ? ', under the target of $weeklySetTarget' : ''}',
       excludeSemantics: true,
       child: Container(

@@ -525,25 +525,16 @@ int? timedSeconds(String? blockJson) {
   }
 }
 
-/// Local Monday-start week number (same rule as the engine's streak).
-int weekOfMs(int ms, int tzOffsetMin) =>
-    (((ms + tzOffsetMin * 60000) / 86400000).floor() + 3) ~/ 7;
-
-/// The Body tab's streak: the engine's streak as of his latest workout, but 0
-/// once a whole week has passed without a workout (the streak counts back
-/// from the latest workout's week and would otherwise never lapse).
-int liveWeeklyStreak({
-  required int latestStartedAtMs,
-  required int latestTzOffsetMin,
+/// The Body tab's streak: consecutive weeks with 2+ sessions, lapsing after a
+/// whole week off. The same number as Progress's consistency section (one
+/// rule, [eng.consistencyOf]).
+int bodyStreakOf(
+  List<eng.WorkoutRecord> workouts, {
   required int nowMs,
-  required int nowTzOffsetMin,
-  required int Function() streakAsOfLatest,
-}) {
-  final gap =
-      weekOfMs(nowMs, nowTzOffsetMin) -
-      weekOfMs(latestStartedAtMs, latestTzOffsetMin);
-  return gap > 1 ? 0 : streakAsOfLatest();
-}
+  required int tzOffsetMin,
+}) => eng
+    .consistencyOf(workouts, nowMs: nowMs, tzOffsetMin: tzOffsetMin)
+    .streakWeeks;
 
 /// The session log (F3): every lift of the running session as a group, done
 /// lifts first, the one on screen next, the rest after, each in session order.

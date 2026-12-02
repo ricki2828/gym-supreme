@@ -76,6 +76,9 @@ Consistency consistencyOf(
   final perWeek = <int, int>{};
   var month = 0;
   for (final w in workouts) {
+    // Started then finished with nothing done is not a session (same rule
+    // as the engine's counters and weekly streak).
+    if (w.doneSets.isEmpty) continue;
     final day = _localDay(w.startedAtMs, w.tzOffsetMin);
     if (day.isAfter(today)) continue;
     final key = day.millisecondsSinceEpoch;

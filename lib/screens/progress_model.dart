@@ -420,18 +420,24 @@ class MuscleWeekRow {
     required this.thisWeek,
     required this.avg4,
     this.target,
+    this.known = true,
   });
   final String name;
   final int thisWeek;
 
-  /// Average hard sets a week over the four weeks before this one.
+  /// Average hard sets a week over the full weeks of history before this one
+  /// (at most four).
   final double avg4;
+
+  /// False until there is a full week of history to average over; the row
+  /// then shows no average and is never flagged.
+  final bool known;
 
   /// Weekly target for a major muscle; null for the small ones.
   final int? target;
 
   /// A major muscle whose four-week average is below its target.
-  bool get under => target != null && avg4 < target!;
+  bool get under => known && target != null && avg4 < target!;
 }
 
 class MuscleGroupSets {
@@ -476,6 +482,7 @@ class ProgressView {
     required this.sessions,
     this.muscleGroups = const [],
     this.consistency,
+    this.historyWeeks = 4,
   });
 
   final List<LiftCard> cards;
@@ -499,12 +506,18 @@ class ProgressView {
   /// The 12-week calendar, weekly streak and sessions this month.
   final eng.Consistency? consistency;
 
-  /// The last four weeks' average weekly volume (kg x reps) before this week.
-  double get avg4WeekVolume {
+  /// Full weeks of history before this one, at most four: what the averages
+  /// divide by, so a new user's two weeks are not diluted by two empty ones.
+  final int historyWeeks;
+
+  /// Average weekly volume (kg x reps) over the [historyWeeks] weeks before
+  /// this one; null with no full week behind.
+  double? get avg4WeekVolume {
     final n = weeks.length;
-    if (n < 2) return 0;
-    final prev = weeks.sublist(n >= 5 ? n - 5 : 0, n - 1);
-    return prev.fold<double>(0, (a, w) => a + w.kgReps) / 4;
+    final k = historyWeeks < n - 1 ? historyWeeks : n - 1;
+    if (k <= 0) return null;
+    final prev = weeks.sublist(n - 1 - k, n - 1);
+    return prev.fold<double>(0, (a, w) => a + w.kgReps) / k;
   }
 
   bool get isEmpty => cards.isEmpty && sessions == 0;
@@ -776,9 +789,25 @@ ProgressView buildProgress({
   });
 
   // F5 slice 2: every muscle by group, this week against the four before.
-  final prev4 = weekly.length >= 2
+  // Full weeks since his first real workout, at most four.
+  int? firstMs;
+  for (final w in workouts) {
+    if (w.doneSets.isEmpty) continue;
+    if (firstMs == null || w.startedAtMs < firstMs) firstMs = w.startedAtMs;
+  }
+  int mondayDay(int ms, int tz) =>
+      ((ms + tz * 60000) ~/ 86400000 + 3) ~/ 7 * 7 - 3;
+  final historyWeeks = firstMs == null
+      ? 0
+      : ((mondayDay(nowMs, tzOffsetMin) - mondayDay(firstMs, tzOffsetMin)) ~/ 7)
+            .clamp(0, 4);
+  final prev4 = weekly.length >= 2 && historyWeeks > 0
       ? weekly.sublist(
-          weekly.length >= 5 ? weekly.length - 5 : 0,
+          weekly.length -
+              1 -
+              (historyWeeks < weekly.length - 1
+                  ? historyWeeks
+                  : weekly.length - 1),
           weekly.length - 1,
         )
       : const <eng.WeeklyStrength>[];
@@ -798,7 +827,8 @@ ProgressView buildProgress({
       MuscleWeekRow(
         name: m.name,
         thisWeek: thisW?.hardSetsByMuscle[m.id]?.total ?? 0,
-        avg4: total / 4,
+        avg4: historyWeeks == 0 ? 0 : total / historyWeeks,
+        known: historyWeeks > 0,
         target: majorMuscles.contains(m.id) ? weeklySetTarget : null,
       ),
     );
@@ -810,6 +840,7 @@ ProgressView buildProgress({
 
   return ProgressView(
     muscleGroups: muscleGroups,
+    historyWeeks: historyWeeks,
     consistency: eng.consistencyOf(
       workouts,
       nowMs: nowMs,
