@@ -9,6 +9,9 @@ import 'package:gym_engine/gym_engine.dart' as eng;
 
 const int staleBodyweightDays = 60;
 const int trendWeeks = 12;
+
+/// How many removed imported days a profile remembers.
+const int maxRemovedImports = 60;
 const String profileKey = 'profile';
 const String confirmedKey = 'strength_confirmed';
 
@@ -97,7 +100,12 @@ class BodyweightRef {
 /// Birth year, sex and the bodyweight log. Local only: one JSON value under
 /// the `profile` setting key (no schema change, nothing leaves the phone).
 class Profile {
-  const Profile({this.birthYear, this.sex, this.log = const []});
+  const Profile({
+    this.birthYear,
+    this.sex,
+    this.log = const [],
+    this.removedImports = const [],
+  });
 
   final int? birthYear;
 
@@ -107,16 +115,23 @@ class Profile {
   /// Oldest first.
   final List<BodyweightEntry> log;
 
-  bool get isEmpty => birthYear == null && sex == null && log.isEmpty;
+  /// Days he removed that Health Connect had filled in (0.4.1): an import
+  /// skips them, so a removed weight does not come back. Newest last, capped.
+  final List<String> removedImports;
+
+  bool get isEmpty =>
+      birthYear == null && sex == null && log.isEmpty && removedImports.isEmpty;
 
   Profile copyWith({
     Object? birthYear = _keep,
     Object? sex = _keep,
     List<BodyweightEntry>? log,
+    List<String>? removedImports,
   }) => Profile(
     birthYear: identical(birthYear, _keep) ? this.birthYear : birthYear as int?,
     sex: identical(sex, _keep) ? this.sex : sex as String?,
     log: log ?? this.log,
+    removedImports: removedImports ?? this.removedImports,
   );
 
   /// Adds or replaces the entry for [date]; the log stays sorted.
@@ -129,12 +144,21 @@ class Profile {
     ]..sort((a, b) => a.date.compareTo(b.date)),
   );
 
-  Profile withoutWeighIn(String date) => copyWith(
-    log: [
-      for (final e in log)
-        if (e.date != date) e,
-    ],
-  );
+  Profile withoutWeighIn(String date) {
+    final wasImported = log.any((e) => e.date == date && e.imported);
+    final removed = wasImported && !removedImports.contains(date)
+        ? ([...removedImports, date]..sort())
+        : removedImports;
+    return copyWith(
+      log: [
+        for (final e in log)
+          if (e.date != date) e,
+      ],
+      removedImports: removed.length > maxRemovedImports
+          ? removed.sublist(removed.length - maxRemovedImports)
+          : removed,
+    );
+  }
 
   /// The newest entry on or before [today]. [legacyG] (the old undated
   /// `Settings.bodyweightG`) is the fallback when the log is empty; it is
@@ -179,6 +203,7 @@ class Profile {
       for (final e in log)
         {'d': e.date, 'g': e.grams, if (e.imported) 'src': 'hc'},
     ],
+    if (removedImports.isNotEmpty) 'hc_removed': removedImports,
   });
 
   /// Tolerant: anything unreadable is dropped, never thrown.
@@ -201,7 +226,18 @@ class Profile {
         }
       }
       log.sort((a, b) => a.date.compareTo(b.date));
+      final removed = <String>[];
+      final rawRemoved = j['hc_removed'];
+      if (rawRemoved is List) {
+        for (final d in rawRemoved) {
+          if (d is String && _parseIso(d) != null) removed.add(d);
+        }
+        removed.sort();
+      }
       return Profile(
+        removedImports: removed.length > maxRemovedImports
+            ? removed.sublist(removed.length - maxRemovedImports)
+            : removed,
         birthYear: by is int && by >= 1900 && by <= 2100 ? by : null,
         sex: sx == 'male' || sx == 'female' ? sx as String : null,
         log: log,

@@ -971,7 +971,14 @@ class _ProgressTabState extends State<ProgressTab> {
   @override
   void initState() {
     super.initState();
+    widget.deps.health?.weightsImported.addListener(_reload);
     _reload();
+  }
+
+  @override
+  void dispose() {
+    widget.deps.health?.weightsImported.removeListener(_reload);
+    super.dispose();
   }
 
   /// Reads the stored workouts here (the database lives on this isolate),
@@ -1068,10 +1075,10 @@ class _ProgressTabState extends State<ProgressTab> {
     return WeightImportControl(
       status: h.refreshWeight,
       setEnabled: h.setWeightImport,
+      imported: h.weightsImported,
       importNow: () async {
         final p = await h.importWeights();
         if (p != null) widget.deps.persist?.call();
-        return p;
       },
     );
   }
@@ -1094,6 +1101,7 @@ class _ProgressTabState extends State<ProgressTab> {
             return true;
           },
           weight: _weightControl(),
+          loadFresh: () => Profile.load(st),
         ),
       ),
     );

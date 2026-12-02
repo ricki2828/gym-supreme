@@ -1080,9 +1080,11 @@ class HealthApi {
     return pigeonVar_replyValue! as WeightStatus;
   }
 
-  /// Weight records measured at or after [sinceEpochMs], oldest first.
-  /// Empty (never an error) when the flag, his switch, Health Connect or the
-  /// permission is missing, or when Health Connect throws.
+  /// Weight records measured at or after [sinceEpochMs], oldest first. An
+  /// empty list means Health Connect has no such records. When the flag, his
+  /// switch, Health Connect or the permission is missing, or Health Connect
+  /// throws, it fails (error code = the reason), so Dart never mistakes a
+  /// failed read for "no weights".
   Future<List<WeightSample>> readWeights(int sinceEpochMs) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.gym_supreme.HealthApi.readWeights$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(

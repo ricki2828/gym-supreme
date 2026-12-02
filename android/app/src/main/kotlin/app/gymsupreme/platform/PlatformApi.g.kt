@@ -1103,9 +1103,11 @@ interface HealthApi {
    */
   fun setWeightImport(enabled: Boolean, callback: (Result<WeightStatus>) -> Unit)
   /**
-   * Weight records measured at or after [sinceEpochMs], oldest first.
-   * Empty (never an error) when the flag, his switch, Health Connect or the
-   * permission is missing, or when Health Connect throws.
+   * Weight records measured at or after [sinceEpochMs], oldest first. An
+   * empty list means Health Connect has no such records. When the flag, his
+   * switch, Health Connect or the permission is missing, or Health Connect
+   * throws, it fails (error code = the reason), so Dart never mistakes a
+   * failed read for "no weights".
    */
   fun readWeights(sinceEpochMs: Long, callback: (Result<List<WeightSample>>) -> Unit)
 

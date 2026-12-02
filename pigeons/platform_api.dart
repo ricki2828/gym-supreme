@@ -340,9 +340,11 @@ abstract class HealthApi {
   @async
   WeightStatus setWeightImport(bool enabled);
 
-  /// Weight records measured at or after [sinceEpochMs], oldest first.
-  /// Empty (never an error) when the flag, his switch, Health Connect or the
-  /// permission is missing, or when Health Connect throws.
+  /// Weight records measured at or after [sinceEpochMs], oldest first. An
+  /// empty list means Health Connect has no such records. When the flag, his
+  /// switch, Health Connect or the permission is missing, or Health Connect
+  /// throws, it fails (error code = the reason), so Dart never mistakes a
+  /// failed read for "no weights".
   @async
   List<WeightSample> readWeights(int sinceEpochMs);
 }

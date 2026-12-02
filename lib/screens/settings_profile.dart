@@ -16,6 +16,7 @@ class SettingsProfileScreen extends StatefulWidget {
     required this.today,
     required this.onSave,
     this.weight,
+    this.loadFresh,
   });
 
   final Profile initial;
@@ -28,6 +29,11 @@ class SettingsProfileScreen extends StatefulWidget {
 
   /// "Import weight from Health Connect" (0.4.1, flag `health`); null hides it.
   final WeightImportControl? weight;
+
+  /// The saved profile right now. Every edit is applied to this, not to the
+  /// screen's own copy, so an import that landed meanwhile is never wiped.
+  /// Null (tests): the screen's copy.
+  final Profile Function()? loadFresh;
 
   @override
   State<SettingsProfileScreen> createState() => _SettingsProfileScreenState();
@@ -50,6 +56,12 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
   void initState() {
     super.initState();
     _loadWeightStatus();
+    widget.weight?.imported?.addListener(_onImported);
+  }
+
+  void _onImported() {
+    final fresh = widget.loadFresh?.call();
+    if (mounted && fresh != null) setState(() => _p = fresh);
   }
 
   Future<void> _loadWeightStatus() async {
@@ -77,9 +89,13 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
             ? 'Health Connect permission was not given; the switch stays off.'
             : 'Health Connect is not available here; the switch stays off.';
       } else if (on) {
-        final p = await w.importNow();
-        if (p != null && mounted) _p = p;
-        result = p == null ? 'No new weights in Health Connect.' : null;
+        final before = (widget.loadFresh?.call() ?? _p).toJsonText();
+        await w.importNow();
+        final fresh = widget.loadFresh?.call() ?? _p;
+        if (mounted) _p = fresh;
+        result = fresh.toJsonText() == before
+            ? 'No new weights in Health Connect.'
+            : null;
       }
     } on Object {
       result = 'Could not change it. Try again.';
@@ -94,12 +110,15 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
 
   @override
   void dispose() {
+    widget.weight?.imported?.removeListener(_onImported);
     _year.dispose();
     _kg.dispose();
     super.dispose();
   }
 
-  void _set(Profile p) {
+  /// Applies one edit to the freshest saved profile and saves it.
+  void _set(Profile Function(Profile base) edit) {
+    final p = edit(widget.loadFresh?.call() ?? _p);
     if (widget.onSave(p)) {
       setState(() => _p = p);
     } else {
@@ -115,7 +134,7 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
     final t = _year.text.trim();
     if (t.isEmpty) {
       setState(() => _yearError = null);
-      _set(_p.copyWith(birthYear: null));
+      _set((b) => b.copyWith(birthYear: null));
       return;
     }
     if (t.length < 4) {
@@ -128,7 +147,7 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
       return;
     }
     setState(() => _yearError = null);
-    _set(_p.copyWith(birthYear: y));
+    _set((b) => b.copyWith(birthYear: y));
   }
 
   void _addWeighIn() {
@@ -139,7 +158,7 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
     }
     setState(() => _kgError = null);
     _kg.clear();
-    _set(_p.withWeighIn(_date, (v * 1000).round()));
+    _set((b) => b.withWeighIn(_date, (v * 1000).round()));
   }
 
   Future<void> _pickDate() async {
@@ -238,7 +257,7 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
                     key: Key('profile.sex.${id ?? 'skip'}'),
                     label: Text(label),
                     selected: _p.sex == id,
-                    onSelected: (_) => _set(_p.copyWith(sex: id)),
+                    onSelected: (_) => _set((b) => b.copyWith(sex: id)),
                   ),
               ],
             ),
@@ -312,7 +331,7 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
                         key: Key('profile.remove.${e.date}'),
                         tooltip: 'Remove',
                         icon: const Icon(Icons.close),
-                        onPressed: () => _set(_p.withoutWeighIn(e.date)),
+                        onPressed: () => _set((b) => b.withoutWeighIn(e.date)),
                       ),
                     ],
                   ),

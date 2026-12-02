@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/app/health_sync.dart';
@@ -28,11 +31,14 @@ class _FakeApi extends HealthApi {
 
   @override
   Future<WeightStatus> setWeightImport(bool on) async => st;
+  Completer<void>? hold;
 
   @override
   Future<List<WeightSample>> readWeights(int sinceEpochMs) async {
     reads.add(sinceEpochMs);
-    if (throwOnRead) throw StateError('boom');
+    await hold?.future;
+    // Kotlin answers every failure and every gate as an error, never as [].
+    if (throwOnRead) throw PlatformException(code: 'failed:IOException');
     return samples;
   }
 }
@@ -179,6 +185,48 @@ void main() {
     });
   });
 
+  group('removed imports', () {
+    test('removing an imported day remembers it; a typed day does not', () {
+      final p = const Profile()
+          .copyWith(
+            log: [
+              const BodyweightEntry('2026-12-01', 82000, imported: true),
+              const BodyweightEntry('2026-12-02', 83000),
+            ],
+          )
+          .withoutWeighIn('2026-12-01')
+          .withoutWeighIn('2026-12-02');
+      expect(p.removedImports, ['2026-12-01']);
+      expect(Profile.parse(p.toJsonText()).removedImports, ['2026-12-01']);
+    });
+
+    test('the merge skips a removed day', () {
+      final p = const Profile(removedImports: ['2026-12-01']);
+      final out = mergeHealthWeights(p, [
+        _s(_ms(2026, 12, 1, 8), 82400),
+      ], tzOffsetMinAt: _utc);
+      expect(identical(out, p), isTrue);
+    });
+
+    test('old JSON has none; the list is capped', () {
+      expect(Profile.parse('{"bodyweight":[]}').removedImports, isEmpty);
+      var p = Profile(
+        log: [
+          for (var i = 0; i < 70; i++)
+            BodyweightEntry(
+              DateTime.utc(2026, 1, 1 + i).toIso8601String().substring(0, 10),
+              80000,
+              imported: true,
+            ),
+        ],
+      );
+      for (final e in List.of(p.log)) {
+        p = p.withoutWeighIn(e.date);
+      }
+      expect(p.removedImports, hasLength(maxRemovedImports));
+    });
+  });
+
   group('healthWeightSince', () {
     final now = _ms(2026, 12, 2, 12);
     test('first import reads 30 days back', () {
@@ -257,6 +305,57 @@ void main() {
       expect(await sync.importWeights(nowMs: now), isNull);
       expect(api.reads, isEmpty);
       expect(store.setting(healthWeightWatermarkKey), isNull);
+    });
+
+    test('a failed first read does not lose the 30-day window', () async {
+      api.samples = [_s(_ms(2026, 12, 1, 8), 82400)];
+      api.throwOnRead = true;
+      await sync.importWeights(nowMs: now, tzOffsetMinAt: _utc);
+      expect(store.setting(healthWeightWatermarkKey), isNull);
+      api.throwOnRead = false;
+      final later = now + 600000;
+      final p = await sync.importWeights(nowMs: later, tzOffsetMinAt: _utc);
+      expect(p, isNotNull);
+      expect(api.reads.last, later - 30 * 86400000);
+    });
+
+    test('turning the switch on resets the watermark', () async {
+      store.saveSetting(healthWeightWatermarkKey, '$now');
+      await sync.setWeightImport(true);
+      api.samples = [];
+      await sync.importWeights(nowMs: now + 1000, tzOffsetMinAt: _utc);
+      expect(api.reads.last, now + 1000 - 30 * 86400000);
+    });
+
+    test('two callers share one import, neither gets nothing', () async {
+      api.samples = [_s(_ms(2026, 12, 1, 8), 82400)];
+      api.hold = Completer<void>();
+      final a = sync.importWeights(nowMs: now, tzOffsetMinAt: _utc);
+      final b = sync.importWeights(nowMs: now, tzOffsetMinAt: _utc);
+      api.hold!.complete();
+      final ra = await a;
+      final rb = await b;
+      expect(api.reads, hasLength(1));
+      expect(ra, isNotNull);
+      expect(identical(ra, rb), isTrue);
+    });
+
+    test('notifies listeners only when the profile changed', () async {
+      var n = 0;
+      sync.weightsImported.addListener(() => n++);
+      api.samples = [_s(_ms(2026, 12, 1, 8), 82400)];
+      await sync.importWeights(nowMs: now, tzOffsetMinAt: _utc);
+      await sync.importWeights(nowMs: now + 1, tzOffsetMinAt: _utc);
+      expect(n, 1);
+    });
+
+    test('a removed imported day is not brought back', () async {
+      api.samples = [_s(_ms(2026, 12, 1, 8), 82400)];
+      await sync.importWeights(nowMs: now, tzOffsetMinAt: _utc);
+      Profile.load(store).withoutWeighIn('2026-12-01').save(store);
+      final p = await sync.importWeights(nowMs: now + 1, tzOffsetMinAt: _utc);
+      expect(p, isNull);
+      expect(Profile.load(store).log, isEmpty);
     });
 
     test('flag off: nothing happens', () async {

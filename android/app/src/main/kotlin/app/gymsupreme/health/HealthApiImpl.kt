@@ -172,17 +172,17 @@ class HealthApiImpl(
     override fun readWeights(sinceEpochMs: Long, callback: (Result<List<WeightSample>>) -> Unit) {
         scope.launch {
             val out = ArrayList<WeightSample>()
-            var outcome = "ok"
+            // A gate or Health Connect failure is an ERROR, not an empty list: Dart keeps its
+            // watermark on an error, so a failed first read is retried, not lost.
+            var failure: String? = null
             try {
-                val gate = when {
+                failure = when {
                     weightAvailability() != HealthAvailability.AVAILABLE -> "not_available"
                     !weightEnabled -> "disabled"
                     !weightGranted() -> "permission_denied"
                     else -> null
                 }
-                if (gate != null) {
-                    outcome = gate
-                } else {
+                if (failure == null) {
                     val client = HealthConnectClient.getOrCreate(context)
                     // Up to a day past now: a scale with a clock a little ahead still counts.
                     val range = TimeRangeFilter.between(
@@ -206,16 +206,23 @@ class HealthApiImpl(
                         token = resp.pageToken?.takeIf { it.isNotEmpty() }
                         pages++
                     } while (token != null && pages < MAX_WEIGHT_PAGES)
+                    // Cut short by the page cap: more records exist, so this is not a complete read.
+                    if (token != null) failure = "too_many_pages"
                 }
             } catch (e: SecurityException) {
-                out.clear()
-                outcome = "permission_denied"
+                failure = "permission_denied"
             } catch (e: Exception) {
-                out.clear()
-                outcome = "failed:${e.javaClass.simpleName}"
+                failure = "failed:${e.javaClass.simpleName}"
             }
-            SpikeLog.write(context, SpikeLog.line("health_weight_read").put("outcome", outcome).put("count", out.size))
-            callback(Result.success(out))
+            SpikeLog.write(
+                context,
+                SpikeLog.line("health_weight_read").put("outcome", failure ?: "ok").put("count", out.size),
+            )
+            if (failure != null) {
+                callback(Result.failure(FlutterError(failure, "weight read: $failure", null)))
+            } else {
+                callback(Result.success(out))
+            }
         }
     }
 

@@ -11,7 +11,9 @@ packages/gym_engine/API_CHANGES.md and contracts/CHANGES.md.
   bodyweight log when you open the app. Imported days are labelled "Health Connect"; the newest
   reading of a day wins and a later one refreshes it. A weight you typed yourself is never
   replaced. The first import looks back 30 days.
-- Needs a phone with Health Connect. Only your weight is read, and it stays on the phone.
+- Needs a phone with Health Connect. Only your weight is read. It goes into the app's own log, and
+  into your Android backup and exports like the rest of your data.
+- A weight you remove from the log is not brought back by the next import.
 
 ## 0.4.0
 

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show Listenable;
+
 import '../platform/platform_api.g.dart';
 import '../screens/progress_model.dart';
 
@@ -31,6 +33,7 @@ int healthWeightSince(int nowMs, int? watermarkMs) {
 ///   ([tzOffsetMinAt] answers for an instant); the latest reading of a day wins.
 /// - A day he typed by hand is never touched. A day imported earlier is
 ///   replaced by the newer reading (it is refreshed, not duplicated).
+/// - A day he removed after it was imported is skipped.
 /// - Readings outside 20 to 400 kg are skipped.
 ///
 /// Returns [p] itself (identical) when nothing changed.
@@ -55,6 +58,7 @@ Profile mergeHealthWeights(
   final byDate = {for (final e in p.log) e.date: e};
   var changed = false;
   latest.forEach((day, s) {
+    if (p.removedImports.contains(day)) return; // he removed it: stays removed
     final old = byDate[day];
     if (old != null && !old.imported) return; // typed by hand: never touched
     if (old != null && old.grams == s.grams) return;
@@ -73,15 +77,20 @@ class WeightImportControl {
     required this.status,
     required this.setEnabled,
     required this.importNow,
+    this.imported,
   });
+
+  /// Bumps when an import changed the profile (a resume import while the
+  /// screen is open); the screen reloads its copy.
+  final Listenable? imported;
 
   final Future<WeightStatus?> Function() status;
 
   /// On asks for the permission; the new status.
   final Future<WeightStatus?> Function(bool on) setEnabled;
 
-  /// Imports now; the new profile when it changed, else null.
-  final Future<Profile?> Function() importNow;
+  /// Imports now (joins one already running) and completes when it is done.
+  final Future<void> Function() importNow;
 }
 
 /// One line under the switch.
