@@ -244,10 +244,11 @@ class Session {
   /// one-tap rate never counts it. A first-time set stays `cold_start` (the
   /// edit does not change that it had nothing to start from).
   ///
-  /// Carry-forward deliberately does NOT run: later sets keep the targets they
-  /// already have (a later pending set that took the old value on Done keeps
-  /// it; he can step it), and a later done set is a fact he logged. The set
-  /// logged next is judged against whatever it is shown, as before.
+  /// Carry-forward runs as it does for Done: later PENDING sets of the lift,
+  /// planned like this one and still holding the value it logged, take the
+  /// corrected value (so a typo does not leak into the sets still to do). Sets
+  /// he stepped himself, a planned pyramid, and DONE sets are left alone: a
+  /// later done set is a fact he logged.
   ///
   /// No-op for a finished session, an unknown, pending, skipped or timed set,
   /// or when nothing changes. Throws [ArgumentError] for reps < 1, a negative
@@ -275,7 +276,7 @@ class Session {
     if (loaded && (load == null || load == 0)) {
       throw ArgumentError('a loaded lift needs a load > 0, got $load');
     }
-    return _replaceSet(
+    final edited = _replaceSet(
       s,
       at.e,
       at.s,
@@ -287,26 +288,40 @@ class Session {
             : Completion.typed,
         entry: SetEntry.typed,
       ),
+    );
+    return _carryForward(
+      edited,
+      at.e,
+      at.s,
+      fromLoadG: set.loadG,
+      toLoadG: load,
+      fromReps: set.reps,
+      toReps: r,
     ).copyWith(rev: s.rev + 1);
   }
 
   /// F3: removes a DONE set from the session (a set logged by mistake). One
   /// rev; ordinals of that lift's later sets close up and a rest that set was
-  /// running ends. No-op for a finished session, an unknown or not-done set,
-  /// or a lift's only set (remove the lift instead). Later targets are left
-  /// alone, as in [editDoneSet].
-  static SessionSnapshot deleteDoneSet(SessionSnapshot s, String setId) {
+  /// running ends (the next set is then ready at [nowMs], as after Skip rest).
+  /// No-op for a finished session, an unknown or not-done set, or a lift's
+  /// only set (remove the lift instead). Later targets are left alone.
+  static SessionSnapshot deleteDoneSet(
+    SessionSnapshot s,
+    String setId, {
+    required int nowMs,
+  }) {
     if (s.finished) return s;
     final at = _find(s, setId);
     if (at == null) return s;
     final ex = s.exercises[at.e];
     if (ex.sets[at.s].state != SetState.done || ex.sets.length < 2) return s;
     final sets = [...ex.sets]..removeAt(at.s);
-    return _replaceExercise(
-      s,
-      at.e,
-      ex.withSets(_renumber(sets)),
-    ).copyWith(rev: s.rev + 1, rest: s.rest?.setId == setId ? null : s.rest);
+    final owned = s.rest?.setId == setId;
+    return _replaceExercise(s, at.e, ex.withSets(_renumber(sets))).copyWith(
+      rev: s.rev + 1,
+      rest: owned ? null : s.rest,
+      setReadyAtMs: owned ? nowMs : s.setReadyAtMs,
+    );
   }
 
   /// Marks a pending set skipped. Kept for history; no volume.

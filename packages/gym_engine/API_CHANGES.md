@@ -38,5 +38,5 @@ Breaking changes after C1 are listed here, newest first, with an hc ping to t5t 
 - `SnapshotSet.copyWith(block:)`, `Session.replaceSet(s, setId, f)` for cut-2 timers (t61).
 
 ## In-session log edits, F3 (additive; no schema change)
-- `Session.editDoneSet(s, setId, {loadG, reps})`: fixes a done reps set, one rev, resume-safe; marks it `typed` (a first-time `cold_start` stays); no carry-forward (later pending targets and later done sets are left alone). No-op for finished, unknown, pending, skipped or timed sets and for unchanged values; throws `ArgumentError` for reps < 1, load < 0, or no load on a loaded lift.
-- `Session.deleteDoneSet(s, setId)`: removes a done set (not a lift's only set), renumbers the lift, ends a rest that set owned; one rev.
+- `Session.editDoneSet(s, setId, {loadG, reps})`: fixes a done reps set, one rev, resume-safe; marks it `typed` (a first-time `cold_start` stays); carries forward like Done (later pending sets planned alike that still hold the old value take the new one; stepped and done sets are left alone). No-op for finished, unknown, pending, skipped or timed sets and for unchanged values; throws `ArgumentError` for reps < 1, load < 0, or no load on a loaded lift.
+- `Session.deleteDoneSet(s, setId, {required nowMs})`: removes a done set (not a lift's only set), renumbers the lift, ends a rest that set owned (the next set is then ready at `nowMs`); one rev.

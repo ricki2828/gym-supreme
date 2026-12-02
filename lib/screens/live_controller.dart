@@ -346,7 +346,7 @@ class LiveController extends ChangeNotifier {
 
   /// F3: delete a logged set (not a lift's only set). One rev.
   Future<bool> deleteDoneSet(String setId) =>
-      _applied((s) => eng.Session.deleteDoneSet(s, setId));
+      _applied((s) => eng.Session.deleteDoneSet(s, setId, nowMs: nowMs()));
 
   /// F3: one more set on [exerciseId], done or not, copying its last set's
   /// targets. One rev. False when the lift is not in the session.
