@@ -351,6 +351,7 @@ void main() {
       phone(tester);
       await tester.pumpWidget(MaterialApp(home: GymRoot(deps: deps)));
       await tester.pumpAndSettle();
+      await scrollTodayToEnd(tester);
       final row = find.byType(HistoryRowTile).first;
       await tester.ensureVisible(row);
       await tester.pumpAndSettle();

@@ -92,6 +92,7 @@ void main() {
     phone(tester, textScale: scale);
     await tester.pumpWidget(MaterialApp(home: GymRoot(deps: deps)));
     await tester.pumpAndSettle();
+    await scrollTodayToEnd(tester);
   }
 
   Future<void> tapKey(WidgetTester tester, String key) async {
@@ -413,6 +414,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpWidget(MaterialApp(home: GymRoot(deps: deps)));
       await tester.pumpAndSettle();
+      await scrollTodayToEnd(tester);
       await openDetail(tester);
       final first = stored(uuid).sets.first;
       await tapKey(tester, 'set.${first.setId}');

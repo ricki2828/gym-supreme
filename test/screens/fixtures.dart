@@ -9,6 +9,20 @@ String get kPickEntry => find.text('Pick muscles').evaluate().isNotEmpty
     ? 'Pick muscles'
     : 'LIGHT SOMETHING UP';
 
+/// Today leads with the rotation hero (F1), so history and the starting-weights
+/// entry sit below the lazy fold: scroll the page to the end / back to the top.
+Future<void> scrollTodayToEnd(WidgetTester tester) async {
+  if (find.byType(Scrollable).evaluate().isEmpty) return;
+  await tester.drag(find.byType(Scrollable).first, const Offset(0, -5000));
+  await tester.pumpAndSettle();
+}
+
+Future<void> scrollTodayToTop(WidgetTester tester) async {
+  if (find.byType(Scrollable).evaluate().isEmpty) return;
+  await tester.drag(find.byType(Scrollable).first, const Offset(0, 5000));
+  await tester.pumpAndSettle();
+}
+
 /// Shared UI fixtures: Ricki's condo gym (plan Q14) and the jam's day story
 /// (pull Saturday, legs yesterday, today Tuesday).
 const condo = GymView(

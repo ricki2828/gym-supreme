@@ -499,6 +499,7 @@ void main() {
         await tapKey(tester, 'discard.confirm');
 
         expect(find.byType(LiveScreen), findsNothing);
+        await scrollTodayToTop(tester);
         expect(find.text('GYM SUPREME'), findsOneWidget);
         expect(
           find.textContaining('LIFT 1 OF'),
