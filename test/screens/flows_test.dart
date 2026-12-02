@@ -583,6 +583,28 @@ void main() {
             .targetReps,
         bReps,
       );
+      // A lock-screen Done after NEXT lands on X (fresh set ids from the
+      // insert), not on the old default B (review P2: the skipped classic
+      // whats_next case covered this for the reorder path only).
+      final h = await head();
+      expect(h.exercises[h.current!.exercise].exerciseId, x.exerciseId);
+      final locked = eng.Session.done(
+        h,
+        h.currentSet!.setId,
+        nowMs: now += 30000,
+        source: eng.SetSource.lockscreen,
+      );
+      port.foreignWrite(locked.encode());
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      final s3 = await head();
+      int doneOf(String id) => s3.exercises
+          .firstWhere((e) => e.exerciseId == id)
+          .sets
+          .where((s) => s.state == eng.SetState.done)
+          .length;
+      expect(doneOf(x.exerciseId), 1, reason: 'lock-screen Done hit X');
+      expect(doneOf(up.exerciseId), 0, reason: 'not the old default');
       // Leave the way the other flow tests do (the session clock is a timer).
       await tester.drag(
         find.byKey(const Key('rest.planner')),
