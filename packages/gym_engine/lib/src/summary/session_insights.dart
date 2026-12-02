@@ -56,6 +56,30 @@ class TrendStat {
   final int sessions;
 }
 
+/// Why [SessionInsights.topSet] is null.
+enum TopSetMissing {
+  /// Bodyweight or timed work only: no loaded reps sets.
+  noLoadedSets,
+
+  /// The chosen lift has no valid e1RM (e.g. every set over the rep cap).
+  noE1rm,
+
+  /// There is an e1RM but no earlier sets of that lift in the 90-day window.
+  noHistory,
+}
+
+/// Why [SessionInsights.trend] is null.
+enum TrendMissing {
+  /// The workout has no type.
+  untyped,
+
+  /// Fewer than 3 earlier same-type sessions with counted sets.
+  fewSessions,
+
+  /// The mean volume of the last 3 is 0, so a percent change is undefined.
+  noVolume,
+}
+
 class SessionInsights {
   const SessionInsights({
     required this.verdict,
@@ -65,6 +89,11 @@ class SessionInsights {
     required this.topSet,
     required this.trend,
     required this.earlierSameType,
+    this.topSetLiftId,
+    this.topSetLiftName,
+    this.topSetMissing,
+    this.trendMissing,
+    this.otherMuscleIds = const [],
   });
 
   /// One deterministic line.
@@ -83,6 +112,21 @@ class SessionInsights {
   /// Null when fewer than 3 earlier same-type sessions.
   final TrendStat? trend;
   final int earlierSameType;
+
+  /// The lift picked for [topSet] by the count rule, set even when [topSet]
+  /// is null. Null only when there are no counted loaded reps sets.
+  final String? topSetLiftId;
+  final String? topSetLiftName;
+
+  /// Why [topSet] is null; null when it is not.
+  final TopSetMissing? topSetMissing;
+
+  /// Why [trend] is null; null when it is not.
+  final TrendMissing? trendMissing;
+
+  /// Muscle ids folded into the `other` row, in weight order. Empty when
+  /// there is no Other row.
+  final List<String> otherMuscleIds;
 }
 
 /// Set removals are only marked from this build on (live `removed_at_ms`,
@@ -135,6 +179,18 @@ Map<String, double> countedMuscleWeights(
 List<MuscleShare> muscleShares(
   Iterable<WorkoutRecord> workouts,
   Catalog catalog,
+) => _sharesAndOther(workouts, catalog).shares;
+
+/// Muscle ids folded into the `other` row of [muscleShares], in weight
+/// order; empty when that row is absent.
+List<String> otherMuscleIds(
+  Iterable<WorkoutRecord> workouts,
+  Catalog catalog,
+) => _sharesAndOther(workouts, catalog).other;
+
+({List<MuscleShare> shares, List<String> other}) _sharesAndOther(
+  Iterable<WorkoutRecord> workouts,
+  Catalog catalog,
 ) {
   final weights = countedMuscleWeights(workouts, catalog);
   final order = [for (final m in catalog.muscles) m.id];
@@ -151,7 +207,7 @@ List<MuscleShare> muscleShares(
         final c = b.value.compareTo(a.value);
         return c != 0 ? c : rank(a.key).compareTo(rank(b.key));
       });
-  if (ranked.isEmpty) return const [];
+  if (ranked.isEmpty) return (shares: const [], other: const []);
   final total = ranked.fold<double>(0, (a, e) => a + e.value);
   final top = ranked.take(3).toList();
   final restWeight = ranked.skip(3).fold<double>(0, (a, e) => a + e.value);
@@ -160,12 +216,17 @@ List<MuscleShare> muscleShares(
     if (restWeight > 0) ('other', 'Other', restWeight),
   ];
   final pcts = _largestRemainder([for (final r in rows) r.$3 / total * 100]);
-  return [
+  final shares = [
     for (var i = 0; i < rows.length; i++)
       // An Other row that rounds to 0% is left out (sum stays 100).
       if (!(rows[i].$1 == 'other' && pcts[i] == 0))
         MuscleShare(muscleId: rows[i].$1, name: rows[i].$2, pct: pcts[i]),
   ];
+  final hasOther = shares.any((x) => x.muscleId == 'other');
+  return (
+    shares: shares,
+    other: hasOther ? [for (final e in ranked.skip(3)) e.key] : const [],
+  );
 }
 
 String _muscleName(Catalog c, String id) {
@@ -319,7 +380,16 @@ String _verdict(
   return body;
 }
 
-TopSetVsUsual? topSetVsUsual(WorkoutRecord w, List<WorkoutRecord> earlier) {
+TopSetVsUsual? topSetVsUsual(WorkoutRecord w, List<WorkoutRecord> earlier) =>
+    _topSet(w, earlier).topSet;
+
+({
+  String? liftId,
+  String? liftName,
+  TopSetVsUsual? topSet,
+  TopSetMissing? missing,
+})
+_topSet(WorkoutRecord w, List<WorkoutRecord> earlier) {
   final loaded = [
     for (final s in w.sets)
       if (s.counts &&
@@ -328,7 +398,14 @@ TopSetVsUsual? topSetVsUsual(WorkoutRecord w, List<WorkoutRecord> earlier) {
           (s.reps ?? 0) > 0)
         s,
   ];
-  if (loaded.isEmpty) return null;
+  if (loaded.isEmpty) {
+    return (
+      liftId: null,
+      liftName: null,
+      topSet: null,
+      missing: TopSetMissing.noLoadedSets,
+    );
+  }
   final byLift = <String, List<SetRecord>>{};
   for (final s in loaded) {
     (byLift[s.exerciseId] ??= []).add(s);
@@ -354,8 +431,16 @@ TopSetVsUsual? topSetVsUsual(WorkoutRecord w, List<WorkoutRecord> earlier) {
     return b;
   }
 
+  final name = byLift[id]!.first.exerciseName;
   final now = best(byLift[id]!);
-  if (now == null) return null;
+  if (now == null) {
+    return (
+      liftId: id,
+      liftName: name,
+      topSet: null,
+      missing: TopSetMissing.noE1rm,
+    );
+  }
   final since = w.startedAtMs - _usualWindowMs;
   final usual = best([
     for (final p in earlier)
@@ -363,22 +448,41 @@ TopSetVsUsual? topSetVsUsual(WorkoutRecord w, List<WorkoutRecord> earlier) {
         for (final s in p.sets)
           if (s.counts && s.kind == SetKind.reps && s.exerciseId == id) s,
   ]);
-  if (usual == null) return null;
-  return TopSetVsUsual(
-    exerciseId: id,
-    exerciseName: byLift[id]!.first.exerciseName,
-    e1rmKg: now / 1000,
-    usualKg: usual / 1000,
-    deltaPct: (now / usual - 1) * 100,
+  if (usual == null) {
+    return (
+      liftId: id,
+      liftName: name,
+      topSet: null,
+      missing: TopSetMissing.noHistory,
+    );
+  }
+  return (
+    liftId: id,
+    liftName: name,
+    missing: null,
+    topSet: TopSetVsUsual(
+      exerciseId: id,
+      exerciseName: name,
+      e1rmKg: now / 1000,
+      usualKg: usual / 1000,
+      deltaPct: (now / usual - 1) * 100,
+    ),
   );
 }
 
-TrendStat? _trend(WorkoutRecord w, RestStat? rest, List<WorkoutRecord> same) {
-  if (same.length < _trendSessions) return null;
+({TrendStat? trend, TrendMissing? missing}) _trend(
+  WorkoutRecord w,
+  RestStat? rest,
+  List<WorkoutRecord> same,
+) {
+  if (w.typeId == null) return (trend: null, missing: TrendMissing.untyped);
+  if (same.length < _trendSessions) {
+    return (trend: null, missing: TrendMissing.fewSessions);
+  }
   final last = same.sublist(same.length - _trendSessions);
   final meanVol =
       last.fold<int>(0, (a, p) => a + p.volumeGReps) / _trendSessions;
-  if (meanVol == 0) return null;
+  if (meanVol == 0) return (trend: null, missing: TrendMissing.noVolume);
   int? restDelta;
   if (rest != null) {
     final avgs = [
@@ -390,10 +494,13 @@ TrendStat? _trend(WorkoutRecord w, RestStat? rest, List<WorkoutRecord> same) {
           rest.avgMs - (avgs.fold(0, (a, b) => a + b) / avgs.length).round();
     }
   }
-  return TrendStat(
-    volumeDeltaPct: (w.volumeGReps / meanVol - 1) * 100,
-    restDeltaMs: restDelta,
-    sessions: _trendSessions,
+  return (
+    missing: null,
+    trend: TrendStat(
+      volumeDeltaPct: (w.volumeGReps / meanVol - 1) * 100,
+      restDeltaMs: restDelta,
+      sessions: _trendSessions,
+    ),
   );
 }
 
@@ -417,13 +524,20 @@ SessionInsights sessionInsights(
             // Empty sessions are not a baseline (as summary() does).
             if (p.typeId == w.typeId && p.doneSets.isNotEmpty) p,
         ];
+  final top = _topSet(w, earlier);
+  final trend = _trend(w, rest, same);
   return SessionInsights(
     verdict: verdict,
     verdictEmphasis: emphasis,
     shares: shares,
     rest: rest,
-    topSet: topSetVsUsual(w, earlier),
-    trend: _trend(w, rest, same),
+    topSet: top.topSet,
+    trend: trend.trend,
     earlierSameType: same.length,
+    topSetLiftId: top.liftId,
+    topSetLiftName: top.liftName,
+    topSetMissing: top.missing,
+    trendMissing: trend.missing,
+    otherMuscleIds: otherMuscleIds([w], catalog),
   );
 }

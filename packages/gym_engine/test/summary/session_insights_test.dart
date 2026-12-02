@@ -912,4 +912,114 @@ void main() {
       expect(after.trend!.volumeDeltaPct, closeTo(10, 1e-9));
     });
   });
+
+  group('why-missing fields', () {
+    final old = workout(run(3, reps: 5), uuid: 'o', at: t0 - day);
+
+    test('topSet present: lift set, missing null', () {
+      final i = insights(workout(run(4, reps: 5)), earlier: [old]);
+      expect(i.topSet, isNotNull);
+      expect(i.topSetMissing, isNull);
+      expect(i.topSetLiftId, bench);
+      expect(i.topSetLiftName, bench);
+    });
+
+    test('noLoadedSets: bodyweight or timed only, no lift', () {
+      final bw = insights(workout(run(4, ex: 'crunches', loadG: 0)));
+      expect(bw.topSetMissing, TopSetMissing.noLoadedSets);
+      expect(bw.topSetLiftId, isNull);
+      expect(bw.topSetLiftName, isNull);
+      final timed = insights(
+        workout([
+          for (var k = 0; k < 3; k++)
+            set_(ex: 'dead-bug', kind: SetKind.timed, loadG: null, reps: null),
+        ]),
+      );
+      expect(timed.topSetMissing, TopSetMissing.noLoadedSets);
+      expect(insights(workout([])).topSetMissing, TopSetMissing.noLoadedSets);
+    });
+
+    test('noE1rm: every set of the chosen lift is over the rep cap', () {
+      final i = insights(workout(run(4, reps: 15)), earlier: [old]);
+      expect(i.topSet, isNull);
+      expect(i.topSetMissing, TopSetMissing.noE1rm);
+      expect(i.topSetLiftId, bench);
+      expect(i.topSetLiftName, bench);
+    });
+
+    test('noHistory: no earlier sets of the lift within 90 days', () {
+      final none = insights(workout(run(4, reps: 5)));
+      expect(none.topSetMissing, TopSetMissing.noHistory);
+      expect(none.topSetLiftId, bench);
+      final stale = workout(run(3, reps: 5), uuid: 's', at: t0 - 91 * day);
+      final i = insights(workout(run(4, reps: 5)), earlier: [stale]);
+      expect(i.topSetMissing, TopSetMissing.noHistory);
+      expect(i.topSetLiftName, bench);
+    });
+
+    test('trendMissing: untyped, fewSessions, noVolume, and null when set', () {
+      List<WorkoutRecord> prior(int n, {int loadG = 60000}) => [
+        for (var k = 0; k < n; k++)
+          workout(
+            run(4, loadG: loadG),
+            uuid: 'p$k',
+            at: t0 - (n - k) * day,
+          ),
+      ];
+      final untyped = insights(
+        workout(run(4), typeId: null),
+        earlier: prior(5),
+      );
+      expect(untyped.trendMissing, TrendMissing.untyped);
+      expect(untyped.trend, isNull);
+      final few = insights(workout(run(4)), earlier: prior(2));
+      expect(few.trendMissing, TrendMissing.fewSessions);
+      expect(insights(workout(run(4))).trendMissing, TrendMissing.fewSessions);
+      final zero = insights(
+        workout(run(4, ex: 'crunches', loadG: 0)),
+        earlier: [
+          for (var k = 0; k < 3; k++)
+            workout(
+              run(3, ex: 'crunches', loadG: 0),
+              uuid: 'z$k',
+              at: t0 - (k + 1) * day,
+            ),
+        ],
+      );
+      expect(zero.trendMissing, TrendMissing.noVolume);
+      final ok = insights(workout(run(4)), earlier: prior(3));
+      expect(ok.trend, isNotNull);
+      expect(ok.trendMissing, isNull);
+    });
+
+    test(
+      'otherMuscleIds: folded muscles in weight order, empty without Other',
+      () {
+        final w = workout([
+          ...run(4, ex: 'dumbbell-flyes'), // chest 4
+          ...run(3, ex: 'cable-crunch'), // abs 3
+          ...run(2, ex: 'dumbbell-shrug'), // traps 2
+          ...run(1, ex: 'dumbbell-seated-one-leg-calf-raise'), // calves 1
+          ...run(1, ex: 'cable-seated-lateral-raise'), // side-delts 1, traps .5
+        ]);
+        final i = insights(w);
+        expect(i.shares.last.muscleId, 'other');
+        // traps = 2.5 -> third; others: side-delts 1 and calves 1 (taxonomy order).
+        expect(i.otherMuscleIds, ['side-delts', 'calves']);
+        expect(otherMuscleIds([w], catalog), i.otherMuscleIds);
+        expect(insights(workout(run(4, ex: curl))).otherMuscleIds, isEmpty);
+        expect(insights(workout([])).otherMuscleIds, isEmpty);
+      },
+    );
+
+    test('otherMuscleIds is empty when Other rounds to 0% and is left out', () {
+      final w = workout([
+        ...run(300),
+        ...run(1, ex: 'dumbbell-shrug'),
+        ...run(1, ex: 'dumbbell-seated-one-leg-calf-raise'),
+      ]);
+      expect(insights(w).shares.any((x) => x.muscleId == 'other'), isFalse);
+      expect(insights(w).otherMuscleIds, isEmpty);
+    });
+  });
 }
