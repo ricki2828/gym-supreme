@@ -162,6 +162,12 @@ void main() {
         upNext = await upNextName();
       }
       expect(upNext, isNot(before), reason: 'NEXT made another lift up next');
+      // SKIP REST is child 0 of the lazy list; _tap only scrolls down.
+      await tester.scrollUntilVisible(
+        find.text('SKIP REST'),
+        -200,
+        scrollable: planner,
+      );
       await _tap(tester, find.text('SKIP REST'));
       await _waitFor(tester, 'picked_current', find.text('DONE'));
       expect(find.text(upNext), findsWidgets);
