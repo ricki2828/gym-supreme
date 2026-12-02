@@ -26,6 +26,8 @@ void main() {
       onOpenProfile: () {},
       onOpenLift: (_) {},
       onConfirm: (_) {},
+      onEditFlag: (_) {},
+      onIgnoreFlag: (_) {},
     );
     await tester.pumpWidget(
       MaterialApp(
