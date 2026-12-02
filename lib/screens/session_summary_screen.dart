@@ -595,7 +595,9 @@ class _TopSetCard extends StatelessWidget {
     final t = topSet;
     if (t == null) {
       final lift = liftName ?? 'this lift';
-      final line = switch (missing ?? SummaryTopSetMissing.noHistory) {
+      // A null reason breaks the view-model contract; say nothing untrue.
+      final line = switch (missing) {
+        null => 'Not enough data to compare yet',
         SummaryTopSetMissing.noLoadedSets => 'No loaded sets this session',
         SummaryTopSetMissing.noE1rm =>
           '$lift: sets too high-rep to estimate a max',
@@ -644,8 +646,8 @@ class _TrendsCard extends StatelessWidget {
     final t = view.trend;
     final label = view.type?.label ?? 'session';
     if (t == null) {
-      final msg = switch (view.trendMissing ??
-          SummaryTrendMissing.fewSessions) {
+      final msg = switch (view.trendMissing) {
+        null => 'Not enough data for trends yet',
         SummaryTrendMissing.untyped => 'Trends need a workout type',
         SummaryTrendMissing.noVolume =>
           'No load volume to compare yet (timed work)',
