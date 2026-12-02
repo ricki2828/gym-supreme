@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/screens/session_summary_screen.dart';
 import 'package:gym_supreme/screens/session_summary_view.dart';
+import 'package:gym_supreme/widgets/lit_widgets.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import 'fixtures.dart';
@@ -14,6 +15,8 @@ Future<void> pump(
   VoidCallback? onDone,
 }) async {
   phone(tester, textScale: textScale);
+  // Tall, so the lazy ListView builds every card.
+  tester.view.physicalSize = const Size(1081.5, 8000);
   await tester.pumpWidget(
     MaterialApp(
       theme: runSoloTheme(),
@@ -78,7 +81,11 @@ void main() {
     expect(find.text('PUSH'), findsOneWidget);
     expect(find.text('TUE 1 DEC 2026'), findsOneWidget);
     expect(find.text('DONE'), findsNothing);
-    await t.tap(find.text('BACK'));
+    expect(
+      find.descendant(of: find.byType(BigButton), matching: find.text('BACK')),
+      findsOneWidget,
+    );
+    await t.tap(find.byType(BigButton));
     expect(back, 1);
   });
 

@@ -15,8 +15,11 @@ void main() {
     String name,
     SessionSummaryView view, {
     double textScale = 1.0,
+    double height = 1300,
   }) async {
     phone(tester, textScale: textScale);
+    // Tall like the mock, so the whole card stack is in the picture.
+    tester.view.physicalSize = Size(1081.5, height * 2.625);
     final home = SessionSummaryScreen(view: view, onDone: () {});
     await tester.pumpWidget(
       MaterialApp(
@@ -47,14 +50,15 @@ void main() {
   );
   testWidgets(
     'six muscles with Other',
-    (t) => shot(t, 'summary_six_muscles', sixMuscleSummary),
+    (t) => shot(t, 'summary_six_muscles', sixMuscleSummary, height: 1600),
   );
   testWidgets(
     'history mode',
-    (t) => shot(t, 'summary_history', historySummary),
+    (t) => shot(t, 'summary_history', historySummary, height: 1400),
   );
   testWidgets(
     'text 1.3x',
-    (t) => shot(t, 'summary_text_1_3x', fullSummary, textScale: 1.3),
+    (t) =>
+        shot(t, 'summary_text_1_3x', fullSummary, textScale: 1.3, height: 2000),
   );
 }
