@@ -276,8 +276,35 @@ class HealthResult {
   String? detail;
 }
 
-/// Health Connect write of finished sessions (0.3 H1, flag `health`). Write
-/// only: no read permission is declared or asked. Never throws for a Health
+/// One bodyweight reading from Health Connect (0.4.1).
+class WeightSample {
+  WeightSample({required this.epochMs, required this.grams});
+
+  /// When it was measured (UTC epoch ms).
+  int epochMs;
+  int grams;
+}
+
+/// Bodyweight import state (0.4.1): his import switch (kept on the phone,
+/// like the write switch) and whether `READ_WEIGHT` is granted.
+class WeightStatus {
+  WeightStatus({
+    required this.availability,
+    required this.granted,
+    required this.enabled,
+  });
+
+  /// Same meaning as [HealthStatus.availability]. [HealthAvailability.notDeclared]
+  /// also covers a build without `READ_WEIGHT`.
+  HealthAvailability availability;
+
+  /// `READ_WEIGHT` is granted.
+  bool granted;
+  bool enabled;
+}
+
+/// Health Connect write of finished sessions (0.3 H1, flag `health`). The
+/// only read is bodyweight (0.4.1, `READ_WEIGHT`). Never throws for a Health
 /// Connect problem: it answers with a [HealthOutcome]. Logcat
 /// `GymSupreme/service` lines: `health_status`, `health_permission_shown`,
 /// `health_permission`, `health_write`, `health_delete`.
@@ -301,6 +328,25 @@ abstract class HealthApi {
   /// Deletes by `clientRecordId` (an id with no record is fine).
   @async
   HealthResult deleteSessions(List<String> clientRecordIds);
+
+  /// Bodyweight import (0.4.1). Never asks for anything.
+  @async
+  WeightStatus weightStatus();
+
+  /// On asks for `READ_WEIGHT` on Health Connect's screen when it is not
+  /// granted yet; it stays off when he refuses or Health Connect is not
+  /// available. Off never asks. Refusal code `already_pending` while a
+  /// permission screen is open.
+  @async
+  WeightStatus setWeightImport(bool enabled);
+
+  /// Weight records measured at or after [sinceEpochMs], oldest first. An
+  /// empty list means Health Connect has no such records. When the flag, his
+  /// switch, Health Connect or the permission is missing, or Health Connect
+  /// throws, it fails (error code = the reason), so Dart never mistakes a
+  /// failed read for "no weights".
+  @async
+  List<WeightSample> readWeights(int sinceEpochMs);
 }
 
 @EventChannelApi()

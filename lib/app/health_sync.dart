@@ -1,7 +1,11 @@
 import 'package:gym_engine/gym_engine.dart' as eng;
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
+
 import '../platform/platform_api.g.dart';
+import '../screens/progress_model.dart';
 import 'feature_flags.dart';
+import 'health_weight.dart';
 
 /// Title of a session with no workout type (a mixed pick).
 const String healthDefaultTitle = 'Strength training';
@@ -76,6 +80,91 @@ class HealthSync {
     if (!flag) return null;
     status = await api.setEnabled(on);
     return status;
+  }
+
+  /// The last bodyweight-import status Kotlin reported (0.4.1).
+  WeightStatus? weightStatus;
+
+  Future<WeightStatus?> refreshWeight() async {
+    if (!flag) return null;
+    try {
+      weightStatus = await api.weightStatus();
+    } on Object {
+      failed++;
+    }
+    return weightStatus;
+  }
+
+  /// His bodyweight switch. On asks for `READ_WEIGHT` when it is not granted
+  /// yet and stays off when refused. Throws only for `already_pending`.
+  Future<WeightStatus?> setWeightImport(bool on) async {
+    if (!flag) return null;
+    final st = await api.setWeightImport(on);
+    weightStatus = st;
+    // Turned on: read the full 30 days again, whatever an earlier run left.
+    if (on && st.enabled) store.saveSetting(healthWeightWatermarkKey, '');
+    return st;
+  }
+
+  /// Bumped whenever an import changed the profile (screens listen and reload).
+  final ValueNotifier<int> weightsImported = ValueNotifier(0);
+
+  Future<Profile?>? _inflight;
+
+  /// Reads new weights from Health Connect into the profile (0.4.1). Does
+  /// nothing unless the flag, his switch, Health Connect and the permission
+  /// are all there. Never throws. One import runs at a time: a second caller
+  /// gets the running one's result, so none comes back empty-handed. Returns
+  /// the saved profile when something changed, else null; the caller persists.
+  Future<Profile?> importWeights({
+    int? nowMs,
+    int Function(int epochMs)? tzOffsetMinAt,
+  }) {
+    if (!flag) return Future.value();
+    return _inflight ??= _import(
+      nowMs,
+      tzOffsetMinAt,
+    ).whenComplete(() => _inflight = null);
+  }
+
+  Future<Profile?> _import(
+    int? nowMs,
+    int Function(int epochMs)? tzOffsetMinAt,
+  ) async {
+    try {
+      final st = await refreshWeight();
+      if (st == null ||
+          st.availability != HealthAvailability.available ||
+          !st.enabled ||
+          !st.granted) {
+        return null;
+      }
+      final now = nowMs ?? DateTime.now().millisecondsSinceEpoch;
+      final mark = int.tryParse(store.setting(healthWeightWatermarkKey) ?? '');
+      // A failed read throws (Kotlin answers an error, never an empty list),
+      // so the watermark below is only advanced after a complete read.
+      final samples = await api.readWeights(healthWeightSince(now, mark));
+      // Read after the await: a weigh-in typed meanwhile is in the profile.
+      final before = Profile.load(store);
+      final merged = mergeHealthWeights(
+        before,
+        samples,
+        tzOffsetMinAt:
+            tzOffsetMinAt ??
+            (ms) =>
+                DateTime.fromMillisecondsSinceEpoch(ms)
+                    .timeZoneOffset
+                    .inMinutes,
+      );
+      final changed = !identical(merged, before);
+      if (changed) merged.save(store);
+      store.saveSetting(healthWeightWatermarkKey, '$now');
+      if (changed) weightsImported.value++;
+      return changed ? merged : null;
+    } on Object {
+      failed++;
+      return null;
+    }
   }
 
   /// Writes or deletes [uuid]'s session to match history. Never throws.

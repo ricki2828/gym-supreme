@@ -7,6 +7,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 
 import '../../app/feature_flags.dart';
 import '../../app/health_sync.dart';
+import '../../app/health_weight.dart';
 import '../../app/workout_port.dart';
 import '../../widgets/cut2/amrap_entry.dart';
 import '../../widgets/cut2/ghost_lines.dart';
@@ -970,7 +971,14 @@ class _ProgressTabState extends State<ProgressTab> {
   @override
   void initState() {
     super.initState();
+    widget.deps.health?.weightsImported.addListener(_reload);
     _reload();
+  }
+
+  @override
+  void dispose() {
+    widget.deps.health?.weightsImported.removeListener(_reload);
+    super.dispose();
   }
 
   /// Reads the stored workouts here (the database lives on this isolate),
@@ -1060,6 +1068,21 @@ class _ProgressTabState extends State<ProgressTab> {
     if (mounted) _reload();
   }
 
+  /// The Health Connect weight row of the profile screen; null without the flag.
+  WeightImportControl? _weightControl() {
+    final h = widget.deps.health;
+    if (h == null) return null;
+    return WeightImportControl(
+      status: h.refreshWeight,
+      setEnabled: h.setWeightImport,
+      imported: h.weightsImported,
+      importNow: () async {
+        final p = await h.importWeights();
+        if (p != null) widget.deps.persist?.call();
+      },
+    );
+  }
+
   Future<void> _openProfile() async {
     final st = widget.deps.store;
     if (st == null) return;
@@ -1077,6 +1100,8 @@ class _ProgressTabState extends State<ProgressTab> {
             widget.deps.persist?.call();
             return true;
           },
+          weight: _weightControl(),
+          loadFresh: () => Profile.load(st),
         ),
       ),
     );

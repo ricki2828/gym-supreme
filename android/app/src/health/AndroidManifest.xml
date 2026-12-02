@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Health Connect write (0.3 H1). Merged into the dogfood flavour ONLY when the build's
+<!-- Health Connect write (0.3 H1) and bodyweight read (0.4.1). Merged into the dogfood flavour ONLY when the build's
      GS_FEATURES has `health` (android/app/build.gradle.kts). tools/check_manifest_permissions.sh
-     then requires exactly WRITE_EXERCISE on top of the base allowlist, and forbids it otherwise. -->
+     then requires exactly WRITE_EXERCISE and READ_WEIGHT on top of the base allowlist, and forbids it otherwise. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />
+    <uses-permission android:name="android.permission.health.READ_WEIGHT" />
 
     <application>
         <!-- connect-client 1.1.0's own declaration, byte for byte (its AAR manifest); the main

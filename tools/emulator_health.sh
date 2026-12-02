@@ -7,7 +7,7 @@
 #    the switch on. Then the e2e `health` command
 #    and finishes, edits, deletes, undoes and backfills one workout through HealthSync. Kotlin must
 #    answer `ok` to every write (finish, edit, undo, backfill) and to the delete. Read-back is not
-#    possible: the app declares no read permission (the gate allows exactly WRITE_EXERCISE).
+#    possible: the only read permission is READ_WEIGHT (0.4.1), not used by this script.
 #  - API 29/33 (no Health Connect app on the image): the switch stays off, nothing is written,
 #    nothing crashes.
 # `health` off (main): HealthSync does not exist; the command logs sync=false.

@@ -7,8 +7,9 @@
 # - Every allowlisted permission must be present.
 # - BLUETOOTH_SCAN must carry usesPermissionFlags=neverForLocation.
 # - Health Connect (0.3 H1): with `health` in GS_FEATURES (the build's own, from the environment)
-#   exactly android.permission.health.WRITE_EXERCISE is added to the allowlist and required;
-#   without it, it is forbidden like any other extra. Nothing else from Health Connect, ever.
+#   exactly android.permission.health.WRITE_EXERCISE and (0.4.1, bodyweight import) READ_WEIGHT are
+#   added to the allowlist and required; without it, they are forbidden like any other extra.
+#   Nothing else from Health Connect, ever.
 # Usage: GS_FEATURES=... tools/check_manifest_permissions.sh <apk> <build-tools-dir> <package>
 set -euo pipefail
 APK="${1:?apk}"; BT="${2:?build-tools dir}"; PKG="${3:?package}"
@@ -30,8 +31,9 @@ health_on() {
 }
 if health_on; then
   allowed="$allowed
-android.permission.health.WRITE_EXERCISE"
-  echo "health flag on: WRITE_EXERCISE required"
+android.permission.health.WRITE_EXERCISE
+android.permission.health.READ_WEIGHT"
+  echo "health flag on: WRITE_EXERCISE and READ_WEIGHT required"
 else
   echo "health flag off: no Health Connect permission allowed"
 fi

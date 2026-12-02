@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../app/health_weight.dart';
+import '../platform/platform_api.g.dart' show HealthAvailability, WeightStatus;
 import '../widgets/lit_widgets.dart';
 import 'progress_model.dart';
 
@@ -13,6 +15,8 @@ class SettingsProfileScreen extends StatefulWidget {
     required this.initial,
     required this.today,
     required this.onSave,
+    this.weight,
+    this.loadFresh,
   });
 
   final Profile initial;
@@ -22,6 +26,14 @@ class SettingsProfileScreen extends StatefulWidget {
 
   /// Saves; false when it could not (the screen then keeps the old value).
   final bool Function(Profile profile) onSave;
+
+  /// "Import weight from Health Connect" (0.4.1, flag `health`); null hides it.
+  final WeightImportControl? weight;
+
+  /// The saved profile right now. Every edit is applied to this, not to the
+  /// screen's own copy, so an import that landed meanwhile is never wiped.
+  /// Null (tests): the screen's copy.
+  final Profile Function()? loadFresh;
 
   @override
   State<SettingsProfileScreen> createState() => _SettingsProfileScreenState();
@@ -36,15 +48,77 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
   late String _date = widget.today;
   String? _yearError;
   String? _kgError;
+  WeightStatus? _ws;
+  bool _wsBusy = false;
+  String? _wsResult;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadWeightStatus();
+    widget.weight?.imported?.addListener(_onImported);
+  }
+
+  void _onImported() {
+    final fresh = widget.loadFresh?.call();
+    if (mounted && fresh != null) setState(() => _p = fresh);
+  }
+
+  Future<void> _loadWeightStatus() async {
+    final w = widget.weight;
+    if (w == null) return;
+    WeightStatus? st;
+    try {
+      st = await w.status();
+    } on Object {
+      st = null;
+    }
+    if (mounted) setState(() => _ws = st);
+  }
+
+  Future<void> _setWeightImport(bool on) async {
+    final w = widget.weight;
+    if (w == null) return;
+    setState(() => _wsBusy = true);
+    String? result;
+    try {
+      final st = await w.setEnabled(on);
+      _ws = st;
+      if (on && !(st?.enabled ?? false)) {
+        result = st?.availability == HealthAvailability.available
+            ? 'Health Connect permission was not given; the switch stays off.'
+            : 'Health Connect is not available here; the switch stays off.';
+      } else if (on) {
+        final before = (widget.loadFresh?.call() ?? _p).toJsonText();
+        await w.importNow();
+        final fresh = widget.loadFresh?.call() ?? _p;
+        if (mounted) _p = fresh;
+        result = fresh.toJsonText() == before
+            ? 'No new weights in Health Connect.'
+            : null;
+      }
+    } on Object {
+      result = 'Could not change it. Try again.';
+    }
+    if (mounted) {
+      setState(() {
+        _wsBusy = false;
+        _wsResult = result;
+      });
+    }
+  }
 
   @override
   void dispose() {
+    widget.weight?.imported?.removeListener(_onImported);
     _year.dispose();
     _kg.dispose();
     super.dispose();
   }
 
-  void _set(Profile p) {
+  /// Applies one edit to the freshest saved profile and saves it.
+  void _set(Profile Function(Profile base) edit) {
+    final p = edit(widget.loadFresh?.call() ?? _p);
     if (widget.onSave(p)) {
       setState(() => _p = p);
     } else {
@@ -60,7 +134,7 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
     final t = _year.text.trim();
     if (t.isEmpty) {
       setState(() => _yearError = null);
-      _set(_p.copyWith(birthYear: null));
+      _set((b) => b.copyWith(birthYear: null));
       return;
     }
     if (t.length < 4) {
@@ -73,7 +147,7 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
       return;
     }
     setState(() => _yearError = null);
-    _set(_p.copyWith(birthYear: y));
+    _set((b) => b.copyWith(birthYear: y));
   }
 
   void _addWeighIn() {
@@ -84,7 +158,7 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
     }
     setState(() => _kgError = null);
     _kg.clear();
-    _set(_p.withWeighIn(_date, (v * 1000).round()));
+    _set((b) => b.withWeighIn(_date, (v * 1000).round()));
   }
 
   Future<void> _pickDate() async {
@@ -96,6 +170,40 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
       lastDate: now,
     );
     if (d != null) setState(() => _date = isoDate(d));
+  }
+
+  List<Widget> _weightRow() {
+    final st = _ws;
+    final r = _wsResult;
+    final canTurnOn = st?.availability == HealthAvailability.available;
+    final on = st?.enabled ?? false;
+    return [
+      const SizedBox(height: 10),
+      SwitchListTile(
+        key: const Key('profile.hc.switch'),
+        contentPadding: EdgeInsets.zero,
+        title: Text(
+          'Import weight from Health Connect',
+          style: LitType.body(16, Lit.ink, FontWeight.w700),
+        ),
+        value: on,
+        // Off is always allowed; on only where Health Connect can take it.
+        onChanged: _wsBusy || st == null || (!on && !canTurnOn)
+            ? null
+            : _setWeightImport,
+      ),
+      Text(
+        weightStatusText(st),
+        key: const Key('profile.hc.status'),
+        style: LitType.body(14, Lit.inkSecondary),
+      ),
+      if (r != null)
+        Text(
+          r,
+          key: const Key('profile.hc.result'),
+          style: LitType.body(14, Lit.inkSecondary),
+        ),
+    ];
   }
 
   @override
@@ -149,7 +257,7 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
                     key: Key('profile.sex.${id ?? 'skip'}'),
                     label: Text(label),
                     selected: _p.sex == id,
-                    onSelected: (_) => _set(_p.copyWith(sex: id)),
+                    onSelected: (_) => _set((b) => b.copyWith(sex: id)),
                   ),
               ],
             ),
@@ -192,6 +300,7 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
                 ),
               ],
             ),
+            if (widget.weight != null) ..._weightRow(),
             const SizedBox(height: 10),
             if (log.isEmpty)
               Text(
@@ -212,11 +321,17 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
                           style: LitType.body(15, Lit.ink, FontWeight.w700),
                         ),
                       ),
+                      if (e.imported)
+                        Text(
+                          'Health Connect',
+                          key: Key('profile.src.${e.date}'),
+                          style: LitType.body(12, Lit.inkSecondary),
+                        ),
                       IconButton(
                         key: Key('profile.remove.${e.date}'),
                         tooltip: 'Remove',
                         icon: const Icon(Icons.close),
-                        onPressed: () => _set(_p.withoutWeighIn(e.date)),
+                        onPressed: () => _set((b) => b.withoutWeighIn(e.date)),
                       ),
                     ],
                   ),

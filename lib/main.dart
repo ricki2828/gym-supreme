@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
@@ -102,9 +104,25 @@ class _GymSupremeAppState extends State<GymSupremeApp> {
     _life = AppLifecycleListener(
       // onHide always precedes onPause on Android; one snapshot per backgrounding.
       onHide: widget.services.persist,
-      onResume: _takeLaunchCommand,
+      onResume: () {
+        _takeLaunchCommand();
+        _importWeights();
+      },
     );
     _takeLaunchCommand();
+    _importWeights();
+  }
+
+  /// 0.4.1: new Health Connect weights into the profile, on start and on
+  /// resume. Fire and forget: the UI never waits and a failure is only counted.
+  void _importWeights() {
+    final h = widget.services.health;
+    if (h == null) return;
+    unawaited(
+      h.importWeights().then((changed) {
+        if (changed != null) widget.services.persist();
+      }),
+    );
   }
 
   /// CI e2e hook (dogfood/debug only; the native side returns null on play).

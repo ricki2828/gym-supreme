@@ -28,9 +28,10 @@ class HealthRationaleActivity : Activity() {
             "Gym Supreme writes each finished workout to Health Connect as one strength-training " +
                 "session: its type as the title, its start and end time, and nothing else. No sets, " +
                 "weights or heart rate.\n\n" +
-                "It reads nothing from Health Connect. When you delete a workout in Gym Supreme, its " +
+                "If you turn on weight import, it also reads your weight records from Health Connect and " +
+                "puts them in its own bodyweight log, which goes into your Android backup and exports like the rest of your data. It reads nothing else. When you delete a workout in Gym Supreme, its " +
                 "session is deleted from Health Connect too; an edit rewrites it.\n\n" +
                 "It only writes while the Health Connect switch in Diagnostics is on. Gym Supreme has " +
-                "no internet permission: nothing leaves your phone."
+                "no internet permission: it sends nothing anywhere itself."
     }
 }
