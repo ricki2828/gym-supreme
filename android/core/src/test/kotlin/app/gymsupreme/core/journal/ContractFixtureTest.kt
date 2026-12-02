@@ -41,7 +41,7 @@ class ContractFixtureTest {
         val fresh = SnapshotView.of(Json.parseObject(fixture("fresh")))
         assertNull(fresh.rest)
         assertEquals(SnapshotView.Current("Dumbbell Bench Press", 1, 3, 22500, 10, "dumbbell", false), fresh.current)
-        assertEquals("22.5 kg ea x 10", fresh.doneLine())
+        assertEquals("10 × 22.5 kg ea", fresh.doneLine())
 
         val resting = SnapshotView.of(Json.parseObject(fixture("resting")))
         assertEquals(RestSpec("$u:1", 1795400380000, 120000), resting.rest)

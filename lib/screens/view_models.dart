@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gym_engine/gym_engine.dart' show SetUnit, formatSet;
 import 'package:supreme_ui/supreme_ui.dart';
 
 /// UI-side view models. Screens render these and report intents through
@@ -130,6 +131,19 @@ String loadLabel(int? grams, LoadUnit unit) {
       return grams == null ? 'set kg' : '${kg(grams)} kg ea';
   }
 }
+
+/// One set in the one notation (U40): "10 × 22.5 kg ea", "12 reps", "0:45".
+/// Every screen that prints a set goes through here (gym_engine formatSet).
+String setText(int? reps, int? loadG, LoadUnit unit) => formatSet(
+  reps: reps,
+  loadG: loadG,
+  unit: switch (unit) {
+    LoadUnit.kg => SetUnit.kg,
+    LoadUnit.kgEach => SetUnit.kgEach,
+    LoadUnit.bodyweight => SetUnit.bodyweight,
+    LoadUnit.timed => SetUnit.timed,
+  },
+);
 
 /// "3 × 10 · 22 kg ea", "3 × 0:45".
 String prescription(PlanItem p) {

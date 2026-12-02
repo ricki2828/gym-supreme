@@ -162,7 +162,7 @@ void main() {
       expect(g1.bestKg, closeTo(110 * (1 + 5 / 30), 0.01));
       expect(g2.bestKg, closeTo(60 * (1 + 5 / 30), 0.01));
       final pbs = v.pbs.map((p) => p.lift).toList();
-      expect(pbs.where((l) => l.contains('Condo gym')).length, 2);
+      expect(pbs.where((l) => l.contains('Condo gym')).length, 1);
       expect(pbs.where((l) => l.contains('Hotel gym')).length, 1);
     });
 
@@ -227,7 +227,7 @@ void main() {
           ),
       ];
       final v = view(edited, confirmed: [c]);
-      expect(v.flagged.single.$2.what, '2000 kg × 5');
+      expect(v.flagged.single.$2.what, '5 × 2000 kg');
       expect(v.cards.single.bestKg, lessThan(150));
     });
 
@@ -310,16 +310,32 @@ void main() {
       );
     });
 
-    test('PBs: newest first, first best has no gain', () {
+    test('PBs: one current best per lift, newest first (U29)', () {
       final v = view(sixWeeks());
-      expect(v.pbs, isNotEmpty);
-      expect(v.pbs.length, 12); // capped, newest kept
-      expect(v.pbs.first.gainKg, isNotNull);
-      expect(v.pbs.first.date, '21 Nov');
-      expect(v.pbs.last.date, '27 Oct');
-      expect(v.pbs.first.kg, greaterThan(v.pbs[2].kg));
-      final first = firstData().pbs;
-      expect(first.every((p) => p.gainKg == null), isTrue);
+      expect(v.pbs.length, 2, reason: 'one row per lift, not per record');
+      expect(v.pbs.map((p) => p.lift).toSet().length, 2);
+      // Each row is that lift's best card, shown as the set that earned it.
+      for (final p in v.pbs) {
+        final card = v.cards.firstWhere((c) => p.lift.startsWith(c.name));
+        expect(p.kg, closeTo(card.bestKg!, 0.001));
+        expect(p.setText, contains(' × '));
+        expect(p.setText, contains('kg'));
+        expect(p.ago, isNotEmpty);
+      }
+      // Both lifts peaked on the same day (21 Nov) in this history, so the dates
+      // cannot show the order; the rows' ages are equal then, and never reversed.
+      expect(v.pbs.first.date, v.pbs.last.date);
+      expect(v.pbs.first.ago, v.pbs.last.ago);
+    });
+
+    test('PB age wording', () {
+      const day = 86400000;
+      expect(pbAgoLabel(3600000, date: 'x'), 'today');
+      expect(pbAgoLabel(day + 5, date: 'x'), 'yesterday');
+      expect(pbAgoLabel(3 * day, date: 'x'), '3 days ago');
+      expect(pbAgoLabel(15 * day, date: 'x'), '2 weeks ago');
+      expect(pbAgoLabel(80 * day, date: '2 Sep'), '2 Sep');
+      expect(pbAgoLabel(-5, date: 'x'), 'today');
     });
   });
 }

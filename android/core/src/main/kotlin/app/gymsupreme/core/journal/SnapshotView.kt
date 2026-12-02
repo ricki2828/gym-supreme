@@ -53,18 +53,13 @@ data class SnapshotView(
         val timed: Boolean = false,
     )
 
-    /** "22.5 kg ea x 10", "Bodyweight x 12", "Starting weight?" (cold start). */
+    /** "10 × 22.5 kg ea", "12 reps", "0:45", "Set starting weight in the app" (cold start). */
     fun doneLine(): String? {
         val c = current ?: return null
-        if (c.timed) return "Timed"
-        val reps = c.reps?.let { " x $it" } ?: ""
-        val load = when {
-            c.loadKind == "bodyweight" && (c.loadG == null || c.loadG == 0L) -> "Bodyweight"
-            c.loadKind == "bodyweight" -> "Bodyweight +" + kg(c.loadG!!)
-            c.loadG == null -> return "Set starting weight in the app"
-            else -> kg(c.loadG) + (if (c.loadKind == "dumbbell" || c.unilateral) " ea" else "")
-        }
-        return load + reps
+        val unit = if (c.timed) "timed" else c.loadKind
+        val loaded = unit != "timed" && unit != "bodyweight" && unit != "distance"
+        if (loaded && c.loadG == null) return "Set starting weight in the app"
+        return formatSet(c.reps, c.loadG, unit)
     }
 
     companion object {
@@ -141,6 +136,46 @@ data class SnapshotView(
                 out.add(BlockCue(index.toInt(), at, m["kind"] as? String ?: "", m["label"] as? String ?: ""))
             }
             return TimerBlockSpec(setId, run, anchor, out)
+        }
+
+        /**
+         * The one set notation (U40), twin of gym_engine formatSet: "10 × 22.5 kg ea", "10 × 40 kg",
+         * "12 reps", "12 × bodyweight + 10 kg", "0:45". Pinned by setformat_v1_vectors.json, which the
+         * Dart test reads too. [kind] is the snapshot load kind ("dumbbell", "stack", "bodyweight", "timed", ...);
+         * "ea" means per implement (dumbbell), never the `unilateral` flag.
+         */
+        fun formatSet(reps: Long?, loadG: Long?, kind: String): String {
+            return when (kind) {
+                "timed", "distance" -> {
+                    if (reps == null) return "Timed"
+                    val t = clock(reps)
+                    if (loadG == null || loadG == 0L) t else "$t · ${kg(loadG)}"
+                }
+                "stack", "barbell", "plates" -> loaded(reps, loadG, false)
+                "dumbbell" -> loaded(reps, loadG, true)
+                else -> {
+                    val added = if (loadG == null || loadG == 0L) null else "+ " + kg(loadG)
+                    when {
+                        added == null -> if (reps == null) "bodyweight" else "$reps reps"
+                        reps == null -> "bodyweight $added"
+                        else -> "$reps × bodyweight $added"
+                    }
+                }
+            }
+        }
+
+        private fun loaded(reps: Long?, loadG: Long?, each: Boolean): String {
+            if (loadG == null) return if (reps == null) "" else "$reps reps"
+            val load = kg(loadG) + (if (each) " ea" else "")
+            return if (reps == null) load else "$reps × $load"
+        }
+
+        /** Seconds as m:ss (h:mm:ss from an hour). */
+        private fun clock(seconds: Long): String {
+            val s = if (seconds < 0) 0 else seconds
+            val ss = (s % 60).toString().padStart(2, '0')
+            if (s < 3600) return "${s / 60}:$ss"
+            return "${s / 3600}:${((s % 3600) / 60).toString().padStart(2, '0')}:$ss"
         }
 
         /** Grams to "22.5 kg" / "21.25 kg" / "20 kg": up to two decimals, trailing zeros trimmed. */

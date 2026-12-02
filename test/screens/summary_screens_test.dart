@@ -24,8 +24,8 @@ void main() {
       expect(find.text('6 WK STREAK'), findsOneWidget);
       expect(find.text('4 MUSCLES LIT'), findsOneWidget);
       expect(find.text('CONDO GYM · 48:12'), findsOneWidget);
-      expect(find.text('24 × 10'), findsOneWidget);
-      expect(find.text('was 22 × 10'), findsOneWidget);
+      expect(find.text('10 × 24 kg ea'), findsOneWidget);
+      expect(find.text('was 10 × 22 kg ea'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('7,220 KG'), 200);
       expect(find.text('volume, up 6%'), findsOneWidget);
       expect(find.text('10 · 3 · 3'), findsOneWidget);
@@ -35,6 +35,64 @@ void main() {
       expect(find.text('Share'), findsNothing, reason: 'no share in cut 1');
       await tester.tap(find.text('DONE'));
       expect(done, isTrue);
+    });
+
+    testWidgets('PB card uses the one set notation for every unit (U40)', (
+      tester,
+    ) async {
+      phone(tester);
+      const pbs = [
+        PbView(
+          exercise: 'Lat pulldown',
+          loadG: 52500,
+          reps: 8,
+          unit: LoadUnit.kg,
+          wasLoadG: 50000,
+          wasReps: 8,
+        ),
+        PbView(
+          exercise: 'Pull-up',
+          loadG: null,
+          reps: 15,
+          unit: LoadUnit.bodyweight,
+          wasLoadG: null,
+          wasReps: 12,
+        ),
+        PbView(exercise: 'Plank', loadG: null, reps: 45, unit: LoadUnit.timed),
+      ];
+      await tester.pumpWidget(
+        app(
+          PostWorkoutScreen(
+            view: PostWorkoutView(
+              type: WorkoutType.pull,
+              gymName: 'Condo gym',
+              durationS: 600,
+              volumeKg: 100,
+              setCount: 3,
+              musclesLit: const ['lats'],
+              setsPerGroup: const [('Back', 3)],
+              weeklyStreak: 0,
+              pbs: pbs,
+            ),
+            onDone: () {},
+          ),
+        ),
+      );
+      expect(find.text('8 × 52.5 kg'), findsOneWidget);
+      expect(find.text('was 8 × 50 kg'), findsOneWidget);
+      expect(find.text('15 reps'), findsOneWidget);
+      expect(find.text('was 12 reps'), findsOneWidget);
+      expect(find.text('0:45'), findsOneWidget);
+      expect(find.text('first time'), findsOneWidget);
+    });
+
+    testWidgets('PB card at 1.3x text: no overflow', (tester) async {
+      phone(tester, textScale: 1.3);
+      await tester.pumpWidget(
+        app(PostWorkoutScreen(view: pushDone, onDone: () {})),
+      );
+      expect(find.text('10 × 24 kg ea'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('first session of a type: no delta, no PB card', (

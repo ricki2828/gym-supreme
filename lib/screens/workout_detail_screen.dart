@@ -347,10 +347,7 @@ class _Stat extends StatelessWidget {
 
 String _setText(DetailSet s, LoadUnit unit) {
   if (s.skipped) return 'skipped';
-  final work = s.timed ? clock(s.reps ?? 0) : '${s.reps ?? 0}';
-  final load = loadLabel(s.loadG, unit);
-  if (s.timed) return load.isEmpty ? work : '$work · $load';
-  return load.isEmpty ? '$work reps' : '$work × $load';
+  return setText(s.reps ?? 0, s.loadG, s.timed ? LoadUnit.timed : unit);
 }
 
 class _LiftBlock extends StatelessWidget {

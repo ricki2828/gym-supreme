@@ -226,4 +226,28 @@ void main() {
     expect(timedSeconds('{oops'), isNull);
     expect(timedSeconds('[1]'), isNull);
   });
+
+  test('lastTimeLine uses the one notation (reps × load)', () {
+    eng.LastTime lt(List<(int?, int)> sets) => eng.LastTime(
+      workoutUuid: 'w',
+      atMs: 0,
+      sets: [for (final (l, r) in sets) eng.PlannedSet(loadG: l, reps: r)],
+    );
+    expect(
+      lastTimeLine(
+        lt([(22000, 10), (22000, 10), (22000, 10)]),
+        LoadUnit.kgEach,
+      ),
+      'Last time 3 sets · 10 × 22 kg ea',
+    );
+    expect(
+      lastTimeLine(lt([(null, 12), (null, 12)]), LoadUnit.bodyweight),
+      'Last time 2 sets · 12 reps',
+    );
+    expect(
+      lastTimeLine(lt([(22000, 10), (22000, 10), (22000, 8)]), LoadUnit.kgEach),
+      'Last time 10, 10, 8 · 22 kg ea',
+    );
+    expect(lastTimeLine(null, LoadUnit.kg), isNull);
+  });
 }

@@ -16,6 +16,7 @@ export 'src/import.dart'
 export 'src/model.dart';
 export 'src/plan_next.dart';
 export 'src/session.dart';
+export 'src/set_format.dart';
 export 'src/snapshot.dart';
 export 'src/starting_weights.dart'
     show StartingWeightLift, startingWeightMaxG, startingWeightsSettingKey;

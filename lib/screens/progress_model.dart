@@ -264,7 +264,7 @@ class IgnoredSet {
   final String setId;
   final String when;
 
-  /// "60 kg × 5".
+  /// "5 × 60 kg", "10 × 60 kg ea".
   final String what;
   final String reason;
 
@@ -352,19 +352,26 @@ class LiftCard {
   bool get hasLightFlag => ignored.any((s) => s.canConfirm && s.light);
 }
 
+/// One current best for a lift (U29).
 class PbRow {
   const PbRow({
     required this.lift,
     required this.kg,
     required this.date,
-    this.gainKg,
+    required this.setText,
+    required this.ago,
   });
   final String lift;
+
+  /// The best set's estimated one rep max.
   final double kg;
   final String date;
 
-  /// Null for a lift's first best.
-  final double? gainKg;
+  /// The set itself in the one notation: "10 × 22.5 kg ea".
+  final String setText;
+
+  /// "today", "3 days ago", "2 weeks ago", or the date past two months.
+  final String ago;
 }
 
 class MuscleSets {
@@ -424,6 +431,17 @@ class ProgressView {
 
 const _dayMs = 86400000;
 
+/// "today", "yesterday", "3 days ago", "2 weeks ago"; [date] once it is over
+/// eight weeks old.
+String pbAgoLabel(int ageMs, {required String date}) {
+  final days = ageMs < 0 ? 0 : ageMs ~/ _dayMs;
+  if (days < 1) return 'today';
+  if (days == 1) return 'yesterday';
+  if (days < 14) return '$days days ago';
+  if (days < 56) return '${days ~/ 7} weeks ago';
+  return date;
+}
+
 /// Builds the Progress view. [workouts] are the stored (live) workouts.
 ProgressView buildProgress({
   required List<eng.WorkoutRecord> workouts,
@@ -479,13 +497,14 @@ ProgressView buildProgress({
 
   IgnoredSet ignoredOf(eng.SetVerdict v) {
     final s = v.set;
-    final what = s.loadG != null && s.reps != null
-        ? '${kgText(s.loadG! / 1000)} kg × ${s.reps}'
-        : s.reps != null
-        ? '${s.reps} reps'
-        : s.loadG != null
-        ? '${kgText(s.loadG! / 1000)} kg'
-        : 'set ${s.setOrdinal}';
+    final exercise = catalog.exercise(s.exerciseId);
+    final what = s.loadG == null && s.reps == null
+        ? 'set ${s.setOrdinal}'
+        : eng.formatSet(
+            reps: s.reps,
+            loadG: s.loadG,
+            unit: eng.setUnitOfKind(exercise?.load ?? 'stack'),
+          );
     final typo = v.reason == eng.RejectReason.typoUnconfirmed;
     final light = typo && v.parkedLow;
     return IgnoredSet(
@@ -586,25 +605,31 @@ ProgressView buildProgress({
     return c != 0 ? c : a.name.compareTo(b.name);
   });
 
-  // PBs: all-time per lift, newest first.
+  // PBs: the current best of each lift (all-time), newest first. The earlier
+  // bests of a lift are not listed: ten rows of one lift hid the others.
   final pbRows = <(int, PbRow)>[];
   for (final k in lifts.keys) {
     final (ex, gym) = lifts[k]!;
-    for (final e in analysis.pbHistory(ex, gymId: gym)) {
-      pbRows.add((
-        e.point.startedAtMs,
-        PbRow(
-          lift: gym == null
-              ? nameOf(ex)
-              : '${nameOf(ex)} (${gymNames[gym] ?? 'this gym'})',
-          kg: e.point.e1rm.kg,
-          date: dayOf(e.point.startedAtMs),
-          gainKg: e.previousG == null
-              ? null
-              : (e.point.e1rm.grams - e.previousG!) / 1000,
+    final history = analysis.pbHistory(ex, gymId: gym);
+    if (history.isEmpty) continue;
+    final e = history.last;
+    final at = e.point.startedAtMs;
+    pbRows.add((
+      at,
+      PbRow(
+        lift: gym == null
+            ? nameOf(ex)
+            : '${nameOf(ex)} (${gymNames[gym] ?? 'this gym'})',
+        kg: e.point.e1rm.kg,
+        date: dayOf(at),
+        setText: eng.formatSet(
+          reps: e.point.reps,
+          loadG: e.point.loadG,
+          unit: eng.setUnitOfKind(catalog.exercise(ex)?.load ?? 'stack'),
         ),
-      ));
-    }
+        ago: pbAgoLabel(nowMs - at, date: dayOf(at)),
+      ),
+    ));
   }
   pbRows.sort((a, b) => b.$1.compareTo(a.$1));
 
