@@ -88,21 +88,27 @@ class _HistorySearchScreenState extends State<HistorySearchScreen> {
       key: Key(key),
       onTap: tap,
       customBorder: const StadiumBorder(),
-      child: Container(
+      // Align(widthFactor: 1) keeps the chip as wide as its label (a
+      // Container with an alignment would fill the whole row in a Wrap).
+      child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-        alignment: Alignment.center,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: ShapeDecoration(
-            color: on ? Lit.ink : Colors.transparent,
-            shape: StadiumBorder(side: BorderSide(color: Lit.ink, width: 1.5)),
-          ),
-          child: Text(
-            label,
-            style: LitType.body(
-              13,
-              on ? Colors.white : Lit.ink,
-              FontWeight.w800,
+        child: Align(
+          widthFactor: 1,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: ShapeDecoration(
+              color: on ? Lit.ink : Colors.transparent,
+              shape: StadiumBorder(
+                side: BorderSide(color: Lit.ink, width: 1.5),
+              ),
+            ),
+            child: Text(
+              label,
+              style: LitType.body(
+                13,
+                on ? Colors.white : Lit.ink,
+                FontWeight.w800,
+              ),
             ),
           ),
         ),

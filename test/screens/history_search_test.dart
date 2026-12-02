@@ -61,7 +61,9 @@ void main() {
     await tester.tap(find.byKey(const Key('history.more')));
     await tester.pumpAndSettle();
     expect(fake.lastLimit, 3 * historySearchPage + 1);
-    // 70 rows: all shown, so no more button.
+    // 70 rows: all shown, so no more button, even at the very end.
+    await tester.drag(listScrollable, const Offset(0, -3000));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('history.more')), findsNothing);
   });
 
