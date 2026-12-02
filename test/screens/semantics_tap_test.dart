@@ -119,6 +119,8 @@ void main() {
         stepLoad: (g, d) => g,
         onSave: (_, _, _) async => true,
         onDelete: (_) async => true,
+      ),
+    ),
     // F1: Today's rotation hero (START, Do X instead, Pick muscles, chip).
     'rotation hero': Scaffold(
       body: SingleChildScrollView(
