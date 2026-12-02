@@ -413,6 +413,49 @@ class MuscleSets {
   final int secondary;
 }
 
+/// Weekly hard sets for one muscle, against its target.
+class MuscleWeekRow {
+  const MuscleWeekRow({
+    required this.name,
+    required this.thisWeek,
+    required this.avg4,
+    this.target,
+  });
+  final String name;
+  final int thisWeek;
+
+  /// Average hard sets a week over the four weeks before this one.
+  final double avg4;
+
+  /// Weekly target for a major muscle; null for the small ones.
+  final int? target;
+
+  /// A major muscle whose four-week average is below its target.
+  bool get under => target != null && avg4 < target!;
+}
+
+class MuscleGroupSets {
+  const MuscleGroupSets(this.label, this.rows);
+  final String label;
+  final List<MuscleWeekRow> rows;
+}
+
+/// Weekly hard sets a major muscle should reach (no settings UI yet).
+const int weeklySetTarget = 10;
+
+/// The muscles the target applies to; the small ones (forearms, traps,
+/// calves, rear and front delts, abs...) only show their numbers.
+const Set<String> majorMuscles = {
+  'chest',
+  'lats',
+  'side-delts',
+  'biceps',
+  'triceps',
+  'quads',
+  'hamstrings',
+  'glutes',
+};
+
 class WeekVolume {
   const WeekVolume(this.label, this.kgReps, this.workouts);
   final String label;
@@ -431,6 +474,8 @@ class ProgressView {
     required this.bodyweight,
     required this.today,
     required this.sessions,
+    this.muscleGroups = const [],
+    this.consistency,
   });
 
   final List<LiftCard> cards;
@@ -446,6 +491,21 @@ class ProgressView {
 
   /// Workouts in the last 90 days.
   final int sessions;
+
+  /// F5 slice 2: every muscle by Push / Pull / Legs / Core, this week against
+  /// the four weeks before, with the target flagged.
+  final List<MuscleGroupSets> muscleGroups;
+
+  /// The 12-week calendar, weekly streak and sessions this month.
+  final eng.Consistency? consistency;
+
+  /// The last four weeks' average weekly volume (kg x reps) before this week.
+  double get avg4WeekVolume {
+    final n = weeks.length;
+    if (n < 2) return 0;
+    final prev = weeks.sublist(n >= 5 ? n - 5 : 0, n - 1);
+    return prev.fold<double>(0, (a, w) => a + w.kgReps) / 4;
+  }
 
   bool get isEmpty => cards.isEmpty && sessions == 0;
 
@@ -715,7 +775,46 @@ ProgressView buildProgress({
     return c != 0 ? c : b.lastWeek.compareTo(a.lastWeek);
   });
 
+  // F5 slice 2: every muscle by group, this week against the four before.
+  final prev4 = weekly.length >= 2
+      ? weekly.sublist(
+          weekly.length >= 5 ? weekly.length - 5 : 0,
+          weekly.length - 1,
+        )
+      : const <eng.WeeklyStrength>[];
+  final groupOf = <String, String>{
+    for (final t in eng.workoutTypes)
+      if (t.id != 'engine')
+        for (final m in t.muscles) m: t.name,
+  };
+  const groupOrder = ['Push', 'Pull', 'Legs', 'Core', 'Other'];
+  final byGroup = {for (final g in groupOrder) g: <MuscleWeekRow>[]};
+  for (final m in catalog.muscles) {
+    final total = prev4.fold<int>(
+      0,
+      (a, w) => a + (w.hardSetsByMuscle[m.id]?.total ?? 0),
+    );
+    byGroup[groupOf[m.id] ?? 'Other']!.add(
+      MuscleWeekRow(
+        name: m.name,
+        thisWeek: thisW?.hardSetsByMuscle[m.id]?.total ?? 0,
+        avg4: total / 4,
+        target: majorMuscles.contains(m.id) ? weeklySetTarget : null,
+      ),
+    );
+  }
+  final muscleGroups = [
+    for (final g in groupOrder)
+      if (byGroup[g]!.isNotEmpty) MuscleGroupSets(g, byGroup[g]!),
+  ];
+
   return ProgressView(
+    muscleGroups: muscleGroups,
+    consistency: eng.consistencyOf(
+      workouts,
+      nowMs: nowMs,
+      tzOffsetMin: tzOffsetMin,
+    ),
     cards: cards,
     weeks: weeks,
     muscles: muscles,

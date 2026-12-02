@@ -1019,6 +1019,7 @@ class _ProgressTabState extends State<ProgressTab> {
     return ProgressScreen(
       view: v,
       onOpenProfile: _openProfile,
+      showDashboard: Features.liftPage,
       onOpenLift: (c) => Features.liftPage
           ? _openLiftPage(c)
           : showLiftSheet(

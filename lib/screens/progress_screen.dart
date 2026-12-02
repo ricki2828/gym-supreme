@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../widgets/lit_widgets.dart';
+import '../widgets/progress_dashboard.dart';
 import 'progress_model.dart';
 
 /// The Progress tab (G1b): strength per lift, weekly volume, hard sets by
@@ -16,6 +17,7 @@ class ProgressScreen extends StatelessWidget {
     required this.onConfirm,
     this.onEditFlag,
     this.onIgnoreFlag,
+    this.showDashboard = false,
   });
 
   final ProgressView view;
@@ -30,6 +32,10 @@ class ProgressScreen extends StatelessWidget {
 
   /// Keep the set out and drop its banner row; null hides the button.
   final void Function(IgnoredSet set)? onIgnoreFlag;
+
+  /// F5 slice 2 (flag `liftpage`): consistency, the 4-week volume average and
+  /// weekly sets by muscle group in place of the plain hard-sets list.
+  final bool showDashboard;
 
   @override
   Widget build(BuildContext context) {
@@ -86,13 +92,22 @@ class ProgressScreen extends StatelessWidget {
                 _LiftTile(card: c, onTap: () => onOpenLift(c)),
               if (view.cards.isEmpty) const _Quiet('Nothing to estimate yet.'),
               _Heading('WEEKLY VOLUME', 'kg × reps, last 12 weeks'),
-              _VolumeChart(weeks: view.weeks),
-              _Heading('HARD SETS', 'Sets that count, by muscle'),
-              if (view.muscles.isEmpty)
-                const _Quiet('No hard sets this week or last.')
+              _VolumeChart(
+                weeks: view.weeks,
+                avg4: showDashboard ? view.avg4WeekVolume : null,
+              ),
+              if (showDashboard && view.consistency != null)
+                ConsistencySection(data: view.consistency!),
+              if (showDashboard)
+                MuscleSetsSection(groups: view.muscleGroups)
               else ...[
-                const _SetsHeader(),
-                for (final m in view.muscles) _MuscleRow(m: m),
+                _Heading('HARD SETS', 'Sets that count, by muscle'),
+                if (view.muscles.isEmpty)
+                  const _Quiet('No hard sets this week or last.')
+                else ...[
+                  const _SetsHeader(),
+                  for (final m in view.muscles) _MuscleRow(m: m),
+                ],
               ],
               _Heading('PERSONAL BESTS', 'Current best per lift'),
               if (view.pbs.isEmpty)
@@ -501,8 +516,11 @@ class SparklinePainter extends CustomPainter {
 }
 
 class _VolumeChart extends StatelessWidget {
-  const _VolumeChart({required this.weeks});
+  const _VolumeChart({required this.weeks, this.avg4});
   final List<WeekVolume> weeks;
+
+  /// The four weeks before this one, average kg x reps (dashboard on).
+  final double? avg4;
   @override
   Widget build(BuildContext context) {
     final top = weeks.fold<double>(0, (m, w) => w.kgReps > m ? w.kgReps : m);
@@ -527,6 +545,12 @@ class _VolumeChart extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          if (avg4 != null)
+            Text(
+              '4-week average ${thousandsKg(avg4!)} kg a week',
+              key: const Key('progress.volume.avg'),
+              style: LitType.body(12, Lit.inkSecondary),
             ),
           const SizedBox(height: 10),
           SizedBox(
