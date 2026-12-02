@@ -5,7 +5,7 @@ API v0 (C1, 23-Nov-2026): `lib/src/api.dart` (`GymApi` + view types), `GymEngine
 Breaking changes after C1 are listed here, newest first, with an hc ping to t5t and the UI lane.
 
 ## Rest-screen planner, F2 slice 1 (additive; no schema change)
-- `Session.insertNext(s, item, {loadKind})` (right after the current exercise) and `Session.queueEnd(...)` (end of queue): one rev each; `insertNext` puts the lift in FRONT of the current exercise when nothing of that exercise is logged and no timer block runs on it (the rest between exercises: it is the next set), else right after it; a lift that still has sets to do is a no-op; a lift already done is extended in its own block (ordinals continue) and moved, never a second block.
+- `Session.insertNext(s, item, {loadKind})` (makes the lift the next set) and `Session.queueEnd(...)` (end of queue): one rev each; `insertNext` puts the lift in FRONT of the current exercise when nothing of that exercise is logged and no timer block runs on it (the rest between exercises: it is the next set), else right after it; a lift that still has sets to do is a no-op; a lift already done is extended in its own block (ordinals continue) and moved, never a second block.
 - `GymApi.planNextCandidates({gymId, session, filter})` -> `List<PlanCandidate>` (kit, equipment any-of, `PlanScope.todays|anyRested`, `includePlanned`, `limit`), `planNextEquipment({gymId})`, `plannedAdd({gymId, exerciseId, muscles})` -> `PlannedAdd(item, loadKind)` (3 sets, as suggest prescribes). Types in `plan_next.dart`.
 
 ## 0.4.1 programs P2: engine wiring (additive API; no schema change)

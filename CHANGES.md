@@ -3,6 +3,39 @@
 Dogfood releases. The version label is `version:` in pubspec.yaml; API and contract changes are in
 packages/gym_engine/API_CHANGES.md and contracts/CHANGES.md.
 
+## 0.4.0
+
+The 1-Dec overnight run: the Gemini design review's bug list, ten design fixes, and your five asks.
+
+Your five
+- Today starts from your rotation: the card shows today's day (e.g. PUSH DAY) with its lifts and one
+  big START. "Do Pull instead", "Pick muscles" and the rotation editor sit under it. On a first run,
+  "Set starting weights" is on the card. [F1]
+- Rest screen planner: a compact rest timer, the next set in one card (Change set / Do later / Order),
+  and "Plan next: what's free?": filter by equipment and muscles, then NEXT or + Queue any lift. [F2]
+- Fix earlier sets during a workout: the LOG pill in the top bar opens This session; tap Edit
+  on any set to change reps and weight together, delete it, or add a set. A fix also corrects later
+  sets that copied the typo. [F3]
+- One job per section on the set screen: top bar (lift, set, clock, LOG, menu with Finish), the set,
+  a Rest pill, and a NEXT strip that opens Order. [F4]
+- Much more progress data: tap a lift for its page (best e1RM, best set, 90-day change, e1RM trend,
+  best weight at 1, 3, 5, 8, 10, 12 and 15 reps, every session). Progress also shows weekly sets per muscle, a 12-week
+  consistency calendar, your streak, and the tonnage average. [F5]
+
+Design fixes
+- One way to write a set everywhere, app and lock screen: "10 × 22.5 kg ea" ("ea" = per dumbbell).
+- Post-workout PB card shows reps × weight with its unit; one current best per lift under Personal bests.
+- Readable selected chips; the gym chip opens a gym switcher; progress columns no longer collide at
+  large text; flagged sets get Edit and Ignore; All done shows sets, volume and time; steppers breathe.
+
+Also queued from your list and built tonight
+- Shape the plan before Start: 30/45/60 min and swap/remove/add lifts on the Today card. [F9]
+- Edit the rotation (add/remove types) and a "trained yesterday" hint on the Today card. [F10]
+- History: See all opens search and filters (type, gym, date range). [F19]
+
+Bugs: of the review's 88, 61 were real (16 false positives, 9 design choices, 2 need a phone to
+check). All P1s and the P2s are fixed and most P3s; see the run report.
+
 ## 0.3.1
 
 - Reordering is easy to find now. Below DONE and the rest panel (scroll a little if you don't see
