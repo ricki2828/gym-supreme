@@ -928,6 +928,16 @@ void main() {
       },
     );
 
+    test('at session start (nothing logged) NEXT also goes first: a decision, '
+        'so the UI offers NEXT only on the rest screen', () async {
+      await startPush();
+      expect(c.view()!.restLeftS, isNull, reason: 'the set screen');
+      final cand = fresh();
+      expect(await c.slotNext(cand.exerciseId), PlanResult.added);
+      expect(order().first, cand.exerciseId);
+      expect(curId(), cand.exerciseId);
+    });
+
     test('between exercises, a queued lift moves to the front', () async {
       await startPush();
       await finishFirstLift();

@@ -583,7 +583,19 @@ void main() {
             .targetReps,
         bReps,
       );
+      // Leave the way the other flow tests do (the session clock is a timer).
+      await tester.drag(
+        find.byKey(const Key('rest.planner')),
+        const Offset(0, 3000),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SKIP REST'));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('live.pause')));
+      await tester.pumpAndSettle();
     },
-    skip: Features.planner ? null : 'needs GS_FEATURES with planner (or all)',
+    skip: !Features.planner, // needs GS_FEATURES with planner (or all)
   );
 }

@@ -138,7 +138,13 @@ void main() {
       phone(tester);
       await tester.pumpWidget(host(planner: fakePlanner()));
       expect(
-        find.textContaining('Incline dumbbell press', findRichText: true),
+        find.descendant(
+          of: find.byKey(const Key('planner.row.incline-db')),
+          matching: find.textContaining(
+            'Incline dumbbell press',
+            findRichText: true,
+          ),
+        ),
         findsOneWidget,
       );
       expect(find.textContaining('in plan', findRichText: true), findsWidgets);
@@ -174,13 +180,16 @@ void main() {
       expect(calls.single.scope, eng.PlanScope.todays);
       expect(calls.single.includePlanned, isTrue);
 
+      await tester.ensureVisible(find.byKey(const Key('planner.equip.Cables')));
       await tester.tap(find.byKey(const Key('planner.equip.Cables')));
       await tester.pump();
       expect(calls.last.equipment, {'cable-stack', 'overhead-cable-bench'});
+      await tester.ensureVisible(find.byKey(const Key('planner.scope.rested')));
       await tester.tap(find.byKey(const Key('planner.scope.rested')));
       await tester.pump();
       expect(calls.last.scope, eng.PlanScope.anyRested);
       expect(calls.last.equipment, {'cable-stack', 'overhead-cable-bench'});
+      await tester.ensureVisible(find.byKey(const Key('planner.equip.all')));
       await tester.tap(find.byKey(const Key('planner.equip.all')));
       await tester.pump();
       expect(calls.last.equipment, isEmpty);
@@ -404,16 +413,18 @@ void main() {
           greaterThanOrEqualTo(0),
         );
         final next = find.byKey(const Key('planner.next.incline-db'));
-        await tester.scrollUntilVisible(
-          next,
-          100,
-          scrollable: find
-              .descendant(
-                of: find.byKey(const Key('rest.planner')),
-                matching: find.byType(Scrollable),
-              )
-              .first,
+        // Scroll the list up under the dock: the row comes into reach.
+        await tester.drag(
+          find.byKey(const Key('rest.planner')),
+          const Offset(0, -250),
         );
+        await tester.pumpAndSettle();
+        final finishTop = tester
+            .getTopLeft(find.byKey(const Key('live.finish')))
+            .dy;
+        final r = tester.getRect(next);
+        expect(r.top, greaterThanOrEqualTo(0));
+        expect(r.bottom, lessThanOrEqualTo(finishTop));
         await tester.tap(next);
         await tester.pump();
         expect(tapped, ['incline-db']);

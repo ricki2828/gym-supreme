@@ -217,22 +217,8 @@ class _RestPlannerState extends State<RestPlanner> {
       children: [
         Text("PLAN NEXT: WHAT'S FREE?", style: LitType.cap(13, ink)),
         const SizedBox(height: 8),
-        _strip([
-          _chip(
-            'All',
-            _group == null,
-            () => _set(all: true),
-            key: const Key('planner.equip.all'),
-          ),
-          for (final g in groups)
-            _chip(
-              g.label,
-              _group == g,
-              () => _set(group: g),
-              key: Key('planner.equip.${g.label}'),
-            ),
-        ]),
-        const SizedBox(height: 6),
+        // One strip (scope, then kit) so the list starts higher on a short
+        // phone.
         _strip([
           _chip(
             "Today's muscles",
@@ -246,6 +232,20 @@ class _RestPlannerState extends State<RestPlanner> {
             () => _set(scope: eng.PlanScope.anyRested),
             key: const Key('planner.scope.rested'),
           ),
+          Container(width: 2, height: 24, color: ink.withValues(alpha: 0.3)),
+          _chip(
+            'All',
+            _group == null,
+            () => _set(all: true),
+            key: const Key('planner.equip.all'),
+          ),
+          for (final g in groups)
+            _chip(
+              g.label,
+              _group == g,
+              () => _set(group: g),
+              key: Key('planner.equip.${g.label}'),
+            ),
         ]),
         const SizedBox(height: 8),
         Container(

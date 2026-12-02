@@ -1640,10 +1640,18 @@ class _RestScreen extends StatelessWidget {
   /// NEXT card (the next set, with its steppers behind "Change set", and the
   /// order actions), then the planner. No duplicate Start now (U11), no
   /// second set of steppers (U12), no inline order list.
+  // NEXT/+ Queue live only here, on the rest screen: with nothing of the
+  // current exercise logged, the engine puts NEXT in front of it, which is
+  // right between exercises but not on the set screen (pinned in the
+  // controller tests).
   Widget _plannerLayout(BuildContext context, String next) {
     const ink = Lit.ink;
     final left = view.restLeftS!;
-    final small = MediaQuery.sizeOf(context).height < 620;
+    // Short phone or big text: a smaller clock and name keep SKIP REST and the
+    // first candidate on screen (80 sp at 1.3x reads as 104).
+    final small =
+        MediaQuery.sizeOf(context).height < 620 ||
+        MediaQuery.textScalerOf(context).scale(10) > 11.5;
     return Scaffold(
       backgroundColor: Lit.rest,
       bottomNavigationBar: finishBar,
@@ -1790,7 +1798,7 @@ class _UpNextCardState extends State<_UpNextCard> {
         foregroundColor: on ? Colors.white : Lit.ink,
         backgroundColor: on ? Lit.ink : null,
         minimumSize: const Size(0, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         side: const BorderSide(color: Lit.ink, width: 1.5),
         shape: const StadiumBorder(),
       ),
@@ -1827,7 +1835,7 @@ class _UpNextCardState extends State<_UpNextCard> {
         ),
       if (widget.onChangeOrder != null)
         _btn(
-          'Change order',
+          'Order',
           widget.onChangeOrder,
           key: const Key('live.change_order'),
           semantic: 'Change order of the exercises still to do',
@@ -1880,7 +1888,14 @@ class _UpNextCardState extends State<_UpNextCard> {
             ),
           if (buttons.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 6, children: buttons),
+            Row(
+              children: [
+                for (var i = 0; i < buttons.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 6),
+                  Expanded(child: buttons[i]),
+                ],
+              ],
+            ),
           ],
           if (_open && edit != null) edit,
         ],
