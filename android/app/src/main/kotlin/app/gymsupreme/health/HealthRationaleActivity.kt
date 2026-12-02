@@ -32,6 +32,6 @@ class HealthRationaleActivity : Activity() {
                 "puts them in its own bodyweight log, which goes into your Android backup and exports like the rest of your data. It reads nothing else. When you delete a workout in Gym Supreme, its " +
                 "session is deleted from Health Connect too; an edit rewrites it.\n\n" +
                 "It only writes while the Health Connect switch in Diagnostics is on. Gym Supreme has " +
-                "no internet permission: nothing leaves your phone."
+                "no internet permission: it sends nothing anywhere itself."
     }
 }
