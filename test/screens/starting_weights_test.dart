@@ -87,7 +87,8 @@ void main() {
 
     // Tap 1: the empty-Today entry opens the screen; nothing written.
     await scrollTodayToEnd(tester);
-    expect(find.text('Set starting weights'), findsOneWidget);
+    // Two entries with the rotation hero on (its pill, and the History one).
+    expect(find.text('Set starting weights'), findsWidgets);
     await tapKey(tester, 'today.starting_weights');
     expect(find.byType(StartingWeightsScreen), findsOneWidget);
     expect(find.text('0 of ${lifts.length} set'), findsOneWidget);

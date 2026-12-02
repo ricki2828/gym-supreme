@@ -1234,6 +1234,14 @@ class _RotationHeroState extends State<RotationHero> {
       onAlternative: (id) => setState(() => _override = id),
       onPickMuscles: widget.onPickMuscles,
       onGymTap: _engine.gyms().length > 1 ? widget.onSwitchGym : null,
+      onStartingWeights:
+          _engine.history(limit: 1).isEmpty && _engine.startingWeights().isEmpty
+          ? () async {
+              await openStartingWeights(context, widget.deps, widget.gym.id);
+              if (mounted) setState(() {});
+              widget.onChanged?.call();
+            }
+          : null,
       onRotation: () async {
         await openRotationEditor(context, st);
         if (mounted) setState(() => _override = null);

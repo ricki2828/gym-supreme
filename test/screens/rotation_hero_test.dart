@@ -9,6 +9,7 @@ import 'package:gym_supreme/app/feature_flags.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/picker_screen.dart';
+import 'package:gym_supreme/screens/starting_weights_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/widgets/cut2/rotation_hero.dart';
 
@@ -136,6 +137,29 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('live.pause')));
       await tester.pumpAndSettle();
+    }, skip: skip);
+
+    testWidgets('first run: Set starting weights is in the hero card', (
+      tester,
+    ) async {
+      await pumpRoot(tester);
+      final pill = find.byKey(const Key('today.hero.starting_weights'));
+      expect(pill, findsOneWidget);
+      await tester.ensureVisible(pill);
+      await tester.pumpAndSettle();
+      await tester.tap(pill);
+      await tester.pumpAndSettle();
+      expect(find.byType(StartingWeightsScreen), findsOneWidget);
+    }, skip: skip);
+
+    testWidgets('with starting weights set the pill is gone', (tester) async {
+      final lift = engine.startingWeightLifts(gymId: engine.gyms().single.id);
+      engine.setStartingWeight(lift.first.exerciseId, 20000);
+      await pumpRoot(tester);
+      expect(
+        find.byKey(const Key('today.hero.starting_weights')),
+        findsNothing,
+      );
     }, skip: skip);
 
     testWidgets('Pick muscles opens the picker', (tester) async {

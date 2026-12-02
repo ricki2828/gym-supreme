@@ -22,6 +22,7 @@ class RotationHeroCard extends StatelessWidget {
     required this.onPickMuscles,
     this.onGymTap,
     this.onRotation,
+    this.onStartingWeights,
   });
 
   final WorkoutType type;
@@ -44,6 +45,10 @@ class RotationHeroCard extends StatelessWidget {
   final VoidCallback onPickMuscles;
   final VoidCallback? onGymTap;
   final VoidCallback? onRotation;
+
+  /// First run (no history, no starting weights): a pill under START, so a
+  /// new user sets weights before the cold-start sets.
+  final VoidCallback? onStartingWeights;
 
   @override
   Widget build(BuildContext context) {
@@ -181,6 +186,12 @@ class RotationHeroCard extends StatelessWidget {
                     label: 'Pick muscles',
                     onTap: onPickMuscles,
                   ),
+                  if (onStartingWeights != null)
+                    HeroPill(
+                      key: const Key('today.hero.starting_weights'),
+                      label: 'Set starting weights',
+                      onTap: onStartingWeights!,
+                    ),
                   if (onRotation != null)
                     HeroPill(
                       key: const Key('today.hero.rotation'),
