@@ -89,7 +89,7 @@ void main() {
     (t) => shot(
       t,
       'progress_dashboard',
-      view(sixWeeks(), profile: weighed('2026-11-20')),
+      view(typedWeeks(), profile: weighed('2026-11-20')),
       height: 3600,
       dashboard: true,
     ),
@@ -99,7 +99,7 @@ void main() {
     (t) => shot(
       t,
       'progress_dashboard_large_font',
-      view(sixWeeks(), profile: weighed('2026-11-20')),
+      view(typedWeeks(), profile: weighed('2026-11-20')),
       textScale: 1.3,
       height: 5000,
       dashboard: true,

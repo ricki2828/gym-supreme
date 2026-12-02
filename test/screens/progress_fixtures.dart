@@ -44,12 +44,14 @@ eng.WorkoutRecord workout(
   int daysAgo,
   List<eng.SetRecord> sets, {
   String gym = 'g1',
+  String? type,
 }) {
   final start =
       DateTime.utc(2026, 11, 26, 9).millisecondsSinceEpoch - daysAgo * dayMs;
   return eng.WorkoutRecord(
     uuid: id,
     gymId: gym,
+    typeId: type,
     startedAtMs: start,
     tzOffsetMin: 0,
     endedAtMs: start + 3600000,
@@ -69,6 +71,24 @@ List<eng.WorkoutRecord> sixWeeks() => [
       set(squat, 3, 90 + i * 5, 5),
     ]),
 ];
+
+/// Twelve weeks of typed sessions (push / pull / legs / core, every sixth one
+/// mixed) so the dashboard heatmap shows the type colours. Same lifts as
+/// [sixWeeks]; the type is only the label.
+List<eng.WorkoutRecord> typedWeeks() {
+  const types = ['push', 'pull', 'legs', 'core'];
+  return [
+    for (var i = 0; i < 28; i++)
+      workout('t$i', 82 - i * 3, [
+        set(bench, 1, 40, 8),
+        set(bench, 2, 60 + i * 0.5, 5),
+        set(bench, 3, 60 + i * 0.5, 5),
+        set(squat, 1, 60, 8),
+        set(squat, 2, 90 + i, 5),
+        set(squat, 3, 90 + i, 5),
+      ], type: i % 6 == 5 ? null : types[i % 4]),
+  ];
+}
 
 ProgressView view(
   List<eng.WorkoutRecord> ws, {
