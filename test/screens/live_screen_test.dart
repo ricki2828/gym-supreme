@@ -285,6 +285,42 @@ void main() {
     expect(find.text('THEN REST 1:15'), findsOneWidget);
   });
 
+  testWidgets('rest: a preset ends the rest that long from now', (
+    tester,
+  ) async {
+    phone(tester);
+    final deltas = <int>[];
+    await tester.pumpWidget(
+      app(LiveScreen(view: liveView(restLeftS: 75), onRestDelta: deltas.add)),
+    );
+    await tester.tap(find.byKey(const Key('rest.preset.180')));
+    await tester.tap(find.byKey(const Key('rest.preset.60')));
+    expect(deltas, [105, -15]);
+  });
+
+  testWidgets('set screen: THEN REST presets set the planned rest', (
+    tester,
+  ) async {
+    phone(tester);
+    var restS = 90;
+    await tester.pumpWidget(
+      app(
+        StatefulBuilder(
+          builder: (context, set) => LiveScreen(
+            view: liveView(restS: restS),
+            onRestPlanSet: (v) => set(() => restS = v),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('rest.plan.preset.120')));
+    await tester.pump();
+    expect(find.text('THEN REST 2:00'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('rest.plan.preset.60')));
+    await tester.pump();
+    expect(find.text('THEN REST 1:00'), findsOneWidget);
+  });
+
   testWidgets('all done shows only Finish', (tester) async {
     phone(tester);
     var finished = false;

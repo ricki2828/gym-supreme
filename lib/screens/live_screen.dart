@@ -189,6 +189,7 @@ class LiveScreen extends StatelessWidget {
     this.onSkipSet,
     this.onRestDelta,
     this.onRestPlanDelta,
+    this.onRestPlanSet,
     this.onSkipRest,
     this.onReorder,
     this.onDoLater,
@@ -251,6 +252,10 @@ class LiveScreen extends StatelessWidget {
   /// ±15 s on the rest planned for after this set (the set screen's THEN
   /// REST card); there is no running rest to move yet.
   final ValueChanged<int>? onRestPlanDelta;
+
+  /// F12: a preset (seconds) for the planned rest. TODO(F4 zones): the zones
+  /// layout has no preset row yet.
+  final ValueChanged<int>? onRestPlanSet;
   final VoidCallback? onSkipRest;
 
   /// Indexes within [LiveView.queue] (the current exercise is index 0).
@@ -504,6 +509,7 @@ class LiveScreen extends StatelessWidget {
                       seconds: view.restS,
                       ink: ink,
                       onDelta: onRestPlanDelta,
+                      onPreset: onRestPlanSet,
                     ),
                   ],
                   if (view.atExerciseEnd && onPickNext != null) ...[
@@ -1976,8 +1982,14 @@ String _trimNum(double v) => v == v.roundToDouble()
           .replaceFirst(RegExp(r'\.$'), '');
 
 class _RestPanel extends StatelessWidget {
-  const _RestPanel({required this.seconds, required this.ink, this.onDelta});
+  const _RestPanel({
+    required this.seconds,
+    required this.ink,
+    this.onDelta,
+    this.onPreset,
+  });
   final int seconds;
+  final ValueChanged<int>? onPreset;
   final Color ink;
   final ValueChanged<int>? onDelta;
   @override
@@ -1987,29 +1999,99 @@ class _RestPanel extends StatelessWidget {
       color: Lit.ink.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(18),
     ),
-    child: Row(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'THEN REST ${clock(seconds)}',
-                style: LitType.display(34, ink),
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'THEN REST ${clock(seconds)}',
+                    style: LitType.display(34, ink),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Starts itself. Buzzes when it ends.',
+                    style: LitType.body(13, ink, FontWeight.w600),
+                  ),
+                ],
               ),
-              const SizedBox(height: 2),
-              Text(
-                'Starts itself. Buzzes when it ends.',
-                style: LitType.body(13, ink, FontWeight.w600),
-              ),
-            ],
-          ),
+            ),
+            _Pill('−15', ink, onDelta == null ? null : () => onDelta!(-15)),
+            const SizedBox(width: 6),
+            _Pill('+15', ink, onDelta == null ? null : () => onDelta!(15)),
+          ],
         ),
-        _Pill('−15', ink, onDelta == null ? null : () => onDelta!(-15)),
-        const SizedBox(width: 6),
-        _Pill('+15', ink, onDelta == null ? null : () => onDelta!(15)),
+        if (onPreset != null) ...[
+          const SizedBox(height: 8),
+          _RestPresets(
+            ink: ink,
+            current: seconds,
+            onPick: onPreset!,
+            keyPrefix: 'rest.plan.preset',
+          ),
+        ],
       ],
     ),
+  );
+}
+
+/// F12: one-tap rest lengths (1:00 · 1:30 · 2:00 · 3:00).
+class _RestPresets extends StatelessWidget {
+  const _RestPresets({
+    required this.ink,
+    required this.onPick,
+    required this.keyPrefix,
+    this.current,
+  });
+  final Color ink;
+  final ValueChanged<int> onPick;
+  final String keyPrefix;
+
+  /// The planned rest; the matching chip is filled. Null on a running rest.
+  final int? current;
+
+  static const presets = [60, 90, 120, 180];
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 6,
+    runSpacing: 6,
+    children: [
+      for (final p in presets)
+        Semantics(
+          button: true,
+          selected: current == p,
+          label: '${clock(p)} rest',
+          excludeSemantics: true,
+          onTap: () => onPick(p),
+          child: InkWell(
+            key: Key('$keyPrefix.$p'),
+            onTap: () => onPick(p),
+            customBorder: const StadiumBorder(),
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 52, minHeight: 48),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: ShapeDecoration(
+                color: current == p ? ink : null,
+                shape: StadiumBorder(side: BorderSide(color: ink, width: 1.5)),
+              ),
+              child: Text(
+                clock(p),
+                style: LitType.body(
+                  15,
+                  current == p ? Colors.white : ink,
+                  FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ),
+    ],
   );
 }
 
@@ -2263,6 +2345,15 @@ class _RestScreen extends StatelessWidget {
                 ),
               ],
             ),
+            if (onRestDelta != null) ...[
+              const SizedBox(height: 10),
+              _RestPresets(
+                ink: ink,
+                keyPrefix: 'rest.preset',
+                // The running rest ends that long from now.
+                onPick: (p) => onRestDelta!(p - left),
+              ),
+            ],
             if (choose) ...[
               const SizedBox(height: 18),
               _WhatsNext(
