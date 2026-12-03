@@ -249,8 +249,8 @@ class ResumeCard extends StatelessWidget {
             const SizedBox(width: 10),
             BigButton(
               label: 'Resume',
-              colour: Lit.ink,
-              ink: Colors.white,
+              colour: Lit.onColour,
+              ink: Ledger.text,
               width: 120,
               height: 56,
               fontSize: 26,

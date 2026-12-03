@@ -35,7 +35,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
+        theme: gymTheme(),
         home: home,
       ),
     );
@@ -135,7 +135,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
+        theme: gymTheme(),
         home: home,
       ),
     );

@@ -293,7 +293,7 @@ class _Card extends StatelessWidget {
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Lit.card,
         border: Border.all(color: Lit.hair, width: 2),
         borderRadius: BorderRadius.circular(20),
       ),
@@ -346,10 +346,10 @@ class _Banner extends StatelessWidget {
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Lit.ink,
+        color: Lit.card2,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Text(text, style: RunSoloType.body15.copyWith(color: Lit.ground)),
+      child: Text(text, style: RunSoloType.body15.copyWith(color: Lit.ink)),
     );
   }
 }

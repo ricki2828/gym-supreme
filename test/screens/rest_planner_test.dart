@@ -21,7 +21,7 @@ void main() {
 
   Widget host({Widget? planner, int restLeft = 75, bool atEnd = false}) =>
       MaterialApp(
-        theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
+        theme: gymTheme(),
         home: LiveScreen(
           view: liveView(restLeftS: restLeft, atExerciseEnd: atEnd),
           onReps: (_) {},

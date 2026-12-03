@@ -73,7 +73,7 @@ class PickerScreen extends StatelessWidget {
       days.values.where((d) => d.resting).length * 4 >= days.length * 3;
 
   Color get _pickColour => plan?.type?.colour ?? Lit.ink;
-  Color get _onPick => plan?.type?.onColour ?? Colors.white;
+  Color get _onPick => plan?.type?.onColour ?? Lit.onColour;
 
   MuscleGroup? _groupOf(String muscleId) {
     for (final g in MuscleGroup.picker) {
@@ -312,20 +312,20 @@ class PickerScreen extends StatelessWidget {
                       has
                           ? '${p!.items.length} LIFTS · ${p.minutes} MIN'
                           : 'NOTHING PICKED',
-                      style: LitType.display(30, Colors.white),
+                      style: LitType.display(30, Lit.ink),
                     ),
                     Text(
                       has
                           ? 'Swipe up or tap to see them'
                           : 'Pick one muscle or more',
-                      style: LitType.body(13, const Color(0xFFA5A9B1)),
+                      style: LitType.body(13, Lit.inkSecondary),
                     ),
                   ],
                 ),
               ),
               BigButton(
                 label: 'START',
-                colour: has ? _pickColour : const Color(0xFF2A2D33),
+                colour: has ? _pickColour : Lit.card2,
                 ink: has ? _onPick : Lit.inkQuiet,
                 onTap: has ? onStart : null,
                 height: 56,
@@ -358,12 +358,12 @@ class PickerScreen extends StatelessWidget {
               'Pick one muscle or more and a session appears here.'
               '${rested.isEmpty ? '' : ' Most rested right now: '
                         '${rested.take(3).map((g) => g.label.toLowerCase()).join(', ')}.'}',
-              style: LitType.body(14, const Color(0xFFA5A9B1)),
+              style: LitType.body(14, Lit.inkSecondary),
             ),
             const SizedBox(height: 14),
             const BigButton(
               label: 'PICK A MUSCLE',
-              colour: Color(0xFF2A2D33),
+              colour: Lit.card2,
               ink: Lit.inkQuiet,
               onTap: null,
             ),
@@ -405,7 +405,7 @@ class PickerScreen extends StatelessWidget {
       for (final n in note)
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text(n, style: LitType.body(13, const Color(0xFFA5A9B1))),
+          child: Text(n, style: LitType.body(13, Lit.inkSecondary)),
         ),
     ];
     final start = BigButton(
@@ -436,7 +436,7 @@ class PickerScreen extends StatelessWidget {
   Widget _sheetHead(String title) => Row(
     crossAxisAlignment: CrossAxisAlignment.end,
     children: [
-      Expanded(child: Text(title, style: LitType.display(30, Colors.white))),
+      Expanded(child: Text(title, style: LitType.display(30, Lit.ink))),
       GymChip(name: gym.name, onTap: onGymTap, dark: true),
     ],
   );
@@ -451,10 +451,10 @@ class _InkNote extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     decoration: BoxDecoration(
-      color: Lit.ink,
+      color: Lit.card2,
       borderRadius: BorderRadius.circular(10),
     ),
-    child: Text(text, style: LitType.body(13, Colors.white, FontWeight.w600)),
+    child: Text(text, style: LitType.body(13, Lit.ink, FontWeight.w600)),
   );
 }
 
@@ -493,7 +493,7 @@ class _GroupRow extends StatelessWidget {
     final border = on
         ? Lit.ink
         : quiet
-        ? const Color(0xFFC9CCC5)
+        ? Lit.hair
         : Lit.ink;
 
     final semantics = [
@@ -515,7 +515,7 @@ class _GroupRow extends StatelessWidget {
       excludeSemantics: true,
       onTap: noKit && !on ? null : onTap,
       child: Material(
-        color: on ? pickColour : (noKit ? Lit.ground : Colors.white),
+        color: on ? pickColour : (noKit ? Lit.ground : Lit.card),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
           side: BorderSide(color: border, width: 1.5),
@@ -584,14 +584,7 @@ class _MinutesChips extends StatelessWidget {
     spacing: 8,
     runSpacing: 6,
     children: [
-      Text(
-        'Time',
-        style: LitType.body(
-          13,
-          dark ? const Color(0xFFA5A9B1) : Lit.inkSecondary,
-          FontWeight.w700,
-        ),
-      ),
+      Text('Time', style: LitType.body(13, Lit.inkSecondary, FontWeight.w700)),
       for (final m in options)
         Semantics(
           button: true,
@@ -608,26 +601,17 @@ class _MinutesChips extends StatelessWidget {
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: ShapeDecoration(
-                color: m == value
-                    ? (dark ? Colors.white : Lit.ink)
-                    : Colors.transparent,
+                color: m == value ? Lit.ink : Colors.transparent,
                 shape: StadiumBorder(
                   side: BorderSide(
-                    color: m == value
-                        ? (dark ? Colors.white : Lit.ink)
-                        : (dark ? const Color(0xFF5F646D) : Lit.inkQuiet),
+                    color: m == value ? Lit.ink : Lit.inkQuiet,
                     width: 1.5,
                   ),
                 ),
               ),
               child: Text(
                 '$m MIN',
-                style: LitType.display(
-                  20,
-                  dark
-                      ? (m == value ? Lit.ink : Colors.white)
-                      : (m == value ? Colors.white : Lit.ink),
-                ),
+                style: LitType.display(20, m == value ? Lit.onColour : Lit.ink),
               ),
             ),
           ),

@@ -223,7 +223,7 @@ class DiagnosticsPanel extends StatelessWidget {
               child: BigButton(
                 label: 'JSON',
                 colour: Lit.ink,
-                ink: Colors.white,
+                ink: Lit.onColour,
                 onTap: onExportJson,
                 semanticLabel: 'Export everything as JSON',
               ),
@@ -233,7 +233,7 @@ class DiagnosticsPanel extends StatelessWidget {
               child: BigButton(
                 label: 'CSV',
                 colour: Lit.ink,
-                ink: Colors.white,
+                ink: Lit.onColour,
                 onTap: onExportCsv,
                 semanticLabel: 'Export sets as CSV',
               ),
@@ -340,12 +340,12 @@ class SelfChecksSection extends StatelessWidget {
                       CheckState.good => const Icon(
                         Icons.check_circle,
                         size: 18,
-                        color: Color(0xFF1F9D57),
+                        color: Ledger.success,
                       ),
                       CheckState.off => const Icon(
                         Icons.error,
                         size: 18,
-                        color: Color(0xFFD7263D),
+                        color: Ledger.error,
                       ),
                       CheckState.quiet => const Icon(
                         Icons.hourglass_empty,
@@ -415,7 +415,7 @@ class _Row extends StatelessWidget {
               Icon(
                 ok! ? Icons.check_circle : Icons.error,
                 size: 18,
-                color: ok! ? const Color(0xFF1F9D57) : const Color(0xFFD7263D),
+                color: ok! ? Ledger.success : Ledger.error,
               ),
               const SizedBox(width: 6),
             ],
@@ -436,28 +436,25 @@ class _Banner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
     decoration: BoxDecoration(
-      color: Lit.ink,
+      color: Lit.card2,
       borderRadius: BorderRadius.circular(12),
     ),
     child: Row(
       children: [
         Expanded(
-          child: Text(
-            text,
-            style: LitType.body(14, Colors.white, FontWeight.w600),
-          ),
+          child: Text(text, style: LitType.body(14, Lit.ink, FontWeight.w600)),
         ),
         TextButton(
           onPressed: onTap,
           style: TextButton.styleFrom(
-            foregroundColor: Colors.white,
+            foregroundColor: Lit.ink,
             minimumSize: const Size(48, 48),
           ),
           child: Text(
             action,
-            style: LitType.body(15, Colors.white, FontWeight.w800).copyWith(
+            style: LitType.body(15, Lit.ink, FontWeight.w800).copyWith(
               decoration: TextDecoration.underline,
-              decorationColor: Colors.white,
+              decorationColor: Lit.ink,
             ),
           ),
         ),

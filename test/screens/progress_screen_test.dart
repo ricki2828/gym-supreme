@@ -304,10 +304,7 @@ void main() {
       tester,
     ) async {
       progressRunner = (_) => Future.error(StateError('boom'));
-      await openTab(
-        tester,
-        theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
-      );
+      await openTab(tester, theme: gymTheme());
       expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('progress.retry')), findsOneWidget);
       expect(

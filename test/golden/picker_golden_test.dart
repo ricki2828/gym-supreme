@@ -10,7 +10,7 @@ import '../screens/fixtures.dart';
 /// (gym-supreme-jam/png). The Linux CI runner is the reference renderer.
 Widget _app(Widget home) => MaterialApp(
   debugShowCheckedModeBanner: false,
-  theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
+  theme: gymTheme(),
   home: home,
 );
 

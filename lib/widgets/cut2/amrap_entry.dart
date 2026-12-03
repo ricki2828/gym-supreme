@@ -54,7 +54,7 @@ class _AmrapDialogState extends State<_AmrapDialog> {
           onChanged: (_) => setState(() {}),
         );
     return AlertDialog(
-      backgroundColor: Lit.ground,
+      backgroundColor: Lit.card,
       title: Text('HOW MANY ROUNDS?', style: LitType.display(26)),
       content: Column(
         mainAxisSize: MainAxisSize.min,

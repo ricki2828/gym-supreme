@@ -20,7 +20,7 @@ class RestPlanner extends StatefulWidget {
     required this.candidates,
     required this.onNext,
     required this.onQueue,
-    this.ink = Lit.ink,
+    this.ink = Lit.onColour,
   });
 
   final int revision;
@@ -185,7 +185,7 @@ class _RestPlannerState extends State<RestPlanner> {
           ),
           child: Text(
             label,
-            style: LitType.body(15, on ? Colors.white : ink, FontWeight.w700),
+            style: LitType.body(15, on ? Ledger.text : ink, FontWeight.w700),
           ),
         ),
       ),
@@ -250,7 +250,7 @@ class _RestPlannerState extends State<RestPlanner> {
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
-            color: Lit.ground,
+            color: Lit.card,
             border: Border.all(color: ink, width: 2),
             borderRadius: BorderRadius.circular(20),
           ),
@@ -260,7 +260,7 @@ class _RestPlannerState extends State<RestPlanner> {
                   child: Text(
                     'Nothing free matches. Try Any rested or All.',
                     key: const Key('planner.empty'),
-                    style: LitType.body(15, ink, FontWeight.w600),
+                    style: LitType.body(15, Lit.ink, FontWeight.w600),
                   ),
                 )
               : Column(
@@ -275,7 +275,7 @@ class _RestPlannerState extends State<RestPlanner> {
   }
 
   Widget _row(eng.PlanCandidate c, {required bool first}) {
-    final ink = widget.ink;
+    const ink = Lit.ink;
     final sub = [
       c.primary.map(planMuscle).join(', '),
       c.equipment,
@@ -342,7 +342,7 @@ class _RestPlannerState extends State<RestPlanner> {
     required VoidCallback? onTap,
     required Key key,
   }) {
-    final ink = widget.ink;
+    const ink = Lit.ink;
     return Semantics(
       button: true,
       enabled: onTap != null,
@@ -365,7 +365,7 @@ class _RestPlannerState extends State<RestPlanner> {
             label,
             style: LitType.body(
               14,
-              filled ? Colors.white : ink,
+              filled ? Lit.onColour : ink,
               FontWeight.w800,
             ),
           ),

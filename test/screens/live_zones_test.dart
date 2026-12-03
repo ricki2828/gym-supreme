@@ -28,7 +28,7 @@ void main() {
     VoidCallback? onLog,
     int? logCount,
   }) => MaterialApp(
-    theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
+    theme: gymTheme(),
     home: StatefulBuilder(
       builder: (context, set) {
         rebuild = () => set(() {});
