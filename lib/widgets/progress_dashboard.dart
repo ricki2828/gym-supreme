@@ -4,42 +4,18 @@ import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/progress_model.dart';
 import '../screens/view_models.dart';
-import 'lit_widgets.dart';
+import 'ledger/ledger_widgets.dart';
 
-/// F5 slice 2: the Progress tab's richer sections. Pure widgets over the
-/// view models; the tab decides when to show them.
+/// F5 slice 2: the Progress tab's richer sections, in Ledger. Pure widgets
+/// over the view models; the tab decides when to show them.
 
-Widget _heading(String title, String sub) => Padding(
-  padding: const EdgeInsets.only(top: 22, bottom: 8),
-  child: Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(title, style: LitType.display(26)),
-      const SizedBox(height: 2),
-      Text(sub, style: LitType.body(12, Lit.inkSecondary)),
-    ],
-  ),
-);
-
-Widget _box({Key? key, required Widget child}) => Container(
-  key: key,
-  width: double.infinity,
-  margin: const EdgeInsets.only(bottom: 10),
-  padding: const EdgeInsets.all(14),
-  decoration: BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(16),
-    border: Border.all(color: Lit.ink, width: 1.5),
-  ),
-  child: child,
-);
-
-/// Colour of a workout type's day on the heatmap (null type = Mixed).
+/// Colour of a workout type's day on the heatmap (null type = Mixed). Type
+/// colours are data here: chart marks, never a background.
 Color dayColour(String? typeId) {
   for (final t in WorkoutType.values) {
-    if (t.name == typeId) return t.colour;
+    if (t.name == typeId) return ledgerTypeColour(t);
   }
-  return Lit.ink;
+  return Ledger.text2;
 }
 
 /// "CONSISTENCY": streak, sessions this month, and 12 weeks of days.
@@ -62,33 +38,40 @@ class ConsistencySection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _heading('CONSISTENCY', 'Last 12 weeks, a square a day'),
-        _box(
+        const LedgerSection(
+          'CONSISTENCY',
+          sub: 'Last 12 weeks, a square a day',
+        ),
+        LedgerCard(
           key: const Key('progress.consistency'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Wrap(
-                spacing: 20,
-                runSpacing: 6,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _stat(
-                    key: const Key('progress.streak'),
-                    value: '$s',
-                    label: s == 1 ? 'week streak' : 'weeks streak',
-                    sub: s == 0 ? '2+ sessions a week' : '2+ sessions each',
+                  Expanded(
+                    child: _stat(
+                      key: const Key('progress.streak'),
+                      kicker: s == 1 ? 'WEEK STREAK' : 'WEEKS STREAK',
+                      value: '$s',
+                      sub: s == 0 ? '2+ sessions a week' : '2+ sessions each',
+                    ),
                   ),
-                  _stat(
-                    key: const Key('progress.month'),
-                    value: '${data.sessionsThisMonth}',
-                    label: data.sessionsThisMonth == 1
-                        ? 'session this month'
-                        : 'sessions this month',
-                    sub: '${data.sessionsInRange} in 12 weeks',
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _stat(
+                      key: const Key('progress.month'),
+                      kicker: data.sessionsThisMonth == 1
+                          ? 'SESSION THIS MONTH'
+                          : 'SESSIONS THIS MONTH',
+                      value: '${data.sessionsThisMonth}',
+                      sub: '${data.sessionsInRange} in 12 weeks',
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               Semantics(
                 label: _summary(),
                 container: true,
@@ -120,10 +103,15 @@ class ConsistencySection extends StatelessWidget {
                   },
                 ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                'Push, pull, legs, core and engine days keep their colours.',
-                style: LitType.body(11, Lit.inkSecondary),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 14,
+                runSpacing: 6,
+                children: [
+                  for (final t in WorkoutType.values)
+                    _LegendDot(colour: ledgerTypeColour(t), label: t.label),
+                  const _LegendDot(colour: Ledger.text2, label: 'Mixed'),
+                ],
               ),
             ],
           ),
@@ -132,31 +120,25 @@ class ConsistencySection extends StatelessWidget {
     );
   }
 
+  /// Stat block: kicker, a display numeral, at most one caption line.
   Widget _stat({
     required Key key,
+    required String kicker,
     required String value,
-    required String label,
     required String sub,
   }) => Column(
     key: key,
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
     children: [
-      Wrap(
-        crossAxisAlignment: WrapCrossAlignment.end,
-        spacing: 6,
-        children: [
-          Text(value, style: LitType.display(40)),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Text(
-              label,
-              style: LitType.body(13, Lit.ink, FontWeight.w700),
-            ),
-          ),
-        ],
+      LedgerKicker(kicker),
+      const SizedBox(height: 4),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(value, style: LedgerType.displayM()),
       ),
-      Text(sub, style: LitType.body(11, Lit.inkSecondary)),
+      Text(sub, style: LedgerType.caption(Ledger.text2)),
     ],
   );
 
@@ -171,16 +153,36 @@ class ConsistencySection extends StatelessWidget {
             ? dayColour(d.typeId)
             : d.future
             ? Colors.transparent
-            : Lit.hair,
-        border: d.future ? Border.all(color: Lit.hair) : null,
+            : Ledger.card2,
+        border: d.future ? Border.all(color: Ledger.card2) : null,
         borderRadius: BorderRadius.circular(size > 14 ? 4 : 2),
       ),
     );
   }
 }
 
+class _LegendDot extends StatelessWidget {
+  const _LegendDot({required this.colour, required this.label});
+  final Color colour;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 10,
+        height: 10,
+        decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
+      ),
+      const SizedBox(width: 6),
+      Text(label, style: LedgerType.caption(Ledger.text2)),
+    ],
+  );
+}
+
 /// "WEEKLY SETS BY MUSCLE": every muscle by group, this week against the
-/// four before; major muscles under their weekly target are flagged.
+/// four before; major muscles under their weekly target carry a warning dot
+/// (the target is stated once, in the section line).
 class MuscleSetsSection extends StatelessWidget {
   const MuscleSetsSection({super.key, required this.groups});
   final List<MuscleGroupSets> groups;
@@ -189,42 +191,35 @@ class MuscleSetsSection extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      _heading(
+      const LedgerSection(
         'WEEKLY SETS BY MUSCLE',
-        'Hard sets: this week, and the average of up to 4 weeks before. '
-            'Target $weeklySetTarget a week for the big muscles. A set counts '
-            'in full for every muscle it works, secondary ones too.',
+        sub:
+            'Hard sets: this week, and the average of up to 4 weeks before. '
+            'Target $weeklySetTarget a week for the big muscles; a dot marks '
+            'one that is under. A set counts in full for every muscle it '
+            'works, secondary ones too.',
       ),
       for (final g in groups)
-        _box(
+        LedgerCard(
           key: Key('progress.group.${g.label}'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Expanded(
-                    flex: 3,
-                    child: Text(
-                      g.label.toUpperCase(),
-                      style: LitType.cap(12, Lit.ink),
-                    ),
-                  ),
+                  Expanded(flex: 3, child: LedgerKicker(g.label.toUpperCase())),
                   for (final h in const ['THIS WK', '4-WK AVG'])
                     Expanded(
                       flex: 2,
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerRight,
-                        child: Text(
-                          h,
-                          style: LitType.cap(11, Lit.inkSecondary),
-                        ),
+                        child: Text(h, style: LedgerType.kicker(Ledger.text3)),
                       ),
                     ),
                 ],
               ),
-              for (final r in g.rows) _row(r),
+              for (final r in g.rows) ...[const LedgerDivider(), _row(r)],
             ],
           ),
         ),
@@ -244,22 +239,34 @@ class MuscleSetsSection extends StatelessWidget {
           '${r.known ? 'average $avg over the weeks before' : 'no average yet'}'
           '${under ? ', under the target of $weeklySetTarget' : ''}',
       excludeSemantics: true,
-      child: Container(
+      child: ConstrainedBox(
         key: Key('progress.muscle.${r.name}'),
-        constraints: const BoxConstraints(minHeight: 36),
-        margin: const EdgeInsets.only(top: 2),
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        decoration: BoxDecoration(
-          color: under ? Lit.core.withValues(alpha: 0.35) : null,
-          border: const Border(top: BorderSide(color: Lit.hair)),
-        ),
+        constraints: const BoxConstraints(minHeight: 44),
         child: Row(
           children: [
             Expanded(
               flex: 3,
-              child: Text(
-                under ? '${r.name} · under ${r.target}' : r.name,
-                style: LitType.body(13, Lit.ink, FontWeight.w700),
+              child: Row(
+                children: [
+                  if (under)
+                    Container(
+                      width: 8,
+                      height: 8,
+                      margin: const EdgeInsets.only(right: 8),
+                      decoration: const BoxDecoration(
+                        color: Ledger.warning,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  Expanded(
+                    child: Text(
+                      r.name,
+                      style: LedgerType.bodyText().copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             Expanded(
@@ -267,7 +274,7 @@ class MuscleSetsSection extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerRight,
-                child: Text('${r.thisWeek}', style: LitType.display(22)),
+                child: Text('${r.thisWeek}', style: LedgerType.displayS()),
               ),
             ),
             Expanded(
@@ -275,7 +282,7 @@ class MuscleSetsSection extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerRight,
-                child: Text(avg, style: LitType.display(22, Lit.inkQuiet)),
+                child: Text(avg, style: LedgerType.displayS(Ledger.text3)),
               ),
             ),
           ],
