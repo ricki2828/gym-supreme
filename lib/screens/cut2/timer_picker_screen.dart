@@ -219,7 +219,7 @@ class _TimerPickerScreenState extends State<TimerPickerScreen> {
           BigButton(
             label: 'ADD ${b.type.wire.toUpperCase()}',
             colour: Lit.legs,
-            ink: Lit.ink,
+            ink: Lit.onColour,
             onTap: () => Navigator.of(context).pop(b),
             semanticLabel: 'Add ${b.title}',
           ),
