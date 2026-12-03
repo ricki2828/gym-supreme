@@ -140,7 +140,7 @@ void main() {
       t,
       'ledger_progress_first_data',
       () => progress(firstData()),
-      height: 1400,
+      height: 1700,
     ),
   );
   testWidgets(
