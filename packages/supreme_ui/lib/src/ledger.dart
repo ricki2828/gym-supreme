@@ -1,0 +1,131 @@
+import 'dart:ui' show FontFeature;
+
+import 'package:flutter/animation.dart';
+import 'package:flutter/painting.dart';
+
+/// Ledger: the shared dark direction for Run, Health and Gym Supreme.
+/// Source of truth: docs/design/ledger-spec.md (section 6 token table,
+/// version 1). Change the spec first, then this file. Contrast ratios for
+/// every pair are in the spec; nothing here may be used off those pairs.
+abstract final class Ledger {
+  // Surfaces
+  static const Color bg = Color(0xFF0D0F13);
+  static const Color card = Color(0xFF161921);
+  static const Color card2 = Color(0xFF1E222D);
+  static const Color divider = Color(0xFF2A2F3B);
+
+  // Text (AA on bg, card and card2)
+  static const Color text = Color(0xFFF3F5F8);
+  static const Color text2 = Color(0xFFB4BAC7);
+  static const Color text3 = Color(0xFF8C93A4);
+
+  // Status
+  static const Color success = Color(0xFF5CE092);
+  static const Color warning = Color(0xFFD9A21B);
+  static const Color error = Color(0xFFFF6B6B);
+  static const Color onZoneLight = Color(0xFFFFFFFF);
+
+  // Gym hero: one pastel tile per screen, ink on it, never text on bg.
+  static const Color hero = Color(0xFFF6CBE0);
+  static const Color heroInk = Color(0xFF160E14);
+  static const Color heroInkMuted = Color(0xFF5C3D4D);
+
+  /// Workout-type colours: DATA ONLY (chips, chart marks, body-map fills,
+  /// legend dots). Never a screen or card background. Labels on them use
+  /// [typeLabel]. Engine is #9A7CFF on dark (the light app's #6D3FE0 fails).
+  static const Color push = Color(0xFFFF6EC7);
+  static const Color pull = Color(0xFF6FA0FF);
+  static const Color legs = Color(0xFF8CFF5C);
+  static const Color core = Color(0xFFFFB78F);
+  static const Color engine = Color(0xFF9A7CFF);
+  static const Color typeLabel = Color(0xFF0D0F13);
+
+  /// Zone ramp Z1-Z5, data only. [zoneLabel] gives the text colour on each.
+  static const List<Color> zones = [
+    Color(0xFF2F6DB5),
+    Color(0xFF2E9E5B),
+    Color(0xFFD9A21B),
+    Color(0xFFE86A1C),
+    Color(0xFFD6283B),
+  ];
+  static const List<Color> zoneLabel = [onZoneLight, bg, bg, bg, onZoneLight];
+}
+
+abstract final class LedgerRadius {
+  static const double card = 20;
+  static const double hero = 24;
+  static const double button = 16;
+  static const double chip = 8;
+}
+
+abstract final class LedgerSpace {
+  static const double grid = 4;
+  static const double cardGap = 12;
+  static const double cardPad = 18;
+  static const double heroPad = 22;
+  static const double rowMin = 56;
+  static const double listRowMin = 60;
+  static const double primaryButtonMin = 56;
+  static const double secondaryButtonMin = 48;
+
+  /// Screen side padding: 20, or 16 below 380 logical px wide.
+  static double screenSide(double width) => width < 380 ? 16 : 20;
+}
+
+abstract final class LedgerMotion {
+  static const Duration standard = Duration(milliseconds: 270);
+  static const Duration feedback = Duration(milliseconds: 150);
+  static const Curve curve = Cubic(0.22, 1, 0.36, 1);
+  static const Duration heroAdvance = Duration(milliseconds: 3000);
+  static const Duration heroResumeAfterTouch = Duration(milliseconds: 5000);
+  static const Duration barRise = Duration(milliseconds: 500);
+  static const Duration barStagger = Duration(milliseconds: 60);
+  static const Duration reduceMotionFade = Duration(milliseconds: 150);
+}
+
+/// Type scale (spec section 2). Sizes are logical px; line height is given
+/// in px in the spec and converted to a ratio here. Uppercase styles
+/// (title, kicker, button) need the caller to upper-case the string.
+abstract final class LedgerType {
+  static const String display = 'Saira Extra Condensed';
+  static const String body = 'Schibsted Grotesk';
+  static const List<FontFeature> _tnum = [FontFeature.tabularFigures()];
+
+  static TextStyle _s(
+    String family,
+    double size,
+    double height,
+    FontWeight weight, {
+    double tracking = 0,
+    Color color = Ledger.text,
+  }) => TextStyle(
+    fontFamily: family,
+    fontSize: size,
+    height: height / size,
+    fontWeight: weight,
+    letterSpacing: tracking,
+    color: color,
+    fontFeatures: _tnum,
+  );
+
+  static TextStyle displayXL([Color c = Ledger.text]) =>
+      _s(display, 96, 88, FontWeight.w800, color: c);
+  static TextStyle displayL([Color c = Ledger.text]) =>
+      _s(display, 64, 60, FontWeight.w800, color: c);
+  static TextStyle displayM([Color c = Ledger.text]) =>
+      _s(display, 44, 44, FontWeight.w700, color: c);
+  static TextStyle displayS([Color c = Ledger.text]) =>
+      _s(display, 30, 32, FontWeight.w700, color: c);
+  static TextStyle title([Color c = Ledger.text]) =>
+      _s(display, 28, 30, FontWeight.w800, tracking: 0.5, color: c);
+  static TextStyle kicker([Color c = Ledger.text2]) =>
+      _s(body, 12, 16, FontWeight.w700, tracking: 1.2, color: c);
+  static TextStyle bodyL([Color c = Ledger.text]) =>
+      _s(body, 17, 24, FontWeight.w600, color: c);
+  static TextStyle bodyText([Color c = Ledger.text]) =>
+      _s(body, 15, 21, FontWeight.w400, color: c);
+  static TextStyle caption([Color c = Ledger.text2]) =>
+      _s(body, 13, 18, FontWeight.w500, color: c);
+  static TextStyle button([Color c = Ledger.heroInk]) =>
+      _s(display, 22, 24, FontWeight.w800, tracking: 0.5, color: c);
+}

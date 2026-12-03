@@ -3,5 +3,6 @@
 library;
 
 export 'src/caps_text.dart';
+export 'src/ledger.dart';
 export 'src/lit.dart';
 export 'src/theme.dart';
