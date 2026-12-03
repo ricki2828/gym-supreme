@@ -65,7 +65,7 @@ class WorkoutDetailView {
   int get storedSetCount => lifts.fold(0, (a, l) => a + l.sets.length);
 }
 
-const _danger = Color(0xFFB3261E);
+const _danger = Ledger.error;
 
 /// "Delete this workout?" True when he confirms. Shared by the detail screen
 /// and the long-press on a history row.

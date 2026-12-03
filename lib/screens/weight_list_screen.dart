@@ -199,7 +199,7 @@ class _WeightListScreenState extends State<WeightListScreen> {
                           excludeSemantics: true,
                           onTap: () => _remove(g),
                           child: Material(
-                            color: Lit.ink,
+                            color: Lit.card2,
                             shape: const StadiumBorder(),
                             child: InkWell(
                               onTap: () => _remove(g),
@@ -219,7 +219,7 @@ class _WeightListScreenState extends State<WeightListScreen> {
                                 ),
                                 child: Text(
                                   kg(g),
-                                  style: LitType.display(26, Colors.white),
+                                  style: LitType.display(26, Lit.ink),
                                 ),
                               ),
                             ),
@@ -262,7 +262,7 @@ class _WeightListScreenState extends State<WeightListScreen> {
               child: BigButton(
                 label: 'SAVE · ${sorted.length}',
                 colour: Lit.ink,
-                ink: Colors.white,
+                ink: Lit.onColour,
                 height: 60,
                 fontSize: 32,
                 onTap: sorted.isEmpty
@@ -389,7 +389,7 @@ class _PlatePairsScreenState extends State<PlatePairsScreen> {
               child: BigButton(
                 label: total == 0 ? 'SAVE · STANDARD' : 'SAVE · $total PAIRS',
                 colour: Lit.ink,
-                ink: Colors.white,
+                ink: Lit.onColour,
                 height: 60,
                 fontSize: 32,
                 onTap: () => Navigator.of(context).pop(_list),

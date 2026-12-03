@@ -14,7 +14,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
+        theme: gymTheme(),
         home: GymSetupScreen(
           onSave: () {}, // the app always passes it
           gyms: const [condo],
@@ -39,7 +39,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
+        theme: gymTheme(),
         home: GymSetupScreen(
           onSave: () {}, // the app always passes it
           gyms: const [condo],

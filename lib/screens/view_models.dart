@@ -18,8 +18,9 @@ enum WorkoutType {
   final String label;
   final Color colour;
 
-  /// Text colour on this type's fill. Engine is dark violet, so it takes white.
-  Color get onColour => this == WorkoutType.engine ? Colors.white : Lit.ink;
+  /// Text colour on this type's fill: dark ink on all five (Engine is now
+  /// #9A7CFF, light enough for it).
+  Color get onColour => Lit.onColour;
 }
 
 /// One picker row: a group of muscles shown together (b2-picker, M1).

@@ -470,8 +470,8 @@ class _GymRootState extends State<GymRoot> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        backgroundColor: Colors.white,
-        indicatorColor: Lit.hair,
+        backgroundColor: Lit.card,
+        indicatorColor: Lit.card2,
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.today), label: 'Today'),
@@ -599,6 +599,7 @@ class _TodayState extends State<_Today> {
                 GymChip(
                   name: gym.name,
                   onTap: deps.engine.gyms().length > 1 ? onSwitchGym : null,
+                  dark: true,
                 ),
             ],
           ),
@@ -608,7 +609,7 @@ class _TodayState extends State<_Today> {
               key: const Key('today.notifications_off'),
               padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
               decoration: BoxDecoration(
-                color: Lit.ink,
+                color: Lit.card2,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
@@ -620,22 +621,22 @@ class _TodayState extends State<_Today> {
                       'Notifications are off, so the rest timer won\'t show '
                       'on the lock screen. You should still get the buzz '
                       'and tone.',
-                      style: LitType.body(14, Colors.white, FontWeight.w600),
+                      style: LitType.body(14, Lit.ink, FontWeight.w600),
                     ),
                   ),
                   if (onOpenNotificationSettings != null)
                     TextButton(
                       onPressed: onOpenNotificationSettings,
                       style: TextButton.styleFrom(
-                        foregroundColor: Colors.white,
+                        foregroundColor: Lit.ink,
                         minimumSize: const Size(48, 48),
                       ),
                       child: Text(
                         'Turn on',
-                        style: LitType.body(15, Colors.white, FontWeight.w800)
+                        style: LitType.body(15, Lit.ink, FontWeight.w800)
                             .copyWith(
                               decoration: TextDecoration.underline,
-                              decorationColor: Colors.white,
+                              decorationColor: Lit.ink,
                             ),
                       ),
                     ),
@@ -648,14 +649,14 @@ class _TodayState extends State<_Today> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Lit.ink,
+                color: Lit.card2,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
                 'A workout in progress could not be restored '
                 '(${_reason(recoveryError!)}). It is kept on the phone; '
                 'export from Diagnostics to keep a copy.',
-                style: LitType.body(14, Colors.white, FontWeight.w600),
+                style: LitType.body(14, Lit.ink, FontWeight.w600),
               ),
             ),
             const SizedBox(height: 16),
@@ -680,7 +681,7 @@ class _TodayState extends State<_Today> {
             BigButton(
               label: 'LIGHT SOMETHING UP',
               colour: Lit.ink,
-              ink: Colors.white,
+              ink: Lit.onColour,
               height: 72,
               fontSize: 36,
               radius: 20,
@@ -1544,7 +1545,7 @@ class _RotationHeroState extends State<RotationHero> {
   Widget _fallback() => BigButton(
     label: 'LIGHT SOMETHING UP',
     colour: Lit.ink,
-    ink: Colors.white,
+    ink: Lit.onColour,
     height: 72,
     fontSize: 36,
     radius: 20,
@@ -1565,7 +1566,7 @@ Future<String?> showGymSwitcher(
   String currentId,
 ) => showModalBottomSheet<String>(
   context: context,
-  backgroundColor: Lit.ink,
+  backgroundColor: Lit.card,
   builder: (ctx) => SafeArea(
     child: SingleChildScrollView(
       child: Column(
@@ -1574,7 +1575,7 @@ Future<String?> showGymSwitcher(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-            child: Text('SWITCH GYM', style: LitType.display(24, Colors.white)),
+            child: Text('SWITCH GYM', style: LitType.display(24, Lit.ink)),
           ),
           for (final g in gyms)
             ListTile(
@@ -1582,10 +1583,10 @@ Future<String?> showGymSwitcher(
               minVerticalPadding: 12,
               title: Text(
                 g.name,
-                style: LitType.body(16, Colors.white, FontWeight.w700),
+                style: LitType.body(16, Lit.ink, FontWeight.w700),
               ),
               trailing: g.id == currentId
-                  ? const Icon(Icons.check, color: Colors.white)
+                  ? const Icon(Icons.check, color: Lit.ink)
                   : null,
               onTap: () => Navigator.of(ctx).pop(g.id),
             ),
@@ -2161,8 +2162,8 @@ class _LiveFlowState extends State<LiveFlow> {
                         c.currentTimer == null)
                       BigButton(
                         label: 'ADD TIMER',
-                        colour: Lit.ink.withValues(alpha: 0.12),
-                        ink: Lit.ink,
+                        colour: Lit.onColour.withValues(alpha: 0.12),
+                        ink: Lit.onColour,
                         fontSize: 22,
                         height: 52,
                         onTap: _addTimer,
@@ -2180,7 +2181,7 @@ class _LiveFlowState extends State<LiveFlow> {
                 minimum: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                 child: Material(
                   key: const Key('live.error_banner'),
-                  color: Lit.ink,
+                  color: Lit.card,
                   borderRadius: BorderRadius.circular(12),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
@@ -2190,11 +2191,7 @@ class _LiveFlowState extends State<LiveFlow> {
                           child: Text(
                             'That did not go through (${_reason(c.lastError!)}). '
                             'Your sets so far are safe; try again.',
-                            style: LitType.body(
-                              14,
-                              Colors.white,
-                              FontWeight.w600,
-                            ),
+                            style: LitType.body(14, Lit.ink, FontWeight.w600),
                           ),
                         ),
                         IconButton(
@@ -2204,7 +2201,7 @@ class _LiveFlowState extends State<LiveFlow> {
                             minWidth: 48,
                             minHeight: 48,
                           ),
-                          icon: const Icon(Icons.close, color: Colors.white),
+                          icon: const Icon(Icons.close, color: Lit.ink),
                           onPressed: () =>
                               setState(() => _dismissedError = c.lastError),
                         ),
@@ -2560,9 +2557,7 @@ class _GymFlowState extends State<GymFlow> {
           TextButton(
             key: const Key('gym.delete.confirm'),
             onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFFB3261E),
-            ),
+            style: TextButton.styleFrom(foregroundColor: Ledger.error),
             child: const Text('Delete'),
           ),
         ],

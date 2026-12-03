@@ -9,16 +9,16 @@ import 'view_models.dart';
 
 /// Dark palette for the summary (mock_summary.png). One accent per metric.
 abstract final class _Dark {
-  static const ground = Color(0xFF0F1114);
-  static const card = Color(0xFF1A1D22);
-  static const track = Color(0xFF2B2F36);
-  static const text = Color(0xFFF2F3F5);
-  static const muted = Color(0xFF8E96A2);
-  static const line = Color(0xFF4B525C);
-  static const unlit = Color(0xFF2A2E35);
+  static const ground = Ledger.bg;
+  static const card = Ledger.card;
+  static const track = Ledger.card2;
+  static const text = Ledger.text;
+  static const muted = Ledger.text2;
+  static const line = Ledger.text3;
+  static const unlit = Ledger.card2;
   static const rest = Color(0xFF9BCBFF);
   static const topSet = Color(0xFFB6F5A1);
-  static const other = Color(0xFF8E96A2);
+  static const other = Ledger.text3;
 }
 
 /// Tint for a muscle: the top muscle is 1.0, the floor 0.35 (also used for
@@ -67,7 +67,7 @@ class SessionSummaryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = view.type;
-    final colour = type?.colour ?? Colors.white;
+    final colour = type?.colour ?? Ledger.text;
     final typeLabel = (type?.label ?? 'Session').toUpperCase();
     final history = view.mode == SummaryMode.history;
     final d = view.startedAt;
@@ -179,8 +179,8 @@ class SessionSummaryScreen extends StatelessWidget {
                     child: BigButton(
                       key: const Key('summary.done'),
                       label: history ? 'BACK' : 'DONE',
-                      colour: const Color(0xFFEDEEF0),
-                      ink: Lit.ink,
+                      colour: Ledger.text,
+                      ink: Lit.onColour,
                       height: 60,
                       fontSize: 36,
                       radius: 18,

@@ -16,7 +16,7 @@ void main() {
     await t.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
+        theme: gymTheme(),
         home: HistorySearchScreen(
           fetch: fake.call,
           gyms: historyGyms,

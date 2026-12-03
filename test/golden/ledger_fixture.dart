@@ -18,20 +18,11 @@ void ledgerPhone(
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 }
 
-/// A dark MaterialApp around [child]. [reduceMotion] sets
+/// A MaterialApp with the app's dark theme around [child]. [reduceMotion] sets
 /// MediaQuery.disableAnimations, as Android's "Remove animations" does.
 Widget ledgerWrap(Widget child, {bool reduceMotion = false}) => MaterialApp(
   debugShowCheckedModeBanner: false,
-  theme: ThemeData(
-    brightness: Brightness.dark,
-    scaffoldBackgroundColor: Ledger.bg,
-    canvasColor: Ledger.bg,
-    colorScheme: const ColorScheme.dark(
-      surface: Ledger.bg,
-      onSurface: Ledger.text,
-      primary: Ledger.text,
-    ),
-  ),
+  theme: gymTheme(),
   builder: (context, c) => MediaQuery(
     data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
     child: c!,

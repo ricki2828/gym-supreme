@@ -23,7 +23,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           debugShowCheckedModeBanner: false,
-          theme: runSoloTheme(),
+          theme: gymTheme(),
           home: home,
         ),
       );

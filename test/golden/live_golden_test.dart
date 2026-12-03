@@ -24,7 +24,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
+        theme: gymTheme(),
         home: LiveScreen(
           view: v,
           onReps: (_) {},
@@ -167,7 +167,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
+        theme: gymTheme(),
         home: Builder(
           builder: (ctx) => LiveScreen(
             view: liveView(),
@@ -217,7 +217,7 @@ void main() {
             right: 0,
             bottom: 0,
             child: Material(
-              color: Lit.ground,
+              color: Lit.card,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(28),
               ),
@@ -230,7 +230,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
+        theme: gymTheme(),
         home: home,
       ),
     );
@@ -310,7 +310,7 @@ void main() {
       t,
       'live_session_log_edit',
       Container(
-        color: Lit.ink,
+        color: Lit.card,
         child: EditSetSheet(
           group: logView.groups.first,
           set: logView.groups.first.sets[2],

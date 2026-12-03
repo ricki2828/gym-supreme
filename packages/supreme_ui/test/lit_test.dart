@@ -31,14 +31,23 @@ void main() {
   });
 
   test('ink on the LIT ground reads at 7:1 or better', () {
-    final ratio =
-        (Lit.ground.computeLuminance() + 0.05) /
-        (Lit.ink.computeLuminance() + 0.05);
-    expect(ratio, greaterThan(7));
+    final a = Lit.ground.computeLuminance() + 0.05;
+    final b = Lit.ink.computeLuminance() + 0.05;
+    expect(a > b ? a / b : b / a, greaterThan(7));
+  });
+
+  test('onColour reads on every pastel and type colour', () {
+    for (final c in [...Lit.sessionTypes, Lit.rest, Lit.pb, Ledger.hero]) {
+      final a = c.computeLuminance() + 0.05;
+      final b = Lit.onColour.computeLuminance() + 0.05;
+      expect(a / b, greaterThan(4.5), reason: '$c');
+    }
   });
 
   test('the copied theme builds in both brightnesses', () {
     expect(runSoloTheme().brightness, Brightness.light);
+    expect(gymTheme().brightness, Brightness.dark);
+    expect(gymTheme().scaffoldBackgroundColor, Ledger.bg);
     expect(
       runSoloTheme(brightness: Brightness.dark).brightness,
       Brightness.dark,

@@ -29,7 +29,7 @@ class RotationChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = rotationChipText(rotation, names);
     if (text == null) return const SizedBox.shrink();
-    final fg = dark ? Colors.white : Lit.ink;
+    final fg = dark ? Lit.ink : Lit.onColour;
     return Semantics(
       button: onTap != null,
       label: onTap == null ? text : '$text. Change rotation',

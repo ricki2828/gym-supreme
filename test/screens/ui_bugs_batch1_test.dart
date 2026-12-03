@@ -24,8 +24,7 @@ void main() {
   final now = DateTime.utc(2026, 11, 24, 1).millisecondsSinceEpoch;
 
   // The real app theme, as main.dart builds it.
-  ThemeData appTheme() =>
-      runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground);
+  ThemeData appTheme() => gymTheme();
 
   late eng.MemoryStore store;
   late eng.GymEngine engine;

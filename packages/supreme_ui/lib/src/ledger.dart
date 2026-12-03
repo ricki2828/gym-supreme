@@ -1,5 +1,3 @@
-import 'dart:ui' show FontFeature;
-
 import 'package:flutter/animation.dart';
 import 'package:flutter/painting.dart';
 
