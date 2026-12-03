@@ -181,10 +181,7 @@ class LedgerButton extends StatelessWidget {
 
 /// Delta of a trend: (last - first) / first over the points that exist.
 double? trendDelta(List<double?> values) {
-  final p = [
-    for (final v in values)
-      if (v != null) v,
-  ];
+  final p = [for (final v in values) ?v];
   if (p.length < 2 || p.first <= 0) return null;
   return (p.last - p.first) / p.first;
 }
