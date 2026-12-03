@@ -174,7 +174,7 @@ class _Key extends StatelessWidget {
     children: [
       _Swatch(colour: colour),
       const SizedBox(width: 6),
-      Text(label, style: LedgerType.caption(Ledger.text2)),
+      Text(label, style: LedgerText.caption(Ledger.text2)),
     ],
   );
 }
@@ -252,20 +252,21 @@ class _MuscleRow extends StatelessWidget {
               child: Text.rich(
                 TextSpan(
                   text: m.name,
-                  style: LedgerType.bodyText(fg)
+                  style: LedgerText.bodyText(fg)
                       .copyWith(fontWeight: FontWeight.w600),
                   children: [
                     if (m.resting)
                       TextSpan(
                         text: '  resting',
-                        style: LedgerType.caption(Ledger.text3),
+                        style: LedgerText.caption(Ledger.text3),
                       ),
                   ],
                 ),
               ),
             ),
             const SizedBox(width: 8),
-            Flexible(
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 96),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerRight,

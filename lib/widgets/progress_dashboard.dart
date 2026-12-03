@@ -53,18 +53,20 @@ class ConsistencySection extends StatelessWidget {
                   Expanded(
                     child: _stat(
                       key: const Key('progress.streak'),
-                      kicker: s == 1 ? 'WEEK STREAK' : 'WEEKS STREAK',
+                      kicker: 'STREAK',
                       value: '$s',
-                      sub: s == 0 ? '2+ sessions a week' : '2+ sessions each',
+                      sub: s == 0
+                          ? 'weeks, 2+ sessions each'
+                          : (s == 1
+                                ? 'week, 2+ sessions'
+                                : 'weeks, 2+ sessions each'),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: _stat(
                       key: const Key('progress.month'),
-                      kicker: data.sessionsThisMonth == 1
-                          ? 'SESSION THIS MONTH'
-                          : 'SESSIONS THIS MONTH',
+                      kicker: 'THIS MONTH',
                       value: '${data.sessionsThisMonth}',
                       sub: '${data.sessionsInRange} in 12 weeks',
                     ),
@@ -138,7 +140,7 @@ class ConsistencySection extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: Text(value, style: LedgerType.displayM()),
       ),
-      Text(sub, style: LedgerType.caption(Ledger.text2)),
+      Text(sub, style: LedgerText.caption(Ledger.text2)),
     ],
   );
 
@@ -175,7 +177,7 @@ class _LegendDot extends StatelessWidget {
         decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
       ),
       const SizedBox(width: 6),
-      Text(label, style: LedgerType.caption(Ledger.text2)),
+      Text(label, style: LedgerText.caption(Ledger.text2)),
     ],
   );
 }
@@ -261,7 +263,7 @@ class MuscleSetsSection extends StatelessWidget {
                   Expanded(
                     child: Text(
                       r.name,
-                      style: LedgerType.bodyText().copyWith(
+                      style: LedgerText.bodyText().copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),

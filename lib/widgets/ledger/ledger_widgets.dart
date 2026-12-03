@@ -112,7 +112,7 @@ class LedgerSection extends StatelessWidget {
         LedgerKicker(title),
         if (sub != null) ...[
           const SizedBox(height: 4),
-          Text(sub!, style: LedgerType.caption(Ledger.text2)),
+          Text(sub!, style: LedgerText.caption(Ledger.text2)),
         ],
       ],
     ),
@@ -126,7 +126,7 @@ class LedgerQuiet extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Text(text, style: LedgerType.bodyText(Ledger.text2)),
+    child: Text(text, style: LedgerText.bodyText(Ledger.text2)),
   );
 }
 
@@ -170,7 +170,7 @@ class LedgerButton extends StatelessWidget {
             child: Text(
               label,
               textAlign: TextAlign.center,
-              style: LedgerType.bodyL(color),
+              style: LedgerText.bodyL(color),
             ),
           ),
         ),
@@ -203,7 +203,7 @@ class LedgerDelta extends StatelessWidget {
     ),
     child: Text(
       deltaText(delta),
-      style: LedgerType.caption(delta >= 0 ? Ledger.success : Ledger.error)
+      style: LedgerText.caption(delta >= 0 ? Ledger.success : Ledger.error)
           .copyWith(fontWeight: FontWeight.w700),
     ),
   );
@@ -367,4 +367,16 @@ class LedgerSparklinePainter extends CustomPainter {
   @override
   bool shouldRepaint(LedgerSparklinePainter old) =>
       old.values != values || old.rise != rise;
+}
+
+/// Prose styles: the Ledger body styles without tabular figures. Schibsted's
+/// tnum widens "," "." and ":" and opens gaps in sentences and decimals
+/// ("90 . 4 kg"); display numerals keep tnum.
+abstract final class LedgerText {
+  static TextStyle caption([Color c = Ledger.text2]) =>
+      LedgerType.caption(c).copyWith(fontFeatures: const []);
+  static TextStyle bodyText([Color c = Ledger.text]) =>
+      LedgerType.bodyText(c).copyWith(fontFeatures: const []);
+  static TextStyle bodyL([Color c = Ledger.text]) =>
+      LedgerType.bodyL(c).copyWith(fontFeatures: const []);
 }

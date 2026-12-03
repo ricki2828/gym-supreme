@@ -181,7 +181,7 @@ class _ProfileNudge extends StatelessWidget {
                     'for age. Log a weigh-in. It stays on this phone.'
               : 'Add your bodyweight to see each lift as a multiple of it. '
                     'It stays on this phone.',
-          style: LedgerType.bodyText(Ledger.text2),
+          style: LedgerText.bodyText(Ledger.text2),
         ),
       ],
     ),
@@ -198,7 +198,7 @@ class _StaleBodyweight extends StatelessWidget {
     onTap: onTap,
     child: Text(
       text,
-      style: LedgerType.bodyText(Ledger.warning)
+      style: LedgerText.bodyText(Ledger.warning)
           .copyWith(fontWeight: FontWeight.w600),
     ),
   );
@@ -218,7 +218,7 @@ class _Empty extends StatelessWidget {
         Text(
           'Finish a workout and your strength shows up here. '
           'Nothing is estimated from sets you have not logged.',
-          style: LedgerType.bodyText(Ledger.text2),
+          style: LedgerText.bodyText(Ledger.text2),
         ),
       ],
     ),
@@ -232,7 +232,7 @@ class _FirstData extends StatelessWidget {
     key: const Key('progress.firstData'),
     child: Text(
       'Early days. Trends and bests firm up after a few sessions.',
-      style: LedgerType.bodyText(Ledger.text2)
+      style: LedgerText.bodyText(Ledger.text2)
           .copyWith(fontWeight: FontWeight.w600),
     ),
   );
@@ -259,12 +259,12 @@ class _FlagRow extends StatelessWidget {
       children: [
         Text(
           set.light ? 'Confirm light number?' : 'Confirm big number?',
-          style: LedgerType.bodyL(Ledger.warning),
+          style: LedgerText.bodyL(Ledger.warning),
         ),
         const SizedBox(height: 4),
         Text(
           '$lift, ${set.what}, ${set.when}. Left out until you confirm.',
-          style: LedgerType.caption(Ledger.text2),
+          style: LedgerText.caption(Ledger.text2),
         ),
         const SizedBox(height: 12),
         Wrap(
@@ -355,7 +355,7 @@ class _TopLift extends StatelessWidget {
                 if (c.ratio != null)
                   '${c.ratio!.toStringAsFixed(2)} × bodyweight',
               ].join(' · '),
-              style: LedgerType.caption(Ledger.heroInkMuted),
+              style: LedgerText.caption(Ledger.heroInkMuted),
             ),
           ],
         ),
@@ -435,14 +435,14 @@ class _LiftRow extends StatelessWidget {
                         children: [
                           Text(
                             c.name,
-                            style: LedgerType.bodyL(),
+                            style: LedgerText.bodyL(),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
                           if (c.gymName != null)
                             Text(
                               c.gymName!,
-                              style: LedgerType.caption(Ledger.text3),
+                              style: LedgerText.caption(Ledger.text3),
                             ),
                         ],
                       ),
@@ -472,7 +472,7 @@ class _LiftRow extends StatelessWidget {
                                   children: [
                                     TextSpan(
                                       text: ' kg',
-                                      style: LedgerType.bodyL(Ledger.text2),
+                                      style: LedgerText.bodyL(Ledger.text2),
                                     ),
                                   ],
                                 ),
@@ -493,7 +493,7 @@ class _LiftRow extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
                       'No counted set yet',
-                      style: LedgerType.bodyText(Ledger.text2),
+                      style: LedgerText.bodyText(Ledger.text2),
                     ),
                   )
                 else ...[
@@ -510,7 +510,7 @@ class _LiftRow extends StatelessWidget {
                           if (c.ratio != null)
                             '${c.ratio!.toStringAsFixed(2)} × bodyweight',
                         ].join(' · '),
-                        style: LedgerType.caption(Ledger.text2),
+                        style: LedgerText.caption(Ledger.text2),
                       ),
                     ],
                   ),
@@ -519,7 +519,7 @@ class _LiftRow extends StatelessWidget {
                       c.solidKg == null
                           ? 'needs a heavier set (10 reps or fewer)'
                           : 'best at 10 reps or fewer: ${kgText(c.solidKg!)} kg',
-                      style: LedgerType.caption(Ledger.text3),
+                      style: LedgerText.caption(Ledger.text3),
                     ),
                 ],
                 if (c.trendPoints < 2 && c.sessions != 0)
@@ -527,7 +527,7 @@ class _LiftRow extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       'Trend shows after a second session.',
-                      style: LedgerType.caption(Ledger.text3),
+                      style: LedgerText.caption(Ledger.text3),
                     ),
                   ),
                 for (final n in notes)
@@ -535,7 +535,7 @@ class _LiftRow extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
                       n,
-                      style: LedgerType.caption(Ledger.warning)
+                      style: LedgerText.caption(Ledger.warning)
                           .copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -582,7 +582,7 @@ class _VolumeChart extends StatelessWidget {
             Text(
               'kg this week, ${now.workouts} '
               '${now.workouts == 1 ? 'workout' : 'workouts'}',
-              style: LedgerType.caption(Ledger.text2),
+              style: LedgerText.caption(Ledger.text2),
             ),
           ],
           if (avg4 != null)
@@ -591,7 +591,7 @@ class _VolumeChart extends StatelessWidget {
               child: Text(
                 'Average of the weeks before this one: ${thousandsKg(avg4!)} kg a week',
                 key: const Key('progress.volume.avg'),
-                style: LedgerType.caption(Ledger.text2),
+                style: LedgerText.caption(Ledger.text2),
               ),
             ),
           const SizedBox(height: 14),
@@ -630,11 +630,11 @@ class _VolumeChart extends StatelessWidget {
               Flexible(
                 child: Text(
                   weeks.isEmpty ? '' : weeks.first.label,
-                  style: LedgerType.caption(Ledger.text3),
+                  style: LedgerText.caption(Ledger.text3),
                 ),
               ),
               const SizedBox(width: 8),
-              Text('this week', style: LedgerType.caption(Ledger.text3)),
+              Text('this week', style: LedgerText.caption(Ledger.text3)),
             ],
           ),
         ],
@@ -712,7 +712,7 @@ class _MuscleRow extends StatelessWidget {
             flex: 3,
             child: Text(
               m.name,
-              style: LedgerType.bodyText().copyWith(
+              style: LedgerText.bodyText().copyWith(
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -779,19 +779,20 @@ class _PbRowView extends StatelessWidget {
               children: [
                 Text(
                   p.lift,
-                  style: LedgerType.bodyText().copyWith(
+                  style: LedgerText.bodyText().copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 Text(
                   'e1RM ${kgText(p.kg)} kg · ${p.ago}',
-                  style: LedgerType.caption(Ledger.text2),
+                  style: LedgerText.caption(Ledger.text2),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          Flexible(
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 120),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerRight,
@@ -839,7 +840,7 @@ class LiftSheet extends StatelessWidget {
           children: [
             Text(card.name.toUpperCase(), style: LedgerType.title()),
             if (card.gymName != null)
-              Text(card.gymName!, style: LedgerType.caption(Ledger.text3)),
+              Text(card.gymName!, style: LedgerText.caption(Ledger.text3)),
             const SizedBox(height: 8),
             Text(
               card.bestKg == null
@@ -847,7 +848,7 @@ class LiftSheet extends StatelessWidget {
                   : 'Best e1RM ${kgText(card.bestKg!)} kg'
                         '${card.bestDate == null ? '' : ' on ${card.bestDate}'}. '
                         'Epley estimate, 1 to 10 reps; 11-12 reps are rough.',
-              style: LedgerType.bodyText(Ledger.text2),
+              style: LedgerText.bodyText(Ledger.text2),
             ),
             if (card.ratio != null && card.bwKg != null)
               Padding(
@@ -857,7 +858,7 @@ class LiftSheet extends StatelessWidget {
                   '${kgText(card.bwKg!)} kg'
                   '${card.bwDate == null ? ' (no date)' : ' (${dateLabel(card.bwDate!)})'}',
                   key: const Key('progress.sheet.bw'),
-                  style: LedgerType.bodyText().copyWith(
+                  style: LedgerText.bodyText().copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -889,13 +890,13 @@ class LiftSheet extends StatelessWidget {
                                 children: [
                                   Text(
                                     '${shown[i].what} · ${shown[i].when}',
-                                    style: LedgerType.bodyText().copyWith(
+                                    style: LedgerText.bodyText().copyWith(
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                   Text(
                                     shown[i].reason,
-                                    style: LedgerType.caption(Ledger.text2),
+                                    style: LedgerText.caption(Ledger.text2),
                                   ),
                                 ],
                               ),

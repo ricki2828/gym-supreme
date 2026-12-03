@@ -68,8 +68,8 @@ void main() {
   variants(
     'ledger_progress',
     () => progress(view(sixWeeks(), profile: weighed('2026-11-20'))),
-    height: 2100,
-    height13: 2900,
+    height: 1650,
+    height13: 1850,
   );
   variants(
     'ledger_dashboard',
@@ -77,8 +77,8 @@ void main() {
       view(typedWeeks(), profile: weighed('2026-11-20')),
       dashboard: true,
     ),
-    height: 3400,
-    height13: 4600,
+    height: 2720,
+    height13: 3500,
   );
 
   LiftDetailScreen lift() => LiftDetailScreen(
@@ -97,13 +97,13 @@ void main() {
     )!,
     onConfirm: (_) {},
   );
-  variants('ledger_lift', lift, height: 1900, height13: 2700);
+  variants('ledger_lift', lift, height: 1780, height13: 2400);
 
   variants(
     'ledger_body',
     () => const BodyScreen(muscles: bodyMuscles, weeklyStreak: 6),
-    height: 1500,
-    height13: 2000,
+    height: 1400,
+    height13: 1800,
   );
 
   // States the old goldens covered, at default.
@@ -113,7 +113,7 @@ void main() {
       t,
       'ledger_progress_no_profile',
       () => progress(noProfile()),
-      height: 2100,
+      height: 1750,
     ),
   );
   testWidgets(
@@ -122,7 +122,7 @@ void main() {
       t,
       'ledger_progress_stale_bodyweight',
       () => progress(staleBodyweight()),
-      height: 2100,
+      height: 1750,
     ),
   );
   testWidgets(

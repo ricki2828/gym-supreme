@@ -98,7 +98,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
                   card.gymName!,
-                  style: LedgerType.caption(Ledger.text3),
+                  style: LedgerText.caption(Ledger.text3),
                 ),
               ),
             const SizedBox(height: 16),
@@ -175,7 +175,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
               child: Text(value, style: LedgerType.displayL(Ledger.heroInk)),
             ),
             if (sub.isNotEmpty)
-              Text(sub, style: LedgerType.caption(Ledger.heroInkMuted)),
+              Text(sub, style: LedgerText.caption(Ledger.heroInkMuted)),
           ],
         ),
       ),
@@ -244,7 +244,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                     : 'One session so far: ${kgText(pts.first.kg)} kg '
                           'e1RM on ${pts.first.date}. A trend needs two.',
                 key: const Key('lift.chart.empty'),
-                style: LedgerType.bodyText(Ledger.text2),
+                style: LedgerText.bodyText(Ledger.text2),
               ),
             )
           else
@@ -283,7 +283,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                 '${kgText(pts[sel].kg)} kg e1RM · ${pts[sel].date} · '
                 '${pts[sel].set}',
                 key: const Key('lift.chart.picked'),
-                style: LedgerType.caption(Ledger.text2)
+                style: LedgerText.caption(Ledger.text2)
                     .copyWith(fontWeight: FontWeight.w700),
               ),
             ),
@@ -331,7 +331,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                           children: [
                             Text(
                               '${n}RM',
-                              style: LedgerType.caption(Ledger.text3),
+                              style: LedgerText.caption(Ledger.text3),
                             ),
                             const SizedBox(height: 2),
                             FittedBox(
@@ -371,7 +371,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 'No sessions yet.',
-                style: LedgerType.bodyText(Ledger.text2),
+                style: LedgerText.bodyText(Ledger.text2),
               ),
             ),
           for (var i = 0; i < shown.length; i++) ...[
@@ -392,13 +392,13 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                   children: [
                     Text(
                       '${shown[i].date} · ${shown[i].gymName}',
-                      style: LedgerType.bodyText().copyWith(
+                      style: LedgerText.bodyText().copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     Text(
                       shown[i].line,
-                      style: LedgerType.caption(Ledger.text2),
+                      style: LedgerText.caption(Ledger.text2),
                     ),
                   ],
                 ),
@@ -450,7 +450,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                       child: Text(
                         '${sets.length} ${sets.length == 1 ? 'set' : 'sets'} '
                         'left out of the stats · review',
-                        style: LedgerType.bodyL(),
+                        style: LedgerText.bodyL(),
                       ),
                     ),
                     Icon(
@@ -466,7 +466,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
             const SizedBox(height: 4),
             Text(
               'Sets in the last 90 days that do not count, and why.',
-              style: LedgerType.caption(Ledger.text2),
+              style: LedgerText.caption(Ledger.text2),
             ),
             for (final s in sets.take(cap)) ...[
               const SizedBox(height: 8),
@@ -481,13 +481,13 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                         children: [
                           Text(
                             '${s.what} · ${s.when}',
-                            style: LedgerType.bodyText().copyWith(
+                            style: LedgerText.bodyText().copyWith(
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           Text(
                             s.reason,
-                            style: LedgerType.caption(Ledger.text2),
+                            style: LedgerText.caption(Ledger.text2),
                           ),
                         ],
                       ),
@@ -507,7 +507,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
             if (sets.length > cap)
               Text(
                 'and ${sets.length - cap} older sets',
-                style: LedgerType.bodyText(Ledger.text2),
+                style: LedgerText.bodyText(Ledger.text2),
               ),
           ],
         ],
@@ -548,7 +548,7 @@ class _Kpi extends StatelessWidget {
           ),
           Text(
             sub.isEmpty ? ' ' : sub,
-            style: LedgerType.caption(Ledger.text2),
+            style: LedgerText.caption(Ledger.text2),
           ),
         ],
       ),
@@ -586,7 +586,7 @@ class _RangeChip extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: LedgerType.bodyL(on ? Ledger.bg : Ledger.text2),
+          style: LedgerText.bodyL(on ? Ledger.bg : Ledger.text2),
         ),
       ),
     ),
