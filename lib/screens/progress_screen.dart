@@ -676,10 +676,10 @@ class _SetsHeader extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 8),
     child: Row(
       children: [
-        const Expanded(flex: 4, child: SizedBox()),
+        const Expanded(flex: 3, child: SizedBox()),
         for (final h in const ['THIS WK', 'LAST WK'])
           Expanded(
-            flex: 3,
+            flex: 2,
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerRight,
@@ -709,7 +709,7 @@ class _MuscleRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            flex: 4,
+            flex: 3,
             child: Text(
               m.name,
               style: LedgerText.bodyText().copyWith(
@@ -718,7 +718,7 @@ class _MuscleRow extends StatelessWidget {
             ),
           ),
           Expanded(
-            flex: 3,
+            flex: 2,
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerRight,
@@ -726,7 +726,7 @@ class _MuscleRow extends StatelessWidget {
             ),
           ),
           Expanded(
-            flex: 3,
+            flex: 2,
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerRight,

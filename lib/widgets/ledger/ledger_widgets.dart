@@ -203,8 +203,13 @@ class LedgerDelta extends StatelessWidget {
     ),
     child: Text(
       deltaText(delta),
-      style: LedgerText.caption(delta >= 0 ? Ledger.success : Ledger.error)
-          .copyWith(fontWeight: FontWeight.w700),
+      style: LedgerText.caption(
+        delta.abs() < 0.0005
+            ? Ledger.text2
+            : delta >= 0
+            ? Ledger.success
+            : Ledger.error,
+      ).copyWith(fontWeight: FontWeight.w700),
     ),
   );
 }

@@ -209,10 +209,10 @@ class MuscleSetsSection extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Expanded(flex: 4, child: LedgerKicker(g.label.toUpperCase())),
-                  for (final h in const ['THIS WK', '4-WK AVG'])
+                  Expanded(flex: 3, child: LedgerKicker(g.label.toUpperCase())),
+                  for (final h in const ['THIS WK', 'AVG'])
                     Expanded(
-                      flex: 3,
+                      flex: 2,
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerRight,
@@ -247,7 +247,7 @@ class MuscleSetsSection extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              flex: 4,
+              flex: 3,
               child: Row(
                 children: [
                   if (under)
@@ -272,7 +272,7 @@ class MuscleSetsSection extends StatelessWidget {
               ),
             ),
             Expanded(
-              flex: 3,
+              flex: 2,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerRight,
@@ -280,7 +280,7 @@ class MuscleSetsSection extends StatelessWidget {
               ),
             ),
             Expanded(
-              flex: 3,
+              flex: 2,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerRight,
