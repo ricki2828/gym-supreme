@@ -183,16 +183,14 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
   }
 
   /// Two stat blocks side by side at the same height.
-  Widget _tiles(List<Widget> children) => IntrinsicHeight(
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < children.length; i++) ...[
-          if (i > 0) const SizedBox(width: LedgerSpace.cardGap),
-          Expanded(child: children[i]),
-        ],
+  Widget _tiles(List<Widget> children) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (var i = 0; i < children.length; i++) ...[
+        if (i > 0) const SizedBox(width: LedgerSpace.cardGap),
+        Expanded(child: children[i]),
       ],
-    ),
+    ],
   );
 
   Widget _chartCard() {

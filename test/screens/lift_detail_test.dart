@@ -109,7 +109,12 @@ void main() {
       expect(find.text('WEEKLY VOLUME'), findsOneWidget);
       expect(find.textContaining('× bodyweight'), findsOneWidget);
       expect(find.byKey(const Key('lift.chart')), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('REP MAXES (BEST WEIGHT AT N REPS)'),
+        300,
+      );
       expect(find.text('REP MAXES (BEST WEIGHT AT N REPS)'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('EVERY SESSION'), 300);
       expect(find.text('EVERY SESSION'), findsOneWidget);
     });
 
