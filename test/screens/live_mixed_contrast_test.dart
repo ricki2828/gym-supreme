@@ -134,6 +134,7 @@ Future<void> _pump(
   required bool timerBlock,
   required Widget extra,
   List<Widget> actions = const [],
+  bool settle = true,
 }) async {
   phone(t);
   await t.pumpWidget(
@@ -161,7 +162,13 @@ Future<void> _pump(
       ),
     ),
   );
-  await t.pumpAndSettle();
+  if (settle) {
+    await t.pumpAndSettle();
+  } else {
+    // A running TimerPanel ticks forever: it never settles.
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+  }
 }
 
 void main() {
@@ -205,6 +212,17 @@ void main() {
               zones: zones,
               timerBlock: true,
               extra: _timerExtra(b, elapsed, running),
+              settle: false,
+            );
+            // The state really rendered: its clock is on screen.
+            final st = b.stateAt(elapsed);
+            final clock = formatClock(
+              st.phase == TimerPhase.done ? 0 : st.phaseRemainingMs,
+            );
+            expect(
+              find.text(clock),
+              findsWidgets,
+              reason: 'clock $clock at t=$elapsed',
             );
             _expectReadable(t, '$name ${e.key} t=$elapsed zones=$zones');
           }
