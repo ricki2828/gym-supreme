@@ -4,7 +4,15 @@ import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/live_controller.dart' show PlanResult;
 import '../screens/view_models.dart' show kg;
-import 'lit_widgets.dart';
+import 'ledger/ledger_widgets.dart';
+
+TextStyle _body(
+  double size, [
+  Color colour = Ledger.text,
+  FontWeight weight = FontWeight.w400,
+]) =>
+    LedgerText.bodyText(colour)
+        .copyWith(fontSize: size, fontWeight: weight, height: 1.35);
 
 /// Rest-screen "Plan next: what's free?" (F2): equipment and muscle filters
 /// over the lifts the gym can do, each row with NEXT (do it right after the
@@ -20,7 +28,7 @@ class RestPlanner extends StatefulWidget {
     required this.candidates,
     required this.onNext,
     required this.onQueue,
-    this.ink = Lit.onColour,
+    this.ink = Ledger.text,
   });
 
   final int revision;
@@ -174,18 +182,22 @@ class _RestPlannerState extends State<RestPlanner> {
       child: InkWell(
         key: key,
         onTap: onTap,
-        customBorder: const StadiumBorder(),
+        customBorder: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(LedgerRadius.button),
+        ),
         child: Container(
           constraints: const BoxConstraints(minHeight: 44),
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: ShapeDecoration(
-            color: on ? ink : Colors.transparent,
-            shape: StadiumBorder(side: BorderSide(color: ink, width: 1.5)),
+            color: on ? ink : Ledger.card2,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(LedgerRadius.button),
+            ),
           ),
           child: Text(
             label,
-            style: LitType.body(15, on ? Ledger.text : ink, FontWeight.w700),
+            style: _body(15, on ? Ledger.bg : ink, FontWeight.w700),
           ),
         ),
       ),
@@ -215,7 +227,7 @@ class _RestPlannerState extends State<RestPlanner> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text("PLAN NEXT: WHAT'S FREE?", style: LitType.cap(13, ink)),
+        Text("PLAN NEXT: WHAT'S FREE?", style: LedgerType.kicker(Ledger.text3)),
         const SizedBox(height: 8),
         // One strip (scope, then kit) so the list starts higher on a short
         // phone.
@@ -232,7 +244,7 @@ class _RestPlannerState extends State<RestPlanner> {
             () => _set(scope: eng.PlanScope.anyRested),
             key: const Key('planner.scope.rested'),
           ),
-          Container(width: 2, height: 24, color: ink.withValues(alpha: 0.3)),
+          Container(width: 1, height: 24, color: Ledger.divider),
           _chip(
             'All',
             _group == null,
@@ -250,9 +262,8 @@ class _RestPlannerState extends State<RestPlanner> {
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
-            color: Lit.card,
-            border: Border.all(color: ink, width: 2),
-            borderRadius: BorderRadius.circular(20),
+            color: Ledger.card,
+            borderRadius: BorderRadius.circular(LedgerRadius.card),
           ),
           child: _rows.isEmpty
               ? Padding(
@@ -260,7 +271,7 @@ class _RestPlannerState extends State<RestPlanner> {
                   child: Text(
                     'Nothing free matches. Try Any rested or All.',
                     key: const Key('planner.empty'),
-                    style: LitType.body(15, Lit.ink, FontWeight.w600),
+                    style: _body(15, Ledger.text, FontWeight.w600),
                   ),
                 )
               : Column(
@@ -275,7 +286,7 @@ class _RestPlannerState extends State<RestPlanner> {
   }
 
   Widget _row(eng.PlanCandidate c, {required bool first}) {
-    const ink = Lit.ink;
+    const ink = Ledger.text;
     final sub = [
       c.primary.map(planMuscle).join(', '),
       c.equipment,
@@ -285,7 +296,9 @@ class _RestPlannerState extends State<RestPlanner> {
       key: Key('planner.row.${c.exerciseId}'),
       padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
       decoration: BoxDecoration(
-        border: first ? null : const Border(top: BorderSide(color: Lit.hair)),
+        border: first
+            ? null
+            : const Border(top: BorderSide(color: Ledger.divider)),
       ),
       child: Row(
         children: [
@@ -296,21 +309,17 @@ class _RestPlannerState extends State<RestPlanner> {
                 Text.rich(
                   TextSpan(
                     text: c.name,
-                    style: LitType.body(15, ink, FontWeight.w800),
+                    style: _body(15, ink, FontWeight.w800),
                     children: [
                       if (c.inPlan || c.done)
                         TextSpan(
                           text: c.inPlan ? '  in plan' : '  done',
-                          style: LitType.body(
-                            12,
-                            Lit.inkSecondary,
-                            FontWeight.w600,
-                          ),
+                          style: _body(12, Ledger.text2, FontWeight.w600),
                         ),
                     ],
                   ),
                 ),
-                Text(sub, style: LitType.body(12, Lit.inkSecondary)),
+                Text(sub, style: _body(12, Ledger.text2)),
               ],
             ),
           ),
@@ -342,7 +351,7 @@ class _RestPlannerState extends State<RestPlanner> {
     required VoidCallback? onTap,
     required Key key,
   }) {
-    const ink = Lit.ink;
+    const ink = Ledger.text;
     return Semantics(
       button: true,
       enabled: onTap != null,
@@ -352,22 +361,22 @@ class _RestPlannerState extends State<RestPlanner> {
       child: InkWell(
         key: key,
         onTap: onTap,
-        customBorder: const StadiumBorder(),
+        customBorder: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(LedgerRadius.button),
+        ),
         child: Container(
           constraints: const BoxConstraints(minHeight: 44, minWidth: 56),
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: ShapeDecoration(
-            color: filled ? ink : Colors.transparent,
-            shape: StadiumBorder(side: BorderSide(color: ink, width: 1.5)),
+            color: filled ? ink : Ledger.card2,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(LedgerRadius.button),
+            ),
           ),
           child: Text(
             label,
-            style: LitType.body(
-              14,
-              filled ? Lit.onColour : ink,
-              FontWeight.w800,
-            ),
+            style: _body(14, filled ? Ledger.bg : ink, FontWeight.w800),
           ),
         ),
       ),

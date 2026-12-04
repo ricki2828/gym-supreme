@@ -1,0 +1,303 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_engine/cut2.dart';
+import 'package:gym_supreme/screens/live_screen.dart';
+import 'package:gym_supreme/screens/view_models.dart';
+import 'package:gym_supreme/widgets/cut2/ghost_lines.dart';
+import 'package:gym_supreme/widgets/cut2/timer_panel.dart';
+import 'package:gym_supreme/widgets/session_log_sheet.dart';
+import 'package:supreme_ui/supreme_ui.dart';
+
+import '../screens/live_fixtures.dart';
+import '../screens/planner_fixtures.dart';
+import 'ledger_fixture.dart';
+
+/// Ledger goldens for the live set family (spec section 5): 360 wide, dark,
+/// three variants per screen (default, text scale 1.3, reduce motion). Long
+/// screens use a taller surface so every section is built and in the picture.
+void main() {
+  Future<void> shot(
+    WidgetTester tester,
+    String name,
+    Widget Function() build, {
+    double textScale = 1.0,
+    bool reduce = false,
+    double height = 800,
+    bool settle = true,
+  }) async {
+    ledgerPhone(tester, textScale: textScale, height: height);
+    final home = build();
+    await tester.pumpWidget(ledgerWrap(home, reduceMotion: reduce));
+    // A running TimerPanel ticks forever: pump a frame, don't settle.
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(tester.takeException(), isNull);
+    await expectLater(
+      find.byWidget(home),
+      matchesGoldenFile('goldens/$name.png'),
+    );
+  }
+
+  /// default / 1.3x / reduce-motion for one screen.
+  void variants(
+    String name,
+    Widget Function() build, {
+    required double height,
+    required double height13,
+    bool settle = true,
+  }) {
+    testWidgets(
+      '$name default',
+      (t) => shot(t, '${name}_default', build, height: height, settle: settle),
+    );
+    testWidgets(
+      '$name 1.3x',
+      (t) => shot(
+        t,
+        '${name}_1_3x',
+        build,
+        textScale: 1.3,
+        height: height13,
+        settle: settle,
+      ),
+    );
+    testWidgets(
+      '$name reduce motion',
+      (t) => shot(
+        t,
+        '${name}_reduce',
+        build,
+        reduce: true,
+        height: height,
+        settle: settle,
+      ),
+    );
+  }
+
+  LiveScreen live(
+    LiveView v, {
+    Widget? planner,
+    bool zones = false,
+    Widget? extra,
+  }) => LiveScreen(
+    view: v,
+    onReps: (_) {},
+    onLoad: (_) {},
+    onDone: () {},
+    onRestDelta: (_) {},
+    onSkipRest: () {},
+    onReorder: (_, _) {},
+    onDoLater: () {},
+    onPickNext: (_) {},
+    onChangeOrder: () {},
+    onPause: () {},
+    onFinish: () {},
+    onDiscard: () {},
+    onUndo: () {},
+    onSwap: () {},
+    onAddSet: () {},
+    onSkipSet: () {},
+    onOpenLog: () {},
+    onRestPlanDelta: (_) {},
+    restPlanner: planner,
+    zones: zones,
+    setExtra: extra,
+  );
+
+  const ghost = GhostSetLine(
+    perHand: true,
+    line: SetGhostLine(
+      verdict: GhostVerdict.ahead,
+      ghostLoadG: 22500,
+      ghostReps: 10,
+      loadDeltaG: 2500,
+      repsDelta: 0,
+    ),
+  );
+  const undo = 'Dumbbell bench press 10 × 22 kg ea';
+
+  // The classic set screen: hero (reps, load, DONE), the rest card, the
+  // set strip across the top, links and the order card.
+  variants(
+    'ledger_live_set',
+    () => live(
+      liveView(undoLabel: undo, canSwap: true, doneSets: 2),
+      extra: ghost,
+    ),
+    height: 1100,
+    height13: 1400,
+  );
+
+  // Rest: the hero holds the clock and the one SKIP REST action; "What's
+  // next?" is the card under it.
+  variants(
+    'ledger_live_rest',
+    () => live(liveView(restLeftS: 75, undoLabel: undo, doneSets: 3)),
+    height: 1000,
+    height13: 1300,
+  );
+  variants(
+    'ledger_live_rest_next',
+    () => live(liveView(restLeftS: 75, atExerciseEnd: true)),
+    height: 1000,
+    height13: 1300,
+  );
+
+  // Rest with the planner (Features.planner on).
+  variants(
+    'ledger_live_rest_planner',
+    () => live(liveView(restLeftS: 75), planner: fakePlanner()),
+    height: 1000,
+    height13: 1300,
+  );
+
+  // The zones set screen (Features.zones on).
+  variants(
+    'ledger_live_zones',
+    () => live(liveView(canSwap: true, undoLabel: undo), zones: true),
+    height: 800,
+    height13: 1000,
+  );
+
+  // The session log over the canvas, and the edit sheet.
+  LogSet done(String id, int n, int reps, int loadG) => LogSet(
+    setId: id,
+    ordinal: n,
+    state: LogSetState.done,
+    reps: reps,
+    loadG: loadG,
+    unit: LoadUnit.kgEach,
+  );
+  final logView = SessionLogView(
+    doneSets: 6,
+    totalSets: 8,
+    minutes: 21,
+    groups: [
+      LogGroup(
+        exerciseId: 'bench',
+        name: 'Dumbbell bench press',
+        state: LogGroupState.done,
+        sets: [
+          done('a', 1, 10, 22000),
+          done('b', 2, 10, 22000),
+          done('c', 3, 8, 22000),
+        ],
+      ),
+      LogGroup(
+        exerciseId: 'incline',
+        name: 'Incline dumbbell press',
+        state: LogGroupState.done,
+        sets: [
+          done('d', 1, 10, 18000),
+          done('e', 2, 10, 18000),
+          done('f', 3, 9, 18000),
+        ],
+      ),
+      const LogGroup(
+        exerciseId: 'fly',
+        name: 'Cable fly',
+        state: LogGroupState.now,
+        sets: [
+          LogSet(
+            setId: 'g',
+            ordinal: 1,
+            state: LogSetState.current,
+            reps: 12,
+            loadG: 15000,
+            unit: LoadUnit.kg,
+          ),
+        ],
+      ),
+    ],
+  );
+
+  Widget onCanvas(Widget sheet) => Scaffold(
+    backgroundColor: Ledger.bg,
+    body: Stack(
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Material(
+            color: Ledger.card,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            child: sheet,
+          ),
+        ),
+      ],
+    ),
+  );
+
+  variants(
+    'ledger_live_session_log',
+    () => onCanvas(
+      SessionLogSheet(
+        view: logView,
+        accent: Ledger.push,
+        onEdit: (_, _) {},
+        onAddSet: (_) {},
+      ),
+    ),
+    height: 800,
+    height13: 1000,
+  );
+  variants(
+    'ledger_live_session_log_edit',
+    () => onCanvas(
+      EditSetSheet(
+        group: logView.groups.first,
+        set: logView.groups.first.sets[2],
+        accent: Ledger.push,
+        canDelete: true,
+        stepLoad: (g, d) => g,
+        onSave: (_, _, _) async => true,
+        onDelete: (_) async => true,
+      ),
+    ),
+    height: 800,
+    height13: 1000,
+  );
+
+  // Timer panels: not started, running, done.
+  Widget panels() {
+    final emom = TimerBlock.emom(rounds: 20, leadInMs: 10000);
+    final tabata = TimerBlock.interval(workMs: 20000, restMs: 10000, rounds: 8);
+    Widget p(TimerBlock b, int elapsed, {bool running = false}) => Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TimerPanel(
+        block: b,
+        elapsedAt: (_) => elapsed,
+        running: running,
+        nowMs: () => 0, // fixed clock: a stable frame for the golden
+        onStart: () {},
+        onRound: () {},
+        onFinish: () {},
+      ),
+    );
+    return Scaffold(
+      backgroundColor: Ledger.bg,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            p(emom, 0),
+            p(emom, 10000 + 2 * 60000 + 5000, running: true),
+            p(tabata, tabata.totalMs),
+          ],
+        ),
+      ),
+    );
+  }
+
+  variants(
+    'ledger_live_timer',
+    panels,
+    height: 800,
+    height13: 1100,
+    settle: false,
+  );
+}

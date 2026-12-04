@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:gym_engine/cut2.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
-import '../../widgets/lit_widgets.dart';
+import '../../widgets/ledger/ledger_widgets.dart';
+import '../../widgets/lit_widgets.dart' show BigButton;
 
 /// Pick a timer block: presets first, then adjust (plan 16 Q9). Pops the
 /// chosen [TimerBlock]; null on close. Steppers stop at the block limits.
@@ -70,16 +71,16 @@ class _TimerPickerScreenState extends State<TimerPickerScreen> {
   Widget build(BuildContext context) {
     final b = _block;
     return Scaffold(
-      backgroundColor: Lit.ground,
+      backgroundColor: Ledger.bg,
       appBar: AppBar(
-        backgroundColor: Lit.ground,
+        backgroundColor: Ledger.bg,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.close),
           tooltip: 'Close',
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: Text('TIMER', style: LitType.display(28)),
+        title: Text('TIMER', style: LedgerType.title()),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -92,13 +93,14 @@ class _TimerPickerScreenState extends State<TimerPickerScreen> {
                 ChoiceChip(
                   label: Text(
                     p.block.title,
-                    style: LitType.body(
-                      14,
-                      p.block == b ? Lit.onColour : Lit.ink,
-                    ),
+                    style: LedgerText.bodyText(
+                      p.block == b ? Ledger.bg : Ledger.text,
+                    ).copyWith(fontSize: 14),
                   ),
-                  selectedColor: Lit.ink,
-                  checkmarkColor: Lit.onColour,
+                  backgroundColor: Ledger.card2,
+                  side: BorderSide.none,
+                  selectedColor: Ledger.text,
+                  checkmarkColor: Ledger.bg,
                   selected: p.block == b,
                   onSelected: (_) => _set(() {
                     if (p.block.type == TimerType.amrap) {
@@ -133,93 +135,101 @@ class _TimerPickerScreenState extends State<TimerPickerScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          ...switch (b.type) {
-            TimerType.emom => [
-              stepper(
-                label: 'Rounds',
-                value: '${b.rounds}',
-                onDelta: (d) => _set(
-                  () => TimerBlock.emom(
-                    rounds: b.rounds + d,
-                    periodMs: b.workMs,
-                    leadInMs: b.leadInMs,
-                  ),
-                ),
-              ),
-              stepper(
-                label: 'Every',
-                value: formatClock(b.workMs),
-                onDelta: (d) => _set(
-                  () => TimerBlock.emom(
-                    rounds: b.rounds,
-                    periodMs: b.workMs + d * 15000,
-                    leadInMs: b.leadInMs,
-                  ),
-                ),
-              ),
-            ],
-            TimerType.amrap => [
-              stepper(
-                label: 'Cap',
-                value: formatClock(b.capMs),
-                onDelta: (d) => _set(
-                  () => TimerBlock.amrap(
-                    capMs: b.capMs + d * 60000,
-                    leadInMs: b.leadInMs,
-                    warnMs: _warnMs < b.capMs + d * 60000 ? _warnMs : 0,
-                  ),
-                ),
-              ),
-            ],
-            TimerType.interval => [
-              stepper(
-                label: 'Rounds',
-                value: '${b.rounds}',
-                onDelta: (d) => _set(
-                  () => TimerBlock.interval(
-                    workMs: b.workMs,
-                    restMs: b.restMs,
-                    rounds: b.rounds + d,
-                    leadInMs: b.leadInMs,
-                  ),
-                ),
-              ),
-              stepper(
-                label: 'Work',
-                value: formatClock(b.workMs),
-                onDelta: (d) => _set(
-                  () => TimerBlock.interval(
-                    workMs: b.workMs + d * 5000,
-                    restMs: b.restMs,
-                    rounds: b.rounds,
-                    leadInMs: b.leadInMs,
-                  ),
-                ),
-              ),
-              stepper(
-                label: 'Rest',
-                value: formatClock(b.restMs),
-                onDelta: (d) => _set(
-                  () => TimerBlock.interval(
-                    workMs: b.workMs,
-                    restMs: b.restMs + d * 5000,
-                    rounds: b.rounds,
-                    leadInMs: b.leadInMs,
-                  ),
-                ),
-              ),
-            ],
-          },
+          LedgerCard(
+            margin: EdgeInsets.zero,
+            child: Column(
+              children: [
+                ...switch (b.type) {
+                  TimerType.emom => [
+                    stepper(
+                      label: 'Rounds',
+                      value: '${b.rounds}',
+                      onDelta: (d) => _set(
+                        () => TimerBlock.emom(
+                          rounds: b.rounds + d,
+                          periodMs: b.workMs,
+                          leadInMs: b.leadInMs,
+                        ),
+                      ),
+                    ),
+                    stepper(
+                      label: 'Every',
+                      value: formatClock(b.workMs),
+                      onDelta: (d) => _set(
+                        () => TimerBlock.emom(
+                          rounds: b.rounds,
+                          periodMs: b.workMs + d * 15000,
+                          leadInMs: b.leadInMs,
+                        ),
+                      ),
+                    ),
+                  ],
+                  TimerType.amrap => [
+                    stepper(
+                      label: 'Cap',
+                      value: formatClock(b.capMs),
+                      onDelta: (d) => _set(
+                        () => TimerBlock.amrap(
+                          capMs: b.capMs + d * 60000,
+                          leadInMs: b.leadInMs,
+                          warnMs: _warnMs < b.capMs + d * 60000 ? _warnMs : 0,
+                        ),
+                      ),
+                    ),
+                  ],
+                  TimerType.interval => [
+                    stepper(
+                      label: 'Rounds',
+                      value: '${b.rounds}',
+                      onDelta: (d) => _set(
+                        () => TimerBlock.interval(
+                          workMs: b.workMs,
+                          restMs: b.restMs,
+                          rounds: b.rounds + d,
+                          leadInMs: b.leadInMs,
+                        ),
+                      ),
+                    ),
+                    stepper(
+                      label: 'Work',
+                      value: formatClock(b.workMs),
+                      onDelta: (d) => _set(
+                        () => TimerBlock.interval(
+                          workMs: b.workMs + d * 5000,
+                          restMs: b.restMs,
+                          rounds: b.rounds,
+                          leadInMs: b.leadInMs,
+                        ),
+                      ),
+                    ),
+                    stepper(
+                      label: 'Rest',
+                      value: formatClock(b.restMs),
+                      onDelta: (d) => _set(
+                        () => TimerBlock.interval(
+                          workMs: b.workMs,
+                          restMs: b.restMs + d * 5000,
+                          rounds: b.rounds,
+                          leadInMs: b.leadInMs,
+                        ),
+                      ),
+                    ),
+                  ],
+                },
+              ],
+            ),
+          ),
           const SizedBox(height: 12),
           Text(
-            'Total ${formatClock(b.totalMs)}. Buzzes with the screen off.',
-            style: LitType.body(14, Lit.inkSecondary, FontWeight.w600),
+            'Total ${formatClock(b.totalMs)}',
+            style: LedgerText.caption(Ledger.text2),
           ),
           const SizedBox(height: 20),
           BigButton(
             label: 'ADD ${b.type.wire.toUpperCase()}',
-            colour: Lit.legs,
-            ink: Lit.onColour,
+            colour: Ledger.text,
+            ink: Ledger.bg,
+            radius: LedgerRadius.button,
             onTap: () => Navigator.of(context).pop(b),
             semanticLabel: 'Add ${b.title}',
           ),
@@ -266,7 +276,7 @@ class _Stepper extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 6),
     child: Row(
       children: [
-        Expanded(child: Text(label, style: LitType.body(17))),
+        Expanded(child: Text(label, style: LedgerText.bodyL())),
         _Round(
           Icons.remove,
           'Less $label',
@@ -277,7 +287,7 @@ class _Stepper extends StatelessWidget {
           child: Text(
             value,
             textAlign: TextAlign.center,
-            style: LitType.display(30),
+            style: LedgerType.displayS(),
           ),
         ),
         _Round(Icons.add, 'More $label', canDelta(1) ? () => onDelta(1) : null),
@@ -299,7 +309,10 @@ class _Round extends StatelessWidget {
     iconSize: 24,
     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
     style: IconButton.styleFrom(
-      side: const BorderSide(color: Lit.ink, width: 1.5),
+      backgroundColor: Ledger.card2,
+      foregroundColor: Ledger.text,
+      disabledBackgroundColor: Ledger.card2,
+      disabledForegroundColor: Ledger.text3,
     ),
     onPressed: onTap,
   );
