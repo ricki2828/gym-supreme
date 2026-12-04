@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/app/feature_flags.dart';
@@ -355,5 +356,28 @@ void main() {
     await tapKey(tester, 'settings.notifications');
     // An OS page, not a screen of ours: the host call is the proof.
     expect(notifications.calls, ['settings']);
+  });
+
+  testWidgets('tab labels are 13 and stay on one line at 1.3x, 360 wide', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360 * 2, 800 * 2);
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(MaterialApp(home: GymRoot(deps: deps)));
+    await tester.pumpAndSettle();
+    for (final label in ['Today', 'History', 'Progress', 'Settings']) {
+      final p = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text(label),
+        ),
+      );
+      expect(p.text.style?.fontSize, 13, reason: label);
+      // One line is 13 x 1.3 x (18 / 13) = 23.4 high; two would be 46.8.
+      expect(p.size.height, lessThan(30), reason: '$label wrapped');
+    }
   });
 }

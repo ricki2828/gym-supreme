@@ -8,6 +8,10 @@ import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/notification_access.dart';
 import 'package:gym_supreme/screens/progress_model.dart';
 
+import 'package:gym_supreme/screens/view_models.dart';
+import 'package:gym_supreme/widgets/cut2/rotation_hero.dart';
+
+import '../screens/fixtures.dart' show pushPlan;
 import '../screens/flaky_port.dart';
 import '../screens/nav_helpers.dart';
 import '../screens/progress_fixtures.dart';
@@ -79,11 +83,12 @@ void main() {
     String name, {
     double textScale = 1.0,
     bool reduce = false,
+    Widget? hero,
   }) async {
     ledgerPhone(tester, textScale: textScale);
     await tester.pumpWidget(
       ledgerWrap(
-        GymRoot(deps: deps, onOpenDiagnostics: () async {}),
+        GymRoot(deps: deps, onOpenDiagnostics: () async {}, todayHero: hero),
         reduceMotion: reduce,
       ),
     );
@@ -115,4 +120,52 @@ void main() {
       (t) => shot(t, tab, 'ledger_tab_${slug}_reduce', reduce: true),
     );
   }
+
+  // Ricki's build has rotation on, so his Today leads with the hero. The flag
+  // is compile-time (goldens are drawn flags-off), so the hero card is
+  // injected, as the today_hero_* goldens do.
+  Widget rotationHero() => RotationHeroCard(
+    type: WorkoutType.push,
+    title: 'Push',
+    dayLine: 'ROTATION · DAY 1 OF 3',
+    muscleLine: 'Chest · Shoulders · Triceps',
+    plan: pushPlan,
+    gymName: 'Condo gym',
+    alternatives: const [('pull', 'Pull'), ('legs', 'Legs')],
+    onStart: () {},
+    onAlternative: (_) {},
+    onPickMuscles: () {},
+    onGymTap: () {},
+    onRotation: () {},
+  );
+
+  testWidgets(
+    'Today rotation default',
+    (t) => shot(
+      t,
+      'Today',
+      'ledger_tab_today_rotation_default',
+      hero: rotationHero(),
+    ),
+  );
+  testWidgets(
+    'Today rotation 1.3x',
+    (t) => shot(
+      t,
+      'Today',
+      'ledger_tab_today_rotation_1_3x',
+      textScale: 1.3,
+      hero: rotationHero(),
+    ),
+  );
+  testWidgets(
+    'Today rotation reduce motion',
+    (t) => shot(
+      t,
+      'Today',
+      'ledger_tab_today_rotation_reduce',
+      reduce: true,
+      hero: rotationHero(),
+    ),
+  );
 }

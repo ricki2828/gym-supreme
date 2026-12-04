@@ -111,8 +111,17 @@ class GymDeps {
 /// The app's root: journal recovery on open (plan 7, B1), first run, then
 /// Today / Body / Gyms. The shell sets this as `home`.
 class GymRoot extends StatefulWidget {
-  const GymRoot({super.key, required this.deps, this.onOpenDiagnostics});
+  const GymRoot({
+    super.key,
+    required this.deps,
+    this.onOpenDiagnostics,
+    this.todayHero,
+  });
   final GymDeps deps;
+
+  /// Tests only: stands in for the rotation hero on Today (the flag is
+  /// compile-time, so goldens drawn flags-off inject it). Null in the app.
+  final Widget? todayHero;
 
   /// Dogfood/debug only; null hides the entry.
   /// Opens Diagnostics and completes when he comes back. Today rebuilds
@@ -424,6 +433,7 @@ class _GymRootState extends State<GymRoot> {
         historyEpoch: _historyEpoch,
         deps: widget.deps,
         gym: gym,
+        heroOverride: widget.todayHero,
         pending: _pending,
         onStart: _openPicker,
         onStartPlan: _startPlan,
@@ -555,6 +565,7 @@ class _Today extends StatefulWidget {
     this.onDiscard,
     this.onHistoryChanged,
     this.onOpenHistory,
+    this.heroOverride,
     this.recoveryError,
     this.notificationsOff = false,
     this.onOpenNotificationSettings,
@@ -582,6 +593,9 @@ class _Today extends StatefulWidget {
 
   /// The Last workout card: switch to the History tab.
   final VoidCallback? onOpenHistory;
+
+  /// See [GymRoot.todayHero].
+  final Widget? heroOverride;
 
   @override
   State<_Today> createState() => _TodayState();
@@ -611,17 +625,20 @@ class _TodayState extends State<_Today> {
     final pv = p == null ? null : liveViewOf(p, nowMs: deps.nowMs());
     // F1: with rotation on and nothing paused, Today leads with the next
     // workout; anything the hero cannot show falls back to the old button.
-    final hero = p == null && onStartPlan != null && deps.store != null
-        ? RotationHero.maybe(
-            deps: deps,
-            gym: gym,
-            onStartPlan: onStartPlan!,
-            onPickMuscles: onStart,
-            onSwitchGym: onSwitchGym,
-            onChanged: onHistoryChanged,
-            historyEpoch: widget.historyEpoch,
-          )
-        : null;
+    final hero = p != null
+        ? null
+        : widget.heroOverride ??
+              (onStartPlan != null && deps.store != null
+                  ? RotationHero.maybe(
+                      deps: deps,
+                      gym: gym,
+                      onStartPlan: onStartPlan!,
+                      onPickMuscles: onStart,
+                      onSwitchGym: onSwitchGym,
+                      onChanged: onHistoryChanged,
+                      historyEpoch: widget.historyEpoch,
+                    )
+                  : null);
     final side = ledgerSide(context);
     return SafeArea(
       child: ListView(
