@@ -2321,6 +2321,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
       listening: hold.listening,
       onDown: () => unawaited(hold.press()),
       onUp: () => unawaited(hold.release()),
+      onToggle: () => unawaited(hold.toggle()),
       height: height,
       stacked: stacked,
     );

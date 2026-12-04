@@ -124,6 +124,13 @@ void main() {
             textDirection: TextDirection.ltr,
             textScaler: TextScaler.linear(scale),
           )..layout();
+          // The real font (flutter_test_config loads it), never Ahem: Ahem
+          // draws every glyph one em wide.
+          expect(
+            p.width,
+            isNot(word.length * 14.0 * scale),
+            reason: 'measured with the Ahem test font, not the app font',
+          );
           expect(
             p.width,
             lessThanOrEqualTo(inner),
@@ -138,7 +145,7 @@ void main() {
     (t) => shot(
       t,
       'voice_listening',
-      screen(listening: true, partial: 'eight at twenty two'),
+      screen(listening: true, partial: 'eight at twenty four'),
     ),
   );
   testWidgets(

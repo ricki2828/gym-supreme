@@ -166,7 +166,7 @@ void main() {
     widgets('on the set screen when voice works', (tester) async {
       await mount(tester);
       expect(button, findsOneWidget);
-      expect(find.bySemanticsLabel('Hold to say your set'), findsOneWidget);
+      expect(find.bySemanticsLabel(voiceSemIdle), findsOneWidget);
       expect(find.text(voiceLabelIdle), findsOneWidget);
       await end(tester);
     });
@@ -212,6 +212,52 @@ void main() {
       await holdAndRelease(tester);
       expect(api.micAsks, 1, reason: 'the first press asks once');
       await tester.pump(const Duration(seconds: 11));
+      await end(tester);
+    });
+
+    widgets('TalkBack: a double tap toggles; the 2nd tap logs via Done', (
+      tester,
+    ) async {
+      final h = tester.ensureSemantics();
+      await mount(tester);
+      expect(api.micAsks, 0, reason: 'nothing asked before the first tap');
+      tester.semantics.tap(find.semantics.byLabel(voiceSemIdle));
+      await tester.pump();
+      await tester.pump();
+      expect(api.micAsks, 1, reason: 'asked on the first activation');
+      expect(api.listening, isTrue);
+      expect(find.bySemanticsLabel(voiceSemListening), findsOneWidget);
+      tester.semantics.tap(find.semantics.byLabel(voiceSemListening));
+      await tester.pump();
+      await say(tester, ['${shownReps + 1} at ${kgs(shownLoad)}']);
+      expect(first().state, eng.SetState.done);
+      expect(first().via, eng.SetVia.voice);
+      expect(api.micAsks, 1, reason: 'asked once');
+      await tester.pump(const Duration(seconds: 11));
+      h.dispose();
+      await end(tester);
+    });
+
+    widgets('TalkBack: pause while toggled on cancels, nothing logged', (
+      tester,
+    ) async {
+      final h = tester.ensureSemantics();
+      await mount(tester);
+      tester.semantics.tap(find.semantics.byLabel(voiceSemIdle));
+      await tester.pump();
+      await tester.pump();
+      expect(api.listening, isTrue);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expect(api.listening, isFalse, reason: 'cancel() reached the recogniser');
+      await say(tester, ['${shownReps + 1} at ${kgs(shownLoad)}']);
+      expect(first().state, eng.SetState.pending);
+      expect(api.logged, 0);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pump();
+      expect(find.bySemanticsLabel(voiceSemIdle), findsOneWidget);
+      h.dispose();
       await end(tester);
     });
 

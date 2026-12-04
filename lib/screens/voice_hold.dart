@@ -228,6 +228,18 @@ class VoiceHold extends ChangeNotifier {
 
   /// Finger up (or lifted away): stop listening; a final result may still
   /// come, and counts only while the same set is current.
+  /// The accessibility tap (TalkBack double tap, switch access): the first
+  /// starts listening, the next stops and logs, exactly as press and release.
+  /// Every cancel rule applies as for a hold.
+  Future<void> toggle() async {
+    if (_disposed) return;
+    if (state == VoiceState.idle) {
+      await press();
+    } else if (state == VoiceState.starting || state == VoiceState.listening) {
+      await release();
+    }
+  }
+
   Future<void> release() async {
     if (_disposed) return;
     if (state == VoiceState.starting) {
@@ -447,6 +459,11 @@ class VoiceHold extends ChangeNotifier {
 const voiceLabelIdle = 'HOLD TO SAY';
 const voiceLabelListening = 'SAY IT';
 
+/// What TalkBack reads: with an accessibility service on, a double tap is a
+/// toggle (first starts listening, second stops and logs, as release does).
+const voiceSemIdle = 'Hold to say, or double tap to start';
+const voiceSemListening = 'Listening, double tap to log';
+
 /// HOLD TO SAY, beside DONE. Down starts listening, up (or the finger
 /// leaving) stops. [stacked]: under DONE, full width, shorter.
 class VoiceButton extends StatelessWidget {
@@ -455,6 +472,7 @@ class VoiceButton extends StatelessWidget {
     required this.listening,
     required this.onDown,
     required this.onUp,
+    this.onToggle,
     required this.height,
     this.stacked = false,
   });
@@ -463,6 +481,9 @@ class VoiceButton extends StatelessWidget {
   final bool listening;
   final VoidCallback onDown;
   final VoidCallback onUp;
+
+  /// Semantic tap (accessibility services): toggles listening.
+  final VoidCallback? onToggle;
   final double height;
   final bool stacked;
 
@@ -479,7 +500,8 @@ class VoiceButton extends StatelessWidget {
     final icon = Icon(Icons.mic_rounded, size: stacked ? 24 : 32, color: fg);
     return Semantics(
       button: true,
-      label: 'Hold to say your set',
+      label: listening ? voiceSemListening : voiceSemIdle,
+      onTap: onToggle,
       excludeSemantics: true,
       child: Listener(
         key: const Key('voice.button'),
