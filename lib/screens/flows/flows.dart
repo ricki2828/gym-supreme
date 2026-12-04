@@ -483,13 +483,12 @@ class _GymRootState extends State<GymRoot> {
             backgroundColor: Ledger.bg,
             surfaceTintColor: Colors.transparent,
             indicatorColor: Colors.transparent,
-            labelTextStyle: WidgetStateProperty.resolveWith(
-              (states) => LedgerType.caption(
-                states.contains(WidgetState.selected)
-                    ? Ledger.text
-                    : Ledger.text3,
-              ),
-            ),
+            // Same size; the selected one is heavier as well as brighter.
+            labelTextStyle: WidgetStateProperty.resolveWith((states) {
+              final on = states.contains(WidgetState.selected);
+              return LedgerType.caption(on ? Ledger.text : Ledger.text3)
+                  .copyWith(fontWeight: on ? FontWeight.w700 : FontWeight.w600);
+            }),
             iconTheme: WidgetStateProperty.resolveWith(
               (states) => IconThemeData(
                 color: states.contains(WidgetState.selected)
@@ -2884,18 +2883,25 @@ class _GymFlowState extends State<GymFlow> {
           : () => openStartingWeights(context, widget.deps, _gym.id),
       onRename: _stored == null ? null : _rename,
       onDelete: _stored == null || gyms.length < 2 ? null : _delete,
-      onPickGym: (id) => setState(() {
-        _use(widget.deps.engine.gym(id) ?? _gym);
-      }),
+      onPickGym: (id) async {
+        // Switching gym would drop unsaved ticks: ask first (pushed editor).
+        if (widget.asRoute && _hasUnsaved && !await _askLeave()) return;
+        if (!mounted) return;
+        setState(() => _use(widget.deps.engine.gym(id) ?? _gym));
+      },
       // A new gym starts from the condo preset; he fixes what differs.
-      onAddGym: () => setState(() {
-        _use(
-          widget.deps.engine.gymFromPreset(
-            'condo',
-            name: nextGymName(gyms.map((g) => g.name)),
+      onAddGym: () async {
+        if (widget.asRoute && _hasUnsaved && !await _askLeave()) return;
+        if (!mounted) return;
+        setState(
+          () => _use(
+            widget.deps.engine.gymFromPreset(
+              'condo',
+              name: nextGymName(gyms.map((g) => g.name)),
+            ),
           ),
         );
-      }),
+      },
       onSave: () {
         widget.deps.engine.saveGym(_gym);
         // B11: the backup snapshot follows the save, not only app hide.

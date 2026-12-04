@@ -79,10 +79,7 @@ class _SettingsTabState extends State<SettingsTab> {
     if (mounted) setState(() {});
   }
 
-  String get _profileValue {
-    final p = Profile.load(widget.deps.store);
-    return p.log.isEmpty ? 'Not set' : '${kgText(p.log.last.kg)} kg';
-  }
+  String get _profileValue => profileSummary(Profile.load(widget.deps.store));
 
   String get _startingValue {
     final n = widget.deps.engine.startingWeights().length;
@@ -200,6 +197,18 @@ class _SettingsTabState extends State<SettingsTab> {
       ),
     );
   }
+}
+
+/// What the Profile row shows: whatever is set (latest weigh-in, birth year,
+/// sex), joined by dots; 'Not set' only when nothing is.
+String profileSummary(Profile p) {
+  final parts = [
+    if (p.log.isNotEmpty) '${kgText(p.log.last.kg)} kg',
+    if (p.birthYear != null) 'Born ${p.birthYear}',
+    if (p.sex == 'male') 'Male',
+    if (p.sex == 'female') 'Female',
+  ];
+  return parts.isEmpty ? 'Not set' : parts.join(' · ');
 }
 
 /// A card of rows split by dividers.

@@ -341,6 +341,42 @@ void main() {
       expect(find.byKey(const Key('gym.guard.keep')), findsOneWidget);
     });
 
+    testWidgets('switching gym with a kit tick asks; Keep stays, Leave '
+        'switches', (tester) async {
+      engine.saveGym(engine.gymFromPreset('condo', name: 'Basement'));
+      await pumpRoot(tester);
+      await openGymsEditor(tester);
+      final id = await tickNewKit(tester);
+      final label = find.textContaining('ON THE FLOOR');
+      final ticked = tester.widget<Text>(label).data;
+      await tester.tap(find.text('Basement'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('gym.guard.keep')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('gym.guard.keep')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(label).data, ticked, reason: 'ticks kept');
+
+      await tester.tap(find.text('Basement'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('gym.guard.discard')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('gym.guard.keep')), findsNothing);
+      expect(tester.widget<Text>(label).data, isNot(ticked));
+      expect(engine.gym(gymId)!.equipmentIds, isNot(contains(id)));
+    });
+
+    testWidgets('adding a gym with a kit tick asks first', (tester) async {
+      await pumpRoot(tester);
+      await openGymsEditor(tester);
+      await tickNewKit(tester);
+      await tester.tap(find.bySemanticsLabel('Add a gym'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('gym.guard.keep')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('gym.guard.keep')));
+      await tester.pumpAndSettle();
+      expect(engine.gyms(), hasLength(1), reason: 'nothing added');
+    });
+
     testWidgets('no edit: back leaves without asking', (tester) async {
       await pumpRoot(tester);
       await openGymsEditor(tester);
