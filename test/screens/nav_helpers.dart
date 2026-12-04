@@ -50,16 +50,28 @@ Future<void> scrollToTop(WidgetTester tester) async {
 }
 
 /// Brings a card of the gym editor's horizontal row into view (it is a lazy
-/// list: a card scrolled off to the side is not built). Scrolls the page to
-/// the top first, then the row.
+/// list: a card scrolled off to the side is not built). Scrolls the page up
+/// to the heading, so the row exists, then scrolls the row sideways.
 Future<void> revealGymCard(WidgetTester tester, Finder card) async {
-  await scrollToTop(tester);
+  final vertical = find
+      .byWidgetPredicate(
+        (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+      )
+      .first;
+  final heading = find.text('WHERE ARE YOU TRAINING?');
+  if (heading.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(heading, -300, scrollable: vertical);
+  }
+  await tester.ensureVisible(heading);
+  await tester.pumpAndSettle();
   if (card.evaluate().isNotEmpty) return;
-  await tester.scrollUntilVisible(
-    card,
-    100,
-    scrollable: find.byWidgetPredicate(
-      (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
-    ),
+  final row = find.byWidgetPredicate(
+    (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
   );
+  expect(
+    row,
+    findsWidgets,
+    reason: 'the gym cards row is built under the heading',
+  );
+  await tester.scrollUntilVisible(card, 100, scrollable: row.first);
 }
