@@ -55,7 +55,13 @@ void main() {
   setUp(() {
     diagnosticsOpened = 0;
     progressRunner = buildProgressInline;
-    addTearDown(() => progressRunner = (i) => compute(buildProgressFrom, i));
+    // The lift page (flag liftpage) analyses on an isolate by default, which
+    // never completes under fake async: run it inline, as lift_detail_test.
+    liftDetailRunner = buildLiftDetailInline;
+    addTearDown(() {
+      progressRunner = (i) => compute(buildProgressFrom, i);
+      liftDetailRunner = (i) => compute(buildLiftDetailFrom, i);
+    });
     store = eng.MemoryStore();
     engine = eng.GymEngine(
       catalog: progressCatalog,
@@ -229,14 +235,15 @@ void main() {
   ) async {
     await pumpRoot(tester);
     await openTab(tester, 'Progress');
-    final body = find.text('BODY');
+    // Scroll to the section itself, not its heading: the list is lazy and
+    // the heading can be built a step before the section.
+    final body = find.byType(BodySection);
     await tester.scrollUntilVisible(
       body,
       300,
       scrollable: find.byType(Scrollable).first,
     );
     expect(body, findsOneWidget);
-    expect(find.byType(BodySection), findsOneWidget);
   });
 
   testWidgets('Settings: tab (1 tap) and its rows', (tester) async {
