@@ -577,6 +577,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(nextBtn);
       await tester.pumpAndSettle();
+      // ensureVisible scrolled the lazy list down to the row; the up-next
+      // card sits above it and is not built while far off screen. Scroll
+      // back to the top before reading it.
+      await tester.drag(
+        find.byKey(const Key('rest.planner')),
+        const Offset(0, 5000),
+      );
+      await tester.pumpAndSettle();
       expect(name().data, x.name.toUpperCase(), reason: 'X is the up-next');
 
       final s1 = await head();

@@ -3,6 +3,12 @@
 Dogfood releases. The version label is `version:` in pubspec.yaml; API and contract changes are in
 packages/gym_engine/API_CHANGES.md and contracts/CHANGES.md.
 
+## Next (unreleased)
+
+- Good swaps rows add + Queue beside Swap in: it puts the lift at the end of the queue and replaces
+  nothing. On phones where two buttons would squeeze the lift name, the buttons sit under it, so
+  names and reasons are never cut.
+
 ## 0.4.2
 
 The Ledger redesign (dark screens, one pastel card) plus your 4-Dec workout feedback.
@@ -16,7 +22,7 @@ The Ledger redesign (dark screens, one pastel card) plus your 4-Dec workout feed
 - The rest screen is in order: what you just did, the next exercise, then everything else grouped as
   In your plan, Good swaps (with what each one replaces), Not today (with why) and the rest folded
   away. Groups have icons and words, not colour alone. The equipment filters stay, and + Queue is
-  still on each row.
+  still on the In your plan and other rows (Good swaps offer Swap in).
 - Live screens, tab bar (Today, History, Progress, Settings) and Diagnostics (under Settings, Debug)
   follow the Ledger look.
 

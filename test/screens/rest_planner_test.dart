@@ -409,6 +409,83 @@ void main() {
       );
     });
 
+    testWidgets('360 @1.0: a two-button good-swap row stacks; name not cut, '
+        'subline <= 2 lines, buttons below the text', (tester) async {
+      screen(tester, 360, 900);
+      await tester.pumpWidget(host(planner: fakePlanner()));
+      final row = find.byKey(const Key('planner.row.machine-press'));
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      RenderParagraph para(Finder f) => tester.renderObject<RenderParagraph>(f);
+      final name = find.descendant(
+        of: row,
+        matching: find.text('Machine chest press'),
+      );
+      expect(para(name).didExceedMaxLines, isFalse, reason: 'name not cut');
+      final sub = find.descendant(
+        of: row,
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is Text &&
+              (w.data ?? '') == 'Chest · instead of Incline dumbbell press',
+        ),
+      );
+      // RenderParagraph has no line metrics: lay the same text out at the
+      // paragraph's width and count lines.
+      final rp = para(sub);
+      final tp = TextPainter(
+        text: rp.text,
+        textDirection: rp.textDirection,
+        textScaler: rp.textScaler,
+      )..layout(maxWidth: rp.size.width);
+      expect(tp.computeLineMetrics().length, lessThanOrEqualTo(2));
+      tp.dispose();
+      final swap = find.byKey(const Key('planner.swap.machine-press'));
+      expect(
+        tester.getTopLeft(swap).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(sub).dy),
+        reason: 'the buttons sit under the text, not beside it',
+      );
+    });
+
+    testWidgets('+ Queue on a good swap queues it and does not swap', (
+      tester,
+    ) async {
+      phone(tester);
+      final queue = <String>[];
+      final swap = <(String, String)>[];
+      await tester.pumpWidget(
+        host(
+          planner: fakePlanner(
+            onQueue: (id) async {
+              queue.add(id);
+              return PlanResult.added;
+            },
+            onSwap: (a, b) async {
+              swap.add((a, b));
+              return PlanResult.added;
+            },
+          ),
+        ),
+      );
+      final q = find.byKey(const Key('planner.queue.pushup-w'));
+      expect(q, findsOneWidget);
+      expect(find.byKey(const Key('planner.swap.pushup-w')), findsOneWidget);
+      expect(find.bySemanticsLabel('Queue Push-up, weighted'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Swap in Push-up, weighted instead of Cable fly'),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(q);
+      await tester.pumpAndSettle();
+      await tester.tap(q); // one tap
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(queue, ['pushup-w']);
+      expect(swap, isEmpty, reason: 'the in-plan lift stays');
+      expect(find.text('Push-up, weighted added to the end.'), findsOneWidget);
+    });
+
     testWidgets('Next, Add anyway and Swap in call the controller by id', (
       tester,
     ) async {
