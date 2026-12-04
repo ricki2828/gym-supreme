@@ -13,12 +13,16 @@ import android.os.Bundle
 import android.util.Log
 import androidx.health.connect.client.PermissionController
 import app.gymsupreme.health.HealthApiImpl
+import app.gymsupreme.voice.VoiceApiImpl
+import app.gymsupreme.voice.VoiceEventStream
 import app.gymsupreme.platform.HealthApi
 import android.view.WindowManager
 import app.gymsupreme.platform.GymHostApi
 import app.gymsupreme.platform.FlutterError
 import app.gymsupreme.platform.HostInfo
 import app.gymsupreme.platform.SnapshotsStreamHandler
+import app.gymsupreme.platform.VoiceApi
+import app.gymsupreme.platform.VoiceEventsStreamHandler
 import app.gymsupreme.platform.WorkoutApi
 import app.gymsupreme.workout.Features
 import app.gymsupreme.workout.SessionSelfTest
@@ -38,6 +42,7 @@ import java.util.UUID
 class MainActivity : FlutterActivity() {
     private var spike: SpikeChannel? = null
     private var snapshots: SnapshotsStream? = null
+    private var voice: VoiceApiImpl? = null
     private var selftestPending = false
     private var sessionStepPending: String? = null
 
@@ -87,6 +92,10 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == MIC_REQUEST_CODE) {
+            resolveMic(grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED)
+            return
+        }
         if (requestCode == HEALTH_REQUEST_CODE) {
             resolveHealth(permissions.filterIndexed { i, _ -> grantResults.getOrNull(i) == PackageManager.PERMISSION_GRANTED }.toSet())
             return
@@ -136,6 +145,38 @@ class MainActivity : FlutterActivity() {
         val cb = healthCallback ?: return
         healthCallback = null
         cb(granted)
+    }
+
+    /** The one in-flight requestMicPermission call (voice, Dart awaits it). */
+    private var micCallback: ((Result<Boolean>) -> Unit)? = null
+
+    /**
+     * RECORD_AUDIO for voice logging. Flag off: false, nothing asked. Asks once; if Android will no
+     * longer show the dialog (refused before and no rationale to show) it answers false without
+     * asking, so the UI points to settings and never loops.
+     */
+    fun requestMicPermission(callback: (Result<Boolean>) -> Unit) {
+        val prefs = getSharedPreferences(VOICE_PREFS, Context.MODE_PRIVATE)
+        when {
+            !Features.voice -> callback(Result.success(false))
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED ->
+                callback(Result.success(true))
+            prefs.getBoolean(MIC_ASKED, false) && !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO) ->
+                callback(Result.success(false))
+            micCallback != null ->
+                callback(Result.failure(FlutterError("already_pending", "a microphone permission request is open", null)))
+            else -> {
+                micCallback = callback
+                prefs.edit().putBoolean(MIC_ASKED, true).apply()
+                requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), MIC_REQUEST_CODE)
+            }
+        }
+    }
+
+    private fun resolveMic(granted: Boolean) {
+        val cb = micCallback ?: return
+        micCallback = null
+        cb(Result.success(granted))
     }
 
     /** The one in-flight pickImportFile call (Dart awaits it). */
@@ -267,6 +308,12 @@ class MainActivity : FlutterActivity() {
             HealthApi.setUp(messenger, HealthApiImpl(applicationContext) { perms, cb -> requestHealthPermissions(perms, cb) })
         }
         SpikeLog.write(this, SpikeLog.line("health_api").put("registered", Features.health))
+        // Voice (flag `voice`): always registered; with the flag off every call answers "unavailable" and
+        // no Android speech class is touched.
+        val voiceStream = VoiceEventStream().also { VoiceEventsStreamHandler.register(messenger, it) }
+        voice = VoiceApiImpl(applicationContext, voiceStream, { cb -> requestMicPermission(cb) })
+        VoiceApi.setUp(messenger, voice)
+        SpikeLog.write(this, SpikeLog.line("voice_api").put("enabled", Features.voice))
         snapshots = SnapshotsStream(this).also { SnapshotsStreamHandler.register(messenger, it) }
         spike = SpikeChannel(this, messenger)
     }
@@ -275,10 +322,14 @@ class MainActivity : FlutterActivity() {
         resolveNotif(false, "activity_gone")
         resolveImport(Result.success(null), "activity_gone", null)
         resolveHealth(emptySet())
+        resolveMic(false)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         GymHostApi.setUp(messenger, null)
         WorkoutApi.setUp(messenger, null)
         HealthApi.setUp(messenger, null)
+        VoiceApi.setUp(messenger, null)
+        voice?.dispose()
+        voice = null
         snapshots?.dispose()
         snapshots = null
         spike?.dispose()
@@ -301,6 +352,11 @@ class MainActivity : FlutterActivity() {
 
         /** Health Connect permission (H1). Distinct from 7301-7303. */
         private const val HEALTH_REQUEST_CODE = 7304
+
+        /** Microphone permission (voice). Distinct from 7301-7304. */
+        private const val MIC_REQUEST_CODE = 7305
+        private const val VOICE_PREFS = "gymsupreme.voice"
+        private const val MIC_ASKED = "mic_asked"
 
         /** pickImportFile refuses anything bigger with `too_large`. */
         const val IMPORT_MAX_BYTES = 8 * 1024 * 1024

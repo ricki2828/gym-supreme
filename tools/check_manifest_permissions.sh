@@ -10,6 +10,9 @@
 #   exactly android.permission.health.WRITE_EXERCISE and (0.4.1, bodyweight import) READ_WEIGHT are
 #   added to the allowlist and required; without it, they are forbidden like any other extra.
 #   Nothing else from Health Connect, ever.
+# - Voice (0.5, flag `voice`): with `voice` in GS_FEATURES exactly android.permission.RECORD_AUDIO is
+#   added to the allowlist and required; without it, it is forbidden like any other extra (no
+#   microphone permission may ever ship in a flag-off build). Never INTERNET: speech is on the phone.
 # Usage: GS_FEATURES=... tools/check_manifest_permissions.sh <apk> <build-tools-dir> <package>
 set -euo pipefail
 APK="${1:?apk}"; BT="${2:?build-tools dir}"; PKG="${3:?package}"
@@ -22,13 +25,15 @@ android.permission.POST_NOTIFICATIONS
 android.permission.VIBRATE
 android.permission.WAKE_LOCK"
 # Parsed like core/flags/FeatureSet: `all` only as the whole string, else trimmed comma names.
-health_on() {
+flag_on() {
   local raw="${GS_FEATURES:-}" x
   [ "$raw" = "all" ] && return 0
   IFS=',' read -ra xs <<< "$raw"
-  for x in "${xs[@]}"; do x="${x#"${x%%[![:space:]]*}"}"; x="${x%"${x##*[![:space:]]}"}"; [ "$x" = health ] && return 0; done
+  for x in "${xs[@]}"; do x="${x#"${x%%[![:space:]]*}"}"; x="${x%"${x##*[![:space:]]}"}"; [ "$x" = "$1" ] && return 0; done
   return 1
 }
+health_on() { flag_on health; }
+voice_on() { flag_on voice; }
 if health_on; then
   allowed="$allowed
 android.permission.health.WRITE_EXERCISE
@@ -36,6 +41,13 @@ android.permission.health.READ_WEIGHT"
   echo "health flag on: WRITE_EXERCISE and READ_WEIGHT required"
 else
   echo "health flag off: no Health Connect permission allowed"
+fi
+if voice_on; then
+  allowed="$allowed
+android.permission.RECORD_AUDIO"
+  echo "voice flag on: RECORD_AUDIO required"
+else
+  echo "voice flag off: no microphone permission allowed"
 fi
 # Allowed but not required: androidx.core adds it when a dependency registers receivers.
 optional="$PKG.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"

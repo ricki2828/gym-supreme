@@ -25,6 +25,11 @@ abstract final class Features {
   static bool get lockDone => _on('lockdone');
   static bool get health => _on('health');
 
+  /// Voice logging (hold to talk, on-device speech only). Kotlin reads the same
+  /// flag (`Features.voice`); RECORD_AUDIO is merged only with it. Not in
+  /// [featuresLogLine] (the emulator smoke compares that line with Kotlin's).
+  static bool get voice => _on('voice');
+
   /// 0.4.1 coach-mode programs (plan gym-supreme-programs.md). Off = today's
   /// behaviour byte-identical. Not in [featuresLogLine] yet (the emulator
   /// smoke checks that line).

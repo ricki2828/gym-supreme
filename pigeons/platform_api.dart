@@ -355,4 +355,102 @@ abstract class WorkoutEvents {
   /// `rev`. No replay: a late subscriber starts from the next change and
   /// reads the current state with [WorkoutApi.readPendingJournal].
   String snapshots();
+
+  /// Voice recogniser events for the current hold (flag `voice`; see
+  /// [VoiceApi]). No replay. Pigeon allows one event-channel API per file, so
+  /// it lives here.
+  VoiceEvent voiceEvents();
+}
+
+// ---- Voice logging, Android side (flag `voice`) ----------------------------
+// On-device speech only: no audio leaves the phone and nothing falls back to a
+// network recogniser. With the flag off every method answers "unavailable" /
+// does nothing and never touches Android's SpeechRecognizer. The heard words
+// travel only on [VoiceEvents]; they are never written to a release log.
+
+/// Why voice is (not) usable right now.
+class VoiceAvailability {
+  VoiceAvailability({required this.onDevice, required this.reason});
+
+  /// True only when Android can recognise speech on this phone, offline.
+  /// False hides the hold-to-talk button; there is no network fallback.
+  bool onDevice;
+
+  /// `ok`, `flag_off`, `api_below_31` (Android 12 is the first release with a
+  /// guaranteed on-device recogniser) or `no_on_device_pack`.
+  String reason;
+}
+
+/// Answer to [VoiceApi.startListening].
+class VoiceStart {
+  VoiceStart({required this.started, required this.reason});
+
+  /// True: the recogniser is listening; events follow on [VoiceEvents].
+  bool started;
+
+  /// `ok`, or why not: `flag_off`, `busy` (already listening),
+  /// `not_on_device` (nothing was created and nothing listens),
+  /// `no_permission` (RECORD_AUDIO is not granted).
+  String reason;
+}
+
+enum VoiceEventType {
+  /// The recogniser is listening.
+  ready,
+
+  /// Partial words; [VoiceEvent.alternatives] has one entry.
+  partial,
+
+  /// The final result after release; up to five alternatives, best first.
+  /// (Named `finalResult`: `final` is a Dart keyword.)
+  finalResult,
+
+  /// [VoiceEvent.errorCode] says what.
+  error,
+}
+
+class VoiceEvent {
+  VoiceEvent({required this.type, required this.alternatives, this.errorCode});
+
+  VoiceEventType type;
+  List<String> alternatives;
+
+  /// For [VoiceEventType.error]: `not_on_device`, `no_permission`,
+  /// `no_match`, `speech_timeout`, `audio`, `client`, `busy`,
+  /// `language_unavailable`, `network` (never expected: the recogniser is
+  /// on-device), `server`, `unknown`.
+  String? errorCode;
+}
+
+@HostApi()
+abstract class VoiceApi {
+  /// Whether voice can work here. Creates no recogniser.
+  VoiceAvailability voiceAvailable();
+
+  /// Asks for RECORD_AUDIO on first use and answers whether it is granted.
+  /// It asks once; after a refusal that Android will not show again it
+  /// answers false without asking (the UI points to settings). Flag off:
+  /// false, nothing asked.
+  @async
+  bool requestMicPermission();
+
+  /// Press: start listening. Refuses (see [VoiceStart.reason]) instead of
+  /// ever using a network recogniser, and also emits an error event.
+  VoiceStart startListening();
+
+  /// Release: stop listening; the final result follows as an event.
+  void stopListening();
+
+  /// Drop the utterance; no final result follows.
+  void cancel();
+
+  /// Two short buzzes: logged.
+  void voiceLogged();
+
+  /// One long buzz: not caught.
+  void voiceMissed();
+
+  /// Speaks [text] only when the audio output is a headset (wired, USB or
+  /// Bluetooth). Never on the speaker. Returns whether it was spoken.
+  bool speakIfHeadset(String text);
 }
