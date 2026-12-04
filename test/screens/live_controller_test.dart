@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_engine/cut2.dart' as c2;
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/app/workout_port.dart';
 import 'package:gym_supreme/screens/live_controller.dart';
@@ -983,6 +984,63 @@ void main() {
       // The current exercise never moves.
       expect(await c.slotNext(ids.first), PlanResult.unchanged);
       expect(await c.queueEnd(ids.first), PlanResult.unchanged);
+    });
+
+    group('swapIn', () {
+      test('swaps a waiting lift for a new one: one rev, same count', () async {
+        await startPush();
+        final ids = order();
+        final cand = fresh();
+        final rev = port.rev;
+        expect(await c.swapIn(ids.last, cand.exerciseId), PlanResult.added);
+        expect(port.rev, rev + 1);
+        final after = order();
+        expect(after.length, ids.length);
+        expect(after, isNot(contains(ids.last)));
+        expect(after.last, cand.exerciseId);
+      });
+
+      test(
+        'Done then swapIn the same lift: unchanged, nothing written',
+        () async {
+          await startPush();
+          final first = order().first;
+          await c.load(1);
+          await c.done(); // a set of the first lift is logged
+          final before = order();
+          final rev = port.rev;
+          final cand = fresh();
+          expect(await c.swapIn(first, cand.exerciseId), PlanResult.unchanged);
+          expect(port.rev, rev, reason: 'no write');
+          expect(order(), before);
+        },
+      );
+
+      test('the new lift is already waiting: unchanged', () async {
+        await startPush();
+        final ids = order();
+        final before = [...ids];
+        final rev = port.rev;
+        expect(await c.swapIn(ids.last, ids[1]), PlanResult.unchanged);
+        expect(port.rev, rev);
+        expect(order(), before);
+      });
+
+      test('a timer block on the current lift: unchanged', () async {
+        await startPush();
+        await c.addTimer(c2.TimerBlock.emom(rounds: 2));
+        final first = c.snapshot!.exercises[c.snapshot!.current!.exercise];
+        expect(c.snapshot!.currentSet!.block, isNotNull);
+        final before = order();
+        final rev = port.rev;
+        final cand = fresh();
+        expect(
+          await c.swapIn(first.exerciseId, cand.exerciseId),
+          PlanResult.unchanged,
+        );
+        expect(port.rev, rev);
+        expect(order(), before);
+      });
     });
 
     test('works while resting, and after Do later and What is next', () async {

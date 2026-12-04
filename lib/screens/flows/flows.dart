@@ -3054,6 +3054,7 @@ class _WorkoutDetailFlowState extends State<WorkoutDetailFlow> {
   }
 
   void _say(String text) {
+    if (!mounted) return;
     ScaffoldMessenger.maybeOf(context)
         ?.showSnackBar(SnackBar(content: Text(text)));
   }
@@ -3077,10 +3078,28 @@ class _WorkoutDetailFlowState extends State<WorkoutDetailFlow> {
     final st = _deps.store;
     if (st == null) return;
     final edits = eng.halveEdits(lines);
+    // Answer first: if the dismiss write fails nothing is halved, and if the
+    // edit fails the answer is taken back, so a retry can never halve twice.
+    try {
+      eng.dismissPerHand(st, widget.uuid);
+    } on Object catch (e) {
+      _say('Could not save: ${_failure(e)}.');
+      return;
+    }
     try {
       _deps.engine.editWorkout(widget.uuid, edits);
-      eng.dismissPerHand(st, widget.uuid);
+    } on Object catch (e) {
+      try {
+        eng.restorePerHand(st, widget.uuid);
+      } on Object catch (_) {
+        // Best effort: the edit failed, so nothing was halved either way.
+      }
+      _say('Could not save: ${_failure(e)}.');
+      return;
+    }
+    try {
       _saved();
+      if (!mounted) return;
       final n = edits.length;
       ScaffoldMessenger.maybeOf(context)
         ?..hideCurrentSnackBar()

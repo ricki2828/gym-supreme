@@ -68,7 +68,7 @@ final plannerRows = [
     equipment: 'Bodyweight',
     unit: eng.LoadUnit.bodyweight,
     group: eng.PlanGroup.goodSwap,
-    reason: 'Chest · triceps · instead of Cable fly',
+    reason: 'Chest · instead of Cable fly',
     replacesId: 'cable-fly',
     replacesName: 'Cable fly',
   ),

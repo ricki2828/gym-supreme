@@ -19,6 +19,28 @@ const perHandLabelSinceKey = 'per_hand_label_since';
 /// JSON list of workout uuids whose card was answered or halved.
 const perHandDismissedKey = 'per_hand_halve_dismissed';
 
+/// The first app version (major, minor, patch) whose dumbbell weights read
+/// "each hand". A workout logged by an older build used the old wording.
+/// Must match the pubspec version of the release that ships D1.
+const perHandLabelBuild = (0, 4, 2);
+
+/// (major, minor, patch) from the head of a workout's `appVersion`
+/// ("0.4.1+1041 dogfood abc", "0.2.0+20", "0.1.0"), or null when it does not
+/// start with three numbers ("local+7", empty). Compared as numbers, never
+/// as strings.
+(int, int, int)? parseAppVersion(String v) {
+  final m = RegExp(r'^\s*(\d+)\.(\d+)\.(\d+)').firstMatch(v);
+  if (m == null) return null;
+  return (int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
+}
+
+bool _olderThanLabel((int, int, int) v) {
+  const b = perHandLabelBuild;
+  if (v.$1 != b.$1) return v.$1 < b.$1;
+  if (v.$2 != b.$2) return v.$2 < b.$2;
+  return v.$3 < b.$3;
+}
+
 /// Smallest step used to round a halved load when the gym lists no weights.
 const halveFallbackStepG = 500;
 
@@ -116,8 +138,10 @@ extension HalveLineText on HalveLine {
 
 /// Half of [loadG], on the nearest of [stepsG] (the gym's dumbbell weights);
 /// with none, the nearest 0.5 kg. A tie takes the lower one. Never below the
-/// smallest step (an edit to 0 is refused by the engine).
-int halveLoadG(int loadG, List<int> stepsG) {
+/// smallest step (an edit to 0 is refused by the engine). Null when half is
+/// off the gym's list by more than one step (40 kg with weights from 30 kg:
+/// the nearest, 30, is not half): that line is left off the card.
+int? halveLoadG(int loadG, List<int> stepsG) {
   final target = loadG / 2;
   if (stepsG.isEmpty) {
     final k = (target / halveFallbackStepG).floor();
@@ -125,6 +149,14 @@ int halveLoadG(int loadG, List<int> stepsG) {
     final hi = lo + halveFallbackStepG;
     final pick = (target - lo) <= (hi - target) ? lo : hi;
     return pick < halveFallbackStepG ? halveFallbackStepG : pick;
+  }
+  final sorted = [...stepsG]..sort();
+  final gap = sorted.length > 1 ? sorted[1] - sorted[0] : halveFallbackStepG;
+  final topGap = sorted.length > 1
+      ? sorted.last - sorted[sorted.length - 2]
+      : halveFallbackStepG;
+  if (target < sorted.first - gap || target > sorted.last + topGap) {
+    return null;
   }
   var best = stepsG.first;
   for (final s in stepsG) {
@@ -155,39 +187,53 @@ List<HalveLine> halveLines(
     (groups[key] ??= []).add(s);
   }
   return [
-    for (final key in order)
-      () {
-        final sets = groups[key]!;
-        final first = sets.first;
-        final from = first.loadG!;
-        final to = halveLoadG(from, stepsOf(first.exerciseId));
-        final reps = {for (final s in sets) s.reps}.length == 1
-            ? first.reps
-            : null;
-        return HalveLine(
-          exerciseId: first.exerciseId,
-          name: first.exerciseName,
-          sets: sets.length,
-          reps: reps,
-          fromG: from,
-          toG: to,
-          edits: [for (final s in sets) HalveEdit(s.setId, from, to, s.reps!)],
-        );
-      }(),
+    for (final line in [
+      for (final key in order)
+        () {
+          final sets = groups[key]!;
+          final first = sets.first;
+          final from = first.loadG!;
+          final to = halveLoadG(from, stepsOf(first.exerciseId));
+          if (to == null) return null;
+          final reps = {for (final s in sets) s.reps}.length == 1
+              ? first.reps
+              : null;
+          return HalveLine(
+            exerciseId: first.exerciseId,
+            name: first.exerciseName,
+            sets: sets.length,
+            reps: reps,
+            fromG: from,
+            toG: to,
+            edits: [
+              for (final s in sets) HalveEdit(s.setId, from, to, s.reps!),
+            ],
+          );
+        }(),
+    ])
+      if (line != null) line,
   ];
 }
 
-/// The card's lines for [w], or null when it must not show: no label-since
-/// stamp yet, the workout ended at or after it, it was answered already, or
-/// it has no counted dumbbell set.
+/// The card's lines for [w], or null when it must not show: logged by a build
+/// that already says "each hand" (or, with no readable version, ended at or
+/// after the label-since stamp), answered or halved already, or no counted
+/// dumbbell set.
 List<HalveLine>? halveCardFor(
   WorkoutRecord w,
   Catalog catalog,
   HistoryStore store,
   List<int> Function(String exerciseId) stepsOf,
 ) {
-  final since = perHandLabelSince(store);
-  if (since == null || w.endedAtMs >= since) return null;
+  // Era: the workout's own app version decides (it travels with a backup).
+  // The first-launch stamp is only the fallback for a version we cannot read.
+  final v = parseAppVersion(w.appVersion);
+  if (v != null) {
+    if (!_olderThanLabel(v)) return null;
+  } else {
+    final since = perHandLabelSince(store);
+    if (since == null || w.endedAtMs >= since) return null;
+  }
   if (perHandDismissed(store).contains(w.uuid)) return null;
   final lines = halveLines(w, catalog, stepsOf);
   return lines.isEmpty ? null : lines;

@@ -145,10 +145,7 @@ void main() {
         find.text('Chest · Last 3 sets · 10 × 18 kg each hand'),
         findsOneWidget,
       );
-      expect(
-        find.text('Chest · triceps · instead of Cable fly'),
-        findsOneWidget,
-      );
+      expect(find.text('Chest · instead of Cable fly'), findsOneWidget);
       expect(
         find.text('Front delts already did 6 hard sets today'),
         findsOneWidget,
@@ -368,8 +365,9 @@ void main() {
       await tap('planner.next.incline-db');
       await tap('planner.add.bb-ohp');
       await tap('planner.swap.pushup-w');
+      await tap('planner.queue.incline-db');
       expect(next, ['incline-db']);
-      expect(queue, ['bb-ohp']);
+      expect(queue, ['bb-ohp', 'incline-db']);
       expect(swap, [('cable-fly', 'pushup-w')]);
     });
 
@@ -396,7 +394,7 @@ void main() {
       );
       await swapWith(PlanResult.unchanged);
       expect(
-        find.text('Nothing changed. Cable fly is under way.'),
+        find.text('Nothing changed. That swap is not possible now.'),
         findsOneWidget,
       );
       await swapWith(PlanResult.failed);

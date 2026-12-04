@@ -15,6 +15,7 @@ import 'cut2/rotation.dart';
 import 'cut2/rotation_store.dart';
 import 'import.dart';
 import 'model.dart';
+import 'per_hand_fix.dart' show perHandDismissedKey;
 import 'plan_next.dart';
 import 'session.dart';
 import 'program/derive.dart';
@@ -2187,6 +2188,14 @@ class GymEngine implements GymApi {
             appRestored++;
             if (write) store.saveSetting(e.key, merged);
           }
+        case perHandDismissedKey:
+          // Union with his own list, even when he has one: an answered or
+          // halved workout stays answered after a restore.
+          final merged = _mergeDismissed(own, e.value);
+          if (merged != null) {
+            appRestored++;
+            if (write) store.saveSetting(e.key, merged);
+          }
         case rotationLastSettingKey:
           break; // below, after rotation
         default:
@@ -2233,6 +2242,27 @@ class GymEngine implements GymApi {
   /// The phone's `strength_confirmed` list plus the file's entries for set
   /// ids it lacks, as JSON text; null when the file adds nothing (or either
   /// side is not a list: the phone's text is never replaced by a guess).
+  String? _mergeDismissed(String? own, String file) {
+    try {
+      final theirs = jsonDecode(file);
+      if (theirs is! List) return null;
+      final mine = own == null ? <Object?>[] : jsonDecode(own);
+      if (mine is! List) return null;
+      final have = {
+        for (final x in mine)
+          if (x is String) x,
+      };
+      final add = [
+        for (final x in theirs)
+          if (x is String && have.add(x)) x,
+      ];
+      if (add.isEmpty) return null;
+      return jsonEncode([...have]..sort());
+    } on FormatException {
+      return null;
+    }
+  }
+
   String? _mergeConfirmed(String? own, String file) {
     try {
       final theirs = jsonDecode(file);

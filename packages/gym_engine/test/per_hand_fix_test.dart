@@ -67,6 +67,35 @@ void main() {
     });
   });
 
+  group('halveLoadG off the gym list', () {
+    test('half is more than one step below the lightest weight: null', () {
+      final from30 = [30000, 32500, 35000, 40000];
+      expect(halveLoadG(40000, from30), isNull);
+      expect(halveLoadG(60000, from30), 30000, reason: 'half = 30: exact');
+      expect(halveLoadG(62500, from30), 32500, reason: 'in range');
+      expect(halveLoadG(64000, from30), 32500, reason: 'within one step');
+    });
+
+    test('half is more than one step above the heaviest weight: null', () {
+      expect(halveLoadG(90000, [10000, 12500, 15000]), isNull);
+    });
+
+    test('a line with no half is left off the card', () {
+      final w = rec('w', 1000, [
+        set('a1', 'dumbbell-bench-press', 1, 40000, 10),
+        set('c1', 'incline-dumbbell-press', 1, 36000, 10),
+      ]);
+      final lines = halveLines(
+        w,
+        catalog,
+        (id) => id == 'dumbbell-bench-press'
+            ? [30000, 32500, 35000, 40000]
+            : steps(id),
+      );
+      expect([for (final l in lines) l.exerciseId], ['incline-dumbbell-press']);
+    });
+  });
+
   group('halveLines', () {
     final w = rec('w1', 1000, [
       set('a1', 'dumbbell-bench-press', 1, 40000, 10),
@@ -162,6 +191,63 @@ void main() {
       store.saveSetting(perHandDismissedKey, '{oops');
       expect(perHandDismissed(store), isEmpty);
       expect(halveCardFor(w, catalog, store, steps), isNotNull);
+    });
+  });
+
+  group('era from the workout appVersion', () {
+    final sets = [set('a1', 'dumbbell-bench-press', 1, 40000, 10)];
+    WorkoutRecord at(String v) => WorkoutRecord(
+      uuid: 'v',
+      gymId: 'g',
+      typeId: 'push',
+      muscles: const ['chest'],
+      startedAtMs: 1,
+      tzOffsetMin: 0,
+      endedAtMs: 1000,
+      appVersion: v,
+      sets: sets,
+    );
+
+    test('parseAppVersion reads the real formats, numerically', () {
+      expect(parseAppVersion('0.4.1+1041 dogfood abc'), (0, 4, 1));
+      expect(parseAppVersion('0.2.0+20'), (0, 2, 0));
+      expect(parseAppVersion('0.1.0'), (0, 1, 0));
+      expect(parseAppVersion('0.10.0+1'), (0, 10, 0));
+      expect(parseAppVersion('local+7 dogfood'), isNull);
+      expect(parseAppVersion(''), isNull);
+      expect(parseAppVersion('t'), isNull);
+    });
+
+    test('older build: card, whatever the stamp says (even none)', () {
+      final store = MemoryStore();
+      expect(
+        halveCardFor(at('0.4.1+1041 dogfood x'), catalog, store, steps),
+        isNotNull,
+      );
+      expect(halveCardFor(at('0.1.0'), catalog, store, steps), isNotNull);
+    });
+
+    test('the labelled build or newer: no card, even before the stamp', () {
+      final store = MemoryStore()..saveSetting(perHandLabelSinceKey, '999999');
+      final (a, b, c) = perHandLabelBuild;
+      expect(halveCardFor(at('$a.$b.$c+1'), catalog, store, steps), isNull);
+      expect(
+        halveCardFor(at('$a.${b + 1}.0+1'), catalog, store, steps),
+        isNull,
+      );
+      expect(
+        halveCardFor(at('$a.${b + 6}.0+1'), catalog, store, steps),
+        isNull,
+        reason: '0.10.0 is newer than 0.4.2, not older (no string compare)',
+      );
+    });
+
+    test('no readable version: the stamp decides', () {
+      final store = MemoryStore()..saveSetting(perHandLabelSinceKey, '2000');
+      expect(halveCardFor(at('local+7'), catalog, store, steps), isNotNull);
+      expect(halveCardFor(at(''), catalog, store, steps), isNotNull);
+      store.saveSetting(perHandLabelSinceKey, '500');
+      expect(halveCardFor(at(''), catalog, store, steps), isNull);
     });
   });
 

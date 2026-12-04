@@ -14,16 +14,18 @@ void main() {
       startedAt: DateTime(2026, 12, 2, 9),
       gymName: 'Condo',
       durationS: 3300,
-      volumeKg: 3480,
+      volumeKg: 2280,
       lifts: [
-        for (final n in ['Dumbbell bench press', 'Incline dumbbell press'])
+        for (final l in [
+          ('Dumbbell bench press', 40000),
+          ('Incline dumbbell press', 36000),
+        ])
           DetailLift(
-            name: n,
+            name: l.$1,
             unit: LoadUnit.kgEach,
-            sets: const [
-              DetailSet(loadG: 40000, reps: 10, setId: 'a'),
-              DetailSet(loadG: 40000, reps: 10, setId: 'b'),
-              DetailSet(loadG: 40000, reps: 10, setId: 'c'),
+            sets: [
+              for (final id in ['a', 'b', 'c'])
+                DetailSet(loadG: l.$2, reps: 10, setId: id),
             ],
           ),
       ],
@@ -41,11 +43,6 @@ void main() {
         name: 'Incline dumbbell press',
         logged: 'logged 3 × 10 · 36 kg each hand',
         to: '18 kg',
-      ),
-      HalveLineView(
-        name: 'Barbell Bench Press - Medium Grip',
-        logged: 'logged 3 sets · 32 kg each hand',
-        to: '16 kg',
       ),
     ],
     onHalve: () {},

@@ -194,7 +194,9 @@ class _RestPlannerState extends State<RestPlanner> {
       PlanResult.added =>
         '${c.name} swapped in for ${c.replacesName ?? 'that lift'}.',
       PlanResult.failed => 'Could not save. Nothing changed.',
-      _ => 'Nothing changed. ${c.replacesName ?? 'That lift'} is under way.',
+      // unchanged: the lift has started, the new one is already queued, or
+      // the swap cannot be planned now. The controller does not say which.
+      _ => 'Nothing changed. That swap is not possible now.',
     },
   );
 
@@ -454,13 +456,27 @@ class _RestPlannerState extends State<RestPlanner> {
         onTap: _busy ? null : () => _tap(c, queue: true),
         key: Key('planner.add.${c.exerciseId}'),
       ),
-      _ => _rowButton(
-        'Next',
-        filled: false,
-        muted: false,
-        semantic: 'Do ${c.name} next',
-        onTap: _busy ? null : () => _tap(c, queue: false),
-        key: Key('planner.next.${c.exerciseId}'),
+      _ => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _rowButton(
+            'Next',
+            filled: false,
+            muted: false,
+            semantic: 'Do ${c.name} next',
+            onTap: _busy ? null : () => _tap(c, queue: false),
+            key: Key('planner.next.${c.exerciseId}'),
+          ),
+          const SizedBox(width: 6),
+          _rowButton(
+            '+ Queue',
+            filled: false,
+            muted: true,
+            semantic: 'Add ${c.name} to the end of the queue',
+            onTap: _busy ? null : () => _tap(c, queue: true),
+            key: Key('planner.queue.${c.exerciseId}'),
+          ),
+        ],
       ),
     };
     return Container(
