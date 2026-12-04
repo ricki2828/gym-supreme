@@ -3,9 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/cut2.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
-import 'package:gym_supreme/widgets/cut2/ghost_lines.dart';
-import 'package:gym_supreme/widgets/cut2/timer_panel.dart';
-import 'package:gym_supreme/widgets/lit_widgets.dart';
+import 'package:gym_supreme/widgets/cut2/live_extras.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import 'fixtures.dart';
@@ -88,15 +86,16 @@ void _expectReadable(WidgetTester t, String where) {
     checked++;
     final bg = _backgroundBehind(el);
     final r = _contrast(Color.alphaBlend(c, bg), bg);
-    if (r < 3)
+    if (r < 3) {
       bad.add('icon ${(el.widget as Icon).icon} ${r.toStringAsFixed(2)}:1');
+    }
   }
   expect(checked, greaterThan(5), reason: 'found the screen text ($where)');
   expect(bad, isEmpty, reason: 'unreadable on the live set screen ($where)');
 }
 
-/// The ghost line as LiveFlow builds it.
-Widget _ghostExtra(WorkoutType? type) => Column(
+/// The ghost lines, built by the same helper LiveFlow uses.
+Widget _ghostExtra() => Column(
   crossAxisAlignment: CrossAxisAlignment.start,
   children: [
     for (final v in [
@@ -104,7 +103,7 @@ Widget _ghostExtra(WorkoutType? type) => Column(
       GhostVerdict.behind,
       GhostVerdict.level,
     ])
-      GhostSetLine(
+      liveGhostExtra(
         perHand: true,
         line: SetGhostLine(
           verdict: v,
@@ -117,33 +116,15 @@ Widget _ghostExtra(WorkoutType? type) => Column(
   ],
 );
 
-/// The timer panel as LiveFlow builds it.
-Widget _timerExtra(
-  WorkoutType? type,
-  TimerBlock b,
-  int elapsed,
-  bool running,
-) => Padding(
-  padding: const EdgeInsets.only(top: 12),
-  child: TimerPanel(
-    block: b,
-    elapsedAt: (_) => elapsed,
-    running: running,
-    nowMs: () => 0,
-    onStart: () {},
-    onRound: () {},
-    onFinish: () {},
-  ),
-);
-
-/// ADD TIMER as LiveFlow builds it (classic layout action).
-Widget _addTimer(WorkoutType? type) => BigButton(
-  label: 'ADD TIMER',
-  colour: Ledger.card2,
-  ink: Ledger.text,
-  fontSize: 22,
-  height: 52,
-  onTap: () {},
+/// The timer panel, built by the same helper LiveFlow uses.
+Widget _timerExtra(TimerBlock b, int elapsed, bool running) => liveTimerExtra(
+  block: b,
+  elapsedAt: (_) => elapsed,
+  running: running,
+  nowMs: () => 0,
+  onStart: () {},
+  onRound: () {},
+  onFinish: () {},
 );
 
 Future<void> _pump(
@@ -202,8 +183,8 @@ void main() {
           type: type,
           zones: zones,
           timerBlock: false,
-          extra: _ghostExtra(type),
-          actions: [_addTimer(type)],
+          extra: _ghostExtra(),
+          actions: [liveAddTimerButton(onTap: () {})],
         );
         _expectReadable(t, '$name ghost zones=$zones');
       });
@@ -223,7 +204,7 @@ void main() {
               type: type,
               zones: zones,
               timerBlock: true,
-              extra: _timerExtra(type, b, elapsed, running),
+              extra: _timerExtra(b, elapsed, running),
             );
             _expectReadable(t, '$name ${e.key} t=$elapsed zones=$zones');
           }

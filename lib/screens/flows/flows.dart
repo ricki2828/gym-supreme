@@ -11,9 +11,9 @@ import '../../app/health_weight.dart';
 import '../../app/workout_port.dart';
 import '../../widgets/cut2/amrap_entry.dart';
 import '../../widgets/cut2/ghost_lines.dart';
+import '../../widgets/cut2/live_extras.dart';
 import '../../widgets/cut2/rotation_chip.dart';
 import '../../widgets/cut2/rotation_hero.dart';
-import '../../widgets/cut2/timer_panel.dart';
 import '../../widgets/session_log_sheet.dart';
 import '../cut2/rotation_screen.dart';
 import '../cut2/timer_picker_screen.dart';
@@ -1893,22 +1893,19 @@ class _LiveFlowState extends State<LiveFlow> {
   Widget? _setExtra() {
     final block = c.currentTimer;
     if (Features.timers && block != null) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: TimerPanel(
-          block: block,
-          elapsedAt: c.timerElapsedMs,
-          running: c.timerRunning,
-          nowMs: c.nowMs,
-          onStart: c.startTimer,
-          onRound: c.markRound,
-          onFinish: () => _finishTimer(block),
-        ),
+      return liveTimerExtra(
+        block: block,
+        elapsedAt: c.timerElapsedMs,
+        running: c.timerRunning,
+        nowMs: c.nowMs,
+        onStart: c.startTimer,
+        onRound: c.markRound,
+        onFinish: () => _finishTimer(block),
       );
     }
     if (Features.ghost) {
       final g = c.currentGhost();
-      if (g != null) return GhostSetLine(line: g, perHand: c.currentPerHand);
+      if (g != null) return liveGhostExtra(line: g, perHand: c.currentPerHand);
     }
     return null;
   }
@@ -2156,15 +2153,7 @@ class _LiveFlowState extends State<LiveFlow> {
                         c.active &&
                         c.snapshot?.currentSet != null &&
                         c.currentTimer == null)
-                      BigButton(
-                        label: 'ADD TIMER',
-                        colour: Ledger.card2,
-                        ink: Ledger.text,
-                        fontSize: 22,
-                        height: 52,
-                        onTap: _addTimer,
-                        semanticLabel: 'Add a timer block to this exercise',
-                      ),
+                      liveAddTimerButton(onTap: _addTimer),
                   ],
                 ),
               ),
