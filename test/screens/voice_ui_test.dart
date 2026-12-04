@@ -180,6 +180,31 @@ void main() {
     });
   });
 
+  group('mic permission', () {
+    testWidgets('never asked on open; asked once by the first press', (
+      tester,
+    ) async {
+      await mount(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(api.micAsks, 0, reason: 'mounting the set screen asks nothing');
+      expect(api.starts, isEmpty);
+      await holdAndRelease(tester);
+      expect(api.micAsks, 1, reason: 'the first press asks once');
+      await tester.pump(const Duration(seconds: 11));
+      await end(tester);
+    });
+
+    testWidgets('app pause and resume ask nothing either', (tester) async {
+      await mount(tester);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(api.micAsks, 0);
+      await end(tester);
+    });
+  });
+
   group('what he says', () {
     testWidgets('a set: logged by voice through the Done path', (tester) async {
       await mount(tester);
