@@ -330,20 +330,42 @@ void main() {
       await rack.load(1);
       // Near the target: the 30% jump guard must not be what decides here.
       await rack.setLoad(22500);
-      expect(rack.view()!.loadG, 22500, reason: 'the rack has 22.5 on it');
+      final id = rack.snapshot!.currentSet!.setId;
+      eng.SnapshotSet cur() => rack.snapshot!.exercises
+          .expand((e) => e.sets)
+          .firstWhere((x) => x.setId == id);
+      String why() {
+        final t = rack.voiceTarget();
+        final x = t?.ctx;
+        final bannerText = banner.evaluate().isEmpty
+            ? 'no banner'
+            : find
+                  .descendant(of: banner, matching: find.byType(Text))
+                  .evaluate()
+                  .map((e) => (e.widget as Text).data)
+                  .join(' | ');
+        return 'lift=${rack.view()!.exerciseName} unit=${rack.view()!.unit} '
+            'ctx(unit=${x?.unit} grid=${x?.allowedLoadsG} '
+            'shown=${x?.shownLoadG} reps=${x?.shownReps} '
+            'last=${x?.lastLoadG}/${x?.lastReps}) '
+            'set(state=${cur().state} load=${cur().loadG}) '
+            'banner=[$bannerText] missed=${api.missed} logged=${api.logged}';
+      }
+
+      expect(rack.view()!.unit, LoadUnit.kgEach, reason: why());
+      expect(rack.view()!.loadG, 22500, reason: why());
       final repsNow = rack.view()!.reps;
       await mount(tester, controller: rack);
       await holdAndRelease(tester);
       await say(tester, ['$repsNow at 22']);
-      final set = rack.snapshot!.exercises.first.sets.first;
-      expect(set.state, eng.SetState.pending, reason: '22 is not on the rack');
-      expect(api.missed, 1);
+      expect(cur().state, eng.SetState.pending, reason: '22: ${why()}');
+      expect(api.missed, 1, reason: '22: ${why()}');
       await tester.pump(const Duration(seconds: 11));
       await holdAndRelease(tester);
       await say(tester, ['$repsNow at 22.5']);
-      final done = rack.snapshot!.exercises.first.sets.first;
-      expect(done.state, eng.SetState.done);
-      expect(done.loadG, 22500);
+      expect(cur().state, eng.SetState.done, reason: '22.5: ${why()}');
+      expect(cur().loadG, 22500, reason: '22.5: ${why()}');
+      expect(api.logged, 1, reason: '22.5: ${why()}');
       await tester.pump(const Duration(seconds: 11));
       await tester.pumpWidget(const SizedBox());
       rack.dispose();
