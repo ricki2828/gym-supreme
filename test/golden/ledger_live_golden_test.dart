@@ -131,6 +131,14 @@ void main() {
     height13: 1400,
   );
 
+  // Mixed session (no type colour): same canvas, no type dot.
+  variants(
+    'ledger_live_set_mixed',
+    () => live(liveView(type: null, canSwap: true, undoLabel: undo)),
+    height: 1100,
+    height13: 1400,
+  );
+
   // Rest: the hero holds the clock and the one SKIP REST action; "What's
   // next?" is the card under it.
   variants(

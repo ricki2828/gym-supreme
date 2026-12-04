@@ -1288,7 +1288,7 @@ class _NextStrip extends StatelessWidget {
                     Text(
                       next?.name ?? 'Last lift',
                       key: const Key('live.up_next'),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: _body(16, Ledger.text, FontWeight.w800),
                     ),
@@ -1578,7 +1578,7 @@ class _OrderActions extends StatelessWidget {
           child: Text(
             'Up next: ${view.queue[1].name}',
             key: const Key('live.up_next'),
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: _body(14, ink, FontWeight.w700),
           ),

@@ -1890,7 +1890,9 @@ class _LiveFlowState extends State<LiveFlow> {
 
   /// Under the current set: the timer panel on a timer block, else the
   /// ghost line. Null when both features are off.
-  Widget? _setExtra() {
+  /// [ink]: the set screen's ink (dark on a type colour, light on the Mixed
+  /// dark canvas).
+  Widget? _setExtra(Color ink) {
     final block = c.currentTimer;
     if (Features.timers && block != null) {
       return Padding(
@@ -1903,12 +1905,15 @@ class _LiveFlowState extends State<LiveFlow> {
           onStart: c.startTimer,
           onRound: c.markRound,
           onFinish: () => _finishTimer(block),
+          ink: ink,
         ),
       );
     }
     if (Features.ghost) {
       final g = c.currentGhost();
-      if (g != null) return GhostSetLine(line: g, perHand: c.currentPerHand);
+      if (g != null) {
+        return GhostSetLine(line: g, perHand: c.currentPerHand, ink: ink);
+      }
     }
     return null;
   }
@@ -2145,7 +2150,7 @@ class _LiveFlowState extends State<LiveFlow> {
                   onSwap: _swap,
                   onAddSet: c.addSet,
                   onOpenLog: Features.sessionLog && c.active ? _openLog : null,
-                  setExtra: _setExtra(),
+                  setExtra: _setExtra(v.type?.onColour ?? Lit.ink),
                   restPlanner: _restPlanner(),
                   zones: Features.zones,
                   onAddTimer:
@@ -2162,8 +2167,10 @@ class _LiveFlowState extends State<LiveFlow> {
                         c.currentTimer == null)
                       BigButton(
                         label: 'ADD TIMER',
-                        colour: Lit.onColour.withValues(alpha: 0.12),
-                        ink: Lit.onColour,
+                        colour: (v.type?.onColour ?? Lit.ink).withValues(
+                          alpha: 0.12,
+                        ),
+                        ink: v.type?.onColour ?? Lit.ink,
                         fontSize: 22,
                         height: 52,
                         onTap: _addTimer,

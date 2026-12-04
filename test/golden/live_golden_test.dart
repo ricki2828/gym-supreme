@@ -89,6 +89,20 @@ void main() {
       liveView(restLeftS: 75, type: WorkoutType.pull, name: 'Lat pulldown'),
     ),
   );
+  // Mixed session (no type colour): the dark canvas with light ink.
+  testWidgets(
+    'set, mixed session',
+    (t) => shot(t, 'set_mixed', liveView(type: null, canSwap: true)),
+  );
+  testWidgets(
+    'set, mixed session, zones',
+    (t) => shot(
+      t,
+      'set_mixed_zones',
+      liveView(type: null, canSwap: true),
+      zones: true,
+    ),
+  );
   // F4: the set screen in zones.
   testWidgets(
     'set, zones',

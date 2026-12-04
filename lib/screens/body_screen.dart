@@ -155,10 +155,7 @@ class BodySection extends StatelessWidget {
                 runSpacing: 8,
                 children: [
                   for (final (c, l) in legend) _Key(colour: c, label: l),
-                  _Key(
-                    colour: Ledger.text3.withValues(alpha: 0.5),
-                    label: 'Ready',
-                  ),
+                  const _Key(colour: Ledger.card2, ring: true, label: 'Ready'),
                 ],
               ),
             ],
@@ -194,36 +191,41 @@ String _ago(int days) => switch (days) {
 };
 
 class _Key extends StatelessWidget {
-  const _Key({required this.colour, required this.label});
+  const _Key({required this.colour, required this.label, this.ring = false});
 
   /// Null = the resting hatch.
   final Color? colour;
   final String label;
+
+  /// Draw a text3 outline (the "ready" well).
+  final bool ring;
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      _Swatch(colour: colour),
+      _Swatch(colour: colour, ring: ring),
       const SizedBox(width: 6),
-      Text(label, style: LedgerText.caption(Ledger.text2)),
+      Text(label, style: LedgerType.caption(Ledger.text2)),
     ],
   );
 }
 
 class _Swatch extends StatelessWidget {
-  const _Swatch({this.colour});
+  const _Swatch({this.colour, this.ring = false});
   final Color? colour;
+  final bool ring;
   @override
   Widget build(BuildContext context) => SizedBox(
     width: 12,
     height: 12,
-    child: CustomPaint(painter: _SwatchPainter(colour)),
+    child: CustomPaint(painter: _SwatchPainter(colour, ring)),
   );
 }
 
 class _SwatchPainter extends CustomPainter {
-  _SwatchPainter(this.colour);
+  _SwatchPainter(this.colour, this.ring);
   final Color? colour;
+  final bool ring;
   @override
   void paint(Canvas canvas, Size size) {
     final r = RRect.fromRectAndRadius(
@@ -247,11 +249,21 @@ class _SwatchPainter extends CustomPainter {
       canvas.restore();
     } else {
       canvas.drawRRect(r, Paint()..color = colour!);
+      if (ring) {
+        canvas.drawRRect(
+          r.deflate(0.65),
+          Paint()
+            ..color = Ledger.text3
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.3,
+        );
+      }
     }
   }
 
   @override
-  bool shouldRepaint(_SwatchPainter old) => old.colour != colour;
+  bool shouldRepaint(_SwatchPainter old) =>
+      old.colour != colour || old.ring != ring;
 }
 
 class _MuscleRow extends StatelessWidget {
@@ -274,22 +286,21 @@ class _MuscleRow extends StatelessWidget {
             _Swatch(
               colour: m.resting
                   ? null
-                  : (m.filled
-                        ? BodyScreen._fill(m)
-                        : Ledger.text3.withValues(alpha: 0.5)),
+                  : (m.filled ? BodyScreen._fill(m) : Ledger.card2),
+              ring: !m.resting && !m.filled,
             ),
             const SizedBox(width: 10),
             Expanded(
               child: Text.rich(
                 TextSpan(
                   text: m.name,
-                  style: LedgerText.bodyText(fg)
+                  style: LedgerType.bodyText(fg)
                       .copyWith(fontWeight: FontWeight.w600),
                   children: [
                     if (m.resting)
                       TextSpan(
                         text: '  resting',
-                        style: LedgerText.caption(Ledger.text3),
+                        style: LedgerType.caption(Ledger.text3),
                       ),
                   ],
                 ),

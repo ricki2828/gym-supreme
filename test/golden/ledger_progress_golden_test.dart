@@ -25,7 +25,13 @@ void main() {
     ledgerPhone(tester, textScale: textScale, height: height);
     final home = build();
     await tester.pumpWidget(ledgerWrap(home, reduceMotion: reduce));
-    await tester.pumpAndSettle();
+    // Reduce motion must already be final on the first frame, so it is
+    // pumped once: settling would hide a bar that only reaches height late.
+    if (reduce) {
+      await tester.pump();
+    } else {
+      await tester.pumpAndSettle();
+    }
     expect(tester.takeException(), isNull);
     await expectLater(
       find.byWidget(home),
@@ -135,6 +141,16 @@ void main() {
       'ledger_progress_stale_bodyweight',
       () => progress(staleBodyweight()),
       height: 1750,
+    ),
+  );
+  testWidgets(
+    'stale bodyweight 1.3x',
+    (t) => shot(
+      t,
+      'ledger_progress_stale_bodyweight_1_3x',
+      () => progress(staleBodyweight()),
+      textScale: 1.3,
+      height: 2000,
     ),
   );
   testWidgets(

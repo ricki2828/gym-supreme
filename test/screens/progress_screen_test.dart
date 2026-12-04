@@ -10,6 +10,7 @@ import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/progress_model.dart';
 import 'package:gym_supreme/screens/progress_screen.dart';
 import 'package:gym_supreme/screens/settings_profile.dart';
+import 'package:gym_supreme/widgets/ledger/ledger_widgets.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import 'fixtures.dart';
@@ -139,6 +140,114 @@ void main() {
     );
     await tester.pumpAndSettle();
     expectNamesWrapNotEllipsize(tester);
+  });
+
+  group('topLift (the hero)', () {
+    LiftCard card(String k, double? kg, {bool rough = false}) =>
+        LiftCard(key: k, name: k, bestKg: kg, rough: rough);
+
+    test('a solid lift beats a heavier rough one', () {
+      final top = ProgressScreen.topLift([
+        card('rough-heavy', 120, rough: true),
+        card('solid', 100),
+      ]);
+      expect(top!.key, 'solid');
+    });
+
+    test('the heaviest solid lift wins among solids', () {
+      final top = ProgressScreen.topLift([
+        card('a', 80),
+        card('b', 110),
+        card('c', 95),
+      ]);
+      expect(top!.key, 'b');
+    });
+
+    test('only rough lifts: the heaviest rough one', () {
+      final top = ProgressScreen.topLift([
+        card('a', 60, rough: true),
+        card('b', 70, rough: true),
+      ]);
+      expect(top!.key, 'b');
+    });
+
+    test('a single lift, nothing counted, and no lifts', () {
+      expect(ProgressScreen.topLift([card('only', 50)])!.key, 'only');
+      expect(ProgressScreen.topLift([card('none', null)]), isNull);
+      expect(ProgressScreen.topLift(const []), isNull);
+    });
+
+    testWidgets('the hero names the best\'s date', (tester) async {
+      await pumpScreen(
+        tester,
+        view(sixWeeks(), profile: weighed('2026-11-20')),
+      );
+      final v = view(sixWeeks(), profile: weighed('2026-11-20'));
+      final top = ProgressScreen.topLift(v.cards)!;
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('progress.hero')),
+          matching: find.textContaining('e1RM ${top.bestDate}'),
+        ),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('rise on load', () {
+    Future<List<double>> barHeights(
+      WidgetTester tester, {
+      required bool reduce,
+    }) async {
+      ledgerPhone(tester, height: 1900);
+      await tester.pumpWidget(
+        ledgerWrap(
+          ProgressScreen(
+            view: view(sixWeeks(), profile: weighed('2026-11-20')),
+            onOpenProfile: () {},
+            onOpenLift: (_) {},
+            onConfirm: (_) {},
+          ),
+          reduceMotion: reduce,
+        ),
+      );
+      await tester.pump(); // one frame, no settle
+      return [
+        for (final c in tester.widgetList<Container>(
+          find.descendant(
+            of: find.byKey(const Key('progress.volume')),
+            matching: find.byType(Container),
+          ),
+        ))
+          ?c.constraints?.maxHeight,
+      ];
+    }
+
+    Iterable<double> sparkRises(WidgetTester tester) => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((c) => c.painter)
+        .whereType<LedgerSparklinePainter>()
+        .map((p) => p.rise);
+
+    testWidgets('reduce motion: the first frame is the final state', (
+      tester,
+    ) async {
+      final h = await barHeights(tester, reduce: true);
+      expect(h, isNotEmpty);
+      expect(h.reduce(max), closeTo(64, 0.01), reason: 'tallest bar is full');
+      expect(sparkRises(tester), isNotEmpty);
+      expect(sparkRises(tester).every((r) => r == 1.0), isTrue);
+    });
+
+    testWidgets(
+      'motion on: the first frame is flat (so the test above bites)',
+      (tester) async {
+        final h = await barHeights(tester, reduce: false);
+        expect(h.reduce(max), closeTo(2, 0.01));
+        expect(sparkRises(tester).every((r) => r == 0.0), isTrue);
+        await tester.pumpAndSettle();
+      },
+    );
   });
 
   testWidgets('empty history', (tester) async {
