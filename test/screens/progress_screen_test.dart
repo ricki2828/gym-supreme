@@ -219,7 +219,7 @@ void main() {
             matching: find.byType(Container),
           ),
         ))
-          if (c.constraints?.maxHeight case final h?) h,
+          ?c.constraints?.maxHeight,
       ];
     }
 
