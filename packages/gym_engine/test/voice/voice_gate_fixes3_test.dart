@@ -57,6 +57,50 @@ void main() {
     });
   });
 
+  group('irregular rack (allowedLoadsG)', () {
+    final rack = VoiceContext(
+      unit: SetUnit.kgEach,
+      stepG: 2000,
+      allowedLoadsG: [for (var kg = 2; kg <= 20; kg += 2) kg * 1000, 22500],
+    );
+    test('22.5 and 20 pass, 22 is off the rack', () {
+      expect(parseVoice('22.5 kg', rack), const VoiceSet(loadG: 22500));
+      expect(parseVoice('20 kg', rack), const VoiceSet(loadG: 20000));
+      expect(parseVoice('22 kg', rack), const VoiceUnheard('step'));
+      expect(parseVoice('21 kg', rack), const VoiceUnheard('step'));
+    });
+    test('pairs and bare numbers use the rack too', () {
+      expect(
+        parseVoice('8 at 22.5', rack),
+        const VoiceSet(reps: 8, loadG: 22500),
+      );
+      expect(parseVoice('8 at 22', rack), const VoiceUnheard('step'));
+      // 24 is not on the rack and 8 is: bare 8 is reps (8 kg IS on the rack
+      // but no references -> ambiguous), 22 can only be reps.
+      expect(parseVoice('22', rack), const VoiceSet(reps: 22));
+      expect(parseVoice('8', rack), const VoiceUnheard('ambiguous'));
+    });
+    test('0 is still refused on a loaded lift', () {
+      expect(parseVoice('0 kg', rack), const VoiceUnheard('step'));
+    });
+    test('a step refusal is final across alternatives', () {
+      expect(
+        parseVoiceAlternatives(['22 kg', '22.5 kg'], rack),
+        const VoiceUnheard('step'),
+      );
+    });
+    test('null allowedLoadsG keeps the stepG rule; empty list too', () {
+      expect(parseVoice('22 kg', twoKg), const VoiceSet(loadG: 22000));
+      const empty = VoiceContext(
+        unit: SetUnit.kg,
+        stepG: 2000,
+        allowedLoadsG: [],
+      );
+      expect(parseVoice('23 kg', empty), const VoiceUnheard('step'));
+      expect(parseVoice('22 kg', empty), const VoiceSet(loadG: 22000));
+    });
+  });
+
   group('a step refusal is final', () {
     test('no fall-through to the next alternative', () {
       expect(

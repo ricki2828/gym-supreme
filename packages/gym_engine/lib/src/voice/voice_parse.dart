@@ -109,6 +109,7 @@ class VoiceContext {
   const VoiceContext({
     required this.unit,
     this.stepG,
+    this.allowedLoadsG,
     this.shownLoadG,
     this.shownReps,
     this.lastLoadG,
@@ -121,6 +122,12 @@ class VoiceContext {
   /// The load increment in grams (per hand for dumbbells); null or 0 = no
   /// snapping.
   final int? stepG;
+
+  /// The lift's real allowed weights in grams (per hand for kgEach), for
+  /// kits one step cannot describe (a rack of 2, 4 .. 20, 22.5). When set and
+  /// not empty it replaces [stepG]: a spoken load passes only within 0.05 kg
+  /// of a member (and that member is logged), else "step".
+  final List<int>? allowedLoadsG;
 
   /// What the screen shows now, and what he did last time at this lift.
   final int? shownLoadG;
@@ -536,6 +543,13 @@ VoiceIntent _parseOne(String heard, VoiceContext ctx) {
 /// noise from "10.04"), anything else is off the grid and never snapped to a
 /// neighbour (8 kg on a 2.5 kg step is not 7.5).
 int? _snap(int grams, VoiceContext ctx) {
+  final allowed = ctx.allowedLoadsG;
+  if (allowed != null && allowed.isNotEmpty) {
+    for (final a in allowed) {
+      if ((grams - a).abs() <= _gridNoiseG) return a;
+    }
+    return null;
+  }
   final step = ctx.stepG;
   if (step == null || step <= 0) return grams;
   final near = ((grams + step ~/ 2) ~/ step) * step;
