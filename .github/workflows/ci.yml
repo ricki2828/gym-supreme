@@ -117,8 +117,6 @@ jobs:
       # Every suite below runs and reports even when an earlier one failed (`!cancelled()`); a failed
       # step still fails the job. Engine tests come first: they are fast, pure Dart, and were hidden
       # behind red goldens before (gym #110, 4-Dec).
-      - name: SCRATCH deliberately red (proof for the PR; removed before merge)
-        run: exit 1
       - name: gym_engine tests
         if: ${{ !cancelled() }}
         working-directory: packages/gym_engine
