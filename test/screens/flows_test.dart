@@ -584,10 +584,17 @@ void main() {
       final bEx = s1.exercises.firstWhere((e) => e.exerciseId == up.exerciseId);
       final xReps = xEx.sets.first.targetReps!;
       final bReps = bEx.sets.first.targetReps;
-      await tester.ensureVisible(find.byKey(const Key('rest.change_set')));
-      await tester.tap(find.byKey(const Key('rest.change_set')));
+      final change = find.byKey(const Key('rest.change_set'));
+      expect(change, findsOneWidget);
+      await tester.ensureVisible(change);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('More reps'));
+      await tester.tap(change);
+      await tester.pumpAndSettle();
+      final more = find.bySemanticsLabel('More reps');
+      expect(more, findsOneWidget);
+      await tester.ensureVisible(more);
+      await tester.pumpAndSettle();
+      await tester.tap(more);
       await tester.pumpAndSettle();
       final s2 = await head();
       expect(

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/screens/live_controller.dart' show PlanResult;
@@ -66,10 +67,16 @@ void main() {
       expect(find.text('EVERYTHING ELSE'), findsOneWidget);
       // The steppers are behind "Change set".
       expect(find.bySemanticsLabel('More reps'), findsNothing);
+      expect(find.byKey(const Key('rest.change_set')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('rest.change_set')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('rest.change_set')));
       await tester.pump();
       expect(find.bySemanticsLabel('More reps'), findsOneWidget);
       expect(find.text('Done'), findsOneWidget);
+      expect(find.byKey(const Key('rest.change_set')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('rest.change_set')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('rest.change_set')));
       await tester.pump();
       expect(find.bySemanticsLabel('More reps'), findsNothing);
@@ -326,6 +333,43 @@ void main() {
         host(planner: fakePlanner(calls: calls, revision: 2)),
       );
       expect(calls.length, 2);
+    });
+
+    testWidgets('1.3x: buttons under the text; name on one line, subline '
+        'not cut', (tester) async {
+      screen(tester, 360, 800, scale: 1.3);
+      await tester.pumpWidget(host(planner: fakePlanner()));
+      final row = find.byKey(const Key('planner.row.cable-fly'));
+      await tester.ensureVisible(row);
+      await tester.pump();
+      RenderParagraph para(Finder f) => tester.renderObject<RenderParagraph>(f);
+      final name = find.descendant(of: row, matching: find.text('Cable fly'));
+      final p = para(name);
+      expect(
+        p.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: 9)),
+        hasLength(1),
+        reason: 'name on one line',
+      );
+      final sub = find.descendant(
+        of: row,
+        matching: find.byWidgetPredicate(
+          (w) => w is Text && (w.data ?? '').startsWith('Chest'),
+        ),
+      );
+      expect(para(sub).didExceedMaxLines, isFalse, reason: 'subline not cut');
+      // The buttons sit below the text, right-aligned.
+      final next = find.descendant(
+        of: row,
+        matching: find.byKey(const Key('planner.next.cable-fly')),
+      );
+      expect(
+        tester.getTopLeft(next).dy,
+        greaterThan(tester.getBottomLeft(sub).dy),
+      );
+      expect(
+        tester.getTopRight(next).dx,
+        lessThanOrEqualTo(tester.getTopRight(row).dx),
+      );
     });
 
     testWidgets('Next, Add anyway and Swap in call the controller by id', (

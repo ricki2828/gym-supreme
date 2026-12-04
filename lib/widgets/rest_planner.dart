@@ -479,6 +479,9 @@ class _RestPlannerState extends State<RestPlanner> {
         ],
       ),
     };
+    // Big text: the buttons drop under the name and subline (right-aligned)
+    // so the name keeps its width; the default size keeps one line.
+    final stacked = MediaQuery.textScalerOf(context).scale(16) / 16 >= 1.15;
     return Container(
       key: Key('planner.row.${c.exerciseId}'),
       constraints: const BoxConstraints(minHeight: LedgerSpace.listRowMin),
@@ -488,49 +491,106 @@ class _RestPlannerState extends State<RestPlanner> {
             ? null
             : const Border(top: BorderSide(color: Ledger.divider)),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: const BoxDecoration(
-              color: Ledger.card2,
-              shape: BoxShape.circle,
-            ),
-            child: ExcludeSemantics(child: Icon(icon, size: 18, color: accent)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: stacked
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  c.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: _body(
-                    16,
-                    muted ? Ledger.text2 : Ledger.text,
-                    FontWeight.w800,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: const BoxDecoration(
+                        color: Ledger.card2,
+                        shape: BoxShape.circle,
+                      ),
+                      child: ExcludeSemantics(
+                        child: Icon(icon, size: 18, color: accent),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            c.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: _body(
+                              16,
+                              muted ? Ledger.text2 : Ledger.text,
+                              FontWeight.w800,
+                            ),
+                          ),
+                          // The reason IS the point of a swap / not-today row: it wraps
+                          // in full. Other sublines stop at two lines.
+                          Text(
+                            sub,
+                            maxLines: c.reason != null ? null : 2,
+                            overflow: c.reason != null
+                                ? TextOverflow.visible
+                                : TextOverflow.ellipsis,
+                            style: _body(
+                              13,
+                              muted ? Ledger.text3 : Ledger.text2,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Align(alignment: Alignment.centerRight, child: action),
+              ],
+            )
+          : Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: const BoxDecoration(
+                    color: Ledger.card2,
+                    shape: BoxShape.circle,
+                  ),
+                  child: ExcludeSemantics(
+                    child: Icon(icon, size: 18, color: accent),
                   ),
                 ),
-                // The reason IS the point of a swap / not-today row: it wraps
-                // in full. Other sublines stop at two lines.
-                Text(
-                  sub,
-                  maxLines: c.reason != null ? null : 2,
-                  overflow: c.reason != null
-                      ? TextOverflow.visible
-                      : TextOverflow.ellipsis,
-                  style: _body(13, muted ? Ledger.text3 : Ledger.text2),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        c.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _body(
+                          16,
+                          muted ? Ledger.text2 : Ledger.text,
+                          FontWeight.w800,
+                        ),
+                      ),
+                      // The reason IS the point of a swap / not-today row: it wraps
+                      // in full. Other sublines stop at two lines.
+                      Text(
+                        sub,
+                        maxLines: c.reason != null ? null : 2,
+                        overflow: c.reason != null
+                            ? TextOverflow.visible
+                            : TextOverflow.ellipsis,
+                        style: _body(13, muted ? Ledger.text3 : Ledger.text2),
+                      ),
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 8),
+                action,
               ],
             ),
-          ),
-          const SizedBox(width: 8),
-          action,
-        ],
-      ),
     );
   }
 
