@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:gym_engine/cut2.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
-
 /// Ghost line under the current set, inside the gym hero tile
 /// (LiveScreen.setExtra, R6): `ink` on the hero, never on the canvas.
 /// Renders nothing when there is no ghost (first session at this gym).
