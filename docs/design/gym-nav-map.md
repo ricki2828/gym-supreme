@@ -19,7 +19,7 @@ Bottom tabs, decided 3 Dec: **Today | History | Progress | Settings** (same set 
 | Workout detail | Today > history row | History > row | 1 | 2 | `WorkoutDetailScreen` |
 | Progress | Tab 4 | Progress tab | 0 | 1 | `PROGRESS` |
 | Lift page / dashboard | Progress > lift | same | 1 | 2 | `lift.page` (flag `liftpage`) else `progress.sheet` |
-| Body map | Body tab (tab 2) | Progress > Body switch (Lifts / Body) | 1 | 2 | `BodyScreen`, `DAYS SINCE` |
+| Body map | Body tab (tab 2) | Progress, BODY section (scroll, no extra tap) | 0 | 1 | `BodySection` |
 | Profile (birth year, sex, weigh-ins) | Progress > Profile | Settings > Profile (also Progress > Profile) | 1 | 2 | `profile.year` |
 | Gyms editor | Gyms tab (tab 3), kept mounted | Settings > Gyms, a pushed route with an unsaved-changes guard (B28) | 1 | 2 | `ON THE FLOOR` save bar, `gym.back` |
 | Weight list | Gyms tab > kit row | Settings > Gyms > kit row | 2 | 3 | `WeightListScreen` |

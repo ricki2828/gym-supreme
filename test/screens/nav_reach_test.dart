@@ -224,12 +224,19 @@ void main() {
     );
   });
 
-  testWidgets('Body map: Progress > Body (2 taps)', (tester) async {
+  testWidgets('Body map: Progress > BODY section (1 scroll, 1 tap)', (
+    tester,
+  ) async {
     await pumpRoot(tester);
     await openTab(tester, 'Progress');
-    await tapKey(tester, 'progress.seg.body');
-    expect(find.byType(BodyScreen), findsOneWidget);
-    expect(find.text('DAYS SINCE'), findsOneWidget);
+    final body = find.text('BODY');
+    await tester.scrollUntilVisible(
+      body,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(body, findsOneWidget);
+    expect(find.byType(BodySection), findsOneWidget);
   });
 
   testWidgets('Settings: tab (1 tap) and its rows', (tester) async {

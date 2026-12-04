@@ -1136,9 +1136,6 @@ class _ProgressTabState extends State<ProgressTab> {
   bool _failed = false;
   int _gen = 0;
 
-  /// 0 = lifts (the Progress screen), 1 = the body map (days since).
-  int _section = 0;
-
   @override
   void initState() {
     super.initState();
@@ -1244,52 +1241,37 @@ class _ProgressTabState extends State<ProgressTab> {
     if (mounted) _reload();
   }
 
-  String? get _bodyGymId {
-    if (widget.gymId != null) return widget.gymId;
-    final gyms = widget.deps.engine.gyms();
-    return gyms.isEmpty ? null : gyms.first.id;
-  }
+  /// The body map section (G4); null when there is no gym to read.
+  Widget? get _bodySection {
+    var gymId = widget.gymId;
+    if (gymId == null) {
+      final gyms = widget.deps.engine.gyms();
+      if (gyms.isEmpty) return null;
+      gymId = gyms.first.id;
+    }
+    final d = widget.deps;
+    final status = d.engine.muscleStatus(gymId: gymId);
+    // Colour = the workout type that owns the muscle by default (plan 4.2).
+    WorkoutType? home(String m) {
+      for (final t in eng.workoutTypes) {
+        if (t.muscles.contains(m)) return workoutTypeOf(t.id);
+      }
+      return null;
+    }
 
-  /// Lifts | Body switch above the section. The body map is a section of
-  /// Progress (G4); each section keeps its own title and scroll.
-  @override
-  Widget build(BuildContext context) {
-    final gymId = _bodyGymId;
-    final inner = _section == 1 && gymId != null
-        ? _BodyTab(deps: widget.deps, gymId: gymId)
-        : _lifts(context);
-    return Scaffold(
-      backgroundColor: Ledger.bg,
-      body: Column(
-        children: [
-          if (gymId != null)
-            SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  ledgerSide(context),
-                  12,
-                  ledgerSide(context),
-                  0,
-                ),
-                child: _SectionSwitch(
-                  selected: _section,
-                  onSelect: (i) => setState(() => _section = i),
-                ),
-              ),
-            ),
-          Expanded(
-            // The switch already sits below the status bar.
-            child: MediaQuery.removePadding(
-              context: context,
-              removeTop: gymId != null,
-              child: inner,
-            ),
-          ),
-        ],
+    return BodySection(
+      muscles: bodyMusclesOf(d.catalog.muscles, status, lastTypeOf: home),
+      // One streak rule, shared with the Progress consistency section.
+      weeklyStreak: bodyStreakOf(
+        d.store?.workouts() ?? const [],
+        nowMs: d.nowMs(),
+        tzOffsetMin: d.tzOffsetMin(),
       ),
     );
   }
+
+  @override
+  Widget build(BuildContext context) => _lifts(context);
 
   Widget _lifts(BuildContext context) {
     final v = _view;
@@ -1350,6 +1332,7 @@ class _ProgressTabState extends State<ProgressTab> {
       );
     }
     return ProgressScreen(
+      bodySection: _bodySection,
       view: v,
       onOpenProfile: _openProfile,
       showDashboard: Features.liftPage,
@@ -1366,86 +1349,6 @@ class _ProgressTabState extends State<ProgressTab> {
       onConfirm: _confirm,
       onEditFlag: _editFlag,
       onIgnoreFlag: _ignore,
-    );
-  }
-}
-
-/// Lifts | Body: a segmented control on a `card2` track (spec section 3).
-class _SectionSwitch extends StatelessWidget {
-  const _SectionSwitch({required this.selected, required this.onSelect});
-  final int selected;
-  final ValueChanged<int> onSelect;
-
-  static const _labels = ['Lifts', 'Body'];
-  static const _keys = ['lifts', 'body'];
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(4),
-    decoration: BoxDecoration(
-      color: Ledger.card2,
-      borderRadius: BorderRadius.circular(LedgerRadius.button),
-    ),
-    child: Row(
-      children: [
-        for (var i = 0; i < _labels.length; i++)
-          Expanded(
-            child: Semantics(
-              button: true,
-              selected: selected == i,
-              child: Material(
-                color: selected == i ? Ledger.card : Colors.transparent,
-                borderRadius: BorderRadius.circular(LedgerRadius.button - 4),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  key: Key('progress.seg.${_keys[i]}'),
-                  onTap: () => onSelect(i),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: LedgerSpace.secondaryButtonMin,
-                    ),
-                    child: Center(
-                      child: Text(
-                        _labels[i],
-                        style: LedgerText.bodyL(
-                          selected == i ? Ledger.text : Ledger.text2,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
-}
-
-class _BodyTab extends StatelessWidget {
-  const _BodyTab({required this.deps, required this.gymId});
-  final GymDeps deps;
-  final String gymId;
-  @override
-  Widget build(BuildContext context) {
-    final status = deps.engine.muscleStatus(gymId: gymId);
-    // Colour = the workout type that owns the muscle by default (plan 4.2).
-    WorkoutType? home(String m) {
-      for (final t in eng.workoutTypes) {
-        if (t.muscles.contains(m)) return workoutTypeOf(t.id);
-      }
-      return null;
-    }
-
-    // One streak rule, shared with the Progress consistency section.
-    final streak = bodyStreakOf(
-      deps.store?.workouts() ?? const [],
-      nowMs: deps.nowMs(),
-      tzOffsetMin: deps.tzOffsetMin(),
-    );
-    return BodyScreen(
-      muscles: bodyMusclesOf(deps.catalog.muscles, status, lastTypeOf: home),
-      weeklyStreak: streak,
     );
   }
 }
