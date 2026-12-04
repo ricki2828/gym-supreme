@@ -739,7 +739,7 @@ class WorkoutService : Service() {
             restEndWall != null -> "Rest · next ${c.exerciseName}"
             else -> c.exerciseName
         }
-        var text = if (c == null) "${v?.setsLogged ?: 0} sets" else "Set ${c.setNumber} of ${c.setCount}  ·  ${v?.doneLine() ?: ""}"
+        var text = if (c == null) "${v?.setsLogged ?: 0} sets" else "Set ${c.setNumber} of ${c.setCount}  ·  ${notificationLoad(v?.doneLine())}"
         // T1: a running timer block counts down to its next cue.
         val cue = nextCue
         var countdown = restEndWall
@@ -756,6 +756,12 @@ class WorkoutService : Service() {
         if (lock != null && c != null && v?.lockEligible != true && v?.doneLine()?.endsWith("in the app") != true) text += "  ·  Log it in the app"
         return WorkoutNotification.Content(title, text, countdown, stopAction = false, lock = lock)
     }
+
+    /**
+     * The collapsed notification line is one line, cut at the end. "kg each hand" (the app's wording) is
+     * shortened to "kg each" here only, so the per-hand word survives on a 360 dp phone. Not measured on a device.
+     */
+    private fun notificationLoad(line: String?): String = (line ?: "").replace(" kg each hand", " kg each")
 
     private fun notificationId() = if (mode == MODE_SESSION) WorkoutNotification.SESSION_ID else WorkoutNotification.NOTIFICATION_ID
 
