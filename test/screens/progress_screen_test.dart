@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/screens/flows/flows.dart';
@@ -85,6 +86,34 @@ void main() {
     expect(find.textContaining('First session at Hotel gym'), findsOneWidget);
     expect(find.text('No counted set yet'), findsOneWidget);
     expect(find.textContaining('Trend shows after a second'), findsWidgets);
+  });
+
+  testWidgets('lift names wrap to two lines before any ellipsis (1.3x)', (
+    tester,
+  ) async {
+    await pumpScreen(tester, view(sixWeeks()), textScale: 1.3);
+    final names = find.byWidgetPredicate(
+      (w) =>
+          w is Text &&
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith('progress.liftName.'),
+    );
+    expect(names, findsWidgets);
+    for (final e in names.evaluate()) {
+      final t = e.widget as Text;
+      expect(t.maxLines, 2);
+      expect(t.overflow, TextOverflow.ellipsis);
+    }
+    final bench = names.evaluate().firstWhere(
+      (e) => (e.widget as Text).data!.contains('Medium Grip'),
+    );
+    final para = tester.renderObject<RenderParagraph>(
+      find.descendant(
+        of: find.byElementPredicate((x) => x == bench),
+        matching: find.byType(RichText),
+      ),
+    );
+    expect(para.didExceedMaxLines, isFalse);
   });
 
   testWidgets('empty history', (tester) async {

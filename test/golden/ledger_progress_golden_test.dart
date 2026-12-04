@@ -106,6 +106,18 @@ void main() {
     height13: 1800,
   );
 
+  // A long lift name in a strength row at text scale 1.3: two lines, readable.
+  testWidgets(
+    'long lift name 1.3x',
+    (t) => shot(
+      t,
+      'ledger_progress_long_name_1_3x',
+      () => progress(view(typoWorkouts(), profile: weighed('2026-11-20'))),
+      textScale: 1.3,
+      height: 1900,
+    ),
+  );
+
   // States the old goldens covered, at default.
   testWidgets(
     'no profile',
