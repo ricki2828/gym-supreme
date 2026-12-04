@@ -18,6 +18,7 @@ class ProgressScreen extends StatelessWidget {
     this.onEditFlag,
     this.onIgnoreFlag,
     this.showDashboard = false,
+    this.bodySection,
   });
 
   final ProgressView view;
@@ -36,6 +37,10 @@ class ProgressScreen extends StatelessWidget {
   /// F5 slice 2 (flag `liftpage`): consistency, the 4-week volume average and
   /// weekly sets by muscle group in place of the plain hard-sets list.
   final bool showDashboard;
+
+  /// Optional body map section (e.g. `BodySection`), shown last under a BODY
+  /// heading. Null leaves the screen as it was.
+  final Widget? bodySection;
 
   /// The headline lift: the heaviest solid e1RM, else the heaviest rough one.
   static LiftCard? topLift(List<LiftCard> cards) {
@@ -141,6 +146,10 @@ class ProgressScreen extends StatelessWidget {
                 )
               else
                 _PbCard(rows: view.pbs),
+            ],
+            if (bodySection != null) ...[
+              const LedgerSection('BODY'),
+              bodySection!,
             ],
           ],
         ),
