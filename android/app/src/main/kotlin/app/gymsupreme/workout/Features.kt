@@ -22,6 +22,12 @@ object Features {
     /** Health Connect write of finished sessions (cut H1). */
     val health: Boolean get() = set.on("health")
 
+    /**
+     * Voice logging (flag `voice`): RECORD_AUDIO is merged only with it (src/voice/AndroidManifest.xml), and
+     * with it off no speech or text-to-speech class is ever created. Not in [FeatureSet.logLine].
+     */
+    val voice: Boolean get() = set.on("voice")
+
     const val TAG = "GymSupreme/features"
 
     /** One startup line for tools/emulator_smoke.sh, beside the Dart `GymSupreme/features` line. */

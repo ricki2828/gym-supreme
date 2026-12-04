@@ -371,6 +371,76 @@ jobs:
             tools/ci_release.sh put dogfood-latest "Dogfood APK $sha7" "Latest dogfood build from main. sha ${{ github.sha }}, CI run ${{ github.run_id }}. arm64 for the phone, x64 for the emulators; replaced on every main push." --replace-assets "$out/gym-supreme-dogfood-$sha7-arm64.apk" "$out/gym-supreme-dogfood-$sha7-x64.apk"
           fi
 
+  manifest-combos:
+    # The merged-manifest permission gate on every flag combination that decides the manifest
+    # (#121: voice's manifest once REPLACED health's, and only the variant that had both flags
+    # showed it). build-dogfood proves the PR's own flags (health + voice, plus lockdone/timers) and
+    # main's repo variable; these three prove none, health only and voice only. A real release
+    # APK, because tools/check_manifest_permissions.sh reads the built merged manifest and debug
+    # builds always carry INTERNET. One ABI, unsigned by the CI key (debug key), no tests, no
+    # obfuscation. GS_FEATURES is set here directly: never through tools/ci_features.sh.
+    name: manifest combo (GS_FEATURES=${{ matrix.label }})
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: none
+            features: ''
+          - label: health
+            features: 'health'
+          - label: voice
+            features: 'voice'
+    env:
+      GS_FEATURES: ${{ matrix.features }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free runner disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift
+          df -h /
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - name: Throwaway debug keystore (the dogfood signing config falls back to the debug key, which a fresh runner lacks)
+        # Not a secret: the standard Android debug credentials, generated on the runner and thrown
+        # away with it. build.gradle.kts signing is untouched.
+        run: |
+          mkdir -p "$HOME/.config/.android"
+          keytool -genkeypair -keystore "$HOME/.config/.android/debug.keystore" \
+            -storepass android -keypass android -alias androiddebugkey \
+            -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 365
+      - name: Build the dogfood APK with only these flags (arm64, R8, debug-signed)
+        run: |
+          echo "GS_FEATURES for this build: '${GS_FEATURES:-none (all off)}'"
+          flutter build apk --release --flavor dogfood --target-platform android-arm64 \
+            --dart-define=BUILD_SHA=${{ github.event.pull_request.head.sha || github.sha }} \
+            --dart-define=GS_FEATURES="$GS_FEATURES"
+      - name: Permission gate on the merged manifest
+        run: |
+          set -o pipefail  # the default shell has none: a failing gate behind `tee` would pass
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          APK=build/app/outputs/flutter-apk/app-dogfood-release.apk
+          ls -la "$APK"
+          tools/check_manifest_permissions.sh "$APK" "$BT" "$DOGFOOD_PKG" | tee "$RUNNER_TEMP/gate.txt"
+          # The gate must have taken the branch for exactly these flags.
+          case "$GS_FEATURES" in
+            health) grep -q "health flag on" "$RUNNER_TEMP/gate.txt" && grep -q "voice flag off" "$RUNNER_TEMP/gate.txt" ;;
+            voice)  grep -q "voice flag on" "$RUNNER_TEMP/gate.txt" && grep -q "health flag off" "$RUNNER_TEMP/gate.txt" ;;
+            *)      grep -q "health flag off" "$RUNNER_TEMP/gate.txt" && grep -q "voice flag off" "$RUNNER_TEMP/gate.txt" ;;
+          esac || { echo "::error::the gate did not run the expected flag branch for '$GS_FEATURES'"; exit 1; }
+
   emulator:
     name: emulator smoke (API ${{ matrix.api-level }})
     needs: build-dogfood
@@ -490,7 +560,7 @@ jobs:
     # The one required status check. Passes only when every job succeeded or was skipped by the
     # docs-only filter; a failed or cancelled job fails it.
     name: ci-gate
-    needs: [changes, secret-scan, flutter, core, build-apk, build-dogfood, emulator, ui-e2e]
+    needs: [changes, secret-scan, flutter, core, build-apk, build-dogfood, manifest-combos, emulator, ui-e2e]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2

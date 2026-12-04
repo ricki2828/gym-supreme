@@ -131,6 +131,9 @@ class Alerter(context: Context, private val handler: Handler) {
         focus = null
     }
 
+    /** Voice logging (flag `voice`): a haptic pattern with no tone. Returns how it went, like [fire]. */
+    fun buzz(pattern: LongArray): String = vibrate(pattern)
+
     private fun vibrate(pattern: LongArray): String {
         val v: Vibrator = try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

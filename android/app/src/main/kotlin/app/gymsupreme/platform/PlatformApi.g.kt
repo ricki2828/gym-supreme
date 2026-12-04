@@ -254,6 +254,26 @@ enum class HealthOutcome(val raw: Int) {
   }
 }
 
+enum class VoiceEventType(val raw: Int) {
+  /** The recogniser is listening. */
+  READY(0),
+  /** Partial words; [VoiceEvent.alternatives] has one entry. */
+  PARTIAL(1),
+  /**
+   * The final result after release; up to five alternatives, best first.
+   * (Named `finalResult`: `final` is a Dart keyword.)
+   */
+  FINAL_RESULT(2),
+  /** [VoiceEvent.errorCode] says what. */
+  ERROR(3);
+
+  companion object {
+    fun ofRaw(raw: Int): VoiceEventType? {
+      return values().firstOrNull { it.raw == raw }
+    }
+  }
+}
+
 /**
  * Device facts for the diagnostics page and the spike log.
  *
@@ -570,6 +590,152 @@ data class WeightStatus (
     return result
   }
 }
+
+/**
+ * Why voice is (not) usable right now.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class VoiceAvailability (
+  /**
+   * True only when Android can recognise speech on this phone, offline.
+   * False hides the hold-to-talk button; there is no network fallback.
+   */
+  val onDevice: Boolean,
+  /**
+   * `ok`, `flag_off`, `api_below_31` (Android 12 is the first release with a
+   * guaranteed on-device recogniser) or `no_on_device_pack`.
+   */
+  val reason: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): VoiceAvailability {
+      val onDevice = pigeonVar_list[0] as Boolean
+      val reason = pigeonVar_list[1] as String
+      return VoiceAvailability(onDevice, reason)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      onDevice,
+      reason,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as VoiceAvailability
+    return PlatformApiPigeonUtils.deepEquals(this.onDevice, other.onDevice) && PlatformApiPigeonUtils.deepEquals(this.reason, other.reason)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + PlatformApiPigeonUtils.deepHash(this.onDevice)
+    result = 31 * result + PlatformApiPigeonUtils.deepHash(this.reason)
+    return result
+  }
+}
+
+/**
+ * Answer to [VoiceApi.startListening].
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class VoiceStart (
+  /** True: the recogniser is listening; events follow on [VoiceEvents]. */
+  val started: Boolean,
+  /**
+   * `ok`, or why not: `flag_off`, `busy` (already listening),
+   * `not_on_device` (nothing was created and nothing listens),
+   * `no_permission` (RECORD_AUDIO is not granted).
+   */
+  val reason: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): VoiceStart {
+      val started = pigeonVar_list[0] as Boolean
+      val reason = pigeonVar_list[1] as String
+      return VoiceStart(started, reason)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      started,
+      reason,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as VoiceStart
+    return PlatformApiPigeonUtils.deepEquals(this.started, other.started) && PlatformApiPigeonUtils.deepEquals(this.reason, other.reason)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + PlatformApiPigeonUtils.deepHash(this.started)
+    result = 31 * result + PlatformApiPigeonUtils.deepHash(this.reason)
+    return result
+  }
+}
+
+/** Generated class from Pigeon that represents data sent in messages. */
+data class VoiceEvent (
+  val type: VoiceEventType,
+  val alternatives: List<String>,
+  /**
+   * For [VoiceEventType.error]: `not_on_device`, `no_permission`,
+   * `no_match`, `speech_timeout`, `audio`, `client`, `busy`,
+   * `language_unavailable`, `network` (never expected: the recogniser is
+   * on-device), `server`, `unknown`.
+   */
+  val errorCode: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): VoiceEvent {
+      val type = pigeonVar_list[0] as VoiceEventType
+      val alternatives = pigeonVar_list[1] as List<String>
+      val errorCode = pigeonVar_list[2] as String?
+      return VoiceEvent(type, alternatives, errorCode)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      type,
+      alternatives,
+      errorCode,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as VoiceEvent
+    return PlatformApiPigeonUtils.deepEquals(this.type, other.type) && PlatformApiPigeonUtils.deepEquals(this.alternatives, other.alternatives) && PlatformApiPigeonUtils.deepEquals(this.errorCode, other.errorCode)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + PlatformApiPigeonUtils.deepHash(this.type)
+    result = 31 * result + PlatformApiPigeonUtils.deepHash(this.alternatives)
+    result = 31 * result + PlatformApiPigeonUtils.deepHash(this.errorCode)
+    return result
+  }
+}
 private open class PlatformApiPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -589,33 +755,53 @@ private open class PlatformApiPigeonCodec : StandardMessageCodec() {
         }
       }
       132.toByte() -> {
-        return (readValue(buffer) as? List<Any?>)?.let {
-          HostInfo.fromList(it)
+        return (readValue(buffer) as Long?)?.let {
+          VoiceEventType.ofRaw(it.toInt())
         }
       }
       133.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          HealthStatus.fromList(it)
+          HostInfo.fromList(it)
         }
       }
       134.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          HealthSession.fromList(it)
+          HealthStatus.fromList(it)
         }
       }
       135.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          HealthResult.fromList(it)
+          HealthSession.fromList(it)
         }
       }
       136.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          WeightSample.fromList(it)
+          HealthResult.fromList(it)
         }
       }
       137.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
+          WeightSample.fromList(it)
+        }
+      }
+      138.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
           WeightStatus.fromList(it)
+        }
+      }
+      139.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          VoiceAvailability.fromList(it)
+        }
+      }
+      140.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          VoiceStart.fromList(it)
+        }
+      }
+      141.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          VoiceEvent.fromList(it)
         }
       }
       else -> super.readValueOfType(type, buffer)
@@ -635,28 +821,44 @@ private open class PlatformApiPigeonCodec : StandardMessageCodec() {
         stream.write(131)
         writeValue(stream, value.raw.toLong())
       }
-      is HostInfo -> {
+      is VoiceEventType -> {
         stream.write(132)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is HealthStatus -> {
+      is HostInfo -> {
         stream.write(133)
         writeValue(stream, value.toList())
       }
-      is HealthSession -> {
+      is HealthStatus -> {
         stream.write(134)
         writeValue(stream, value.toList())
       }
-      is HealthResult -> {
+      is HealthSession -> {
         stream.write(135)
         writeValue(stream, value.toList())
       }
-      is WeightSample -> {
+      is HealthResult -> {
         stream.write(136)
         writeValue(stream, value.toList())
       }
-      is WeightStatus -> {
+      is WeightSample -> {
         stream.write(137)
+        writeValue(stream, value.toList())
+      }
+      is WeightStatus -> {
+        stream.write(138)
+        writeValue(stream, value.toList())
+      }
+      is VoiceAvailability -> {
+        stream.write(139)
+        writeValue(stream, value.toList())
+      }
+      is VoiceStart -> {
+        stream.write(140)
+        writeValue(stream, value.toList())
+      }
+      is VoiceEvent -> {
+        stream.write(141)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -1313,3 +1515,191 @@ override fun onListen(p0: Any?, sink: PigeonEventSink<String>) {}
 override fun onCancel(p0: Any?) {}
 }
       
+abstract class VoiceEventsStreamHandler : PlatformApiPigeonEventChannelWrapper<VoiceEvent> {
+  companion object {
+    fun register(messenger: BinaryMessenger, streamHandler: VoiceEventsStreamHandler, instanceName: String = "") {
+      var channelName: String = "dev.flutter.pigeon.gym_supreme.WorkoutEvents.voiceEvents"
+      if (instanceName.isNotEmpty()) {
+        channelName += ".$instanceName"
+      }
+      val internalStreamHandler = PlatformApiPigeonStreamHandler<VoiceEvent>(streamHandler)
+      EventChannel(messenger, channelName, PlatformApiPigeonMethodCodec).setStreamHandler(internalStreamHandler)
+    }
+  }
+// Implement methods from PlatformApiPigeonEventChannelWrapper
+override fun onListen(p0: Any?, sink: PigeonEventSink<VoiceEvent>) {}
+
+override fun onCancel(p0: Any?) {}
+}
+      
+/** Generated interface from Pigeon that represents a handler of messages from Flutter. */
+interface VoiceApi {
+  /** Whether voice can work here. Creates no recogniser. */
+  fun voiceAvailable(): VoiceAvailability
+  /**
+   * Asks for RECORD_AUDIO on first use and answers whether it is granted.
+   * It asks once; after a refusal that Android will not show again it
+   * answers false without asking (the UI points to settings). Flag off:
+   * false, nothing asked.
+   */
+  fun requestMicPermission(callback: (Result<Boolean>) -> Unit)
+  /**
+   * Press: start listening. Refuses (see [VoiceStart.reason]) instead of
+   * ever using a network recogniser, and also emits an error event.
+   */
+  fun startListening(): VoiceStart
+  /** Release: stop listening; the final result follows as an event. */
+  fun stopListening()
+  /** Drop the utterance; no final result follows. */
+  fun cancel()
+  /** Two short buzzes: logged. */
+  fun voiceLogged()
+  /** One long buzz: not caught. */
+  fun voiceMissed()
+  /**
+   * Speaks [text] only when the audio output is a headset (wired, USB or
+   * Bluetooth). Never on the speaker. Returns whether it was spoken.
+   */
+  fun speakIfHeadset(text: String): Boolean
+
+  companion object {
+    /** The codec used by VoiceApi. */
+    val codec: MessageCodec<Any?> by lazy {
+      PlatformApiPigeonCodec()
+    }
+    /** Sets up an instance of `VoiceApi` to handle messages through the `binaryMessenger`. */
+    @JvmOverloads
+    fun setUp(binaryMessenger: BinaryMessenger, api: VoiceApi?, messageChannelSuffix: String = "") {
+      val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.gym_supreme.VoiceApi.voiceAvailable$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.voiceAvailable())
+            } catch (exception: Throwable) {
+              PlatformApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.gym_supreme.VoiceApi.requestMicPermission$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            api.requestMicPermission{ result: Result<Boolean> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(PlatformApiPigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(PlatformApiPigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.gym_supreme.VoiceApi.startListening$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              listOf(api.startListening())
+            } catch (exception: Throwable) {
+              PlatformApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.gym_supreme.VoiceApi.stopListening$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.stopListening()
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.gym_supreme.VoiceApi.cancel$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.cancel()
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.gym_supreme.VoiceApi.voiceLogged$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.voiceLogged()
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.gym_supreme.VoiceApi.voiceMissed$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { _, reply ->
+            val wrapped: List<Any?> = try {
+              api.voiceMissed()
+              listOf(null)
+            } catch (exception: Throwable) {
+              PlatformApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.gym_supreme.VoiceApi.speakIfHeadset$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val textArg = args[0] as String
+            val wrapped: List<Any?> = try {
+              listOf(api.speakIfHeadset(textArg))
+            } catch (exception: Throwable) {
+              PlatformApiPigeonUtils.wrapError(exception)
+            }
+            reply.reply(wrapped)
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+    }
+  }
+}

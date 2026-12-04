@@ -17,6 +17,7 @@ void main() {
     expect(Features.plateMath, _want('plates'));
     expect(Features.lockDone, _want('lockdone'));
     expect(Features.health, _want('health'));
+    expect(Features.voice, _want('voice'));
     // zones is opt-in: `all` does not turn it on.
     expect(
       Features.zones,
@@ -35,6 +36,7 @@ void main() {
         Features.plateMath,
         Features.lockDone,
         Features.health,
+        Features.voice,
       ], everyElement(isTrue));
     }
     if (_features.isEmpty) {
@@ -45,6 +47,7 @@ void main() {
         Features.plateMath,
         Features.lockDone,
         Features.health,
+        Features.voice,
       ], everyElement(isFalse));
     }
   });

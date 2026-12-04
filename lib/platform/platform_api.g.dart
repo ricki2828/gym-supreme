@@ -137,6 +137,18 @@ enum HealthOutcome {
   failed,
 }
 
+enum VoiceEventType {
+  /// The recogniser is listening.
+  ready,
+  /// Partial words; [VoiceEvent.alternatives] has one entry.
+  partial,
+  /// The final result after release; up to five alternatives, best first.
+  /// (Named `finalResult`: `final` is a Dart keyword.)
+  finalResult,
+  /// [VoiceEvent.errorCode] says what.
+  error,
+}
+
 /// Device facts for the diagnostics page and the spike log.
 class HostInfo {
   HostInfo({
@@ -488,6 +500,160 @@ class WeightStatus {
   int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
 }
 
+/// Why voice is (not) usable right now.
+class VoiceAvailability {
+  VoiceAvailability({
+    required this.onDevice,
+    required this.reason,
+  });
+
+  /// True only when Android can recognise speech on this phone, offline.
+  /// False hides the hold-to-talk button; there is no network fallback.
+  bool onDevice;
+
+  /// `ok`, `flag_off`, `api_below_31` (Android 12 is the first release with a
+  /// guaranteed on-device recogniser) or `no_on_device_pack`.
+  String reason;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      onDevice,
+      reason,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static VoiceAvailability decode(Object result) {
+    result as List<Object?>;
+    return VoiceAvailability(
+      onDevice: result[0]! as bool,
+      reason: result[1]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! VoiceAvailability || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(onDevice, other.onDevice) && _deepEquals(reason, other.reason);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
+/// Answer to [VoiceApi.startListening].
+class VoiceStart {
+  VoiceStart({
+    required this.started,
+    required this.reason,
+  });
+
+  /// True: the recogniser is listening; events follow on [VoiceEvents].
+  bool started;
+
+  /// `ok`, or why not: `flag_off`, `busy` (already listening),
+  /// `not_on_device` (nothing was created and nothing listens),
+  /// `no_permission` (RECORD_AUDIO is not granted).
+  String reason;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      started,
+      reason,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static VoiceStart decode(Object result) {
+    result as List<Object?>;
+    return VoiceStart(
+      started: result[0]! as bool,
+      reason: result[1]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! VoiceStart || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(started, other.started) && _deepEquals(reason, other.reason);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
+class VoiceEvent {
+  VoiceEvent({
+    required this.type,
+    required this.alternatives,
+    this.errorCode,
+  });
+
+  VoiceEventType type;
+
+  List<String> alternatives;
+
+  /// For [VoiceEventType.error]: `not_on_device`, `no_permission`,
+  /// `no_match`, `speech_timeout`, `audio`, `client`, `busy`,
+  /// `language_unavailable`, `network` (never expected: the recogniser is
+  /// on-device), `server`, `unknown`.
+  String? errorCode;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      type,
+      alternatives,
+      errorCode,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static VoiceEvent decode(Object result) {
+    result as List<Object?>;
+    return VoiceEvent(
+      type: result[0]! as VoiceEventType,
+      alternatives: (result[1]! as List<Object?>).cast<String>(),
+      errorCode: result[2] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! VoiceEvent || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(type, other.type) && _deepEquals(alternatives, other.alternatives) && _deepEquals(errorCode, other.errorCode);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+}
+
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -505,23 +671,35 @@ class _PigeonCodec extends StandardMessageCodec {
     }    else if (value is HealthOutcome) {
       buffer.putUint8(131);
       writeValue(buffer, value.index);
-    }    else if (value is HostInfo) {
+    }    else if (value is VoiceEventType) {
       buffer.putUint8(132);
-      writeValue(buffer, value.encode());
-    }    else if (value is HealthStatus) {
+      writeValue(buffer, value.index);
+    }    else if (value is HostInfo) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
-    }    else if (value is HealthSession) {
+    }    else if (value is HealthStatus) {
       buffer.putUint8(134);
       writeValue(buffer, value.encode());
-    }    else if (value is HealthResult) {
+    }    else if (value is HealthSession) {
       buffer.putUint8(135);
       writeValue(buffer, value.encode());
-    }    else if (value is WeightSample) {
+    }    else if (value is HealthResult) {
       buffer.putUint8(136);
       writeValue(buffer, value.encode());
-    }    else if (value is WeightStatus) {
+    }    else if (value is WeightSample) {
       buffer.putUint8(137);
+      writeValue(buffer, value.encode());
+    }    else if (value is WeightStatus) {
+      buffer.putUint8(138);
+      writeValue(buffer, value.encode());
+    }    else if (value is VoiceAvailability) {
+      buffer.putUint8(139);
+      writeValue(buffer, value.encode());
+    }    else if (value is VoiceStart) {
+      buffer.putUint8(140);
+      writeValue(buffer, value.encode());
+    }    else if (value is VoiceEvent) {
+      buffer.putUint8(141);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -541,17 +719,26 @@ class _PigeonCodec extends StandardMessageCodec {
         final value = readValue(buffer) as int?;
         return value == null ? null : HealthOutcome.values[value];
       case 132:
-        return HostInfo.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : VoiceEventType.values[value];
       case 133:
-        return HealthStatus.decode(readValue(buffer)!);
+        return HostInfo.decode(readValue(buffer)!);
       case 134:
-        return HealthSession.decode(readValue(buffer)!);
+        return HealthStatus.decode(readValue(buffer)!);
       case 135:
-        return HealthResult.decode(readValue(buffer)!);
+        return HealthSession.decode(readValue(buffer)!);
       case 136:
-        return WeightSample.decode(readValue(buffer)!);
+        return HealthResult.decode(readValue(buffer)!);
       case 137:
+        return WeightSample.decode(readValue(buffer)!);
+      case 138:
         return WeightStatus.decode(readValue(buffer)!);
+      case 139:
+        return VoiceAvailability.decode(readValue(buffer)!);
+      case 140:
+        return VoiceStart.decode(readValue(buffer)!);
+      case 141:
+        return VoiceEvent.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -1116,3 +1303,189 @@ Stream<String> snapshots( {String instanceName = ''}) {
   });
 }
     
+Stream<VoiceEvent> voiceEvents( {String instanceName = ''}) {
+  if (instanceName.isNotEmpty) {
+    instanceName = '.$instanceName';
+  }
+  final EventChannel voiceEventsChannel =
+      EventChannel('dev.flutter.pigeon.gym_supreme.WorkoutEvents.voiceEvents$instanceName', pigeonMethodCodec);
+  return voiceEventsChannel.receiveBroadcastStream().map((dynamic event) {
+    return event as VoiceEvent;
+  });
+}
+    
+
+class VoiceApi {
+  /// Constructor for [VoiceApi].  The [binaryMessenger] named argument is
+  /// available for dependency injection.  If it is left null, the default
+  /// BinaryMessenger will be used which routes to the host platform.
+  VoiceApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+  final BinaryMessenger? pigeonVar_binaryMessenger;
+
+  static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
+
+  final String pigeonVar_messageChannelSuffix;
+
+  /// Whether voice can work here. Creates no recogniser.
+  Future<VoiceAvailability> voiceAvailable() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.gym_supreme.VoiceApi.voiceAvailable$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as VoiceAvailability;
+  }
+
+  /// Asks for RECORD_AUDIO on first use and answers whether it is granted.
+  /// It asks once; after a refusal that Android will not show again it
+  /// answers false without asking (the UI points to settings). Flag off:
+  /// false, nothing asked.
+  Future<bool> requestMicPermission() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.gym_supreme.VoiceApi.requestMicPermission$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+
+  /// Press: start listening. Refuses (see [VoiceStart.reason]) instead of
+  /// ever using a network recogniser, and also emits an error event.
+  Future<VoiceStart> startListening() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.gym_supreme.VoiceApi.startListening$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as VoiceStart;
+  }
+
+  /// Release: stop listening; the final result follows as an event.
+  Future<void> stopListening() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.gym_supreme.VoiceApi.stopListening$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Drop the utterance; no final result follows.
+  Future<void> cancel() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.gym_supreme.VoiceApi.cancel$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Two short buzzes: logged.
+  Future<void> voiceLogged() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.gym_supreme.VoiceApi.voiceLogged$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// One long buzz: not caught.
+  Future<void> voiceMissed() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.gym_supreme.VoiceApi.voiceMissed$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
+  }
+
+  /// Speaks [text] only when the audio output is a headset (wired, USB or
+  /// Bluetooth). Never on the speaker. Returns whether it was spoken.
+  Future<bool> speakIfHeadset(String text) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.gym_supreme.VoiceApi.speakIfHeadset$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channel = BasicMessageChannel<Object?>(
+      pigeonVar_channelName,
+      pigeonChannelCodec,
+      binaryMessenger: pigeonVar_binaryMessenger,
+    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[text]);
+    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
+
+    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
+    return pigeonVar_replyValue! as bool;
+  }
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voice logging (flag `voice`). Merged into the dogfood flavour ONLY when the build's GS_FEATURES has
+     `voice` (android/app/build.gradle.kts). tools/check_manifest_permissions.sh then requires RECORD_AUDIO
+     on top of the base allowlist, and forbids it otherwise. Speech is recognised on the phone only: there
+     is never an INTERNET permission. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <queries>
+        <!-- Android 11+ package visibility: the system speech recogniser service. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+</manifest>

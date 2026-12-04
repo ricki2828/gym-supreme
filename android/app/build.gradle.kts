@@ -27,6 +27,12 @@ val gsFeaturesRaw: String = dartDefines.split(',')
 val healthManifest: Boolean =
     gsFeaturesRaw == "all" || "health" in gsFeaturesRaw.split(',').map { it.trim() }
 
+// Voice logging: RECORD_AUDIO merges into the dogfood flavour only when the build has `voice`
+// (src/voice/AndroidManifest.xml). Without it the merged manifest has no microphone permission,
+// and tools/check_manifest_permissions.sh forbids it. Same parsing as healthManifest.
+val voiceManifest: Boolean =
+    gsFeaturesRaw == "all" || "voice" in gsFeaturesRaw.split(',').map { it.trim() }
+
 android {
     // Permanent ids (plan 6.5): namespace and applicationId app.gymsupreme.
     namespace = "app.gymsupreme"
@@ -97,6 +103,16 @@ android {
     sourceSets {
         // H1: see healthManifest above. Dogfood only; play never declares Health Connect yet.
         if (healthManifest) getByName("dogfood").manifest.srcFile("src/health/AndroidManifest.xml")
+        // Voice: see voiceManifest above. Dogfood only; play never declares the microphone yet.
+        // A source set has ONE manifest, and the `dogfood` flavour's is health's: a second srcFile
+        // there would replace it (#121: both flags lost Health Connect). The voice manifest goes on
+        // the three dogfood VARIANT source sets instead, so the merger sees health (flavour) and
+        // voice (variant) together, whichever flags are on.
+        if (voiceManifest) {
+            for (variantSet in listOf("dogfoodDebug", "dogfoodProfile", "dogfoodRelease")) {
+                maybeCreate(variantSet).manifest.srcFile("src/voice/AndroidManifest.xml")
+            }
+        }
     }
 
     buildTypes {
