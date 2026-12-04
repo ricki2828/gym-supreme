@@ -1,0 +1,23 @@
+name: proof-timing
+# THROWAWAY: per-test wall times for choosing the per-test cap.
+on:
+  pull_request:
+    paths: ['tools/test_durations.py', '.github/workflows/proof-timing.yml']
+jobs:
+  timing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: '3.47.5', cache: true }
+      - run: flutter pub get
+      - run: (cd packages/supreme_ui && flutter pub get)
+      - run: flutter test --reporter json > app.json || true
+      - run: flutter test --reporter json --dart-define=GS_FEATURES=all test/app test/screens test/cut2 > all.json || true
+      - run: >
+          flutter test --reporter json --dart-define=GS_FEATURES=timers,ghost,rotation,plates,lockdone,health,program,planner,sessionlog,zones test/app
+          test/screens/flows_test.dart test/screens/live_screen_test.dart test/screens/live_zones_test.dart > zones.json || true
+      - run: cd packages/supreme_ui && flutter test --reporter json > ../../ui.json || true
+      - run: if [ -d test/golden ]; then mkdir -p test/golden/goldens && flutter test --reporter json --update-goldens test/golden > upd.json || true; fi
+      - run: python3 tools/test_durations.py app.json all.json zones.json ui.json $(ls upd.json 2>/dev/null)
