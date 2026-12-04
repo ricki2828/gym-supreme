@@ -372,9 +372,15 @@ class VoiceHold extends ChangeNotifier {
 
   Future<void> _log(VoiceTarget target, {int? reps, int? loadG}) async {
     final shownLoad = loadG ?? target.ctx.shownLoadG;
-    // A loaded lift with no weight cannot be logged (as a DONE tap cannot).
-    if (target.coldStart && shownLoad == null) {
-      _fail(voiceUnheardText(const eng.VoiceUnheard('load')));
+    // A loaded lift never logs a missing or 0 kg load: "same" (or reps only)
+    // with no weight shown is refused, as a DONE tap is.
+    final loaded = target.unit == LoadUnit.kg || target.unit == LoadUnit.kgEach;
+    if (loaded && (shownLoad == null || shownLoad <= 0)) {
+      _fail(
+        loadG == null
+            ? 'Say the weight first'
+            : voiceUnheardText(const eng.VoiceUnheard('load')),
+      );
       return;
     }
     final ok = await controller.doneVoice(

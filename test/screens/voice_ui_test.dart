@@ -78,6 +78,7 @@ void main() {
     bool withVoice = true,
     double scale = 1.0,
     double? width,
+    LiveController? controller,
   }) async {
     phone(tester, textScale: scale);
     if (width != null) {
@@ -87,7 +88,7 @@ void main() {
       MaterialApp(
         theme: gymTheme(),
         home: LiveFlow(
-          controller: c,
+          controller: controller ?? c,
           catalog: catalog,
           voice: withVoice
               ? VoiceLink(api: api, events: api.events.stream)
@@ -234,6 +235,65 @@ void main() {
       expect(first().via, eng.SetVia.voice);
       expect(first().loadG, shownLoad);
       expect(first().reps, shownReps);
+      await tester.pump(const Duration(seconds: 11));
+      await end(tester);
+    });
+
+    testWidgets('same with no weight shown (cold start): refused', (
+      tester,
+    ) async {
+      final cold = LiveController(
+        engine: engine,
+        port: FlakyPort(),
+        nowMs: () => now,
+        tzOffsetMin: 480,
+        tick: const Duration(days: 1),
+      );
+      await cold.start(
+        engine.suggest(
+          gymId: engine.gyms().first.id,
+          muscleIds: const ['chest', 'front-delts', 'side-delts', 'triceps'],
+          typeId: 'push',
+        ),
+      );
+      expect(cold.view()!.loadG, isNull, reason: 'a cold start');
+      await mount(tester, controller: cold);
+      await holdAndRelease(tester);
+      await say(tester, ['same']);
+      expect(find.text('Say the weight first'), findsOneWidget);
+      final s = cold.snapshot!.exercises.first.sets.first;
+      expect(s.state, eng.SetState.pending, reason: 'never logged');
+      expect(api.missed, 1);
+      expect(api.logged, 0);
+      await tester.pump(const Duration(seconds: 11));
+      await tester.pumpWidget(const SizedBox());
+      cold.dispose();
+      c.dispose();
+    });
+
+    testWidgets('same with a shown load of 0: refused, never logged as 0', (
+      tester,
+    ) async {
+      await c.setLoad(0);
+      expect(c.view()!.loadG, 0);
+      await mount(tester);
+      await holdAndRelease(tester);
+      await say(tester, ['same']);
+      expect(find.text('Say the weight first'), findsOneWidget);
+      expect(first().state, eng.SetState.pending);
+      expect(api.missed, 1);
+      expect(api.logged, 0);
+      await tester.pump(const Duration(seconds: 11));
+      await end(tester);
+    });
+
+    testWidgets('reps only with no weight shown: refused too', (tester) async {
+      await c.setLoad(0);
+      await mount(tester);
+      await holdAndRelease(tester);
+      await say(tester, ['${shownReps + 1} reps']);
+      expect(find.text('Say the weight first'), findsOneWidget);
+      expect(first().state, eng.SetState.pending);
       await tester.pump(const Duration(seconds: 11));
       await end(tester);
     });
