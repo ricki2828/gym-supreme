@@ -43,9 +43,54 @@ class BodyScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final side = ledgerSide(context);
+    return Scaffold(
+      backgroundColor: Ledger.bg,
+      body: SafeArea(
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(side, 20, side, 20),
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text('DAYS SINCE', style: LedgerType.title())),
+                if (weeklyStreak > 0) ...[
+                  const SizedBox(width: 12),
+                  LedgerTag('$weeklyStreak WK STREAK', color: Ledger.success),
+                ],
+              ],
+            ),
+            const SizedBox(height: 16),
+            BodySection(
+              muscles: muscles,
+              weeklyStreak: weeklyStreak,
+              showStreak: false,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The Body tab's content without a Scaffold or title: the map card, then
+/// every muscle's days since. Embeddable in another screen. With
+/// [showStreak] a streak tag sits above the map when [weeklyStreak] > 0.
+class BodySection extends StatelessWidget {
+  const BodySection({
+    super.key,
+    required this.muscles,
+    this.weeklyStreak = 0,
+    this.showStreak = true,
+  });
+  final List<BodyMuscle> muscles;
+  final int weeklyStreak;
+  final bool showStreak;
+
+  @override
+  Widget build(BuildContext context) {
     final fills = {
       for (final m in muscles)
-        if (m.filled) m.id: _fill(m),
+        if (m.filled) m.id: BodyScreen._fill(m),
     };
     final resting = {
       for (final m in muscles)
@@ -79,79 +124,65 @@ class BodyScreen extends StatelessWidget {
       for (final m in muscles)
         if (m.days != null) m,
     ]..sort((a, b) => b.days!.compareTo(a.days!));
-    final side = ledgerSide(context);
-
-    return Scaffold(
-      backgroundColor: Ledger.bg,
-      body: SafeArea(
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(side, 20, side, 20),
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text('DAYS SINCE', style: LedgerType.title())),
-                if (weeklyStreak > 0) ...[
-                  const SizedBox(width: 12),
-                  LedgerTag('$weeklyStreak WK STREAK', color: Ledger.success),
-                ],
-              ],
-            ),
-            const SizedBox(height: 16),
-            LedgerCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: LayoutBuilder(
-                      builder: (context, box) => BodyMap(
-                        ledger: true,
-                        fills: fills,
-                        resting: resting,
-                        width: box.maxWidth < 260 ? box.maxWidth : 260,
-                        semanticLabel:
-                            'Body map. ${fills.length} muscles trained in the '
-                            'last 4 days, ${resting.length} resting.',
-                      ),
-                    ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (showStreak && weeklyStreak > 0)
+          Padding(
+            padding: const EdgeInsets.only(bottom: LedgerSpace.cardGap),
+            child: LedgerTag('$weeklyStreak WK STREAK', color: Ledger.success),
+          ),
+        LedgerCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: LayoutBuilder(
+                  builder: (context, box) => BodyMap(
+                    ledger: true,
+                    fills: fills,
+                    resting: resting,
+                    width: box.maxWidth < 260 ? box.maxWidth : 260,
+                    semanticLabel:
+                        'Body map. ${fills.length} muscles trained in the '
+                        'last 4 days, ${resting.length} resting.',
                   ),
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 16,
-                    runSpacing: 8,
-                    children: [
-                      for (final (c, l) in legend) _Key(colour: c, label: l),
-                      _Key(
-                        colour: Ledger.text3.withValues(alpha: 0.5),
-                        label: 'Ready',
-                      ),
-                    ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 16,
+                runSpacing: 8,
+                children: [
+                  for (final (c, l) in legend) _Key(colour: c, label: l),
+                  _Key(
+                    colour: Ledger.text3.withValues(alpha: 0.5),
+                    label: 'Ready',
                   ),
                 ],
               ),
-            ),
-            LedgerSection(
-              'EVERY MUSCLE',
-              sub: longest.isEmpty
-                  ? null
-                  : 'longest rest: ${longest.first.name.toLowerCase()}, '
-                        '${daysLabel(longest.first.days)}',
-            ),
-            LedgerCard(
-              padding: const EdgeInsets.symmetric(
-                horizontal: LedgerSpace.cardPad,
-              ),
-              child: Column(
-                children: [
-                  for (var i = 0; i < muscles.length; i++) ...[
-                    if (i > 0) const LedgerDivider(),
-                    _MuscleRow(m: muscles[i]),
-                  ],
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
+        LedgerSection(
+          'EVERY MUSCLE',
+          sub: longest.isEmpty
+              ? null
+              : 'longest rest: ${longest.first.name.toLowerCase()}, '
+                    '${daysLabel(longest.first.days)}',
+        ),
+        LedgerCard(
+          padding: const EdgeInsets.symmetric(horizontal: LedgerSpace.cardPad),
+          child: Column(
+            children: [
+              for (var i = 0; i < muscles.length; i++) ...[
+                if (i > 0) const LedgerDivider(),
+                _MuscleRow(m: muscles[i]),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
