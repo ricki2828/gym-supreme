@@ -497,9 +497,14 @@ class _RestPlannerState extends State<RestPlanner> {
     };
     // Big text or a narrow screen (< 340 dp): the buttons drop under the name and subline (right-aligned)
     // so the name keeps its width; the default size keeps one line.
-    final stacked =
+    final bigOrNarrow =
         MediaQuery.textScalerOf(context).scale(16) / 16 >= 1.15 ||
         MediaQuery.sizeOf(context).width < 340;
+    // A two-button row (Next / Swap in + + Queue) also stacks whenever the
+    // text column beside the buttons would drop under [_minTextW] dp.
+    final twoButtons =
+        c.group != eng.PlanGroup.notToday &&
+        (c.group != eng.PlanGroup.goodSwap || c.replacesExerciseId != null);
     return Container(
       key: Key('planner.row.${c.exerciseId}'),
       constraints: const BoxConstraints(minHeight: LedgerSpace.listRowMin),
@@ -509,12 +514,67 @@ class _RestPlannerState extends State<RestPlanner> {
             ? null
             : const Border(top: BorderSide(color: Ledger.divider)),
       ),
-      child: stacked
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // icon 36 + gap 12 + gap 8 beside the text.
+          final textW = box.maxWidth - 56 - _twoButtonsW;
+          final stacked = bigOrNarrow || (twoButtons && textW < _minTextW);
+          return stacked
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: const BoxDecoration(
+                            color: Ledger.card2,
+                            shape: BoxShape.circle,
+                          ),
+                          child: ExcludeSemantics(
+                            child: Icon(icon, size: 18, color: accent),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                c.name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: _body(
+                                  16,
+                                  muted ? Ledger.text2 : Ledger.text,
+                                  FontWeight.w800,
+                                ),
+                              ),
+                              // The reason IS the point of a swap / not-today row: it wraps
+                              // in full. Other sublines stop at two lines.
+                              Text(
+                                sub,
+                                maxLines: c.reason != null ? null : 2,
+                                overflow: c.reason != null
+                                    ? TextOverflow.visible
+                                    : TextOverflow.ellipsis,
+                                style: _body(
+                                  13,
+                                  muted ? Ledger.text3 : Ledger.text2,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Align(alignment: Alignment.centerRight, child: action),
+                  ],
+                )
+              : Row(
                   children: [
                     Container(
                       width: 36,
@@ -558,59 +618,21 @@ class _RestPlannerState extends State<RestPlanner> {
                         ],
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    action,
                   ],
-                ),
-                const SizedBox(height: 4),
-                Align(alignment: Alignment.centerRight, child: action),
-              ],
-            )
-          : Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: const BoxDecoration(
-                    color: Ledger.card2,
-                    shape: BoxShape.circle,
-                  ),
-                  child: ExcludeSemantics(
-                    child: Icon(icon, size: 18, color: accent),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        c.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: _body(
-                          16,
-                          muted ? Ledger.text2 : Ledger.text,
-                          FontWeight.w800,
-                        ),
-                      ),
-                      // The reason IS the point of a swap / not-today row: it wraps
-                      // in full. Other sublines stop at two lines.
-                      Text(
-                        sub,
-                        maxLines: c.reason != null ? null : 2,
-                        overflow: c.reason != null
-                            ? TextOverflow.visible
-                            : TextOverflow.ellipsis,
-                        style: _body(13, muted ? Ledger.text3 : Ledger.text2),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                action,
-              ],
-            ),
+                );
+        },
+      ),
     );
   }
+
+  /// Two row buttons side by side: the wider pair ("Swap in" + "+ Queue",
+  /// each 48 high with 12 dp padding) plus the 6 dp gap, about 152 dp.
+  static const double _twoButtonsW = 152;
+
+  /// The narrowest text column a two-button row keeps beside its buttons.
+  static const double _minTextW = 160;
 
   Widget _rowButton(
     String label, {

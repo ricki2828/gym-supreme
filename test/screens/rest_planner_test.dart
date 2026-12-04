@@ -409,6 +409,36 @@ void main() {
       );
     });
 
+    testWidgets('360 @1.0: a two-button good-swap row stacks; name not cut, '
+        'subline <= 2 lines, buttons below the text', (tester) async {
+      screen(tester, 360, 900);
+      await tester.pumpWidget(host(planner: fakePlanner()));
+      final row = find.byKey(const Key('planner.row.machine-press'));
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      RenderParagraph para(Finder f) => tester.renderObject<RenderParagraph>(f);
+      final name = find.descendant(
+        of: row,
+        matching: find.text('Machine chest press'),
+      );
+      expect(para(name).didExceedMaxLines, isFalse, reason: 'name not cut');
+      final sub = find.descendant(
+        of: row,
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is Text &&
+              (w.data ?? '') == 'Chest · instead of Incline dumbbell press',
+        ),
+      );
+      expect(para(sub).computeLineMetrics().length, lessThanOrEqualTo(2));
+      final swap = find.byKey(const Key('planner.swap.machine-press'));
+      expect(
+        tester.getTopLeft(swap).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(sub).dy),
+        reason: 'the buttons sit under the text, not beside it',
+      );
+    });
+
     testWidgets('+ Queue on a good swap queues it and does not swap', (
       tester,
     ) async {
