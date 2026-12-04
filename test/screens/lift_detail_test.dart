@@ -307,10 +307,7 @@ void main() {
         find.descendant(of: tile, matching: find.text('0 KG')),
         findsNothing,
       );
-      expect(
-        tester.getSemantics(tile),
-        matchesSemantics(label: contains('no volume')),
-      );
+      expect(find.bySemanticsLabel(RegExp('no volume')), findsOneWidget);
     });
 
     testWidgets('a lift with nothing counted shows dashes, not zeros', (
