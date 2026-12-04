@@ -28,7 +28,9 @@
 /// * Bodyweight lift (no load kit): it is reps.
 /// * Loaded lift: LOAD-plausible = it snaps to the step and is within 30% of
 ///   the shown or the last load (NO load reference at all, e.g. a first-ever
-///   lift: always plausible, nothing can rule it out); REPS-plausible = a
+///   lift: nothing can rule it out, BUT a small whole number is then never
+///   taken as a load on its own: reps-plausible = "ambiguous", else "jump";
+///   only a number over 30 or a fraction is a load); REPS-plausible = a
 ///   whole number 1 to 30 within 30% (or 2 reps) of the shown or last reps
 ///   (no reps reference: any 1 to 30).
 ///   Only load-plausible = load. Only reps-plausible = reps. Both =
@@ -520,6 +522,11 @@ VoiceIntent _parseOne(String heard, VoiceContext ctx) {
   final snapped = _snap(loadMilli, ctx);
   if (snapped == null) return const VoiceUnheard('step');
   if (snapped > _maxLoadG) return const VoiceUnheard('load');
+  // A loaded lift never logs 0 kg by voice (a bodyweight move may: nothing
+  // added).
+  if (snapped == 0 && ctx.unit != SetUnit.bodyweight) {
+    return const VoiceUnheard('load');
+  }
   return VoiceSet(reps: reps, loadG: snapped);
 }
 
@@ -546,11 +553,11 @@ VoiceIntent _bare(_Item a, VoiceContext ctx) {
     if (ctx.lastLoadG != null && ctx.lastLoadG! > 0) ctx.lastLoadG!,
   ];
   final bool loadPlausible;
-  if (loadG == null || loadG > _maxLoadG) {
+  if (loadG == null || loadG > _maxLoadG || loadG == 0) {
     loadPlausible = false;
   } else if (loadRefs.isEmpty) {
-    // Nothing to judge it by, so it stays in the running: a small number
-    // is then ambiguous (say kilos or reps), never guessed as reps.
+    // Nothing to judge it by, so it stays in the running (see below for a
+    // small whole number).
     loadPlausible = true;
   } else {
     loadPlausible = loadRefs.any((r) => _within30(loadG, r));
@@ -572,6 +579,15 @@ VoiceIntent _bare(_Item a, VoiceContext ctx) {
     );
   }
 
+  // No load reference: the guard has nothing to check a load against, so a
+  // small WHOLE number never wins as a load on its own. Reps-plausible =
+  // could be either, ask again; otherwise it is neither, ask again. A number
+  // over 30 or a fraction can only be a load and goes through.
+  if (loadRefs.isEmpty && a.whole && a.wholeValue <= _bareRepsMax) {
+    return repsPlausible
+        ? const VoiceUnheard('ambiguous')
+        : const VoiceUnheard('jump', 'bare');
+  }
   if (loadPlausible && repsPlausible) return const VoiceUnheard('ambiguous');
   if (loadPlausible) return VoiceSet(loadG: loadG);
   if (repsPlausible) return VoiceSet(reps: a.wholeValue);
