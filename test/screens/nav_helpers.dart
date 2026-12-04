@@ -84,7 +84,7 @@ Future<void> revealGymCard(WidgetTester tester, Finder card) async {
     }
     debugPrint(
       'revealGymCard: heading=${heading.evaluate().isNotEmpty} '
-      'Basement=${find.text('Basement').evaluate().isNotEmpty}',
+      'BASEMENT=${find.text('BASEMENT').evaluate().isNotEmpty}',
     );
   }
   expect(

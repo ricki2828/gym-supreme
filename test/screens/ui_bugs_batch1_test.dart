@@ -351,16 +351,16 @@ void main() {
       final id = await tickNewKit(tester);
       final label = find.textContaining('ON THE FLOOR');
       final ticked = tester.widget<Text>(label).data;
-      await revealGymCard(tester, find.text('Basement'));
-      await tester.tap(find.text('Basement'));
+      await revealGymCard(tester, find.text('BASEMENT'));
+      await tester.tap(find.text('BASEMENT'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('gym.guard.keep')), findsOneWidget);
       await tester.tap(find.byKey(const Key('gym.guard.keep')));
       await tester.pumpAndSettle();
       expect(tester.widget<Text>(label).data, ticked, reason: 'ticks kept');
 
-      await revealGymCard(tester, find.text('Basement'));
-      await tester.tap(find.text('Basement'));
+      await revealGymCard(tester, find.text('BASEMENT'));
+      await tester.tap(find.text('BASEMENT'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('gym.guard.discard')));
       await tester.pumpAndSettle();
