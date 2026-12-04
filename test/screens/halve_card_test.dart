@@ -150,9 +150,15 @@ void main() {
     expect(find.byKey(card), findsOneWidget);
     expect(find.text('CHECK YOUR DUMBBELL WEIGHTS'), findsOneWidget);
     expect(find.text('logged 2 × 10 · 40 kg each hand'), findsOneWidget);
-    expect(find.text('→ 20 kg'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(card), matching: find.text('20 kg')),
+      findsOneWidget,
+    );
     expect(find.text('logged 1 × 8 · 36 kg each hand'), findsOneWidget);
-    expect(find.text('→ 18 kg'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(card), matching: find.text('18 kg')),
+      findsOneWidget,
+    );
     for (final u in [after, barbell, done]) {
       await open(tester, u);
       expect(find.byKey(card), findsNothing, reason: u);
