@@ -36,13 +36,13 @@ void main() {
     halveLines: const [
       HalveLineView(
         name: 'Dumbbell bench press',
-        logged: 'logged 3 × 10 at 40 kg',
-        to: '20 kg each hand',
+        logged: 'logged 3 × 10 at 40\u00A0kg',
+        to: '20\u00A0kg each hand',
       ),
       HalveLineView(
         name: 'Incline dumbbell press',
-        logged: 'logged 3 × 10 at 36 kg',
-        to: '18 kg each hand',
+        logged: 'logged 3 × 10 at 36\u00A0kg',
+        to: '18\u00A0kg each hand',
       ),
     ],
     onHalve: () {},

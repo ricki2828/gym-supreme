@@ -461,64 +461,113 @@ class _HalveCard extends StatelessWidget {
                   label:
                       '${lines[i].name}, ${lines[i].logged}, '
                       'becomes ${lines[i].to}',
-                  child: Row(
-                    children: [
-                      Expanded(
-                        flex: 3,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              lines[i].name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: body.copyWith(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                              ),
+                  child: Builder(
+                    builder: (context) {
+                      final stacked =
+                          MediaQuery.textScalerOf(context).scale(16) / 16 >=
+                              1.15 ||
+                          MediaQuery.sizeOf(context).width < 340;
+                      final top = Row(
+                        children: [
+                          Expanded(
+                            flex: stacked ? 1 : 3,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  lines[i].name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: body.copyWith(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                Text(
+                                  lines[i].logged,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: body.copyWith(
+                                    fontSize: 13,
+                                    color: Ledger.text2,
+                                  ),
+                                ),
+                              ],
                             ),
-                            Text(
-                              lines[i].logged,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: body.copyWith(
-                                fontSize: 13,
-                                color: Ledger.text2,
+                          ),
+                          if (!stacked) ...[
+                            const SizedBox(width: 8),
+                            Expanded(
+                              flex: 2,
+                              child: Row(
+                                key: Key('halve.result.$i'),
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: stacked
+                                    ? MainAxisAlignment.start
+                                    : MainAxisAlignment.end,
+                                children: [
+                                  const Padding(
+                                    padding: EdgeInsets.only(top: 3),
+                                    child: Icon(
+                                      Icons.arrow_forward_rounded,
+                                      size: 16,
+                                      color: Ledger.text,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      lines[i].to,
+                                      maxLines: stacked ? null : 2,
+                                      style: body.copyWith(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        flex: 2,
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            const Padding(
-                              padding: EdgeInsets.only(top: 3),
-                              child: Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 16,
-                                color: Ledger.text,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                lines[i].to,
-                                maxLines: 2,
-                                style: body.copyWith(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
+                        ],
+                      );
+                      if (!stacked) return top;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          top,
+                          const SizedBox(height: 4),
+                          Row(
+                            key: Key('halve.result.$i'),
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: stacked
+                                ? MainAxisAlignment.start
+                                : MainAxisAlignment.end,
+                            children: [
+                              const Padding(
+                                padding: EdgeInsets.only(top: 3),
+                                child: Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 16,
+                                  color: Ledger.text,
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  lines[i].to,
+                                  maxLines: stacked ? null : 2,
+                                  style: body.copyWith(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),

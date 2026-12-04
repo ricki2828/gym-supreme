@@ -130,14 +130,14 @@ void main() {
         expect(bench.reps, isNull, reason: '10, 10, 8');
         expect(bench.fromG, 40000);
         expect(bench.toG, 20000);
-        expect(bench.loggedText, 'logged 3 sets at 40 kg');
-        expect(bench.toText, '20 kg each hand');
+        expect(bench.loggedText, 'logged 3 sets at 40\u00A0kg');
+        expect(bench.toText, '20\u00A0kg each hand');
         expect([for (final e in bench.edits) e.setId], ['a1', 'a2', 'a3']);
         expect([for (final e in bench.edits) e.reps], [10, 10, 8]);
         final inc = lines.last;
         expect(inc.sets, 1, reason: 'the skipped set is not counted');
-        expect(inc.loggedText, 'logged 1 × 10 at 36 kg');
-        expect(inc.toText, '18 kg each hand');
+        expect(inc.loggedText, 'logged 1 × 10 at 36\u00A0kg');
+        expect(inc.toText, '18\u00A0kg each hand');
       },
     );
 

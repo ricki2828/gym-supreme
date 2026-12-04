@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/app/health_sync.dart';
@@ -117,8 +118,12 @@ void main() {
           '${s.offsetMs}|${s.blockJson}',
   ];
 
-  Future<void> open(WidgetTester tester, String uuid) async {
-    phone(tester);
+  Future<void> open(
+    WidgetTester tester,
+    String uuid, {
+    double scale = 1.0,
+  }) async {
+    phone(tester, textScale: scale);
     await tester.pumpWidget(
       MaterialApp(
         theme: gymTheme(),
@@ -149,25 +154,50 @@ void main() {
     await open(tester, early);
     expect(find.byKey(card), findsOneWidget);
     expect(find.text('CHECK YOUR DUMBBELL WEIGHTS'), findsOneWidget);
-    expect(find.text('logged 2 × 10 at 40 kg'), findsOneWidget);
+    expect(find.text('logged 2 × 10 at 40\u00A0kg'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byKey(card),
-        matching: find.text('20 kg each hand'),
+        matching: find.text('20\u00A0kg each hand'),
       ),
       findsOneWidget,
     );
-    expect(find.text('logged 1 × 8 at 36 kg'), findsOneWidget);
+    expect(find.text('logged 1 × 8 at 36\u00A0kg'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byKey(card),
-        matching: find.text('18 kg each hand'),
+        matching: find.text('18\u00A0kg each hand'),
       ),
       findsOneWidget,
     );
     for (final u in [after, barbell, done]) {
       await open(tester, u);
       expect(find.byKey(card), findsNothing, reason: u);
+    }
+  });
+
+  testWidgets('1.3x: the result is on its own line, "each hand" intact', (
+    tester,
+  ) async {
+    final u = put('early', since - 1000, dumbbells('e'));
+    await open(tester, u, scale: 1.3);
+    for (var i = 0; i < 2; i++) {
+      final res = find.descendant(
+        of: find.byKey(Key('halve.result.$i')),
+        matching: find.byType(Text),
+      );
+      await tester.ensureVisible(res);
+      await tester.pumpAndSettle();
+      final t = tester.widget<Text>(res);
+      expect(t.data, contains('each hand'));
+      final p = tester.renderObject<RenderParagraph>(res);
+      expect(p.didExceedMaxLines, isFalse, reason: 'line $i');
+      // Full width: the text is not squeezed beside the name.
+      final line = find.byKey(Key('halve.line.$i'));
+      expect(
+        tester.getSize(res).width,
+        greaterThan(tester.getSize(line).width * 0.5),
+      );
     }
   });
 

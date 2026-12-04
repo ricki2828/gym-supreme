@@ -134,10 +134,10 @@ extension HalveLineText on HalveLine {
   /// "each hand": that wording belongs to the corrected figure only.
   String get loggedText =>
       'logged ${reps == null ? '$sets sets' : '$sets × $reps'} at '
-      '${_kg(fromG)} kg';
+      '${_kg(fromG)}\u00A0kg';
 
-  /// "20 kg each hand".
-  String get toText => '${_kg(toG)} kg each hand';
+  /// "20 kg each hand" (a no-break space before "kg").
+  String get toText => '${_kg(toG)}\u00A0kg each hand';
 }
 
 /// Half of [loadG], on the nearest of [stepsG] (the gym's dumbbell weights);
