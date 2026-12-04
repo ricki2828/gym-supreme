@@ -1,0 +1,39 @@
+name: proof-unit
+# THROWAWAY (PROOF PR): does any flutter test setting cap a hung testWidgets at ~90 s,
+# with the later test still running?
+on:
+  pull_request:
+    paths:
+      - 'probe/**'
+      - '.github/workflows/proof-unit.yml'
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.5'
+          cache: true
+      - run: flutter pub get
+      - name: Variants
+        run: |
+          run() { # run <label> <shell budget s> <flutter test args...>
+            label="$1"; budget="$2"; shift 2
+            start=$(date +%s)
+            set +e
+            timeout "$budget" flutter test "$@" > "$label.log" 2>&1
+            rc=$?
+            set -e
+            wall=$(( $(date +%s) - start ))
+            later=no; grep -q "PROBE-LATER-RAN" "$label.log" && later=YES
+            echo "::group::$label full log"; cat "$label.log"; echo "::endgroup::"
+            echo "RESULT $label: exit=$rc (124 = killed by the ${budget}s shell guard) wall=${wall}s later_test_ran=$later"
+            echo "  failure lines: $(grep -E 'timed out|Timeout|PROBE hung' "$label.log" | head -n 3 | tr '\n' '|')"
+          }
+          run V0-control-no-flag      130 probe/hang_test.dart
+          run V1-timeout-90s          300 --timeout 90s probe/hang_test.dart
+          run V2-timeout-0.15x        300 --timeout 0.15x probe/hang_test.dart
+          run V3-binding-subclass     300 probe/binding_variant/hang_test.dart

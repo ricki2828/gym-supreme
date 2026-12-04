@@ -10,6 +10,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    # PROOF branch only: skip the real suite for this throwaway.
+    paths-ignore: ['.github/**', 'tools/**', 'probe/**']
   workflow_dispatch:
 
 concurrency:
