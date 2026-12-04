@@ -10,6 +10,7 @@ import 'package:gym_supreme/screens/engine_adapter.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/live_controller.dart';
 
+import '../golden/ledger_fixture.dart';
 import 'fixtures.dart';
 import 'flaky_port.dart';
 import 'nav_helpers.dart';
@@ -272,7 +273,7 @@ void main() {
   testWidgets('first run: tick kit, tap add gym, the guard asks', (
     tester,
   ) async {
-    phone(tester);
+    ledgerPhone(tester);
     await tester.pumpWidget(
       MaterialApp(
         home: GymFlow(deps: deps, firstRun: true, onSaved: saved.add),
@@ -294,7 +295,7 @@ void main() {
     await tester.pumpAndSettle();
     final label = find.textContaining('ON THE FLOOR');
     final ticked = tester.widget<Text>(label).data;
-    await scrollToTop(tester);
+    await revealGymCard(tester, find.bySemanticsLabel('Add a gym'));
     await tester.tap(find.bySemanticsLabel('Add a gym'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('gym.guard.keep')), findsOneWidget);

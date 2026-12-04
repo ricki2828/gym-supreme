@@ -48,3 +48,18 @@ Future<void> scrollToTop(WidgetTester tester) async {
   await tester.drag(find.byType(Scrollable).first, const Offset(0, 5000));
   await tester.pumpAndSettle();
 }
+
+/// Brings a card of the gym editor's horizontal row into view (it is a lazy
+/// list: a card scrolled off to the side is not built). Scrolls the page to
+/// the top first, then the row.
+Future<void> revealGymCard(WidgetTester tester, Finder card) async {
+  await scrollToTop(tester);
+  if (card.evaluate().isNotEmpty) return;
+  await tester.scrollUntilVisible(
+    card,
+    100,
+    scrollable: find.byWidgetPredicate(
+      (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
+    ),
+  );
+}

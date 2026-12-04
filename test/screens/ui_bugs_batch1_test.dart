@@ -13,6 +13,7 @@ import 'package:gym_supreme/screens/progress_model.dart';
 import 'package:gym_supreme/screens/settings_profile.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../golden/ledger_fixture.dart';
 import 'fixtures.dart';
 import 'flaky_port.dart';
 import 'nav_helpers.dart';
@@ -345,11 +346,12 @@ void main() {
         'switches', (tester) async {
       engine.saveGym(engine.gymFromPreset('condo', name: 'Basement'));
       await pumpRoot(tester);
+      ledgerPhone(tester);
       await openGymsEditor(tester);
       final id = await tickNewKit(tester);
       final label = find.textContaining('ON THE FLOOR');
       final ticked = tester.widget<Text>(label).data;
-      await scrollToTop(tester);
+      await revealGymCard(tester, find.text('Basement'));
       await tester.tap(find.text('Basement'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('gym.guard.keep')), findsOneWidget);
@@ -357,7 +359,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.widget<Text>(label).data, ticked, reason: 'ticks kept');
 
-      await scrollToTop(tester);
+      await revealGymCard(tester, find.text('Basement'));
       await tester.tap(find.text('Basement'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('gym.guard.discard')));
@@ -369,11 +371,12 @@ void main() {
 
     testWidgets('adding a gym with a kit tick asks first', (tester) async {
       await pumpRoot(tester);
+      ledgerPhone(tester);
       await openGymsEditor(tester);
       await tickNewKit(tester);
       final label = find.textContaining('ON THE FLOOR');
       final ticked = tester.widget<Text>(label).data;
-      await scrollToTop(tester);
+      await revealGymCard(tester, find.bySemanticsLabel('Add a gym'));
       await tester.tap(find.bySemanticsLabel('Add a gym'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('gym.guard.keep')), findsOneWidget);
