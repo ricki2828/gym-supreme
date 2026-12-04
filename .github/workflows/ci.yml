@@ -114,12 +114,22 @@ jobs:
             $(git ls-files '*.dart' | grep -v '\.g\.dart$')
       - name: Analyze (the root analyze covers the path packages)
         run: flutter analyze
+      # Every suite below runs and reports even when an earlier one failed (`!cancelled()`); a failed
+      # step still fails the job. Engine tests come first: they are fast, pure Dart, and were hidden
+      # behind red goldens before (gym #110, 4-Dec).
+      - name: gym_engine tests
+        if: ${{ !cancelled() }}
+        working-directory: packages/gym_engine
+        run: dart test
       - name: App tests
+        if: ${{ !cancelled() }}
         run: flutter test
       - name: App tests with every cut-2 feature ON (GS_FEATURES=all; goldens excluded, they are drawn flags-off)
+        if: ${{ !cancelled() }}
         # Flagged code must not rot while its flag is off in a release (review 0.1.1, item 5c).
         run: flutter test --dart-define=GS_FEATURES=all test/app test/screens test/cut2
       - name: App tests with the zones set screen too (explicit list; `all` only works as the whole string, so `all,zones` would mean zones only)
+        if: ${{ !cancelled() }}
         # The live flows tap Finish / Pause / Swap through the zones layout; the rest of test/screens
         # does not touch the set screen.
         run: >
@@ -129,14 +139,14 @@ jobs:
           test/screens/notification_access_test.dart test/screens/whats_next_test.dart
           test/screens/ui_bugs_batch1_test.dart test/screens/small_screen_live_test.dart
       - name: supreme_ui tests
+        if: ${{ !cancelled() }}
         working-directory: packages/supreme_ui
         run: flutter test
       - name: Exercise data is current (tools/build_exercises.py --check; unknown ids or asset drift fail)
+        if: ${{ !cancelled() }}
         run: python3 tools/build_exercises.py --check
-      - name: gym_engine tests
-        working-directory: packages/gym_engine
-        run: dart test
       - name: Kotlin to Dart contract fixtures are identical copies
+        if: ${{ !cancelled() }}
         # android/core writes them; gym_engine reads the copies. Drift or an empty dir fails.
         run: |
           kotlin=android/core/src/test/fixtures/contract
