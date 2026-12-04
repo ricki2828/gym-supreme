@@ -479,9 +479,11 @@ class _RestPlannerState extends State<RestPlanner> {
         ],
       ),
     };
-    // Big text: the buttons drop under the name and subline (right-aligned)
+    // Big text or a narrow screen (< 340 dp): the buttons drop under the name and subline (right-aligned)
     // so the name keeps its width; the default size keeps one line.
-    final stacked = MediaQuery.textScalerOf(context).scale(16) / 16 >= 1.15;
+    final stacked =
+        MediaQuery.textScalerOf(context).scale(16) / 16 >= 1.15 ||
+        MediaQuery.sizeOf(context).width < 340;
     return Container(
       key: Key('planner.row.${c.exerciseId}'),
       constraints: const BoxConstraints(minHeight: LedgerSpace.listRowMin),

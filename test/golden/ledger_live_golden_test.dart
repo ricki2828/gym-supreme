@@ -24,10 +24,11 @@ void main() {
     double textScale = 1.0,
     bool reduce = false,
     double height = 800,
+    double width = 360,
     bool settle = true,
     Finder? mustFind,
   }) async {
-    ledgerPhone(tester, textScale: textScale, height: height);
+    ledgerPhone(tester, textScale: textScale, height: height, width: width);
     final home = build();
     await tester.pumpWidget(ledgerWrap(home, reduceMotion: reduce));
     // A running TimerPanel ticks forever: pump a frame, don't settle.
@@ -201,6 +202,20 @@ void main() {
     ),
     height: 1100,
     height13: 1500,
+  );
+  // Narrow phone: the row buttons stack under the text.
+  testWidgets(
+    'ledger_live_rest_groups 320x640',
+    (t) => shot(
+      t,
+      'ledger_live_rest_groups_320x640',
+      () => live(
+        liveView(restLeftS: 75, justDone: 'Dumbbell bench press · set 3 of 3'),
+        planner: fakePlanner(nextExerciseId: 'incline-db'),
+      ),
+      width: 320,
+      height: 1400,
+    ),
   );
   variants(
     'ledger_live_rest_groups_mixed',

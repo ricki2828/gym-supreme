@@ -2246,20 +2246,39 @@ class GymEngine implements GymApi {
     try {
       final theirs = jsonDecode(file);
       if (theirs is! List) return null;
-      final mine = own == null ? <Object?>[] : jsonDecode(own);
-      if (mine is! List) return null;
+      // A corrupt own value reads as an empty list (never throws).
+      Object? mine = <Object?>[];
+      if (own != null) {
+        try {
+          mine = jsonDecode(own);
+        } on FormatException {
+          mine = <Object?>[];
+        }
+      }
+      if (mine is! List) mine = <Object?>[];
       final have = {
         for (final x in mine)
           if (x is String) x,
       };
-      final add = [
-        for (final x in theirs)
-          if (x is String && have.add(x)) x,
-      ];
-      if (add.isEmpty) return null;
+      final before = have.length;
+      for (final x in theirs) {
+        if (x is String) have.add(x);
+      }
+      // Rewrite when the file adds ids, or when own was unreadable.
+      final ownOk = own != null && _isStringList(own);
+      if (have.length == before && ownOk) return null;
+      if (have.isEmpty) return null;
       return jsonEncode([...have]..sort());
     } on FormatException {
       return null;
+    }
+  }
+
+  bool _isStringList(String raw) {
+    try {
+      return jsonDecode(raw) is List;
+    } on FormatException {
+      return false;
     }
   }
 

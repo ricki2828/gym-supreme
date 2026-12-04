@@ -10,8 +10,9 @@ void ledgerPhone(
   WidgetTester tester, {
   double textScale = 1.0,
   double height = 800,
+  double width = 360,
 }) {
-  tester.view.physicalSize = Size(360 * 2, height * 2);
+  tester.view.physicalSize = Size(width * 2, height * 2);
   tester.view.devicePixelRatio = 2;
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.view.reset);

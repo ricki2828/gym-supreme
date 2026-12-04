@@ -81,6 +81,13 @@ void main() {
       expect(halveLoadG(90000, [10000, 12500, 15000]), isNull);
     });
 
+    test('inside the list but more than 2.5 kg off half: null', () {
+      final sparse = [3000, 9000, 26000];
+      expect(halveLoadG(36000, sparse), isNull, reason: 'half 18: 9 or 26');
+      expect(halveLoadG(18000, sparse), 9000, reason: 'half 9: exact');
+      expect(halveLoadG(53000, sparse), 26000, reason: '26.5 is 0.5 off');
+    });
+
     test('a line with no half is left off the card', () {
       final w = rec('w', 1000, [
         set('a1', 'dumbbell-bench-press', 1, 40000, 10),

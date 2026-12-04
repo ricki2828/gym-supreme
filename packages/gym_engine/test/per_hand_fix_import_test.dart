@@ -132,6 +132,20 @@ void main() {
     expect(c.appSettingsRestored, greaterThan(0));
   });
 
+  test(
+    'a corrupt own dismissed value merges as empty: no throw, ids added',
+    () {
+      final src = MemoryStore()..saveSetting(perHandDismissedKey, '["A"]');
+      final file = engineOn(src, label).export(appVersion: '0.4.2+1').json;
+      for (final bad in ['{oops', '{"a":1}', '"str"', '']) {
+        final dstStore = MemoryStore()..saveSetting(perHandDismissedKey, bad);
+        final c = engineOn(dstStore, reinstall).importBundle(file);
+        expect(perHandDismissed(dstStore), {'A'}, reason: 'own = $bad');
+        expect(c.appSettingsRestored, greaterThan(0), reason: 'own = $bad');
+      }
+    },
+  );
+
   test('a halved workout is in the dismissed list after the tap path', () {
     final st = MemoryStore()..saveSetting(perHandLabelSinceKey, '$label');
     st.upsertWorkout(workout('H', oldEra, '0.4.1+1', 40000));

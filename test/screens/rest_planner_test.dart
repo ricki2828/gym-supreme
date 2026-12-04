@@ -372,6 +372,43 @@ void main() {
       );
     });
 
+    testWidgets('320 wide: buttons under the text; name on one line, subline '
+        'not cut', (tester) async {
+      screen(tester, 320, 800);
+      await tester.pumpWidget(host(planner: fakePlanner()));
+      final row = find.byKey(const Key('planner.row.cable-fly'));
+      await tester.ensureVisible(row);
+      await tester.pump();
+      RenderParagraph para(Finder f) => tester.renderObject<RenderParagraph>(f);
+      final name = find.descendant(of: row, matching: find.text('Cable fly'));
+      final p = para(name);
+      expect(
+        p.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: 9)),
+        hasLength(1),
+        reason: 'name on one line',
+      );
+      final sub = find.descendant(
+        of: row,
+        matching: find.byWidgetPredicate(
+          (w) => w is Text && (w.data ?? '').startsWith('Chest'),
+        ),
+      );
+      expect(para(sub).didExceedMaxLines, isFalse, reason: 'subline not cut');
+      // The buttons sit below the text, right-aligned.
+      final next = find.descendant(
+        of: row,
+        matching: find.byKey(const Key('planner.next.cable-fly')),
+      );
+      expect(
+        tester.getTopLeft(next).dy,
+        greaterThan(tester.getBottomLeft(sub).dy),
+      );
+      expect(
+        tester.getTopRight(next).dx,
+        lessThanOrEqualTo(tester.getTopRight(row).dx),
+      );
+    });
+
     testWidgets('Next, Add anyway and Swap in call the controller by id', (
       tester,
     ) async {

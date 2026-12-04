@@ -41,6 +41,9 @@ bool _olderThanLabel((int, int, int) v) {
   return v.$3 < b.$3;
 }
 
+/// The most a halved load may sit from exactly half (2.5 kg).
+const halveMaxOffG = 2500;
+
 /// Smallest step used to round a halved load when the gym lists no weights.
 const halveFallbackStepG = 500;
 
@@ -164,6 +167,8 @@ int? halveLoadG(int loadG, List<int> stepsG) {
     final bd = (best - target).abs();
     if (d < bd) best = s;
   }
+  // Inside the list but nowhere near half: not a half, so no line.
+  if ((best - target).abs() > halveMaxOffG) return null;
   return best;
 }
 
