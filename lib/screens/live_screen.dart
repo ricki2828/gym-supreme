@@ -46,11 +46,10 @@ class _Hero extends StatelessWidget {
 
 /// Under a dumbbell weight on the hero: who the number belongs to (D1). A
 /// two-dumbbell glyph and "EACH HAND", then the both-hands total in words so
-/// 20 and 40 can't be mixed up. [compact] drops the sentence for short phones.
+/// 20 and 40 can't be mixed up. Short phones at big text hide it (see tight).
 class _EachHand extends StatelessWidget {
-  const _EachHand({required this.loadG, this.compact = false});
+  const _EachHand({required this.loadG});
   final int? loadG;
-  final bool compact;
   @override
   Widget build(BuildContext context) {
     final g = loadG;
@@ -79,7 +78,7 @@ class _EachHand extends StatelessWidget {
             ],
           ),
         ),
-        if (!compact && g != null) ...[
+        if (g != null) ...[
           const SizedBox(height: 6),
           Text(
             'Weight of one dumbbell · ${kg(g * 2)} kg both hands together',
