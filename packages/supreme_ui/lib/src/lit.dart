@@ -31,7 +31,7 @@ abstract final class Lit {
   /// Mid blue, moved off ice blue: ice sat too close to PB cyan (plan 18).
   static const Color pull = Color(0xFF6FA0FF);
   static const Color legs = Color(0xFF8CFF5C);
-  static const Color engine = Color(0xFF9A7CFF);
+  static const Color engine = Color(0xFFB866FF);
   static const Color core = Color(0xFFFFB78F);
 
   /// Rest screen: sand, deliberately none of the type colours or PB cyan, so

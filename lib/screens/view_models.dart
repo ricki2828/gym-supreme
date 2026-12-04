@@ -19,7 +19,7 @@ enum WorkoutType {
   final Color colour;
 
   /// Text colour on this type's fill: dark ink on all five (Engine is now
-  /// #9A7CFF, light enough for it).
+  /// #B866FF, light enough for it).
   Color get onColour => Lit.onColour;
 }
 
