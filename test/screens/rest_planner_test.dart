@@ -430,7 +430,16 @@ void main() {
               (w.data ?? '') == 'Chest · instead of Incline dumbbell press',
         ),
       );
-      expect(para(sub).computeLineMetrics().length, lessThanOrEqualTo(2));
+      // RenderParagraph has no line metrics: lay the same text out at the
+      // paragraph's width and count lines.
+      final rp = para(sub);
+      final tp = TextPainter(
+        text: rp.text,
+        textDirection: rp.textDirection,
+        textScaler: rp.textScaler,
+      )..layout(maxWidth: rp.size.width);
+      expect(tp.computeLineMetrics().length, lessThanOrEqualTo(2));
+      tp.dispose();
       final swap = find.byKey(const Key('planner.swap.machine-press'));
       expect(
         tester.getTopLeft(swap).dy,
