@@ -442,6 +442,11 @@ class VoiceHold extends ChangeNotifier {
 
 // ---- widgets ---------------------------------------------------------------
 
+/// Button labels. They wrap only at spaces: each word must fit the 88 dp
+/// button's inner width (checked in voice_golden_test).
+const voiceLabelIdle = 'HOLD TO SAY';
+const voiceLabelListening = 'SAY IT';
+
 /// HOLD TO SAY, beside DONE. Down starts listening, up (or the finger
 /// leaving) stops. [stacked]: under DONE, full width, shorter.
 class VoiceButton extends StatelessWidget {
@@ -465,7 +470,7 @@ class VoiceButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = listening ? Ledger.heroInk : Ledger.hero;
     final bg = listening ? Ledger.hero : Ledger.heroInk;
-    final label = listening ? 'LISTENING' : 'HOLD TO SAY';
+    final label = listening ? voiceLabelListening : voiceLabelIdle;
     final words = Text(
       label,
       textAlign: TextAlign.center,

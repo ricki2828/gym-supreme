@@ -167,7 +167,7 @@ void main() {
       await mount(tester);
       expect(button, findsOneWidget);
       expect(find.bySemanticsLabel('Hold to say your set'), findsOneWidget);
-      expect(find.text('HOLD TO SAY'), findsOneWidget);
+      expect(find.text(voiceLabelIdle), findsOneWidget);
       await end(tester);
     });
 
@@ -350,6 +350,24 @@ void main() {
       c.dispose();
     });
 
+    widgets('voice advances exactly like DONE: same next set, same rest', (
+      tester,
+    ) async {
+      String look() {
+        final v = c.view()!;
+        return '${v.set}/${v.sets} ${v.reps} ${v.loadG} rest ${v.restLeftS} '
+            'end ${v.atExerciseEnd} ${v.exerciseName} ${v.doneSets}';
+      }
+
+      final ok = await c.doneVoice(c.voiceTarget()!.setId);
+      expect(ok, isTrue);
+      final byVoice = look();
+      await c.undoLast();
+      await c.done();
+      expect(look(), byVoice);
+      c.dispose();
+    });
+
     widgets('reps only with no weight shown: refused too', (tester) async {
       await c.setLoad(0);
       await mount(tester);
@@ -512,7 +530,7 @@ void main() {
       final g = await tester.startGesture(tester.getCenter(button));
       await tester.pump();
       await tester.pump();
-      expect(find.text('LISTENING'), findsOneWidget);
+      expect(find.text(voiceLabelListening), findsOneWidget);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump();
       expect(api.listening, isFalse, reason: 'cancel() reached the recogniser');
@@ -524,7 +542,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
       await tester.pump();
-      expect(find.text('HOLD TO SAY'), findsOneWidget, reason: 'idle again');
+      expect(find.text(voiceLabelIdle), findsOneWidget, reason: 'idle again');
       await end(tester);
     });
 
@@ -647,7 +665,7 @@ void main() {
       final g = await tester.startGesture(tester.getCenter(button));
       await tester.pump();
       await tester.pump();
-      expect(find.text('LISTENING'), findsOneWidget);
+      expect(find.text(voiceLabelListening), findsOneWidget);
       expect(unreadable(button), isEmpty);
       await g.up();
       await tester.pump();
