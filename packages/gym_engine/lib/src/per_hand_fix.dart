@@ -22,7 +22,7 @@ const perHandDismissedKey = 'per_hand_halve_dismissed';
 /// The first app version (major, minor, patch) whose dumbbell weights read
 /// "each hand". A workout logged by an older build used the old wording.
 /// Must match the pubspec version of the release that ships D1.
-const perHandLabelBuild = (0, 4, 2);
+const firstEachHandVersion = (0, 4, 2);
 
 /// (major, minor, patch) from the head of a workout's `appVersion`
 /// ("0.4.1+1041 dogfood abc", "0.2.0+20", "0.1.0"), or null when it does not
@@ -35,7 +35,7 @@ const perHandLabelBuild = (0, 4, 2);
 }
 
 bool _olderThanLabel((int, int, int) v) {
-  const b = perHandLabelBuild;
+  const b = firstEachHandVersion;
   if (v.$1 != b.$1) return v.$1 < b.$1;
   if (v.$2 != b.$2) return v.$2 < b.$2;
   return v.$3 < b.$3;

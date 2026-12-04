@@ -229,7 +229,7 @@ void main() {
 
     test('the labelled build or newer: no card, even before the stamp', () {
       final store = MemoryStore()..saveSetting(perHandLabelSinceKey, '999999');
-      final (a, b, c) = perHandLabelBuild;
+      final (a, b, c) = firstEachHandVersion;
       expect(halveCardFor(at('$a.$b.$c+1'), catalog, store, steps), isNull);
       expect(
         halveCardFor(at('$a.${b + 1}.0+1'), catalog, store, steps),

@@ -113,6 +113,15 @@ void main() {
     expect(shown, isEmpty, reason: 'the card was re-armed by the import');
   });
 
+  test('appVersion decides the era, not the stamp or the end time', () {
+    final st = MemoryStore()..saveSetting(perHandLabelSinceKey, '$reinstall');
+    // Ended long before the (reinstall) stamp, yet logged by the new build.
+    st.upsertWorkout(workout('N', oldEra, '0.4.2+1', 40000));
+    st.upsertWorkout(workout('O', oldEra, '0.4.1+1', 40000));
+    expect(halveCardFor(st.workout('N')!, catalog, st, steps), isNull);
+    expect(halveCardFor(st.workout('O')!, catalog, st, steps), isNotNull);
+  });
+
   test('his own dismissed list is kept and unioned, not replaced', () {
     final src = MemoryStore()..saveSetting(perHandDismissedKey, '["A","B"]');
     final file = engineOn(src, label).export(appVersion: '0.4.2+1').json;
