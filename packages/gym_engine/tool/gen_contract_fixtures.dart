@@ -92,6 +92,17 @@ Map<String, SessionSnapshot> cases() {
     loadG: 20000,
     typed: true,
   );
+  // Voice logging (flag `voice`): the same moment as `resting`, but set 0 was
+  // logged BY VOICE, so it carries the optional `via: "voice"` key (last in
+  // the set, after `entry`). Completion stays `tap_unchanged`: `via` is not a
+  // Completion (older readers parse the whole line).
+  final voiceDone = Session.done(
+    Session.done(fresh, '$uuid:0', nowMs: t0 + 95000, via: SetVia.voice),
+    '$uuid:1',
+    nowMs: t0 + 260000,
+    reps: 8,
+    source: SetSource.lockscreen,
+  );
   return {
     'snapshot_v1_fresh': fresh,
     'snapshot_v1_resting': resting,
@@ -99,6 +110,7 @@ Map<String, SessionSnapshot> cases() {
     'snapshot_v1_paused': paused,
     'snapshot_v1_finished': finished,
     'snapshot_v1_typed': typed,
+    'snapshot_v1_voice': voiceDone,
   };
 }
 

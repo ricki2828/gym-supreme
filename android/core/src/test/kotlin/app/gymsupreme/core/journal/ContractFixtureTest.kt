@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
  */
 class ContractFixtureTest {
     private val dir = File("src/test/fixtures/contract")
-    private val names = listOf("fresh", "resting", "mid_set", "paused", "finished", "typed")
+    private val names = listOf("fresh", "resting", "mid_set", "paused", "finished", "typed", "voice")
 
     private fun fixture(name: String): String {
         val text = File(dir, "snapshot_v1_$name.json").readText(Charsets.UTF_8)
@@ -63,6 +63,15 @@ class ContractFixtureTest {
         SnapshotSchema.validate(Json.parseObject(typed))
         assertEquals(typed, JsonWriter.write(Json.parse(typed)))
         assertFalse(fixture("mid_set").contains("\"entry\""), "0.2-shaped fixtures have no entry")
+    }
+
+    @Test
+    fun `optional set key via is ignored by strict decode and kept byte for byte`() {
+        val voice = fixture("voice")
+        assertTrue(voice.contains(",\"via\":\"voice\"}"), "the voice fixture carries via")
+        SnapshotSchema.validate(Json.parseObject(voice))
+        assertEquals(voice, JsonWriter.write(Json.parse(voice)))
+        assertFalse(fixture("mid_set").contains("\"via\""), "older fixtures have no via")
     }
 
     @Test
@@ -115,7 +124,7 @@ class SnapshotSchemaTest {
 
     @Test
     fun `every fixture passes strict decode, the torn journal's whole lines too`() {
-        for (n in listOf("fresh", "resting", "mid_set", "paused", "finished", "typed")) {
+        for (n in listOf("fresh", "resting", "mid_set", "paused", "finished", "typed", "voice")) {
             SnapshotSchema.validate(Json.parseObject(File("src/test/fixtures/contract/snapshot_v1_$n.json").readText(Charsets.UTF_8).dropLast(1)))
         }
         val lines = File("src/test/fixtures/contract/journal_v1_torn_tail.jsonl").readText(Charsets.UTF_8).split('\n')

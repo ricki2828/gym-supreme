@@ -93,7 +93,8 @@ class Session {
   /// from the lift's last logged set (a +/- on this set alone is not), or
   /// the Done came from the lock screen (R3); else `adjusted`. Known edge: a
   /// +/- on this set that lands exactly on the last logged value counts as
-  /// shown.
+  /// shown. [via] marks a voice-logged set (optional key `via`); it never
+  /// changes the completion (a spoken value is not `typed`).
   static SessionSnapshot done(
     SessionSnapshot s,
     String setId, {
@@ -102,6 +103,7 @@ class Session {
     Object? reps = _keep,
     Completion? completion,
     SetSource source = SetSource.app,
+    SetVia? via,
   }) {
     if (s.finished) return s;
     final at = _find(s, setId);
@@ -143,6 +145,7 @@ class Session {
       reps: r,
       completion: how,
       source: source,
+      via: via,
       startedAtMs: started,
       endedAtMs: nowMs,
       offsetMs: nowMs - live.startedAtMs - live.pausedTotalMs,

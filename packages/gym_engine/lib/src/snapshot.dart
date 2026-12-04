@@ -47,6 +47,7 @@ class SnapshotSet {
     this.offsetMs,
     this.block,
     this.entry,
+    this.via,
   });
 
   final String setId;
@@ -82,6 +83,11 @@ class SnapshotSet {
   /// says it too); cleared by undo, which restores the plan.
   final SetEntry? entry;
 
+  /// `voice` when the set was logged by voice (optional key `via`, written
+  /// after `entry` and only when set; see [SetVia]). Done sets only; undo
+  /// rebuilds the set without it.
+  final SetVia? via;
+
   SnapshotSet copyWith({
     int? setOrdinal,
     Object? targetLoadG = _keep,
@@ -96,6 +102,7 @@ class SnapshotSet {
     Object? offsetMs = _keep,
     Object? block = _keep,
     Object? entry = _keep,
+    Object? via = _keep,
   }) => SnapshotSet(
     setId: setId,
     setOrdinal: setOrdinal ?? this.setOrdinal,
@@ -114,6 +121,7 @@ class SnapshotSet {
     offsetMs: _pick(offsetMs, this.offsetMs),
     block: _pick(block, this.block),
     entry: _pick(entry, this.entry),
+    via: _pick(via, this.via),
   );
 
   Map<String, Object?> toJson() => {
@@ -135,9 +143,10 @@ class SnapshotSet {
     'block': block,
     // The one optional key: omitted when null (see contracts/session_snapshot.md).
     if (entry != null) 'entry': entry!.name,
+    if (via != null) 'via': via!.name,
   };
 
-  /// The required keys, in canonical order. `entry` is optional and not here.
+  /// The required keys, in canonical order. `entry` and `via` are optional and not here.
   static const keys = [
     'set_id', 'set_ordinal', 'kind', 'plan_load_g', 'plan_reps', //
     'target_load_g', 'target_reps', 'state', 'load_g', 'reps', 'completion',
@@ -169,6 +178,7 @@ class SnapshotSet {
     offsetMs: j['offset_ms'] as int?,
     block: (j['block'] as Map?)?.cast<String, Object?>(),
     entry: SetEntry.fromWire(j['entry']),
+    via: SetVia.fromWire(j['via']),
   );
 }
 
