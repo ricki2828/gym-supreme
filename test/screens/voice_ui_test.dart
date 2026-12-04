@@ -172,7 +172,7 @@ void main() {
     });
 
     testWidgets('timed set: no button', (tester) async {
-      await c.addTimer(c2.TimerBlock.emom(rounds: 2));
+      await tester.runAsync(() => c.addTimer(c2.TimerBlock.emom(rounds: 2)));
       await mount(tester, settle: false);
       expect(button, findsNothing);
       await end(tester);
