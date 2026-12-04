@@ -29,7 +29,7 @@ class GhostSetLine extends StatelessWidget {
       GhostVerdict.behind => Icons.arrow_drop_down,
       _ => null,
     };
-    final colour = ink.withValues(alpha: 0.78);
+    final colour = ink.withValues(alpha: 0.92);
     return Semantics(
       label: ghostSetSemantics(l),
       excludeSemantics: true,
