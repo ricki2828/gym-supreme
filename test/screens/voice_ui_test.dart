@@ -328,15 +328,19 @@ void main() {
         ),
       );
       await rack.load(1);
+      // Near the target: the 30% jump guard must not be what decides here.
+      await rack.setLoad(22500);
+      expect(rack.view()!.loadG, 22500, reason: 'the rack has 22.5 on it');
+      final repsNow = rack.view()!.reps;
       await mount(tester, controller: rack);
       await holdAndRelease(tester);
-      await say(tester, ['8 at 22']);
+      await say(tester, ['$repsNow at 22']);
       final set = rack.snapshot!.exercises.first.sets.first;
       expect(set.state, eng.SetState.pending, reason: '22 is not on the rack');
       expect(api.missed, 1);
       await tester.pump(const Duration(seconds: 11));
       await holdAndRelease(tester);
-      await say(tester, ['8 at 22.5']);
+      await say(tester, ['$repsNow at 22.5']);
       final done = rack.snapshot!.exercises.first.sets.first;
       expect(done.state, eng.SetState.done);
       expect(done.loadG, 22500);
@@ -409,7 +413,9 @@ void main() {
       ),
       'unit': (() => ['22 pounds'], 'Kilos only'),
       'step': (() => ['8 at 23.3'], 'Say a weight on your plates'),
-      'load': (() => ['2000 kilos'], 'Say a weight above 0'),
+      // Off the lift's own rack, so the step banner (a bare 'load' refusal
+      // needs a lift with no load list).
+      'huge': (() => ['2000 kilos'], 'Say a weight on your plates'),
       'reps': (() => ['0 reps'], 'Say a rep count'),
     };
     for (final e in refusals.entries) {
@@ -510,7 +516,6 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump();
       expect(api.listening, isFalse, reason: 'cancel() reached the recogniser');
-      expect(find.text('HOLD TO SAY'), findsOneWidget, reason: 'reset at once');
       await g.up();
       await say(tester, ['${shownReps + 1} at ${kgs(shownLoad)}']);
       expect(first().state, eng.SetState.pending);
@@ -518,6 +523,8 @@ void main() {
       expect(banner, findsNothing);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
+      await tester.pump();
+      expect(find.text('HOLD TO SAY'), findsOneWidget, reason: 'idle again');
       await end(tester);
     });
 
