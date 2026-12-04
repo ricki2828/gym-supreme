@@ -112,7 +112,7 @@ class LedgerSection extends StatelessWidget {
         LedgerKicker(title),
         if (sub != null) ...[
           const SizedBox(height: 4),
-          Text(sub!, style: LedgerText.caption(Ledger.text2)),
+          Text(sub!, style: LedgerType.caption(Ledger.text2)),
         ],
       ],
     ),
@@ -126,7 +126,7 @@ class LedgerQuiet extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Text(text, style: LedgerText.bodyText(Ledger.text2)),
+    child: Text(text, style: LedgerType.bodyText(Ledger.text2)),
   );
 }
 
@@ -170,46 +170,11 @@ class LedgerButton extends StatelessWidget {
             child: Text(
               label,
               textAlign: TextAlign.center,
-              style: LedgerText.bodyL(color),
+              style: LedgerType.bodyL(color),
             ),
           ),
         ),
       ),
-    ),
-  );
-}
-
-/// Delta of a trend: (last - first) / first over the points that exist.
-double? trendDelta(List<double?> values) {
-  final p = [for (final v in values) ?v];
-  if (p.length < 2 || p.first <= 0) return null;
-  return (p.last - p.first) / p.first;
-}
-
-/// "+4.2%" or "−1.0%".
-String deltaText(double d) =>
-    '${d >= 0 ? '+' : '−'}${(d.abs() * 100).toStringAsFixed(1)}%';
-
-/// Delta chip: success or error text on `card2`, 8 px radius.
-class LedgerDelta extends StatelessWidget {
-  const LedgerDelta(this.delta, {super.key});
-  final double delta;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    decoration: BoxDecoration(
-      color: Ledger.card2,
-      borderRadius: BorderRadius.circular(LedgerRadius.chip),
-    ),
-    child: Text(
-      deltaText(delta),
-      style: LedgerText.caption(
-        delta.abs() < 0.0005
-            ? Ledger.text2
-            : delta >= 0
-            ? Ledger.success
-            : Ledger.error,
-      ).copyWith(fontWeight: FontWeight.w700),
     ),
   );
 }
@@ -299,7 +264,7 @@ class _LedgerRiseState extends State<LedgerRise>
 }
 
 /// A small trend line: weekly values, gaps skipped, rising from the baseline
-/// on load. Line colour carries the delta (success up, error down).
+/// on load. Neutral colour: it shows shape, not a verdict.
 class LedgerSparkline extends StatelessWidget {
   const LedgerSparkline({super.key, required this.values});
   final List<double?> values;
@@ -347,12 +312,7 @@ class LedgerSparklinePainter extends CustomPainter {
       );
     }
 
-    final up = pts.last.$2 >= pts.first.$2;
-    final colour = flat
-        ? Ledger.text2
-        : up
-        ? Ledger.success
-        : Ledger.error;
+    const colour = Ledger.text2;
     final path = Path()..moveTo(at(pts.first).dx, at(pts.first).dy);
     for (final p in pts.skip(1)) {
       path.lineTo(at(p).dx, at(p).dy);
@@ -372,16 +332,4 @@ class LedgerSparklinePainter extends CustomPainter {
   @override
   bool shouldRepaint(LedgerSparklinePainter old) =>
       old.values != values || old.rise != rise;
-}
-
-/// Prose styles: the Ledger body styles without tabular figures. Schibsted's
-/// tnum widens "," "." and ":" and opens gaps in sentences and decimals
-/// ("90 . 4 kg"); display numerals keep tnum.
-abstract final class LedgerText {
-  static TextStyle caption([Color c = Ledger.text2]) =>
-      LedgerType.caption(c).copyWith(fontFeatures: const []);
-  static TextStyle bodyText([Color c = Ledger.text]) =>
-      LedgerType.bodyText(c).copyWith(fontFeatures: const []);
-  static TextStyle bodyL([Color c = Ledger.text]) =>
-      LedgerType.bodyL(c).copyWith(fontFeatures: const []);
 }
