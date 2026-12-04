@@ -1353,21 +1353,38 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       Expanded(
-        // One line, shrinking at large text rather than wrapping; the gap
-        // keeps it from running into the clock ("OF 312:40").
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            // Narrow phones keep the set count, which he needs mid-set, at a
-            // readable size rather than shrinking the whole line.
-            _narrowHeader(context)
-                ? 'SET ${view.set} OF ${view.sets}'
-                : 'LIFT ${view.lift} OF ${view.lifts} · SET ${view.set} OF ${view.sets}',
-            semanticsLabel:
-                'Lift ${view.lift} of ${view.lifts}, set ${view.set} of ${view.sets}',
-            style: _cap(14, ink),
-          ),
+        // The long line only when it fits unscaled at this text scale;
+        // otherwise the short one at full size. The FittedBox is the last
+        // resort for the short line. The gap keeps it from running into the
+        // clock ("OF 312:40").
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final full =
+                'LIFT ${view.lift} OF ${view.lifts} · '
+                'SET ${view.set} OF ${view.sets}';
+            final painter = TextPainter(
+              text: TextSpan(text: full, style: _cap(14, ink)),
+              textDirection: TextDirection.ltr,
+              textScaler: MediaQuery.textScalerOf(context),
+              maxLines: 1,
+            )..layout();
+            // Narrow phones always get the short line (see _narrowHeader);
+            // wider ones get the long line only when it fits unscaled.
+            final fits =
+                !_narrowHeader(context) && painter.width <= box.maxWidth;
+            painter.dispose();
+            return FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                fits ? full : 'SET ${view.set} OF ${view.sets}',
+                semanticsLabel:
+                    'Lift ${view.lift} of ${view.lifts}, '
+                    'set ${view.set} of ${view.sets}',
+                style: _cap(14, ink),
+              ),
+            );
+          },
         ),
       ),
       const SizedBox(width: 10),
