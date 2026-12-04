@@ -439,14 +439,30 @@ class _RestPlannerState extends State<RestPlanner> {
       ].join(' · '),
     };
     final Widget action = switch (c.group) {
-      eng.PlanGroup.goodSwap when c.replacesExerciseId != null => _rowButton(
-        'Swap in',
-        filled: false,
-        muted: false,
-        semantic:
-            'Swap ${c.name} in for ${c.replacesName ?? 'the planned lift'}',
-        onTap: _busy ? null : () => _swap(c),
-        key: Key('planner.swap.${c.exerciseId}'),
+      eng.PlanGroup.goodSwap when c.replacesExerciseId != null => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _rowButton(
+            'Swap in',
+            filled: false,
+            muted: false,
+            semantic:
+                'Swap in ${c.name} instead of '
+                '${c.replacesName ?? 'the planned lift'}',
+            onTap: _busy ? null : () => _swap(c),
+            key: Key('planner.swap.${c.exerciseId}'),
+          ),
+          const SizedBox(width: 6),
+          // Adds the lift to the end of the queue; the planned lift stays.
+          _rowButton(
+            '+ Queue',
+            filled: false,
+            muted: true,
+            semantic: 'Queue ${c.name}',
+            onTap: _busy ? null : () => _tap(c, queue: true),
+            key: Key('planner.queue.${c.exerciseId}'),
+          ),
+        ],
       ),
       eng.PlanGroup.notToday => _rowButton(
         'Add anyway',

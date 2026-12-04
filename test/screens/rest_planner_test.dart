@@ -409,6 +409,44 @@ void main() {
       );
     });
 
+    testWidgets('+ Queue on a good swap queues it and does not swap', (
+      tester,
+    ) async {
+      phone(tester);
+      final queue = <String>[];
+      final swap = <(String, String)>[];
+      await tester.pumpWidget(
+        host(
+          planner: fakePlanner(
+            onQueue: (id) async {
+              queue.add(id);
+              return PlanResult.added;
+            },
+            onSwap: (a, b) async {
+              swap.add((a, b));
+              return PlanResult.added;
+            },
+          ),
+        ),
+      );
+      final q = find.byKey(const Key('planner.queue.pushup-w'));
+      expect(q, findsOneWidget);
+      expect(find.byKey(const Key('planner.swap.pushup-w')), findsOneWidget);
+      expect(find.bySemanticsLabel('Queue Push-up, weighted'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Swap in Push-up, weighted instead of Cable fly'),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(q);
+      await tester.pumpAndSettle();
+      await tester.tap(q); // one tap
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(queue, ['pushup-w']);
+      expect(swap, isEmpty, reason: 'the in-plan lift stays');
+      expect(find.text('Push-up, weighted added to the end.'), findsOneWidget);
+    });
+
     testWidgets('Next, Add anyway and Swap in call the controller by id', (
       tester,
     ) async {
