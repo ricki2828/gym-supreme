@@ -464,40 +464,49 @@ class _GymRootState extends State<GymRoot> {
     return Scaffold(
       backgroundColor: Ledger.bg,
       body: KeyedSubtree(key: ValueKey(_tab), child: tabs[_tab]),
-      bottomNavigationBar: NavigationBarTheme(
-        data: NavigationBarThemeData(
-          backgroundColor: Ledger.card,
-          indicatorColor: Ledger.card2,
-          labelTextStyle: WidgetStateProperty.resolveWith(
-            (states) => LedgerText.caption(
-              states.contains(WidgetState.selected)
-                  ? Ledger.text
-                  : Ledger.text3,
-            ),
-          ),
-          iconTheme: WidgetStateProperty.resolveWith(
-            (states) => IconThemeData(
-              color: states.contains(WidgetState.selected)
-                  ? Ledger.text
-                  : Ledger.text2,
-            ),
-          ),
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: Ledger.divider)),
         ),
-        child: NavigationBar(
-          selectedIndex: _tab,
-          onDestinationSelected: (i) => setState(() => _tab = i),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.today), label: 'Today'),
-            NavigationDestination(icon: Icon(Icons.history), label: 'History'),
-            NavigationDestination(
-              icon: Icon(Icons.show_chart),
-              label: 'Progress',
+        child: NavigationBarTheme(
+          data: NavigationBarThemeData(
+            backgroundColor: Ledger.bg,
+            surfaceTintColor: Colors.transparent,
+            indicatorColor: Colors.transparent,
+            labelTextStyle: WidgetStateProperty.resolveWith(
+              (states) => LedgerText.caption(
+                states.contains(WidgetState.selected)
+                    ? Ledger.text
+                    : Ledger.text3,
+              ),
             ),
-            NavigationDestination(
-              icon: Icon(Icons.settings),
-              label: 'Settings',
+            iconTheme: WidgetStateProperty.resolveWith(
+              (states) => IconThemeData(
+                color: states.contains(WidgetState.selected)
+                    ? Ledger.text
+                    : Ledger.text3,
+              ),
             ),
-          ],
+          ),
+          child: NavigationBar(
+            selectedIndex: _tab,
+            onDestinationSelected: (i) => setState(() => _tab = i),
+            destinations: const [
+              NavigationDestination(icon: Icon(Icons.today), label: 'Today'),
+              NavigationDestination(
+                icon: Icon(Icons.history),
+                label: 'History',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.show_chart),
+                label: 'Progress',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.settings),
+                label: 'Settings',
+              ),
+            ],
+          ),
         ),
       ),
     );
