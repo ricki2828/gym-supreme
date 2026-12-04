@@ -349,6 +349,7 @@ void main() {
       final id = await tickNewKit(tester);
       final label = find.textContaining('ON THE FLOOR');
       final ticked = tester.widget<Text>(label).data;
+      await scrollToTop(tester);
       await tester.tap(find.text('Basement'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('gym.guard.keep')), findsOneWidget);
@@ -356,6 +357,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.widget<Text>(label).data, ticked, reason: 'ticks kept');
 
+      await scrollToTop(tester);
       await tester.tap(find.text('Basement'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('gym.guard.discard')));
@@ -369,12 +371,16 @@ void main() {
       await pumpRoot(tester);
       await openGymsEditor(tester);
       await tickNewKit(tester);
+      final label = find.textContaining('ON THE FLOOR');
+      final ticked = tester.widget<Text>(label).data;
+      await scrollToTop(tester);
       await tester.tap(find.bySemanticsLabel('Add a gym'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('gym.guard.keep')), findsOneWidget);
       await tester.tap(find.byKey(const Key('gym.guard.keep')));
       await tester.pumpAndSettle();
       expect(engine.gyms(), hasLength(1), reason: 'nothing added');
+      expect(tester.widget<Text>(label).data, ticked, reason: 'ticks kept');
     });
 
     testWidgets('no edit: back leaves without asking', (tester) async {

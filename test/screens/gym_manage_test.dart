@@ -12,6 +12,7 @@ import 'package:gym_supreme/screens/live_controller.dart';
 
 import 'fixtures.dart';
 import 'flaky_port.dart';
+import 'nav_helpers.dart';
 
 void main() {
   final catalog = eng.Catalog.fromJson(
@@ -291,9 +292,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(tile);
     await tester.pumpAndSettle();
+    final label = find.textContaining('ON THE FLOOR');
+    final ticked = tester.widget<Text>(label).data;
+    await scrollToTop(tester);
     await tester.tap(find.bySemanticsLabel('Add a gym'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('gym.guard.keep')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('gym.guard.keep')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(label).data, ticked, reason: 'ticks kept');
   });
 
   testWidgets('first run: no rename, no delete', (tester) async {

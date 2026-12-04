@@ -41,3 +41,10 @@ Future<void> revealKey(WidgetTester tester, String key) async {
   await tester.ensureVisible(f);
   await tester.pumpAndSettle();
 }
+
+/// Scrolls the outer list back to the top (a lazy list unbuilds what is
+/// scrolled away, so a chip row at the top cannot be tapped until then).
+Future<void> scrollToTop(WidgetTester tester) async {
+  await tester.drag(find.byType(Scrollable).first, const Offset(0, 5000));
+  await tester.pumpAndSettle();
+}
