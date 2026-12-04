@@ -24,6 +24,8 @@ export 'src/starting_weights.dart'
     show StartingWeightLift, startingWeightMaxG, startingWeightsSettingKey;
 export 'src/store.dart';
 export 'src/summary/session_insights.dart';
+export 'src/voice/voice_parse.dart';
+export 'src/voice/voice_readback.dart';
 export 'src/program/program.dart';
 export 'src/program/program_store.dart'
     show ProgramDay, ProgramFinish, ProgramMain;
