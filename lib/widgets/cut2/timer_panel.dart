@@ -19,7 +19,7 @@ class TimerPanel extends StatefulWidget {
     this.onStart,
     this.onRound,
     this.onFinish,
-    this.ink = Lit.ink,
+    this.ink = Lit.onColour,
     this.accent = Lit.legs,
   });
 
@@ -110,7 +110,7 @@ class _TimerPanelState extends State<TimerPanel>
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
-        color: Lit.ink.withValues(alpha: 0.06),
+        color: ink.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: widget.accent, width: 2),
       ),
@@ -143,7 +143,7 @@ class _TimerPanelState extends State<TimerPanel>
             BigButton(
               label: 'START',
               colour: widget.accent,
-              ink: Lit.ink,
+              ink: Lit.onColour,
               onTap: widget.onStart,
               semanticLabel: 'Start ${b.title}',
             )
@@ -156,7 +156,7 @@ class _TimerPanelState extends State<TimerPanel>
                     child: BigButton(
                       label: 'ROUND',
                       colour: widget.accent,
-                      ink: Lit.ink,
+                      ink: Lit.onColour,
                       fontSize: 24,
                       onTap: widget.onRound,
                       semanticLabel: 'Round done',
@@ -167,8 +167,10 @@ class _TimerPanelState extends State<TimerPanel>
                 Expanded(
                   child: BigButton(
                     label: done ? 'LOG IT' : 'STOP',
-                    colour: done ? widget.accent : Lit.ink,
-                    ink: done ? Lit.ink : Colors.white,
+                    colour: done ? widget.accent : ink,
+                    ink: done || ink.computeLuminance() > 0.5
+                        ? Lit.onColour
+                        : Ledger.text,
                     fontSize: 24,
                     onTap: widget.onFinish,
                     semanticLabel: done ? 'Log this block' : 'Stop the block',

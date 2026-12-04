@@ -94,11 +94,11 @@ class _TimerPickerScreenState extends State<TimerPickerScreen> {
                     p.block.title,
                     style: LitType.body(
                       14,
-                      p.block == b ? Colors.white : Lit.ink,
+                      p.block == b ? Lit.onColour : Lit.ink,
                     ),
                   ),
                   selectedColor: Lit.ink,
-                  checkmarkColor: Colors.white,
+                  checkmarkColor: Lit.onColour,
                   selected: p.block == b,
                   onSelected: (_) => _set(() {
                     if (p.block.type == TimerType.amrap) {
@@ -219,7 +219,7 @@ class _TimerPickerScreenState extends State<TimerPickerScreen> {
           BigButton(
             label: 'ADD ${b.type.wire.toUpperCase()}',
             colour: Lit.legs,
-            ink: Lit.ink,
+            ink: Lit.onColour,
             onTap: () => Navigator.of(context).pop(b),
             semanticLabel: 'Add ${b.title}',
           ),

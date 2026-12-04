@@ -20,7 +20,7 @@ Future<void> showSessionLogSheet(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  backgroundColor: Lit.ground,
+  backgroundColor: Lit.card,
   shape: const RoundedRectangleBorder(
     borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
   ),
@@ -191,7 +191,7 @@ class _GroupCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Lit.card2,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: now ? accent : (dim ? Lit.hair : Lit.ink),
@@ -332,7 +332,7 @@ Future<void> showEditSetSheet(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  backgroundColor: Lit.ink,
+  backgroundColor: Lit.card,
   shape: const RoundedRectangleBorder(
     borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
   ),
@@ -455,7 +455,7 @@ class _EditSetSheetState extends State<EditSetSheet> {
             Text(
               'EDIT SET ${widget.set.ordinal} · '
               '${widget.group.name.toUpperCase()}',
-              style: LitType.cap(12, Colors.white),
+              style: LitType.cap(12, Lit.ink),
             ),
             const SizedBox(height: 8),
             _EditStepper(
@@ -489,7 +489,7 @@ class _EditSetSheetState extends State<EditSetSheet> {
                 child: Text(
                   _error!,
                   key: const Key('log.edit.error'),
-                  style: LitType.body(14, Colors.white, FontWeight.w700),
+                  style: LitType.body(14, Lit.ink, FontWeight.w700),
                 ),
               ),
             const SizedBox(height: 8),
@@ -508,12 +508,12 @@ class _EditSetSheetState extends State<EditSetSheet> {
                       key: const Key('log.edit.delete'),
                       onPressed: _delete,
                       style: TextButton.styleFrom(
-                        foregroundColor: Colors.white,
+                        foregroundColor: Lit.ink,
                         minimumSize: const Size(48, 48),
                       ),
                       child: Text(
                         'Delete set',
-                        style: LitType.body(15, Colors.white, FontWeight.w700),
+                        style: LitType.body(15, Lit.ink, FontWeight.w700),
                       ),
                     ),
                   ),
@@ -521,7 +521,7 @@ class _EditSetSheetState extends State<EditSetSheet> {
                   key: const Key('log.edit.save'),
                   label: 'SAVE',
                   colour: widget.accent,
-                  ink: Lit.ink,
+                  ink: Lit.onColour,
                   height: 64,
                   width: 160,
                   fontSize: 32,
@@ -564,8 +564,8 @@ class _EditStepper extends StatelessWidget {
           key: Key(key),
           onPressed: tap,
           tooltip: tip,
-          color: Colors.white,
-          disabledColor: Colors.white24,
+          color: Lit.ink,
+          disabledColor: Lit.inkQuiet,
           iconSize: 28,
           constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
           icon: Icon(icon),
@@ -590,10 +590,10 @@ class _EditStepper extends StatelessWidget {
                 Text(
                   value,
                   key: Key('$keyBase.value'),
-                  style: LitType.display(44, Colors.white),
+                  style: LitType.display(44, Lit.ink),
                 ),
                 const SizedBox(width: 8),
-                Text(unit, style: LitType.display(20, Colors.white)),
+                Text(unit, style: LitType.display(20, Lit.ink)),
               ],
             ),
           ),

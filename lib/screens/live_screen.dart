@@ -143,7 +143,15 @@ class LiveView {
 
 enum _FinishChoice { keep, finish, discard }
 
-const _destructive = Color(0xFFB3261E);
+const _destructive = Ledger.error;
+
+/// A Mixed session has no type colour, so its screen is the dark canvas and
+/// its ink is light: every "dark button on pastel" flips to a light button.
+bool _onDark(Color ink) => ink.computeLuminance() > 0.5;
+
+/// Translucent lift behind controls: a white wash on pastel, card2 on dark.
+Color _wash(Color ink, double alpha) =>
+    _onDark(ink) ? Lit.card2 : Ledger.text.withValues(alpha: alpha);
 
 /// "Discard this workout? N sets will be lost." True when he confirms. One
 /// copy for the live screen and the Resume card on Today.
@@ -411,15 +419,25 @@ class LiveScreen extends StatelessWidget {
             : Column(
                 children: [
                   const SizedBox(height: 10),
-                  _repsStepper(context, ink: Lit.ink, bg: Lit.rest, size: 56),
+                  _repsStepper(
+                    context,
+                    ink: Lit.onColour,
+                    bg: Lit.rest,
+                    size: 56,
+                  ),
                   if (view.unit == LoadUnit.kg ||
                       view.unit == LoadUnit.kgEach) ...[
                     const SizedBox(height: 6),
-                    _loadStepper(context, ink: Lit.ink, bg: Lit.rest, size: 56),
+                    _loadStepper(
+                      context,
+                      ink: Lit.onColour,
+                      bg: Lit.rest,
+                      size: 56,
+                    ),
                   ],
                 ],
               ),
-        finishBar: _finishBar(context, Lit.ink, Lit.rest),
+        finishBar: _finishBar(context, Lit.onColour, Lit.rest),
       );
     }
     if (zones) return _zonesSet(context);
@@ -489,9 +507,9 @@ class LiveScreen extends StatelessWidget {
                     BigButton(
                       label: 'DONE',
                       sub: _doneSub(),
-                      colour: Lit.ink,
-                      ink: Colors.white,
-                      subColour: view.type?.colour ?? Colors.white,
+                      colour: _onDark(ink) ? Lit.ink : Lit.onColour,
+                      ink: _onDark(ink) ? Lit.onColour : Ledger.text,
+                      subColour: view.type?.colour ?? Lit.onColour,
                       height: 150,
                       fontSize: 110,
                       radius: 28,
@@ -542,6 +560,7 @@ class LiveScreen extends StatelessWidget {
                       moveMenu: true,
                       onReorder: onReorder,
                       onMoveItem: onMoveItem,
+                      dark: view.type == null,
                       ruleColour: ink.withValues(alpha: 0.25),
                     ),
                   ],
@@ -552,6 +571,7 @@ class LiveScreen extends StatelessWidget {
             ),
             _SetRail(
               rail: view.rail,
+              ink: ink,
               accent: bg,
               onTap: onOpenLog,
               label: _logLabel(view),
@@ -708,7 +728,7 @@ class LiveScreen extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.4),
+                        color: _wash(ink, 0.4),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Column(
@@ -746,9 +766,9 @@ class LiveScreen extends StatelessWidget {
                     BigButton(
                       label: 'DONE',
                       sub: _doneSub(),
-                      colour: Lit.ink,
-                      ink: Colors.white,
-                      subColour: view.type?.colour ?? Colors.white,
+                      colour: _onDark(ink) ? Lit.ink : Lit.onColour,
+                      ink: _onDark(ink) ? Lit.onColour : Ledger.text,
+                      subColour: view.type?.colour ?? Lit.onColour,
                       height: tight ? 84 : 104,
                       fontSize: tight ? 56 : 72,
                       radius: 24,
@@ -799,7 +819,7 @@ class LiveScreen extends StatelessWidget {
   Widget _menu(BuildContext context) => PopupMenuButton<String>(
     key: const Key('live.menu'),
     tooltip: 'Menu',
-    icon: const Icon(Icons.more_vert, color: Colors.white),
+    icon: const Icon(Icons.more_vert, color: Ledger.text),
     onSelected: (v) {
       switch (v) {
         case 'pause':
@@ -892,7 +912,7 @@ class _TopBar extends StatelessWidget {
         ? 'SET ${view.set}/${view.sets}'
         : 'LIFT ${view.lift}/${view.lifts} · SET ${view.set}/${view.sets}';
     return Container(
-      color: Lit.ink,
+      color: view.type == null ? Lit.card : Lit.onColour,
       constraints: const BoxConstraints(minHeight: 52),
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Row(
@@ -905,7 +925,7 @@ class _TopBar extends StatelessWidget {
             child: IconButton(
               key: const Key('live.pause'),
               onPressed: onPause,
-              icon: const Icon(Icons.chevron_left, color: Colors.white),
+              icon: const Icon(Icons.chevron_left, color: Ledger.text),
               iconSize: 30,
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             ),
@@ -917,14 +937,14 @@ class _TopBar extends StatelessWidget {
                 line,
                 semanticsLabel:
                     'Lift ${view.lift} of ${view.lifts}, set ${view.set} of ${view.sets}',
-                style: LitType.cap(13, Colors.white),
+                style: LitType.cap(13, Ledger.text),
               ),
             ),
           ),
           const SizedBox(width: 8),
           Text(
             clock(view.elapsedS),
-            style: LitType.cap(13, Colors.white),
+            style: LitType.cap(13, Ledger.text),
             semanticsLabel: '${view.elapsedS ~/ 60} minutes in',
           ),
           if (onOpenLog != null) ...[
@@ -947,12 +967,12 @@ class _TopBar extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   alignment: Alignment.center,
                   decoration: const ShapeDecoration(
-                    color: Colors.white,
+                    color: Ledger.text,
                     shape: StadiumBorder(),
                   ),
                   child: Text(
                     'LOG $logCount',
-                    style: LitType.body(13, Lit.ink, FontWeight.w800),
+                    style: LitType.body(13, Lit.onColour, FontWeight.w800),
                   ),
                 ),
               ),
@@ -1055,7 +1075,7 @@ class _RestPillState extends State<_RestPill> {
         onPressed: onDelta == null ? null : () => _open(context),
         style: OutlinedButton.styleFrom(
           foregroundColor: ink,
-          backgroundColor: Colors.white.withValues(alpha: 0.6),
+          backgroundColor: _wash(ink, 0.6),
           minimumSize: const Size(0, 44),
           side: BorderSide(color: ink, width: 1.5),
           shape: const StadiumBorder(),
@@ -1170,7 +1190,7 @@ class _NextStrip extends StatelessWidget {
     final next = view.queue.length > 1 ? view.queue[1] : null;
     return Container(
       decoration: const BoxDecoration(
-        color: Lit.ground,
+        color: Lit.card,
         border: Border(top: BorderSide(color: Lit.ink, width: 2)),
       ),
       child: SafeArea(
@@ -1553,7 +1573,7 @@ class _WhatsNext extends StatelessWidget {
             key: const Key('whatsnext.default'),
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
             decoration: BoxDecoration(
-              color: Lit.ink,
+              color: Lit.card,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Column(
@@ -1561,24 +1581,24 @@ class _WhatsNext extends StatelessWidget {
               children: [
                 Text(
                   'STARTS WHEN THE REST ENDS',
-                  style: LitType.cap(12, Colors.white),
+                  style: LitType.cap(12, Lit.ink),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   def.name.toUpperCase(),
-                  style: LitType.display(36, Colors.white),
+                  style: LitType.display(36, Lit.ink),
                   semanticsLabel: def.name,
                 ),
                 Text(
                   view.blockTitle ?? prescription(def),
-                  style: LitType.body(15, Colors.white, FontWeight.w600),
+                  style: LitType.body(15, Lit.ink, FontWeight.w600),
                 ),
                 const SizedBox(height: 12),
                 BigButton(
                   key: const Key('whatsnext.start'),
                   label: 'START NOW',
-                  colour: Colors.white,
-                  ink: Lit.ink,
+                  colour: Ledger.text,
+                  ink: Lit.onColour,
                   height: 56,
                   fontSize: 26,
                   onTap: onStartNow,
@@ -1690,7 +1710,7 @@ Future<void> showReorderSheet(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  backgroundColor: Lit.ground,
+  backgroundColor: Lit.card,
   builder: (ctx) => ListenableBuilder(
     listenable: listenable,
     builder: (ctx, _) =>
@@ -1767,6 +1787,7 @@ class ReorderSheet extends StatelessWidget {
                 maxHeight: listH,
                 onReorder: onMove,
                 onMoveItem: onMoveItem,
+                dark: true,
                 ruleColour: Lit.ink.withValues(alpha: 0.25),
               ),
           ],
@@ -1803,7 +1824,13 @@ class _Stepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      _Round(icon: Icons.remove, tip: 'Less $label', bg: bg, onTap: onMinus),
+      _Round(
+        icon: Icons.remove,
+        tip: 'Less $label',
+        ink: ink,
+        bg: bg,
+        onTap: onMinus,
+      ),
       const SizedBox(width: 12),
       Expanded(
         child: Semantics(
@@ -1833,7 +1860,13 @@ class _Stepper extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 12),
-      _Round(icon: Icons.add, tip: 'More $label', bg: bg, onTap: onPlus),
+      _Round(
+        icon: Icons.add,
+        tip: 'More $label',
+        ink: ink,
+        bg: bg,
+        onTap: onPlus,
+      ),
     ],
   );
 }
@@ -1845,11 +1878,13 @@ class _Round extends StatefulWidget {
   const _Round({
     required this.icon,
     required this.tip,
+    required this.ink,
     required this.bg,
     this.onTap,
   });
   final IconData icon;
   final String tip;
+  final Color ink;
   final Color bg;
   final VoidCallback? onTap;
 
@@ -1898,7 +1933,9 @@ class _RoundState extends State<_Round> {
       onLongPressEnd: (_) => _stop(),
       onLongPressCancel: _stop,
       child: Material(
-        color: widget.onTap == null ? Lit.ink.withValues(alpha: 0.35) : Lit.ink,
+        color: widget.onTap == null
+            ? widget.ink.withValues(alpha: 0.35)
+            : widget.ink,
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
@@ -1984,7 +2021,7 @@ class _RestPanel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
     decoration: BoxDecoration(
-      color: Lit.ink.withValues(alpha: 0.12),
+      color: ink.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(18),
     ),
     child: Row(
@@ -2048,12 +2085,14 @@ class _Pill extends StatelessWidget {
 class _SetRail extends StatelessWidget {
   const _SetRail({
     required this.rail,
+    required this.ink,
     required this.accent,
     this.onTap,
     this.label = 'Session log',
   });
   final String label;
   final List<SetTile> rail;
+  final Color ink;
   final Color accent;
 
   /// F3: a tap on any tile opens the session log.
@@ -2098,17 +2137,13 @@ class _SetRail extends StatelessWidget {
 
   Widget _tile(int number, SetTile t) {
     final (Color fill, Color border, Color text) = switch (t) {
-      SetTile.done => (Lit.ink, Lit.ink, accent),
-      SetTile.current => (Colors.white, Lit.ink, Lit.ink),
-      SetTile.pending => (
-        Colors.transparent,
-        Lit.ink.withValues(alpha: 0.4),
-        Lit.ink,
-      ),
+      SetTile.done => (ink, ink, accent),
+      SetTile.current => (_onDark(ink) ? Lit.card2 : Ledger.text, ink, ink),
+      SetTile.pending => (Colors.transparent, ink.withValues(alpha: 0.4), ink),
       SetTile.skipped => (
         Colors.transparent,
-        Lit.ink.withValues(alpha: 0.4),
-        Lit.inkQuiet,
+        ink.withValues(alpha: 0.4),
+        ink.withValues(alpha: 0.6),
       ),
     };
     return Container(
@@ -2173,7 +2208,7 @@ class _RestScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const bg = Lit.rest;
-    const ink = Lit.ink;
+    const ink = Lit.onColour;
     final left = view.restLeftS!;
     final choose = view.atExerciseEnd && onPickNext != null;
     final next = view.blockTitle ?? setText(view.reps, view.loadG, view.unit);
@@ -2255,8 +2290,8 @@ class _RestScreen extends StatelessWidget {
                 Expanded(
                   child: BigButton(
                     label: 'SKIP REST',
-                    colour: Lit.ink,
-                    ink: Colors.white,
+                    colour: Lit.onColour,
+                    ink: Ledger.text,
                     fontSize: 28,
                     onTap: onSkipRest,
                   ),
@@ -2331,7 +2366,7 @@ class _RestScreen extends StatelessWidget {
   // right between exercises but not on the set screen (pinned in the
   // controller tests).
   Widget _plannerLayout(BuildContext context, String next) {
-    const ink = Lit.ink;
+    const ink = Lit.onColour;
     final left = view.restLeftS!;
     // Short phone or big text: a smaller clock and name keep SKIP REST and the
     // first candidate on screen (80 sp at 1.3x reads as 104).
@@ -2400,8 +2435,8 @@ class _RestScreen extends StatelessWidget {
                       const SizedBox(height: 8),
                       BigButton(
                         label: 'SKIP REST',
-                        colour: Lit.ink,
-                        ink: Colors.white,
+                        colour: Lit.onColour,
+                        ink: Ledger.text,
                         fontSize: 24,
                         height: 52,
                         onTap: onSkipRest,
@@ -2481,8 +2516,8 @@ class _UpNextCardState extends State<_UpNextCard> {
       key: key,
       onPressed: onTap,
       style: OutlinedButton.styleFrom(
-        foregroundColor: on ? Colors.white : Lit.ink,
-        backgroundColor: on ? Lit.ink : null,
+        foregroundColor: on ? Lit.onColour : Lit.ink,
+        backgroundColor: on ? Ledger.text : null,
         minimumSize: const Size(0, 44),
         padding: const EdgeInsets.symmetric(horizontal: 6),
         side: const BorderSide(color: Lit.ink, width: 1.5),
@@ -2492,7 +2527,7 @@ class _UpNextCardState extends State<_UpNextCard> {
         fit: BoxFit.scaleDown,
         child: Text(
           label,
-          style: LitType.body(14, on ? Colors.white : Lit.ink, FontWeight.w800),
+          style: LitType.body(14, on ? Lit.onColour : Lit.ink, FontWeight.w800),
         ),
       ),
     ),
@@ -2530,7 +2565,7 @@ class _UpNextCardState extends State<_UpNextCard> {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
-        color: Lit.ground,
+        color: Lit.card,
         border: Border.all(color: v.type?.colour ?? ink, width: 3),
         borderRadius: BorderRadius.circular(20),
       ),
@@ -2626,8 +2661,8 @@ class _AllDone extends StatelessWidget {
                     const SizedBox(height: 24),
                     BigButton(
                       label: 'FINISH',
-                      colour: Lit.ink,
-                      ink: Colors.white,
+                      colour: _onDark(ink) ? Lit.ink : Lit.onColour,
+                      ink: _onDark(ink) ? Lit.onColour : Ledger.text,
                       height: 96,
                       fontSize: 64,
                       radius: 28,
@@ -2670,7 +2705,7 @@ class _SummaryCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Lit.card,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Semantics(

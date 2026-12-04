@@ -24,7 +24,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
+        theme: gymTheme(),
         home: LiveScreen(
           view: v,
           onReps: (_) {},
@@ -87,6 +87,20 @@ void main() {
       t,
       'rest_pull',
       liveView(restLeftS: 75, type: WorkoutType.pull, name: 'Lat pulldown'),
+    ),
+  );
+  // Mixed session (no type colour): the dark canvas with light ink.
+  testWidgets(
+    'set, mixed session',
+    (t) => shot(t, 'set_mixed', liveView(type: null, canSwap: true)),
+  );
+  testWidgets(
+    'set, mixed session, zones',
+    (t) => shot(
+      t,
+      'set_mixed_zones',
+      liveView(type: null, canSwap: true),
+      zones: true,
     ),
   );
   // F4: the set screen in zones.
@@ -167,7 +181,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
+        theme: gymTheme(),
         home: Builder(
           builder: (ctx) => LiveScreen(
             view: liveView(),
@@ -217,7 +231,7 @@ void main() {
             right: 0,
             bottom: 0,
             child: Material(
-              color: Lit.ground,
+              color: Lit.card,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(28),
               ),
@@ -230,7 +244,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
+        theme: gymTheme(),
         home: home,
       ),
     );
@@ -310,7 +324,7 @@ void main() {
       t,
       'live_session_log_edit',
       Container(
-        color: Lit.ink,
+        color: Lit.card,
         child: EditSetSheet(
           group: logView.groups.first,
           set: logView.groups.first.sets[2],

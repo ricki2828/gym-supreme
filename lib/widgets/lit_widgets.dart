@@ -54,7 +54,7 @@ class DarkSheet extends StatelessWidget {
       20 + MediaQuery.paddingOf(context).bottom,
     ),
     decoration: const BoxDecoration(
-      color: Lit.ink,
+      color: Ledger.card,
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
     child: child,
@@ -148,7 +148,8 @@ class GymChip extends StatelessWidget {
   final bool dark;
   @override
   Widget build(BuildContext context) {
-    final fg = dark ? Colors.white : Lit.ink;
+    // dark: on a dark surface (light text); otherwise on a pastel tile.
+    final fg = dark ? Lit.ink : Lit.onColour;
     return Semantics(
       button: onTap != null,
       label: onTap == null ? 'Gym: $name' : 'Gym: $name. Change gym',
@@ -168,7 +169,7 @@ class GymChip extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(
-                  color: dark ? const Color(0xFF5F646D) : Lit.ink,
+                  color: dark ? Ledger.text3 : Lit.onColour,
                   width: 1.5,
                 ),
               ),
@@ -190,7 +191,7 @@ class GymChip extends StatelessWidget {
 
 /// Three-bar drag handle.
 class Grip extends StatelessWidget {
-  const Grip({super.key, this.colour = const Color(0xFF8A8F98)});
+  const Grip({super.key, this.colour = Ledger.text3});
   final Color colour;
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -256,10 +257,10 @@ class PlanList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = dark ? Colors.white : Lit.ink;
+    // dark: on a dark surface (light text); otherwise on a pastel tile.
+    final fg = dark ? Lit.ink : Lit.onColour;
     final rule =
-        ruleColour ??
-        (dark ? const Color(0x1FFFFFFF) : const Color(0x33121417));
+        ruleColour ?? (dark ? Ledger.divider : const Color(0x33121417));
     // Stable keys across reorders: the id, plus its occurrence if repeated.
     final seen = <String, int>{};
     final keys = [
@@ -271,8 +272,8 @@ class PlanList extends StatelessWidget {
       final locked = lockFirst && i == 0;
       final grip = Grip(
         colour: locked
-            ? (dark ? const Color(0x558A8F98) : const Color(0x55121417))
-            : (dark ? const Color(0xFF8A8F98) : Lit.ink),
+            ? (dark ? const Color(0x558C93A4) : const Color(0x55121417))
+            : (dark ? Ledger.text3 : Lit.onColour),
       );
       // The handle: an opaque 48 x 56 target around the 18 dp bars.
       final handle = moveMenu
@@ -408,7 +409,7 @@ class PlanList extends StatelessWidget {
       buildDefaultDragHandles: false,
       onReorderItem: (from, to) => onReorder!(from, to),
       proxyDecorator: (child, _, _) => Material(
-        color: dark ? Lit.ink : Lit.ground,
+        color: dark ? Lit.card2 : Lit.ink,
         elevation: 4,
         child: child,
       ),

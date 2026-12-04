@@ -106,7 +106,7 @@ class _HistorySearchScreenState extends State<HistorySearchScreen> {
               label,
               style: LitType.body(
                 13,
-                on ? Colors.white : Lit.ink,
+                on ? Lit.onColour : Lit.ink,
                 FontWeight.w800,
               ),
             ),
@@ -164,7 +164,7 @@ class _HistorySearchScreenState extends State<HistorySearchScreen> {
                         onPressed: () => _change(_text.clear),
                       ),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: Lit.card,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
                   borderSide: BorderSide(color: Lit.ink, width: 1.5),

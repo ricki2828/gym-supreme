@@ -44,7 +44,7 @@ class BootErrorApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
+      theme: gymTheme(),
       home: Scaffold(
         body: SafeArea(
           child: Padding(
@@ -151,7 +151,7 @@ class _GymSupremeAppState extends State<GymSupremeApp> {
       title: 'Gym Supreme',
       navigatorKey: _nav,
       debugShowCheckedModeBanner: false,
-      theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
+      theme: gymTheme(),
       builder: s.restorePending
           ? (context, child) => Column(
               children: [
@@ -195,7 +195,7 @@ class _RestorePendingBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Lit.ink,
+      color: Lit.card2,
       child: SafeArea(
         bottom: false,
         child: Padding(
@@ -205,7 +205,7 @@ class _RestorePendingBanner extends StatelessWidget {
             "from Recents and open it again before you log anything: "
             "workouts logged now won't be kept.",
             key: const Key('restore.pending'),
-            style: TextStyle(color: Lit.ground),
+            style: TextStyle(color: Lit.ink),
           ),
         ),
       ),

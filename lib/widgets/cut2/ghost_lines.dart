@@ -11,7 +11,7 @@ class GhostSetLine extends StatelessWidget {
     super.key,
     required this.line,
     this.perHand = false,
-    this.ink = Lit.ink,
+    this.ink = Lit.onColour,
   });
 
   final SetGhostLine? line;

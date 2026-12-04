@@ -19,7 +19,7 @@ Future<void> pump(
   tester.view.physicalSize = const Size(1081.5, 8000);
   await tester.pumpWidget(
     MaterialApp(
-      theme: runSoloTheme(),
+      theme: gymTheme(),
       home: SessionSummaryScreen(view: view, onDone: onDone),
     ),
   );
@@ -178,7 +178,7 @@ void main() {
     t.view.physicalSize = const Size(1081.5, 8000);
     await t.pumpWidget(
       MaterialApp(
-        theme: runSoloTheme(),
+        theme: gymTheme(),
         home: SessionSummaryScreen(
           view: fullSummary,
           onDone: () {},
@@ -208,7 +208,7 @@ void main() {
       t.view.physicalSize = const Size(1081.5, 8000);
       await t.pumpWidget(
         MaterialApp(
-          theme: runSoloTheme(),
+          theme: gymTheme(),
           home: SessionSummaryScreen(view: v, onDone: () {}, onShare: () {}),
         ),
       );

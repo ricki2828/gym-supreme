@@ -262,8 +262,9 @@ class _BodyPainter extends CustomPainter {
     canvas.clipPath(path);
     final b = path.getBounds();
     canvas.drawRect(b, Paint()..color = _hatchGround);
+    // Dark hatch: its ground is a fixed light green, whatever the theme.
     final ink = Paint()
-      ..color = Lit.ink
+      ..color = Lit.onColour
       ..strokeWidth = 1.3;
     final span = b.width + b.height;
     for (double t = -span; t < span; t += 5) {

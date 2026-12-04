@@ -114,7 +114,7 @@ class RotationHeroCard extends StatelessWidget {
                 key: const Key('today.hero.lifts'),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.45),
+                  color: Ledger.text.withValues(alpha: 0.45),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(
@@ -127,7 +127,7 @@ class RotationHeroCard extends StatelessWidget {
                               ? null
                               : Border(
                                   top: BorderSide(
-                                    color: Lit.ink.withValues(alpha: 0.15),
+                                    color: Lit.onColour.withValues(alpha: 0.15),
                                   ),
                                 ),
                         ),
@@ -138,7 +138,7 @@ class RotationHeroCard extends StatelessWidget {
                                 plan.items[i].name,
                                 style: LitType.body(
                                   15,
-                                  Lit.ink,
+                                  Lit.onColour,
                                   FontWeight.w800,
                                 ),
                               ),
@@ -150,7 +150,7 @@ class RotationHeroCard extends StatelessWidget {
                                 alignment: Alignment.centerRight,
                                 child: Text(
                                   prescription(plan.items[i]).toUpperCase(),
-                                  style: LitType.display(18, Lit.ink),
+                                  style: LitType.display(18, Lit.onColour),
                                 ),
                               ),
                             ),
@@ -186,7 +186,7 @@ class RotationHeroCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           border: Border(
                             top: BorderSide(
-                              color: Lit.ink.withValues(alpha: 0.15),
+                              color: Lit.onColour.withValues(alpha: 0.15),
                             ),
                           ),
                         ),
@@ -205,7 +205,7 @@ class RotationHeroCard extends StatelessWidget {
                                 '+ Add exercise',
                                 style: LitType.body(
                                   15,
-                                  Lit.ink,
+                                  Lit.onColour,
                                   FontWeight.w800,
                                 ),
                               ),
@@ -265,8 +265,8 @@ class RotationHeroCard extends StatelessWidget {
               BigButton(
                 key: const Key('today.hero.start'),
                 label: 'START ${title.toUpperCase()}',
-                colour: Lit.ink,
-                ink: Colors.white,
+                colour: Lit.onColour,
+                ink: Ledger.text,
                 height: 80,
                 fontSize: 44,
                 radius: 24,
@@ -285,6 +285,7 @@ class RotationHeroCard extends StatelessWidget {
                         key: const Key('today.hero.shape'),
                         label: editing ? 'Done shaping' : 'Swap a lift',
                         onTap: onToggleEdit!,
+                        onPastel: true,
                       ),
                     if (onMinutes != null)
                       _MinutesChips(selected: minutes, onPick: onMinutes!),
@@ -354,9 +355,17 @@ class RotationHeroCard extends StatelessWidget {
 
 /// An outlined 48 dp pill button.
 class HeroPill extends StatelessWidget {
-  const HeroPill({super.key, required this.label, required this.onTap});
+  const HeroPill({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.onPastel = false,
+  });
   final String label;
   final VoidCallback onTap;
+
+  /// On a pastel tile (dark ink) rather than on the dark canvas.
+  final bool onPastel;
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
@@ -370,12 +379,24 @@ class HeroPill extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 48),
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: ShapeDecoration(
-          shape: StadiumBorder(side: BorderSide(color: Lit.ink, width: 1.5)),
+          shape: StadiumBorder(
+            side: BorderSide(
+              color: onPastel ? Lit.onColour : Lit.ink,
+              width: 1.5,
+            ),
+          ),
         ),
         // widthFactor: the pill is as wide as its label, not the whole row.
         child: Center(
           widthFactor: 1,
-          child: Text(label, style: LitType.body(14, Lit.ink, FontWeight.w800)),
+          child: Text(
+            label,
+            style: LitType.body(
+              14,
+              onPastel ? Lit.onColour : Lit.ink,
+              FontWeight.w800,
+            ),
+          ),
         ),
       ),
     ),
@@ -409,7 +430,9 @@ class _RowIcon extends StatelessWidget {
         child: Icon(
           icon,
           size: 22,
-          color: onTap == null ? Lit.ink.withValues(alpha: 0.3) : Lit.ink,
+          color: onTap == null
+              ? Lit.onColour.withValues(alpha: 0.3)
+              : Lit.onColour,
         ),
       ),
     ),
@@ -425,7 +448,7 @@ class _MinutesChips extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 4),
     decoration: ShapeDecoration(
-      shape: StadiumBorder(side: BorderSide(color: Lit.ink, width: 1.5)),
+      shape: StadiumBorder(side: BorderSide(color: Lit.onColour, width: 1.5)),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -445,14 +468,14 @@ class _MinutesChips extends StatelessWidget {
                 constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                 alignment: Alignment.center,
                 decoration: ShapeDecoration(
-                  color: selected == m ? Lit.ink : Colors.transparent,
+                  color: selected == m ? Lit.onColour : Colors.transparent,
                   shape: const StadiumBorder(),
                 ),
                 child: Text(
                   '$m',
                   style: LitType.body(
                     14,
-                    selected == m ? Colors.white : Lit.ink,
+                    selected == m ? Ledger.text : Lit.onColour,
                     FontWeight.w800,
                   ),
                 ),
@@ -461,7 +484,10 @@ class _MinutesChips extends StatelessWidget {
           ),
         Padding(
           padding: const EdgeInsets.only(left: 4, right: 10),
-          child: Text('min', style: LitType.body(14, Lit.ink, FontWeight.w800)),
+          child: Text(
+            'min',
+            style: LitType.body(14, Lit.onColour, FontWeight.w800),
+          ),
         ),
       ],
     ),

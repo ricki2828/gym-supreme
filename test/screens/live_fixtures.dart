@@ -19,7 +19,7 @@ LiveView liveView({
   int doneSets = 0,
   int leftSets = 0,
   int? startingWeightG,
-  WorkoutType type = WorkoutType.push,
+  WorkoutType? type = WorkoutType.push,
   bool timerBlock = false,
   String? plateLine,
   bool atExerciseEnd = false,

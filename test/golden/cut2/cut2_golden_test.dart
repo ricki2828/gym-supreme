@@ -32,7 +32,7 @@ Future<void> shot(
   await tester.pumpWidget(
     MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: runSoloTheme().copyWith(scaffoldBackgroundColor: Lit.ground),
+      theme: gymTheme(),
       home: home,
     ),
   );
@@ -65,7 +65,9 @@ Widget panels() {
       onFinish: () {},
     ),
   );
+  // The live set screen floods with the type colour; panels sit on it.
   return Scaffold(
+    backgroundColor: Lit.pull,
     body: SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(20),
@@ -88,40 +90,58 @@ Widget ghosts() => Scaffold(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('DB BENCH PRESS', style: LitType.display(34)),
-          const GhostSetLine(
-            perHand: true,
-            line: SetGhostLine(
-              verdict: GhostVerdict.ahead,
-              ghostLoadG: 22500,
-              ghostReps: 10,
-              loadDeltaG: 2500,
-              repsDelta: 0,
+          // Ghost lines sit on the set screen's type-colour flood.
+          Container(
+            color: Lit.pull,
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'DB BENCH PRESS',
+                  style: LitType.display(34, Lit.onColour),
+                ),
+                const GhostSetLine(
+                  perHand: true,
+                  line: SetGhostLine(
+                    verdict: GhostVerdict.ahead,
+                    ghostLoadG: 22500,
+                    ghostReps: 10,
+                    loadDeltaG: 2500,
+                    repsDelta: 0,
+                  ),
+                ),
+                const GhostSetLine(
+                  perHand: true,
+                  line: SetGhostLine(
+                    verdict: GhostVerdict.behind,
+                    ghostLoadG: 22500,
+                    ghostReps: 8,
+                    loadDeltaG: -2500,
+                    repsDelta: 1,
+                  ),
+                ),
+                const GhostSetLine(
+                  line: SetGhostLine(
+                    verdict: GhostVerdict.pending,
+                    ghostReps: 12,
+                  ),
+                ),
+                const GhostSetLine(
+                  line: SetGhostLine(
+                    verdict: GhostVerdict.level,
+                    ghostLoadG: 45000,
+                    ghostReps: 12,
+                    loadDeltaG: 0,
+                    repsDelta: 0,
+                  ),
+                ),
+                const GhostSetLine(
+                  line: SetGhostLine(verdict: GhostVerdict.newSet),
+                ),
+              ],
             ),
           ),
-          const GhostSetLine(
-            perHand: true,
-            line: SetGhostLine(
-              verdict: GhostVerdict.behind,
-              ghostLoadG: 22500,
-              ghostReps: 8,
-              loadDeltaG: -2500,
-              repsDelta: 1,
-            ),
-          ),
-          const GhostSetLine(
-            line: SetGhostLine(verdict: GhostVerdict.pending, ghostReps: 12),
-          ),
-          const GhostSetLine(
-            line: SetGhostLine(
-              verdict: GhostVerdict.level,
-              ghostLoadG: 45000,
-              ghostReps: 12,
-              loadDeltaG: 0,
-              repsDelta: 0,
-            ),
-          ),
-          const GhostSetLine(line: SetGhostLine(verdict: GhostVerdict.newSet)),
           const SizedBox(height: 16),
           const GhostTotalLine(
             total: SessionGhostTotal(

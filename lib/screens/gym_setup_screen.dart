@@ -191,7 +191,7 @@ class GymSetupScreen extends StatelessWidget {
                             icon: const Icon(Icons.delete_outline, size: 18),
                             label: const Text('Delete gym'),
                             style: TextButton.styleFrom(
-                              foregroundColor: const Color(0xFFB3261E),
+                              foregroundColor: Ledger.error,
                               minimumSize: const Size(48, 48),
                             ),
                           ),
@@ -298,7 +298,7 @@ class GymSetupScreen extends StatelessWidget {
                     ? 'SAVE · BODYWEIGHT ONLY'
                     : 'SAVE · $count ON THE FLOOR',
                 colour: Lit.ink,
-                ink: Colors.white,
+                ink: Lit.onColour,
                 height: 64,
                 fontSize: 34,
                 onTap: onSave,
@@ -362,7 +362,7 @@ class _GymCards extends StatelessWidget {
 
   Widget _card(GymView g, bool on) {
     final n = on ? kitCount : g.kit.where((k) => k != 'bodyweight').length;
-    final fg = on ? Colors.white : Lit.ink;
+    final fg = on ? Lit.onColour : Lit.ink;
     return Semantics(
       button: true,
       selected: on,
@@ -370,12 +370,12 @@ class _GymCards extends StatelessWidget {
       excludeSemantics: true,
       onTap: onPick == null ? null : () => onPick!(g.id),
       child: Material(
-        color: on ? Lit.ink : Colors.white,
+        color: on ? Lit.ink : Lit.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
           side: on
               ? BorderSide.none
-              : const BorderSide(color: Lit.hair, width: 2),
+              : const BorderSide(color: Lit.hair, width: 1),
         ),
         child: InkWell(
           onTap: onPick == null ? null : () => onPick!(g.id),
@@ -397,7 +397,7 @@ class _GymCards extends StatelessWidget {
                   '$n bits of kit',
                   style: LitType.body(
                     14,
-                    on ? const Color(0xFFA5A9B1) : Lit.inkSecondary,
+                    on ? Lit.onColour.withValues(alpha: 0.7) : Lit.inkSecondary,
                   ),
                 ),
               ],
@@ -418,7 +418,7 @@ class _PresetBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
     decoration: BoxDecoration(
-      color: Lit.pull.withValues(alpha: 0.55),
+      color: Lit.card2,
       borderRadius: BorderRadius.circular(20),
     ),
     child: Column(
@@ -462,7 +462,7 @@ class _KitPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final border = on || outline ? Lit.ink : const Color(0xFFC9CCC5);
+    final border = on || outline ? Lit.ink : Lit.inkQuiet;
     return Semantics(
       button: true,
       selected: outline ? null : on,
@@ -483,7 +483,7 @@ class _KitPill extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (on) ...[
-                    const Icon(Icons.check, size: 18, color: Colors.white),
+                    const Icon(Icons.check, size: 18, color: Lit.onColour),
                     const SizedBox(width: 6),
                   ],
                   Text(
@@ -491,7 +491,7 @@ class _KitPill extends StatelessWidget {
                     style: LitType.body(
                       17,
                       on
-                          ? Colors.white
+                          ? Lit.onColour
                           : (outline ? Lit.ink : Lit.inkSecondary),
                       FontWeight.w700,
                     ),
@@ -573,7 +573,7 @@ class _DashedRRect extends CustomPainter {
         ),
       );
     final paint = Paint()
-      ..color = const Color(0xFFB5B9B2)
+      ..color = Lit.inkQuiet
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
     for (final m in path.computeMetrics()) {

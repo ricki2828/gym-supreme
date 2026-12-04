@@ -84,7 +84,7 @@ class PostWorkoutScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final type = view.type;
     final colour = type?.colour ?? Lit.ink;
-    final onColour = type?.onColour ?? Colors.white;
+    final onColour = type?.onColour ?? Lit.onColour;
     final title = '${type?.label ?? 'Session'}, done'.toUpperCase();
     final lit = view.musclesLit.length;
     final delta = view.volumeDeltaPct;
@@ -113,16 +113,12 @@ class PostWorkoutScreen extends StatelessWidget {
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
-                            color: Lit.ink,
+                            color: Lit.card2,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Text(
                             '${view.weeklyStreak} WK STREAK',
-                            style: LitType.body(
-                              14,
-                              Colors.white,
-                              FontWeight.w800,
-                            ),
+                            style: LitType.body(14, Lit.ink, FontWeight.w800),
                           ),
                         ),
                     ],
@@ -218,7 +214,7 @@ class PostWorkoutScreen extends StatelessWidget {
                     child: BigButton(
                       label: 'DONE',
                       colour: Lit.ink,
-                      ink: Colors.white,
+                      ink: Lit.onColour,
                       height: 60,
                       fontSize: 36,
                       radius: 18,
@@ -279,8 +275,8 @@ class _LitCard extends StatelessWidget {
               const SizedBox(height: 8),
               Center(
                 child: BodyMap(
-                  fills: {for (final m in musclesLit) m: Lit.ink},
-                  unlit: Colors.white.withValues(alpha: 0.5),
+                  fills: {for (final m in musclesLit) m: Lit.onColour},
+                  unlit: Ledger.text.withValues(alpha: 0.5),
                   outline: Colors.transparent,
                   width: 260,
                 ),
@@ -304,7 +300,7 @@ class _Rays extends CustomPainter {
     canvas.drawRect(Offset.zero & size, Paint()..color = colour);
     final c = Offset(size.width / 2, size.height * 0.48);
     final r = size.longestSide;
-    final p = Paint()..color = Colors.white.withValues(alpha: 0.16);
+    final p = Paint()..color = Ledger.text.withValues(alpha: 0.16);
     const n = 16;
     for (var i = 0; i < n; i++) {
       final a = i * 2 * math.pi / n;
