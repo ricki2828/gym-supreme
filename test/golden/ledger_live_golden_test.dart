@@ -24,10 +24,11 @@ void main() {
     double textScale = 1.0,
     bool reduce = false,
     double height = 800,
+    double width = 360,
     bool settle = true,
     Finder? mustFind,
   }) async {
-    ledgerPhone(tester, textScale: textScale, height: height);
+    ledgerPhone(tester, textScale: textScale, height: height, width: width);
     final home = build();
     await tester.pumpWidget(ledgerWrap(home, reduceMotion: reduce));
     // A running TimerPanel ticks forever: pump a frame, don't settle.
@@ -127,7 +128,7 @@ void main() {
       repsDelta: 0,
     ),
   );
-  const undo = 'Dumbbell bench press 10 × 22 kg ea';
+  const undo = 'Dumbbell bench press 10 × 22 kg each hand';
 
   // The classic set screen: hero (reps, load, DONE), the rest card, the
   // set strip across the top, links and the order card.
@@ -139,6 +140,22 @@ void main() {
     ),
     height: 1100,
     height13: 1400,
+  );
+
+  // D1: a dumbbell set says whose weight it is (EACH HAND + the total).
+  testWidgets(
+    'ledger_live_set_each_hand default',
+    (t) => shot(t, 'ledger_live_set_each_hand_default', () => live(liveView())),
+  );
+  testWidgets(
+    'ledger_live_set_each_hand 1.3x',
+    (t) => shot(
+      t,
+      'ledger_live_set_each_hand_1_3x',
+      () => live(liveView()),
+      textScale: 1.3,
+      height: 1000,
+    ),
   );
 
   // Mixed session (no type colour): same canvas, no type dot.
@@ -167,9 +184,51 @@ void main() {
   // Rest with the planner (Features.planner on).
   variants(
     'ledger_live_rest_planner',
-    () => live(liveView(restLeftS: 75), planner: fakePlanner()),
-    height: 1000,
-    height13: 1300,
+    () => live(
+      liveView(restLeftS: 75, justDone: 'Dumbbell bench press · set 3 of 3'),
+      planner: fakePlanner(),
+    ),
+    height: 1100,
+    height13: 1500,
+  );
+
+  // U1/U2: all four groups populated (the Next-card lift is not repeated),
+  // and the same on a Mixed session (no type colour).
+  variants(
+    'ledger_live_rest_groups',
+    () => live(
+      liveView(restLeftS: 75, justDone: 'Dumbbell bench press · set 3 of 3'),
+      planner: fakePlanner(nextExerciseId: 'incline-db'),
+    ),
+    height: 1100,
+    height13: 1500,
+  );
+  // Narrow phone: the row buttons stack under the text.
+  testWidgets(
+    'ledger_live_rest_groups 320x640',
+    (t) => shot(
+      t,
+      'ledger_live_rest_groups_320x640',
+      () => live(
+        liveView(restLeftS: 75, justDone: 'Dumbbell bench press · set 3 of 3'),
+        planner: fakePlanner(nextExerciseId: 'incline-db'),
+      ),
+      width: 320,
+      height: 1400,
+    ),
+  );
+  variants(
+    'ledger_live_rest_groups_mixed',
+    () => live(
+      liveView(
+        restLeftS: 75,
+        type: null,
+        justDone: 'Dumbbell bench press · set 3 of 3',
+      ),
+      planner: fakePlanner(nextExerciseId: 'incline-db'),
+    ),
+    height: 1100,
+    height13: 1500,
   );
 
   // The zones set screen (Features.zones on).

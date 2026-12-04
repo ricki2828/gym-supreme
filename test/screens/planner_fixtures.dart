@@ -13,6 +13,10 @@ eng.PlanCandidate cand(
   bool inPlan = false,
   bool done = false,
   eng.LoadUnit unit = eng.LoadUnit.ea,
+  eng.PlanGroup group = eng.PlanGroup.more,
+  String? reason,
+  String? replacesId,
+  String? replacesName,
 }) => eng.PlanCandidate(
   exerciseId: id,
   name: name,
@@ -22,6 +26,10 @@ eng.PlanCandidate cand(
   todaysMuscle: todays,
   inPlan: inPlan,
   done: done,
+  group: group,
+  reason: reason,
+  replacesExerciseId: replacesId,
+  replacesName: replacesName,
   last: last == null
       ? null
       : eng.LastTime(
@@ -34,7 +42,8 @@ eng.PlanCandidate cand(
         ),
 );
 
-/// What the mock-up shows, in the engine's order.
+/// What the mock-up shows (fb-mock-rest.png), in the engine's order: two in
+/// the plan, two good swaps, one not today, and one in "more".
 final plannerRows = [
   cand(
     'incline-db',
@@ -42,6 +51,7 @@ final plannerRows = [
     equipment: 'Dumbbells + Adjustable bench',
     last: (n: 3, reps: 10, loadG: 18000),
     inPlan: true,
+    group: eng.PlanGroup.inPlan,
   ),
   cand(
     'cable-fly',
@@ -50,19 +60,17 @@ final plannerRows = [
     unit: eng.LoadUnit.kg,
     last: (n: 3, reps: 12, loadG: 15000),
     inPlan: true,
+    group: eng.PlanGroup.inPlan,
   ),
   cand(
     'pushup-w',
     'Push-up, weighted',
     equipment: 'Bodyweight',
     unit: eng.LoadUnit.bodyweight,
-  ),
-  cand(
-    'cable-cross',
-    'Cable crossover, low',
-    equipment: 'Cable stack',
-    unit: eng.LoadUnit.kg,
-    last: (n: 3, reps: 12, loadG: 10000),
+    group: eng.PlanGroup.goodSwap,
+    reason: 'Chest · instead of Cable fly',
+    replacesId: 'cable-fly',
+    replacesName: 'Cable fly',
   ),
   cand(
     'machine-press',
@@ -70,13 +78,28 @@ final plannerRows = [
     equipment: 'Chest press',
     unit: eng.LoadUnit.kg,
     last: (n: 3, reps: 10, loadG: 45000),
+    group: eng.PlanGroup.goodSwap,
+    reason: 'Chest · instead of Incline dumbbell press',
+    replacesId: 'incline-db',
+    replacesName: 'Incline dumbbell press',
   ),
   cand(
-    'db-shoulder',
-    'Dumbbell shoulder press',
+    'bb-ohp',
+    'Barbell overhead press',
     primary: const ['front-delts'],
-    last: (n: 3, reps: 10, loadG: 16000),
-    inPlan: true,
+    equipment: 'Barbell',
+    unit: eng.LoadUnit.kg,
+    last: (n: 3, reps: 10, loadG: 40000),
+    todays: false,
+    group: eng.PlanGroup.notToday,
+    reason: 'Front delts already did 6 hard sets today',
+  ),
+  cand(
+    'cable-cross',
+    'Cable crossover, low',
+    equipment: 'Cable stack',
+    unit: eng.LoadUnit.kg,
+    last: (n: 3, reps: 12, loadG: 10000),
   ),
 ];
 
@@ -94,6 +117,8 @@ Widget fakePlanner({
   List<eng.PlanNextFilter>? calls,
   Future<PlanResult> Function(String id)? onNext,
   Future<PlanResult> Function(String id)? onQueue,
+  Future<PlanResult> Function(String replaceId, String newId)? onSwap,
+  String? nextExerciseId,
 }) => RestPlanner(
   revision: revision,
   equipment: plannerEquipment,
@@ -103,4 +128,6 @@ Widget fakePlanner({
   },
   onNext: onNext ?? (_) async => PlanResult.added,
   onQueue: onQueue ?? (_) async => PlanResult.added,
+  onSwap: onSwap ?? (_, _) async => PlanResult.added,
+  nextExerciseId: nextExerciseId,
 );

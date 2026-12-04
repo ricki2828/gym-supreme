@@ -44,6 +44,61 @@ class _Hero extends StatelessWidget {
   );
 }
 
+/// Under a dumbbell weight on the hero: who the number belongs to (D1). A
+/// two-dumbbell glyph and "EACH HAND", then the both-hands total in words so
+/// 20 and 40 can't be mixed up. [compact] (a short screen) drops the
+/// sentence and keeps the tag; the zones layout hides both at big text on a
+/// short phone (see tight), where DONE's caption says "each hand".
+class _EachHand extends StatelessWidget {
+  const _EachHand({required this.loadG, this.compact = false});
+  final int? loadG;
+  final bool compact;
+
+  /// Screens shorter than this (dp) get the compact tag.
+  static bool shortScreen(BuildContext context) =>
+      MediaQuery.sizeOf(context).height < 700;
+  @override
+  Widget build(BuildContext context) {
+    final g = loadG;
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          decoration: BoxDecoration(
+            color: Ledger.heroInk,
+            borderRadius: BorderRadius.circular(LedgerRadius.chip),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ExcludeSemantics(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.fitness_center, size: 14, color: Ledger.hero),
+                    Icon(Icons.fitness_center, size: 14, color: Ledger.hero),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text('EACH HAND', style: _cap(12, Ledger.hero)),
+            ],
+          ),
+        ),
+        if (g != null && !compact) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Weight of one dumbbell · ${kg(g * 2)} kg both hands together',
+            key: const Key('live.both_hands'),
+            textAlign: TextAlign.center,
+            style: _body(13, Ledger.heroInkMuted, FontWeight.w600),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 /// The workout type as data: a dot in its colour and its name. Never a
 /// background.
 class _TypeKicker extends StatelessWidget {
@@ -107,6 +162,7 @@ class LiveView {
     this.setId,
     this.blockTitle,
     this.undoLabel,
+    this.justDone,
     this.canSwap = false,
     this.doneSets = 0,
     this.volumeKg = 0,
@@ -136,7 +192,7 @@ class LiveView {
   final int? targetReps;
   final int? targetLoadG;
 
-  /// "Last time 3 sets · 10 × 22 kg ea", or null.
+  /// "Last time 3 sets · 10 × 22 kg each hand", or null.
   final String? lastTime;
 
   /// The starting weight he typed for this lift (0.3 S1) when it seeded
@@ -186,9 +242,14 @@ class LiveView {
   /// unreadable. Shown wherever a set would show "reps × load".
   final String? blockTitle;
 
-  /// The last logged set, e.g. "Dumbbell bench press 10 × 22 kg ea"; null
+  /// The last logged set, e.g. "Dumbbell bench press 10 × 22 kg each hand"; null
   /// when nothing is logged yet (no Undo).
   final String? undoLabel;
+
+  /// "Dumbbell bench press · set 3 of 3": the set just logged, for the rest
+  /// screen's "Just done" line. Null when nothing is logged or the last act
+  /// was a skip.
+  final String? justDone;
 
   /// The current exercise has nothing logged yet, so it can be swapped.
   final bool canSwap;
@@ -570,6 +631,15 @@ class LiveScreen extends StatelessWidget {
                         bg: Ledger.hero,
                         size: 84,
                       ),
+                      if (view.unit == LoadUnit.kgEach) ...[
+                        const SizedBox(height: 6),
+                        Center(
+                          child: _EachHand(
+                            loadG: view.loadG,
+                            compact: _EachHand.shortScreen(context),
+                          ),
+                        ),
+                      ],
                       if (view.plateLine != null) ...[
                         const SizedBox(height: 6),
                         Text(
@@ -695,7 +765,8 @@ class LiveScreen extends StatelessWidget {
     required double size,
   }) => _Stepper(
     value: view.loadG == null ? '–' : kg(view.loadG!),
-    unit: view.unit == LoadUnit.kgEach ? 'KG EA' : 'KG',
+    // 'KG' only: the EACH HAND tag under the number says whose weight.
+    unit: 'KG',
     size: size,
     ink: ink,
     bg: bg,
@@ -709,7 +780,7 @@ class LiveScreen extends StatelessWidget {
             final v = await askNumber(
               context,
               title: view.unit == LoadUnit.kgEach
-                  ? 'Kilograms, each'
+                  ? 'Kilograms, each hand'
                   : 'Kilograms',
               unit: 'kg',
               initial: view.loadG == null ? null : view.loadG! / 1000,
@@ -826,6 +897,17 @@ class LiveScreen extends StatelessWidget {
                               bg: Ledger.hero,
                               size: tight ? 44 : 60,
                             ),
+                            // Short phone at big text: DONE's caption says
+                            // "each hand" and there is no room for the tag.
+                            if (view.unit == LoadUnit.kgEach && !tight) ...[
+                              const SizedBox(height: 4),
+                              Center(
+                                child: _EachHand(
+                                  loadG: view.loadG,
+                                  compact: _EachHand.shortScreen(context),
+                                ),
+                              ),
+                            ],
                             if (view.plateLine != null)
                               Text(
                                 view.plateLine!,
@@ -2536,71 +2618,105 @@ class _RestScreen extends StatelessWidget {
           children: [
             _Hero(
               pad: 16,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    flex: 5,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'REST · ${clock(view.elapsedS)}',
-                          style: _cap(13, Ledger.heroInkMuted),
-                        ),
-                        Semantics(
-                          liveRegion: true,
-                          label: restAnnounce(left),
-                          excludeSemantics: true,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              clock(left),
-                              style: _num(small ? 72 : 96, Ledger.heroInk),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 5,
-                    child: Column(
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        flex: 5,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _Pill(
-                              '\u221215',
-                              Ledger.heroInk,
-                              onRestDelta == null
-                                  ? null
-                                  : () => onRestDelta!(-15),
-                              onHero: true,
+                            Text(
+                              'REST · ${clock(view.elapsedS)}',
+                              style: _cap(13, Ledger.heroInkMuted),
                             ),
-                            _Pill(
-                              '+15',
-                              Ledger.heroInk,
-                              onRestDelta == null
-                                  ? null
-                                  : () => onRestDelta!(15),
-                              onHero: true,
+                            Semantics(
+                              liveRegion: true,
+                              label: restAnnounce(left),
+                              excludeSemantics: true,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  clock(left),
+                                  style: _num(small ? 72 : 96, Ledger.heroInk),
+                                ),
+                              ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        _skip(choose: false, fontSize: 24, height: 52),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 5,
+                        child: Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                _Pill(
+                                  '\u221215',
+                                  Ledger.heroInk,
+                                  onRestDelta == null
+                                      ? null
+                                      : () => onRestDelta!(-15),
+                                  onHero: true,
+                                ),
+                                _Pill(
+                                  '+15',
+                                  Ledger.heroInk,
+                                  onRestDelta == null
+                                      ? null
+                                      : () => onRestDelta!(15),
+                                  onHero: true,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            _skip(choose: false, fontSize: 24, height: 52),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
+                  if (view.justDone != null) ...[
+                    const SizedBox(height: 8),
+                    // The check is an Icon, not the character: the Ledger
+                    // body font has no glyph for it (it drew a box).
+                    Semantics(
+                      label: 'Just done: ${view.justDone}',
+                      excludeSemantics: true,
+                      child: Text.rich(
+                        TextSpan(
+                          text: 'Just done: ${view.justDone} ',
+                          children: const [
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.middle,
+                              child: Icon(
+                                Icons.check_rounded,
+                                size: 16,
+                                color: Ledger.heroInkMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                        key: const Key('rest.just_done'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _body(14, Ledger.heroInkMuted, FontWeight.w600),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
             _UpNextCard(
               view: view,
               next: next,
+              inPlan: true,
               small: small,
               nextEdit: nextEdit,
               onChangeOrder: view.queue.length > 1 ? onChangeOrder : null,
@@ -2632,12 +2748,16 @@ class _UpNextCard extends StatefulWidget {
     required this.view,
     required this.next,
     required this.small,
+    this.inPlan = false,
     this.nextEdit,
     this.onChangeOrder,
     this.onDoLater,
   });
   final LiveView view;
   final String next;
+
+  /// Says "in your plan" after the prescription (the planner layout).
+  final bool inPlan;
   final bool small;
   final Widget? nextEdit;
   final VoidCallback? onChangeOrder;
@@ -2735,8 +2855,8 @@ class _UpNextCardState extends State<_UpNextCard> {
               Expanded(
                 child: Text(
                   v.atExerciseEnd
-                      ? 'UP NEXT · STARTS WHEN THE REST ENDS'
-                      : 'UP NEXT · SET ${v.set} OF ${v.sets}',
+                      ? 'NEXT · STARTS WHEN THE REST ENDS'
+                      : 'NEXT · SET ${v.set} OF ${v.sets}',
                   style: _cap(12, Ledger.text3),
                 ),
               ),
@@ -2751,7 +2871,7 @@ class _UpNextCardState extends State<_UpNextCard> {
             style: _num(widget.small ? 26 : 32, ink),
           ),
           Text(
-            widget.next,
+            widget.inPlan ? '${widget.next} · in your plan' : widget.next,
             key: const Key('rest.up_next_set'),
             style: _body(15, Ledger.text2, FontWeight.w700),
           ),

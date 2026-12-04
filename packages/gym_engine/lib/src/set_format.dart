@@ -1,4 +1,4 @@
-/// The one set notation (U40): "10 × 22.5 kg ea". Every screen that prints a
+/// The one set notation (U40): "10 × 22.5 kg each hand". Every screen that prints a
 /// set (live, ghost, post-workout PB, progress flags, workout detail) calls
 /// [formatSet]; the Kotlin lock-screen twin is SnapshotView.formatSet. Both
 /// are pinned by test/fixtures/contract/setformat_v1_vectors.json (identical
@@ -10,7 +10,7 @@ enum SetUnit {
   /// kg, total (stack pin, barbell): "10 × 40 kg".
   kg,
 
-  /// kg per hand (dumbbells): "10 × 22.5 kg ea".
+  /// kg per hand (dumbbells): "10 × 22.5 kg each hand".
   kgEach,
 
   /// Bodyweight; a load, if any, is added weight.
@@ -50,9 +50,9 @@ String _clock(int seconds) {
   return '${s ~/ 3600}:${(s % 3600 ~/ 60).toString().padLeft(2, '0')}:$ss';
 }
 
-/// "10 × 22.5 kg ea", "10 × 40 kg", "12 reps", "12 × bodyweight + 10 kg",
+/// "10 × 22.5 kg each hand", "10 × 40 kg", "12 reps", "12 × bodyweight + 10 kg",
 /// "0:45". For a timed set [reps] is the seconds. Missing parts drop out:
-/// no reps gives the load alone ("22.5 kg ea"), no load on a loaded lift
+/// no reps gives the load alone ("22.5 kg each hand"), no load on a loaded lift
 /// gives the reps alone ("10 reps"). Empty when there is nothing to say.
 String formatSet({int? reps, int? loadG, required SetUnit unit}) {
   switch (unit) {
@@ -67,7 +67,8 @@ String formatSet({int? reps, int? loadG, required SetUnit unit}) {
     case SetUnit.kg:
     case SetUnit.kgEach:
       if (loadG == null) return reps == null ? '' : '$reps reps';
-      final load = '${_kg(loadG)} kg${unit == SetUnit.kgEach ? ' ea' : ''}';
+      final load =
+          '${_kg(loadG)} kg${unit == SetUnit.kgEach ? ' each hand' : ''}';
       return reps == null ? load : '$reps × $load';
   }
 }

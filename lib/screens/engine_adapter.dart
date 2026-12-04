@@ -75,8 +75,8 @@ SessionPlanView planViewOf(
   ],
 );
 
-/// "Last time 3 sets · 10 × 22 kg ea" (sets equal) or "Last time 10, 10, 8 ·
-/// 22 kg ea". The set is in the one notation, so the × always reads reps ×
+/// "Last time 3 sets · 10 × 22 kg each hand" (sets equal) or "Last time 10, 10, 8 ·
+/// 22 kg each hand". The set is in the one notation, so the × always reads reps ×
 /// load, as on the ghost line.
 String? lastTimeLine(eng.LastTime? t, LoadUnit unit) {
   if (t == null || t.sets.isEmpty) return null;
@@ -114,6 +114,7 @@ LiveView? liveViewOf(
   var leftSets = 0;
   var volumeG = 0;
   String? undoLabel;
+  String? justDone;
   for (final e in s.exercises) {
     for (final x in e.sets) {
       if (x.state == eng.SetState.done) {
@@ -136,6 +137,8 @@ LiveView? liveViewOf(
     } else {
       final unit = unitOfKind(ex.loadKind);
       undoLabel = '${ex.name} ${setText(last.reps ?? 0, last.loadG, unit)}';
+      justDone =
+          '${ex.name} · set ${ex.sets.indexOf(last) + 1} of ${ex.sets.length}';
     }
   }
   final c = s.current;
@@ -218,6 +221,7 @@ LiveView? liveViewOf(
     paused: s.state == eng.SessionState.paused,
     // Only a cut-2 timer block carries a block; a plank (timed) does not.
     undoLabel: undoLabel,
+    justDone: justDone,
     canSwap: !ex.anyLogged && set.block == null,
     doneSets: doneSets,
     leftSets: leftSets,

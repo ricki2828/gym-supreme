@@ -219,7 +219,7 @@ void main() {
       final base = detailOf(sixWeeks(), bench);
       final v = LiftDetailView(
         card: base.card,
-        unit: 'KG EA',
+        unit: 'KG EACH HAND',
         nowMs: base.nowMs,
         points: base.points,
         repMaxes: base.repMaxes,

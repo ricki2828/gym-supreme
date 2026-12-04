@@ -12,7 +12,7 @@ import 'timers.dart';
 // ---- ghost ----------------------------------------------------------------
 
 /// "10 × 22.5 kg" / "8 reps" (bodyweight) / "22.5 kg" (no reps), in the one
-/// set notation (formatSet). [perHand] reads "kg ea" for dumbbells.
+/// set notation (formatSet). [perHand] reads "kg each hand" for dumbbells.
 String loadReps(int? loadG, int? reps, {bool perHand = false}) =>
     (loadG == null || loadG == 0) && reps == null
     ? ''

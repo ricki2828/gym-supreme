@@ -233,7 +233,7 @@ class _StartingWeightsFlowState extends State<StartingWeightsFlow> {
     final v = await askNumber(
       context,
       title: row.name,
-      unit: row.unit == LoadUnit.kgEach ? 'kg ea' : 'kg',
+      unit: row.unit == LoadUnit.kgEach ? 'kg each hand' : 'kg',
       decimals: true,
       initial: row.loadG == null ? null : row.loadG! / 1000,
       max: eng.startingWeightMaxG / 1000,

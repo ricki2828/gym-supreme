@@ -14,6 +14,7 @@ export 'src/import.dart'
         importMaxExportFormat,
         importMaxSchemaVersion;
 export 'src/model.dart';
+export 'src/per_hand_fix.dart';
 export 'src/plan_next.dart';
 export 'src/plan_shape.dart';
 export 'src/session.dart';

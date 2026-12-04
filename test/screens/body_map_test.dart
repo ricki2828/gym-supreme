@@ -39,7 +39,7 @@ void main() {
     expect(kg(1250), '1.25');
     expect(kg(1005), '1.005');
     expect(kg(125), '0.125');
-    expect(prescription(pushPlan.items.first), '3 × 10 · 22 kg ea');
+    expect(prescription(pushPlan.items.first), '3 × 10 · 22 kg each hand');
     expect(prescription(corePlan.items.last), '3 × 0:45');
   });
 }

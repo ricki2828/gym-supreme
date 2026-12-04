@@ -3,6 +3,23 @@
 Dogfood releases. The version label is `version:` in pubspec.yaml; API and contract changes are in
 packages/gym_engine/API_CHANGES.md and contracts/CHANGES.md.
 
+## 0.4.2
+
+The Ledger redesign (dark screens, one pastel card) plus your 4-Dec workout feedback.
+
+- Dumbbell weights are per hand: the set screen says "kg each hand", with an EACH HAND tag and the
+  both-hands total underneath, so 22 kg means one 22 kg dumbbell in each hand.
+- Workouts logged before this build may have both dumbbells added together. A "Check your dumbbell
+  weights" card on those workouts offers to halve them, or "They're right". It only changes the
+  workout you tap it on, and Undo puts it back. Workouts from this build on never show it, and a
+  backup restore doesn't bring it back for workouts you already answered.
+- The rest screen is in order: what you just did, the next exercise, then everything else grouped as
+  In your plan, Good swaps (with what each one replaces), Not today (with why) and the rest folded
+  away. Groups have icons and words, not colour alone. The equipment filters stay, and + Queue is
+  still on each row.
+- Live screens, tab bar (Today, History, Progress, Settings) and Diagnostics (under Settings, Debug)
+  follow the Ledger look.
+
 ## 0.4.1
 
 - Bodyweight from Health Connect: Profile has a new "Import weight from Health Connect" switch

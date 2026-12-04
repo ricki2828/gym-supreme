@@ -323,7 +323,7 @@ void main() {
     engine.saveGym(g);
     await pumpRoot(tester);
     await openGymsEditor(tester);
-    final row = find.bySemanticsLabel(RegExp(r'^Dumbbells, 2–24 kg ea'));
+    final row = find.bySemanticsLabel(RegExp(r'^Dumbbells, 2–24 kg each hand'));
     await tester.scrollUntilVisible(
       row,
       200,
@@ -335,7 +335,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(row);
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('4 kg ea'));
+    await tester.tap(find.bySemanticsLabel('4 kg each hand'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add one'));
     await tester.pumpAndSettle();
@@ -517,7 +517,7 @@ void main() {
     final w = store.workout(engine.history().first.uuid)!;
     final logged = w.doneSets.single;
     expect(find.text(logged.exerciseName), findsOneWidget);
-    // 'KG EA' for dumbbells, 'KG' for a stack (#42 may lead with one).
+    // 'KG EACH HAND' for dumbbells, 'KG' for a stack (#42 may lead with one).
     expect(
       find.textContaining('${logged.reps} × ${kg(logged.loadG!)} KG'),
       findsOneWidget,
@@ -555,13 +555,23 @@ void main() {
           tester.widget<Text>(find.byKey(const Key('rest.up_next_name')));
       expect(name().data, up.name.toUpperCase());
 
+      // The planner lists the plan under "In your plan" (the Next-card lift
+      // is not repeated there): NEXT on the first of them moves it up.
       final x = engine
           .planNextCandidates(
             gymId: s0.gymId,
             session: s0,
-            filter: const eng.PlanNextFilter(),
+            filter: const eng.PlanNextFilter(
+              scope: eng.PlanScope.all,
+              includePlanned: true,
+              limit: 1000,
+            ),
           )
-          .first;
+          .firstWhere(
+            (c) =>
+                c.group == eng.PlanGroup.inPlan &&
+                c.exerciseId != up.exerciseId,
+          );
       final nextBtn = find.byKey(Key('planner.next.${x.exerciseId}'));
       await tester.ensureVisible(nextBtn);
       await tester.pumpAndSettle();
@@ -574,10 +584,17 @@ void main() {
       final bEx = s1.exercises.firstWhere((e) => e.exerciseId == up.exerciseId);
       final xReps = xEx.sets.first.targetReps!;
       final bReps = bEx.sets.first.targetReps;
-      await tester.ensureVisible(find.byKey(const Key('rest.change_set')));
-      await tester.tap(find.byKey(const Key('rest.change_set')));
+      final change = find.byKey(const Key('rest.change_set'));
+      expect(change, findsOneWidget);
+      await tester.ensureVisible(change);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('More reps'));
+      await tester.tap(change);
+      await tester.pumpAndSettle();
+      final more = find.bySemanticsLabel('More reps');
+      expect(more, findsOneWidget);
+      await tester.ensureVisible(more);
+      await tester.pumpAndSettle();
+      await tester.tap(more);
       await tester.pumpAndSettle();
       final s2 = await head();
       expect(

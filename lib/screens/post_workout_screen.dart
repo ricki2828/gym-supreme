@@ -325,7 +325,7 @@ class _PbCard extends StatelessWidget {
   final PbView pb;
   @override
   Widget build(BuildContext context) {
-    // The one set notation (U40): "10 × 24 kg ea", "0:45", "15 reps".
+    // The one set notation (U40): "10 × 24 kg each hand", "0:45", "15 reps".
     final big = setText(pb.reps, pb.loadG, pb.unit);
     final was = pb.wasReps == null
         ? 'first time'
@@ -344,7 +344,7 @@ class _PbCard extends StatelessWidget {
             style: LitType.cap(14, Lit.pbInk),
           ),
           const SizedBox(height: 4),
-          // Full width: the set text is long ("10 × 24 kg ea"), so the
+          // Full width: the set text is long ("10 × 24 kg each hand"), so the
           // "was" line sits under it instead of squeezing it.
           FittedBox(
             fit: BoxFit.scaleDown,

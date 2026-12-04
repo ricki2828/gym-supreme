@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/screens/live_controller.dart' show PlanResult;
@@ -62,14 +63,20 @@ void main() {
       expect(find.text('SKIP REST'), findsOneWidget);
       expect(find.byKey(const Key('whatsnext.start')), findsNothing);
       expect(find.text('CHANGE THE NEXT SET'), findsNothing);
-      expect(find.text('UP NEXT · SET 3 OF 3'), findsOneWidget);
-      expect(find.text("PLAN NEXT: WHAT'S FREE?"), findsOneWidget);
+      expect(find.text('NEXT · SET 3 OF 3'), findsOneWidget);
+      expect(find.text('EVERYTHING ELSE'), findsOneWidget);
       // The steppers are behind "Change set".
       expect(find.bySemanticsLabel('More reps'), findsNothing);
+      expect(find.byKey(const Key('rest.change_set')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('rest.change_set')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('rest.change_set')));
       await tester.pump();
       expect(find.bySemanticsLabel('More reps'), findsOneWidget);
       expect(find.text('Done'), findsOneWidget);
+      expect(find.byKey(const Key('rest.change_set')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('rest.change_set')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('rest.change_set')));
       await tester.pump();
       expect(find.bySemanticsLabel('More reps'), findsNothing);
@@ -82,7 +89,7 @@ void main() {
       await tester.pumpWidget(host());
       expect(find.text('CHANGE THE NEXT SET'), findsOneWidget);
       expect(find.byKey(const Key('rest.planner')), findsNothing);
-      expect(find.text("PLAN NEXT: WHAT'S FREE?"), findsNothing);
+      expect(find.text('EVERYTHING ELSE'), findsNothing);
     });
 
     testWidgets('skip, do later and change order still work', (tester) async {
@@ -99,10 +106,7 @@ void main() {
       (tester) async {
         phone(tester);
         await tester.pumpWidget(host(planner: fakePlanner(), atEnd: true));
-        expect(
-          find.text('UP NEXT · STARTS WHEN THE REST ENDS'),
-          findsOneWidget,
-        );
+        expect(find.text('NEXT · STARTS WHEN THE REST ENDS'), findsOneWidget);
         expect(find.byKey(const Key('live.do_later')), findsNothing);
         expect(find.byKey(const Key('live.change_order')), findsOneWidget);
       },
@@ -112,7 +116,7 @@ void main() {
       (320.0, 580.0, 1.0, '320x580'),
       (360.0, 740.0, 1.3, '1.3x text'),
     ]) {
-      testWidgets('${c.$4}: SKIP REST and the first candidate are in view', (
+      testWidgets('${c.$4}: SKIP REST in view, the first candidate in reach', (
         tester,
       ) async {
         screen(tester, c.$1, c.$2, scale: c.$3);
@@ -123,9 +127,12 @@ void main() {
         final skip = tester.getRect(find.text('SKIP REST'));
         expect(skip.top, greaterThanOrEqualTo(0));
         expect(skip.bottom, lessThanOrEqualTo(finishTop));
-        final next = tester.getRect(
-          find.byKey(const Key('planner.next.incline-db')),
-        );
+        // The first candidate is a scroll away at the worst case, never
+        // hidden behind the Finish bar.
+        final nextBtn = find.byKey(const Key('planner.next.incline-db'));
+        await tester.ensureVisible(nextBtn);
+        await tester.pump();
+        final next = tester.getRect(nextBtn);
         expect(next.bottom, lessThanOrEqualTo(finishTop));
         expect(next.top, greaterThanOrEqualTo(0));
         expect(tester.takeException(), isNull);
@@ -134,33 +141,154 @@ void main() {
   });
 
   group('planner', () {
-    testWidgets('rows: muscle, kit, last time or New, in plan', (tester) async {
+    testWidgets('groups: in plan, good swaps, not today, more', (tester) async {
       phone(tester);
       await tester.pumpWidget(host(planner: fakePlanner()));
+      expect(find.text('IN YOUR PLAN · 2'), findsOneWidget);
+      expect(find.text('GOOD SWAPS · 2'), findsOneWidget);
+      expect(find.text('NOT TODAY · 1'), findsOneWidget);
+      expect(find.text('1 more lift'), findsOneWidget);
       expect(
-        find.descendant(
-          of: find.byKey(const Key('planner.row.incline-db')),
-          matching: find.textContaining(
-            'Incline dumbbell press',
-            findRichText: true,
-          ),
-        ),
+        find.text('Chest · Last 3 sets · 10 × 18 kg each hand'),
         findsOneWidget,
       );
-      expect(find.textContaining('in plan', findRichText: true), findsWidgets);
+      expect(find.text('Chest · instead of Cable fly'), findsOneWidget);
       expect(
-        find.text(
-          'Chest · Dumbbells + Adjustable bench · Last 3 sets · 10 × 18 kg ea',
-        ),
-        findsOneWidget,
-      );
-      // No history: New. Muscle slugs are words.
-      expect(find.text('Chest · Bodyweight · New'), findsOneWidget);
-      expect(
-        find.textContaining('Front delts', findRichText: true),
+        find.text('Front delts already did 6 hard sets today'),
         findsOneWidget,
       );
       expect(find.textContaining('front-delts'), findsNothing);
+      // The in-plan lift is never labelled inline ("in plan" is the group).
+      expect(
+        find.textContaining('  in plan', findRichText: true),
+        findsNothing,
+      );
+    });
+
+    testWidgets('the Next-card lift is not repeated in the groups', (
+      tester,
+    ) async {
+      phone(tester);
+      await tester.pumpWidget(
+        host(planner: fakePlanner(nextExerciseId: 'incline-db')),
+      );
+      expect(find.byKey(const Key('planner.row.incline-db')), findsNothing);
+      expect(find.text('IN YOUR PLAN · 1'), findsOneWidget);
+      expect(find.byKey(const Key('planner.row.cable-fly')), findsOneWidget);
+    });
+
+    testWidgets('Just done: the check is an Icon, never the character', (
+      tester,
+    ) async {
+      phone(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: gymTheme(),
+          home: LiveScreen(
+            view: liveView(
+              restLeftS: 75,
+              justDone: 'Dumbbell bench press · set 3 of 3',
+            ),
+            onSkipRest: () {},
+            onFinish: () {},
+            restPlanner: fakePlanner(),
+          ),
+        ),
+      );
+      final line = find.byKey(const Key('rest.just_done'));
+      expect(line, findsOneWidget);
+      final text = tester.widget<Text>(line).textSpan!.toPlainText();
+      expect(text, startsWith('Just done: Dumbbell bench press · set 3 of 3'));
+      for (final glyph in ['\u2713', '\u2714', '\u2192']) {
+        expect(text, isNot(contains(glyph)), reason: 'font has no $glyph');
+      }
+      expect(
+        find.descendant(of: line, matching: find.byIcon(Icons.check_rounded)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('swap and not-today reasons wrap in full at 1.3x', (
+      tester,
+    ) async {
+      screen(tester, 360, 900, scale: 1.3);
+      await tester.pumpWidget(host(planner: fakePlanner()));
+      for (final id in ['pushup-w', 'bb-ohp']) {
+        final f = find.descendant(
+          of: find.byKey(Key('planner.row.$id')),
+          matching: find.byType(Text),
+        );
+        final reason = tester
+            .widgetList<Text>(f)
+            .firstWhere(
+              (t) =>
+                  (t.data ?? '').contains('instead of') ||
+                  (t.data ?? '').contains('already did'),
+            );
+        expect(reason.maxLines, isNull, reason: id);
+        expect(reason.overflow, isNot(TextOverflow.ellipsis), reason: id);
+      }
+    });
+
+    testWidgets('more is one collapsed line; a tap opens it', (tester) async {
+      phone(tester);
+      await tester.pumpWidget(host(planner: fakePlanner()));
+      final more = find.byKey(const Key('planner.more'));
+      final row = find.byKey(const Key('planner.row.cable-cross'));
+      expect(row, findsNothing);
+      final before = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('planner.row.'),
+      );
+      final collapsed = before.evaluate().length;
+      // It sits below the fold on this surface: scroll to it and settle first.
+      await tester.ensureVisible(more);
+      await tester.pumpAndSettle();
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(row, findsOneWidget);
+      expect(before.evaluate().length, collapsed + 1, reason: 'one more row');
+      expect(find.byKey(const Key('planner.next.cable-cross')), findsOneWidget);
+      await tester.ensureVisible(more);
+      await tester.pumpAndSettle();
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(row, findsNothing);
+      expect(before.evaluate().length, collapsed);
+    });
+
+    testWidgets('only one group present: no empty cards', (tester) async {
+      phone(tester);
+      await tester.pumpWidget(
+        host(planner: fakePlanner(rows: [plannerRows[0]])),
+      );
+      expect(find.text('IN YOUR PLAN · 1'), findsOneWidget);
+      expect(find.textContaining('GOOD SWAPS'), findsNothing);
+      expect(find.textContaining('NOT TODAY'), findsNothing);
+      expect(find.textContaining('more lift'), findsNothing);
+      expect(find.byKey(const Key('planner.empty')), findsNothing);
+    });
+
+    testWidgets('long lift names wrap to two lines, then ellipsis', (
+      tester,
+    ) async {
+      screen(tester, 360, 800, scale: 1.3);
+      const long =
+          'Barbell Bench Press - Medium Grip With A Very Long Name Here Indeed';
+      await tester.pumpWidget(
+        host(
+          planner: fakePlanner(
+            rows: [
+              cand('long', long, inPlan: true, group: eng.PlanGroup.inPlan),
+            ],
+          ),
+        ),
+      );
+      final t = tester.widget<Text>(find.text(long));
+      expect(t.maxLines, 2);
+      expect(t.overflow, TextOverflow.ellipsis);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('chips: only equipment the gym has; filters reach the engine', (
@@ -175,25 +303,22 @@ void main() {
       expect(find.byKey(const Key('planner.equip.Bodyweight')), findsOneWidget);
       expect(find.byKey(const Key('planner.equip.Barbell')), findsNothing);
       expect(find.byKey(const Key('planner.equip.Machines')), findsNothing);
-      // First load: All, today's muscles, planned lifts listed (flagged).
+      // First load: all kit, every scope (resting lifts are grouped, not
+      // hidden), planned lifts listed.
       expect(calls.single.equipment, isEmpty);
-      expect(calls.single.scope, eng.PlanScope.todays);
+      expect(calls.single.scope, eng.PlanScope.all);
       expect(calls.single.includePlanned, isTrue);
+      expect(find.byKey(const Key('planner.scope.todays')), findsNothing);
 
       await tester.ensureVisible(find.byKey(const Key('planner.equip.Cables')));
       await tester.tap(find.byKey(const Key('planner.equip.Cables')));
       await tester.pump();
       expect(calls.last.equipment, {'cable-stack', 'overhead-cable-bench'});
-      await tester.ensureVisible(find.byKey(const Key('planner.scope.rested')));
-      await tester.tap(find.byKey(const Key('planner.scope.rested')));
-      await tester.pump();
-      expect(calls.last.scope, eng.PlanScope.anyRested);
-      expect(calls.last.equipment, {'cable-stack', 'overhead-cable-bench'});
+      expect(calls.last.scope, eng.PlanScope.all);
       await tester.ensureVisible(find.byKey(const Key('planner.equip.all')));
       await tester.tap(find.byKey(const Key('planner.equip.all')));
       await tester.pump();
       expect(calls.last.equipment, isEmpty);
-      expect(calls.last.scope, eng.PlanScope.anyRested);
     });
 
     testWidgets('the list refreshes on a new session rev, not on every build', (
@@ -210,12 +335,87 @@ void main() {
       expect(calls.length, 2);
     });
 
-    testWidgets('NEXT and + Queue call the controller with the lift id', (
+    testWidgets('1.3x: buttons under the text; name on one line, subline '
+        'not cut', (tester) async {
+      screen(tester, 360, 800, scale: 1.3);
+      await tester.pumpWidget(host(planner: fakePlanner()));
+      final row = find.byKey(const Key('planner.row.cable-fly'));
+      await tester.ensureVisible(row);
+      await tester.pump();
+      RenderParagraph para(Finder f) => tester.renderObject<RenderParagraph>(f);
+      final name = find.descendant(of: row, matching: find.text('Cable fly'));
+      final p = para(name);
+      expect(
+        p.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: 9)),
+        hasLength(1),
+        reason: 'name on one line',
+      );
+      final sub = find.descendant(
+        of: row,
+        matching: find.byWidgetPredicate(
+          (w) => w is Text && (w.data ?? '').startsWith('Chest'),
+        ),
+      );
+      expect(para(sub).didExceedMaxLines, isFalse, reason: 'subline not cut');
+      // The buttons sit below the text, right-aligned.
+      final next = find.descendant(
+        of: row,
+        matching: find.byKey(const Key('planner.next.cable-fly')),
+      );
+      expect(
+        tester.getTopLeft(next).dy,
+        greaterThan(tester.getBottomLeft(sub).dy),
+      );
+      expect(
+        tester.getTopRight(next).dx,
+        lessThanOrEqualTo(tester.getTopRight(row).dx),
+      );
+    });
+
+    testWidgets('320 wide: buttons under the text; name on one line, subline '
+        'not cut', (tester) async {
+      screen(tester, 320, 800);
+      await tester.pumpWidget(host(planner: fakePlanner()));
+      final row = find.byKey(const Key('planner.row.cable-fly'));
+      await tester.ensureVisible(row);
+      await tester.pump();
+      RenderParagraph para(Finder f) => tester.renderObject<RenderParagraph>(f);
+      final name = find.descendant(of: row, matching: find.text('Cable fly'));
+      final p = para(name);
+      expect(
+        p.getBoxesForSelection(TextSelection(baseOffset: 0, extentOffset: 9)),
+        hasLength(1),
+        reason: 'name on one line',
+      );
+      final sub = find.descendant(
+        of: row,
+        matching: find.byWidgetPredicate(
+          (w) => w is Text && (w.data ?? '').startsWith('Chest'),
+        ),
+      );
+      expect(para(sub).didExceedMaxLines, isFalse, reason: 'subline not cut');
+      // The buttons sit below the text, right-aligned.
+      final next = find.descendant(
+        of: row,
+        matching: find.byKey(const Key('planner.next.cable-fly')),
+      );
+      expect(
+        tester.getTopLeft(next).dy,
+        greaterThan(tester.getBottomLeft(sub).dy),
+      );
+      expect(
+        tester.getTopRight(next).dx,
+        lessThanOrEqualTo(tester.getTopRight(row).dx),
+      );
+    });
+
+    testWidgets('Next, Add anyway and Swap in call the controller by id', (
       tester,
     ) async {
       phone(tester);
       final next = <String>[];
       final queue = <String>[];
+      final swap = <(String, String)>[];
       await tester.pumpWidget(
         host(
           planner: fakePlanner(
@@ -227,24 +427,68 @@ void main() {
               queue.add(id);
               return PlanResult.added;
             },
+            onSwap: (a, b) async {
+              swap.add((a, b));
+              return PlanResult.added;
+            },
           ),
         ),
       );
-      await tester.tap(find.byKey(const Key('planner.next.cable-cross')));
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('planner.queue.cable-cross')));
-      await tester.pump();
-      expect(next, ['cable-cross']);
-      expect(queue, ['cable-cross']);
+      Future<void> tap(String key) async {
+        final f = find.byKey(Key(key));
+        await tester.ensureVisible(f);
+        await tester.pump();
+        await tester.tap(f);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+
+      await tap('planner.next.incline-db');
+      await tap('planner.add.bb-ohp');
+      await tap('planner.swap.pushup-w');
+      await tap('planner.queue.incline-db');
+      expect(next, ['incline-db']);
+      expect(queue, ['bb-ohp', 'incline-db']);
+      expect(swap, [('cable-fly', 'pushup-w')]);
+    });
+
+    testWidgets('swap says what it replaced; a swap that did nothing says so', (
+      tester,
+    ) async {
+      phone(tester);
+      Future<void> swapWith(PlanResult r) async {
+        await tester.pumpWidget(
+          host(planner: fakePlanner(onSwap: (_, _) async => r)),
+        );
+        final f = find.byKey(const Key('planner.swap.pushup-w'));
+        await tester.ensureVisible(f);
+        await tester.pump();
+        await tester.tap(f);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+
+      await swapWith(PlanResult.added);
+      expect(
+        find.text('Push-up, weighted swapped in for Cable fly.'),
+        findsOneWidget,
+      );
+      await swapWith(PlanResult.unchanged);
+      expect(
+        find.text('Nothing changed. That swap is not possible now.'),
+        findsOneWidget,
+      );
+      await swapWith(PlanResult.failed);
+      expect(find.text('Could not save. Nothing changed.'), findsOneWidget);
     });
 
     final messages = {
       (PlanResult.added, false): 'Cable fly is next.',
       (PlanResult.moved, false): 'Cable fly moved up next.',
       (PlanResult.unchanged, false): 'Cable fly is already next.',
-      (PlanResult.added, true): 'Cable fly added to the end.',
-      (PlanResult.moved, true): 'Cable fly moved to the end.',
-      (PlanResult.unchanged, true): 'Cable fly is already last.',
+      (PlanResult.added, true): 'Barbell overhead press added to the end.',
+      (PlanResult.moved, true): 'Barbell overhead press moved to the end.',
+      (PlanResult.unchanged, true): 'Barbell overhead press is already last.',
       (PlanResult.failed, false): 'Could not save. Nothing changed.',
       (PlanResult.failed, true): 'Could not save. Nothing changed.',
     };
@@ -261,9 +505,9 @@ void main() {
             ),
           ),
         );
-        final key = e.key.$2
-            ? 'planner.queue.cable-fly'
-            : 'planner.next.cable-fly';
+        final key = e.key.$2 ? 'planner.add.bb-ohp' : 'planner.next.cable-fly';
+        await tester.ensureVisible(find.byKey(Key(key)));
+        await tester.pump();
         await tester.tap(find.byKey(Key(key)));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
@@ -301,15 +545,15 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byKey(const Key('planner.next.cable-fly')));
+      await tester.tap(find.byKey(const Key('planner.next.incline-db')));
       await tester.pump();
-      await tester.tap(find.byKey(const Key('planner.next.cable-cross')));
+      await tester.tap(find.byKey(const Key('planner.next.cable-fly')));
       await tester.pump();
       expect(calls, 1);
       gate.complete(PlanResult.added);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.byKey(const Key('planner.next.cable-cross')));
+      await tester.tap(find.byKey(const Key('planner.next.cable-fly')));
       await tester.pump();
       expect(calls, 2);
     });
@@ -323,7 +567,7 @@ void main() {
 
   group('wording and announcements', () {
     test('planLast: same reps, varying reps, bodyweight, none', () {
-      expect(planLast(plannerRows[0]), 'Last 3 sets · 10 × 18 kg ea');
+      expect(planLast(plannerRows[0]), 'Last 3 sets · 10 × 18 kg each hand');
       expect(planLast(plannerRows[1]), 'Last 3 sets · 12 × 15 kg');
       expect(planLast(plannerRows[2]), 'New');
       final varied = eng.PlanCandidate(
@@ -345,7 +589,7 @@ void main() {
           ],
         ),
       );
-      expect(planLast(varied), 'Last 10, 10, 8 · 22 kg ea');
+      expect(planLast(varied), 'Last 10, 10, 8 · 22 kg each hand');
       final bw = eng.PlanCandidate(
         exerciseId: 'b',
         name: 'B',
@@ -414,10 +658,7 @@ void main() {
         );
         final next = find.byKey(const Key('planner.next.incline-db'));
         // Scroll the list up under the dock: the row comes into reach.
-        await tester.drag(
-          find.byKey(const Key('rest.planner')),
-          const Offset(0, -250),
-        );
+        await tester.ensureVisible(next);
         await tester.pumpAndSettle();
         final finishTop = tester
             .getTopLeft(find.byKey(const Key('live.finish')))

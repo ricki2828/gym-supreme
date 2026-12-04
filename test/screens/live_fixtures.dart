@@ -25,12 +25,14 @@ LiveView liveView({
   bool atExerciseEnd = false,
   bool canDoLater = true,
   int restS = 90,
+  String? justDone,
   List<PlanItem>? queue,
 }) => LiveView(
   timerBlock: timerBlock,
   plateLine: plateLine,
   startingWeightG: startingWeightG,
   undoLabel: undoLabel,
+  justDone: justDone,
   canSwap: canSwap,
   type: type,
   exerciseName: name,
@@ -47,7 +49,9 @@ LiveView liveView({
   unit: unit,
   targetReps: targetReps,
   targetLoadG: targetLoadG,
-  lastTime: targetLoadG == null ? null : 'Last time 3 sets · 10 × 22 kg ea',
+  lastTime: targetLoadG == null
+      ? null
+      : 'Last time 3 sets · 10 × 22 kg each hand',
   restS: restS,
   upNext: (queue ?? pushPlan.items).sublist(1),
   queue: queue ?? pushPlan.items,

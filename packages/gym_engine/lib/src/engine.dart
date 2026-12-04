@@ -15,6 +15,7 @@ import 'cut2/rotation.dart';
 import 'cut2/rotation_store.dart';
 import 'import.dart';
 import 'model.dart';
+import 'per_hand_fix.dart' show perHandDismissedKey;
 import 'plan_next.dart';
 import 'session.dart';
 import 'program/derive.dart';
@@ -1042,7 +1043,9 @@ class GymEngine implements GymApi {
       if (inSession && !filter.includePlanned) continue;
       final todays = e.primary.any(today.contains);
       final rested = e.primary.every((m) => !(status[m]?.resting ?? false));
-      if (!(todays || (filter.scope == PlanScope.anyRested && rested))) {
+      if (!(todays ||
+          filter.scope == PlanScope.all ||
+          (filter.scope == PlanScope.anyRested && rested))) {
         continue;
       }
       rows.add((e, todays));
@@ -1071,6 +1074,27 @@ class GymEngine implements GymApi {
       if (a.$1.isCompound != b.$1.isCompound) return a.$1.isCompound ? -1 : 1;
       return a.$1.name.compareTo(b.$1.name);
     });
+    // U1/U2 grouping inputs: what is resting, what already did its share
+    // today (done sets, primary muscle), and what a swap could replace.
+    final muscleNames = {for (final m in catalog.muscles) m.id: m.name};
+    final restingLast = <String, int>{
+      for (final st in status.values)
+        if (st.resting && st.lastTrainedAtMs != null)
+          st.muscleId: st.lastTrainedAtMs!,
+    };
+    final hardToday = <String, int>{};
+    final remaining = <PlanRemaining>[];
+    for (final x in session.exercises) {
+      final ex = catalog.exercise(x.exerciseId);
+      if (ex == null) continue;
+      final doneN = x.sets.where((q) => q.state == SetState.done).length;
+      for (final m in ex.primary) {
+        hardToday[m] = (hardToday[m] ?? 0) + doneN;
+      }
+      if (pending.contains(x.exerciseId) && !x.anyLogged) {
+        remaining.add(PlanRemaining(x.exerciseId, ex.name, ex.primary));
+      }
+    }
     final out = <PlanCandidate>[];
     for (final (e, todays) in rows.take(max(0, filter.limit))) {
       final unit = unitFor(e);
@@ -1079,6 +1103,15 @@ class GymEngine implements GymApi {
         for (final id in _usedKit(e, kit))
           if (id != bodyweight) catalog.equipmentById(id)?.name ?? id,
       ];
+      final cls = classifyPlanCandidate(
+        inPlan: pending.contains(e.id),
+        primary: e.primary,
+        muscleNames: muscleNames,
+        restingLastMs: restingLast,
+        hardSetsToday: hardToday,
+        remaining: remaining,
+        tzOffsetMin: _tz(),
+      );
       out.add(
         PlanCandidate(
           exerciseId: e.id,
@@ -1091,6 +1124,10 @@ class GymEngine implements GymApi {
           done: logged.contains(e.id) && !pending.contains(e.id),
           last: last,
           lastLine: last == null ? null : _lastLine(last.sets, unit),
+          group: cls.group,
+          reason: cls.reason,
+          replacesExerciseId: cls.replacesExerciseId,
+          replacesName: cls.replacesName,
         ),
       );
     }
@@ -1144,7 +1181,7 @@ class GymEngine implements GymApi {
   );
 
   // TODO(#85): build this with the shared formatSet once #85 is on main.
-  /// "3 × 10 · 18 kg ea", "10, 10, 8 · 22 kg", "3 × 8" (bodyweight).
+  /// "3 × 10 · 18 kg each hand", "10, 10, 8 · 22 kg", "3 × 8" (bodyweight).
   String _lastLine(List<PlannedSet> sets, LoadUnit unit) {
     final reps = sets.map((s) => s.reps).toSet();
     final work = reps.length == 1
@@ -2151,6 +2188,14 @@ class GymEngine implements GymApi {
             appRestored++;
             if (write) store.saveSetting(e.key, merged);
           }
+        case perHandDismissedKey:
+          // Union with his own list, even when he has one: an answered or
+          // halved workout stays answered after a restore.
+          final merged = _mergeDismissed(own, e.value);
+          if (merged != null) {
+            appRestored++;
+            if (write) store.saveSetting(e.key, merged);
+          }
         case rotationLastSettingKey:
           break; // below, after rotation
         default:
@@ -2197,6 +2242,46 @@ class GymEngine implements GymApi {
   /// The phone's `strength_confirmed` list plus the file's entries for set
   /// ids it lacks, as JSON text; null when the file adds nothing (or either
   /// side is not a list: the phone's text is never replaced by a guess).
+  String? _mergeDismissed(String? own, String file) {
+    try {
+      final theirs = jsonDecode(file);
+      if (theirs is! List) return null;
+      // A corrupt own value reads as an empty list (never throws).
+      Object? mine = <Object?>[];
+      if (own != null) {
+        try {
+          mine = jsonDecode(own);
+        } on FormatException {
+          mine = <Object?>[];
+        }
+      }
+      if (mine is! List) mine = <Object?>[];
+      final have = {
+        for (final x in mine)
+          if (x is String) x,
+      };
+      final before = have.length;
+      for (final x in theirs) {
+        if (x is String) have.add(x);
+      }
+      // Rewrite when the file adds ids, or when own was unreadable.
+      final ownOk = own != null && _isStringList(own);
+      if (have.length == before && ownOk) return null;
+      if (have.isEmpty) return null;
+      return jsonEncode([...have]..sort());
+    } on FormatException {
+      return null;
+    }
+  }
+
+  bool _isStringList(String raw) {
+    try {
+      return jsonDecode(raw) is List;
+    } on FormatException {
+      return false;
+    }
+  }
+
   String? _mergeConfirmed(String? own, String file) {
     try {
       final theirs = jsonDecode(file);
@@ -2249,7 +2334,7 @@ class GymEngine implements GymApi {
   String _kg(int g, LoadUnit unit) {
     final s = '${_num(g / 1000)} kg';
     return switch (unit) {
-      LoadUnit.ea => '$s ea',
+      LoadUnit.ea => '$s each hand',
       LoadUnit.bodyweight => '+$s',
       _ => s,
     };

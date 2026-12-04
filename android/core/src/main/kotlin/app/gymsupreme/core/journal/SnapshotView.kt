@@ -53,7 +53,7 @@ data class SnapshotView(
         val timed: Boolean = false,
     )
 
-    /** "10 × 22.5 kg ea", "12 reps", "0:45", "Set starting weight in the app" (cold start). */
+    /** "10 × 22.5 kg each hand", "12 reps", "0:45", "Set starting weight in the app" (cold start). */
     fun doneLine(): String? {
         val c = current ?: return null
         val unit = if (c.timed) "timed" else c.loadKind
@@ -139,7 +139,7 @@ data class SnapshotView(
         }
 
         /**
-         * The one set notation (U40), twin of gym_engine formatSet: "10 × 22.5 kg ea", "10 × 40 kg",
+         * The one set notation (U40), twin of gym_engine formatSet: "10 × 22.5 kg each hand", "10 × 40 kg",
          * "12 reps", "12 × bodyweight + 10 kg", "0:45". Pinned by setformat_v1_vectors.json, which the
          * Dart test reads too. [kind] is the snapshot load kind ("dumbbell", "stack", "bodyweight", "timed", ...);
          * "ea" means per implement (dumbbell), never the `unilateral` flag.
@@ -166,7 +166,7 @@ data class SnapshotView(
 
         private fun loaded(reps: Long?, loadG: Long?, each: Boolean): String {
             if (loadG == null) return if (reps == null) "" else "$reps reps"
-            val load = kg(loadG) + (if (each) " ea" else "")
+            val load = kg(loadG) + (if (each) " each hand" else "")
             return if (reps == null) load else "$reps × $load"
         }
 

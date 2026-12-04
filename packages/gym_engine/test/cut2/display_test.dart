@@ -9,11 +9,11 @@ void main() {
   group('loadReps', () {
     test('forms', () {
       expect(loadReps(22500, 10), '10 × 22.5 kg');
-      expect(loadReps(22500, 10, perHand: true), '10 × 22.5 kg ea');
+      expect(loadReps(22500, 10, perHand: true), '10 × 22.5 kg each hand');
       expect(loadReps(null, 8), '8 reps');
       expect(loadReps(0, 8), '8 reps');
       expect(loadReps(40000, null), '40 kg');
-      expect(loadReps(22500, null, perHand: true), '22.5 kg ea');
+      expect(loadReps(22500, null, perHand: true), '22.5 kg each hand');
       expect(loadReps(null, null), '');
     });
   });
@@ -37,7 +37,7 @@ void main() {
         ghostLoadG: 20000,
         ghostReps: 8,
       );
-      expect(ghostSetText(l, perHand: true), 'Last time 8 × 20 kg ea');
+      expect(ghostSetText(l, perHand: true), 'Last time 8 × 20 kg each hand');
       expect(ghostSetSemantics(l), 'Last time 20 kilos for 8 reps');
     });
 

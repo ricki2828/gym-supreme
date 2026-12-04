@@ -18,7 +18,7 @@ void main() {
       app(LiveScreen(view: liveView(), onDone: () => done++)),
     );
     expect(find.text('LIFT 1 OF 5 · SET 3 OF 3'), findsOneWidget);
-    expect(find.text('10 × 22 kg ea, as planned'), findsOneWidget);
+    expect(find.text('10 × 22 kg each hand, as planned'), findsOneWidget);
     await tester.tap(find.text('DONE'));
     expect(done, 1);
   });
@@ -26,7 +26,7 @@ void main() {
   testWidgets('a changed load says changed', (tester) async {
     phone(tester);
     await tester.pumpWidget(app(LiveScreen(view: liveView(loadG: 24000))));
-    expect(find.text('10 × 24 kg ea, changed'), findsOneWidget);
+    expect(find.text('10 × 24 kg each hand, changed'), findsOneWidget);
   });
 
   testWidgets('+/- report steps; load buttons respect the gym range', (
@@ -75,7 +75,7 @@ void main() {
     phone(tester);
     var done = 0;
     for (final (unit, label) in [
-      (LoadUnit.kgEach, '20 kg ea'),
+      (LoadUnit.kgEach, '20 kg each hand'),
       (LoadUnit.kg, '20 kg'),
     ]) {
       await tester.pumpWidget(
@@ -115,7 +115,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('10 × 22 kg ea, first time'), findsOneWidget);
+    expect(find.text('10 × 22 kg each hand, first time'), findsOneWidget);
     expect(find.textContaining('starting weight,'), findsNothing);
   });
 
@@ -242,7 +242,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('10 × 12 kg ea, first time'), findsOneWidget);
+    expect(find.text('10 × 12 kg each hand, first time'), findsOneWidget);
     await tester.tap(find.text('DONE'));
     expect(done, 1);
   });
@@ -408,7 +408,7 @@ void main() {
     phone(tester, textScale: 1.3);
     await tester.pumpWidget(app(LiveScreen(view: liveView())));
     expect(tester.takeException(), isNull);
-    expect(find.text('10 × 22 kg ea, as planned'), findsOneWidget);
+    expect(find.text('10 × 22 kg each hand, as planned'), findsOneWidget);
   });
 
   testWidgets(
@@ -633,7 +633,7 @@ void main() {
       screen(
         withCounts(
           liveView(),
-          undo: 'Dumbbell bench press 10 × 22 kg ea',
+          undo: 'Dumbbell bench press 10 × 22 kg each hand',
           canSwap: true,
         ),
       ),
@@ -646,7 +646,7 @@ void main() {
     expect(got, ['undo', 'swap', 'add']);
     expect(
       find.bySemanticsLabel(
-        'Undo last set: Dumbbell bench press 10 × 22 kg ea',
+        'Undo last set: Dumbbell bench press 10 × 22 kg each hand',
       ),
       findsOneWidget,
     );

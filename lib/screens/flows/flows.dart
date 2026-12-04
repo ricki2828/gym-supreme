@@ -145,6 +145,10 @@ class _GymRootState extends State<GymRoot> {
   @override
   void initState() {
     super.initState();
+    // D2: stamp the first launch of the build that says "each hand", once.
+    // Nothing else; no data is read or changed here.
+    final st = widget.deps.store;
+    if (st != null) eng.ensurePerHandLabelSince(st, widget.deps.nowMs());
     _recover();
     _checkNotifications();
     // Back from the settings page: drop the banner once they are on.
@@ -2086,6 +2090,10 @@ class _LiveFlowState extends State<LiveFlow> {
       candidates: c.candidates,
       onNext: c.slotNext,
       onQueue: c.queueEnd,
+      onSwap: c.swapIn,
+      nextExerciseId: s.current == null
+          ? null
+          : s.exercises[s.current!.exercise].exerciseId,
     );
   }
 
@@ -3058,6 +3066,7 @@ class _WorkoutDetailFlowState extends State<WorkoutDetailFlow> {
   }
 
   void _say(String text) {
+    if (!mounted) return;
     ScaffoldMessenger.maybeOf(context)
         ?.showSnackBar(SnackBar(content: Text(text)));
   }
@@ -3071,6 +3080,76 @@ class _WorkoutDetailFlowState extends State<WorkoutDetailFlow> {
     } on Object catch (e) {
       _say('Could not save: ${_failure(e)}.');
     }
+  }
+
+  /// D2: "Halve these". One engine.editWorkout (the history set-edit path),
+  /// then the same _saved() as a manual edit (persist + healthSync). The
+  /// card is answered for this workout; Undo puts the exact loads back
+  /// through the same path and lets the card show again.
+  void _halve(List<eng.HalveLine> lines) {
+    final st = _deps.store;
+    if (st == null) return;
+    final edits = eng.halveEdits(lines);
+    // Answer first: if the dismiss write fails nothing is halved, and if the
+    // edit fails the answer is taken back, so a retry can never halve twice.
+    try {
+      eng.dismissPerHand(st, widget.uuid);
+    } on Object catch (e) {
+      _say('Could not save: ${_failure(e)}.');
+      return;
+    }
+    try {
+      _deps.engine.editWorkout(widget.uuid, edits);
+    } on Object catch (e) {
+      try {
+        eng.restorePerHand(st, widget.uuid);
+      } on Object catch (_) {
+        // Best effort: the edit failed, so nothing was halved either way.
+      }
+      _say('Could not save: ${_failure(e)}.');
+      return;
+    }
+    try {
+      _saved();
+      if (!mounted) return;
+      final n = edits.length;
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            key: const Key('halve.snack'),
+            content: Text('Halved $n ${n == 1 ? 'set' : 'sets'}.'),
+            duration: const Duration(seconds: 10),
+            action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () => _undoHalve(lines),
+            ),
+          ),
+        );
+    } on Object catch (e) {
+      _say('Could not save: ${_failure(e)}.');
+    }
+  }
+
+  void _undoHalve(List<eng.HalveLine> lines) {
+    final st = _deps.store;
+    if (st == null) return;
+    try {
+      _deps.engine.editWorkout(widget.uuid, eng.undoHalveEdits(lines));
+      eng.restorePerHand(st, widget.uuid);
+      _saved();
+    } on Object catch (e) {
+      _say('Could not undo: ${_failure(e)}.');
+    }
+  }
+
+  /// "They're right": the card never shows for this workout again. Writes
+  /// only the dismissed flag, never his sets.
+  void _keep() {
+    final st = _deps.store;
+    if (st == null) return;
+    eng.dismissPerHand(st, widget.uuid);
+    if (mounted) setState(() {});
   }
 
   void _remove(String setId) {
@@ -3106,8 +3185,22 @@ class _WorkoutDetailFlowState extends State<WorkoutDetailFlow> {
       return const Scaffold(backgroundColor: Lit.ground, body: SizedBox());
     }
     final gymName = _deps.engine.gym(w.gymId)?.name ?? '';
+    final card = eng.halveCardFor(
+      w,
+      _deps.catalog,
+      _deps.store!,
+      (id) => _deps.engine.loadSteps(gymId: w.gymId, exerciseId: id).loadsG,
+    );
     return WorkoutDetailScreen(
       view: workoutDetailOf(w, gymName: gymName, catalog: _deps.catalog),
+      halveLines: card == null
+          ? null
+          : [
+              for (final l in card)
+                HalveLineView(name: l.name, logged: l.loggedText, to: l.toText),
+            ],
+      onHalve: card == null ? null : () => _halve(card),
+      onKeep: card == null ? null : _keep,
       onDelete: _delete,
       onEditSet: _edit,
       onRemoveSet: _remove,

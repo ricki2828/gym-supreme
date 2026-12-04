@@ -20,13 +20,13 @@ class WeightRow {
   /// Ascending, grams.
   final List<int> weightsG;
 
-  /// Dumbbells and kettlebells: one weight per hand ("kg ea").
+  /// Dumbbells and kettlebells: one weight per hand ("kg each hand").
   final bool perHand;
 
   /// He has not set them: these are the app's fallback list.
   final bool fromDefaults;
 
-  /// "2–24 kg ea · 12 pairs", "5–100 kg · 20 pins".
+  /// "2–24 kg each hand · 12 pairs", "5–100 kg · 20 pins".
   String get summary {
     if (weightsG.isEmpty) return 'none set';
     final range = weightsG.length == 1
@@ -36,7 +36,7 @@ class WeightRow {
     final what = perHand
         ? (n == 1 ? 'pair' : 'pairs')
         : (n == 1 ? 'weight' : 'weights');
-    return '$range${perHand ? ' ea' : ''} · $n $what';
+    return '$range${perHand ? ' each hand' : ''} · $n $what';
   }
 }
 
@@ -54,7 +54,7 @@ class WeightListScreen extends StatefulWidget {
 class _WeightListScreenState extends State<WeightListScreen> {
   late final Set<int> _w = {...widget.row.weightsG};
 
-  String get _unit => widget.row.perHand ? 'kg ea' : 'kg';
+  String get _unit => widget.row.perHand ? 'kg each hand' : 'kg';
 
   ScaffoldMessengerState? _messenger;
 

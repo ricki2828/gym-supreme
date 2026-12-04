@@ -113,11 +113,8 @@ void main() {
       await _waitFor(tester, 'rest_$logged', find.text('SKIP REST'));
       if (find.text("WHAT'S NEXT?").evaluate().isNotEmpty) break;
       // F2 planner layout (Features.planner): no "What's next?" card; the
-      // exercise boundary shows "UP NEXT · STARTS WHEN THE REST ENDS".
-      if (find
-          .text('UP NEXT · STARTS WHEN THE REST ENDS')
-          .evaluate()
-          .isNotEmpty) {
+      // exercise boundary shows "NEXT · STARTS WHEN THE REST ENDS".
+      if (find.text('NEXT · STARTS WHEN THE REST ENDS').evaluate().isNotEmpty) {
         break;
       }
       await _tap(tester, find.text('SKIP REST'));
@@ -130,7 +127,7 @@ void main() {
             w.key is ValueKey<String> &&
             (w.key! as ValueKey<String>).value.startsWith('planner.next.'),
       );
-      // The UP NEXT card sits at the top of the lazy rest.planner list: after
+      // The NEXT card sits at the top of the lazy rest.planner list: after
       // scrolling down to a candidate it is no longer built, so scroll back.
       final planner = find
           .descendant(

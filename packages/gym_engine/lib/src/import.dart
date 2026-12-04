@@ -7,6 +7,7 @@ import 'dart:convert';
 
 import 'api.dart';
 import 'model.dart';
+import 'per_hand_fix.dart' show perHandDismissedKey;
 import 'cut2/rotation.dart' show rotationSettingKey;
 import 'cut2/rotation_store.dart' show rotationLastSettingKey;
 import 'program/ledger.dart';
@@ -29,6 +30,7 @@ const List<String> exportedSettingKeys = [
   'strength_ignored',
   rotationSettingKey,
   rotationLastSettingKey,
+  perHandDismissedKey,
 ];
 
 /// The newest `export_format` this build reads.

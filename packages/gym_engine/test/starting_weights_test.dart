@@ -110,7 +110,10 @@ void main() {
           final i = item(r.g1, incline)!;
           expect(i.sets.map((s) => s.loadG).toSet(), {20000});
           expect(i.sets.first.reps, 10, reason: 'rep range low end + 2');
-          expect(i.reason, contains('Starting weight you set: 20 kg ea.'));
+          expect(
+            i.reason,
+            contains('Starting weight you set: 20 kg each hand.'),
+          );
           expect(
             r.engine.startingLoad(gymId: r.g1, exerciseId: incline),
             20000,
@@ -121,7 +124,7 @@ void main() {
           r.engine.setStartingWeight(incline, 21000); // 2 kg steps here
           final i = item(r.g1, incline)!;
           expect(i.sets.first.loadG, 20000);
-          expect(i.reason, contains('Nearest weight here is 20 kg ea.'));
+          expect(i.reason, contains('Nearest weight here is 20 kg each hand.'));
           expect(r.engine.startingWeights()[incline], 21000, reason: 'kept');
           // Lighter than every weight here: the lightest one.
           r.engine.setStartingWeight(incline, 500);
@@ -483,7 +486,10 @@ void main() {
           expect(line.baseline, isTrue);
           expect(line.ghostLoadG, 20000);
           expect(line.loadDeltaG, 2000);
-          expect(ghostSetText(line, perHand: true), 'Starting weight 20 kg ea');
+          expect(
+            ghostSetText(line, perHand: true),
+            'Starting weight 20 kg each hand',
+          );
           expect(ghostSetSemantics(line), 'Your starting weight, 20 kilos');
           expect(
             sessionTotal(

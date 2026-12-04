@@ -120,7 +120,7 @@ String kg(int grams) {
       .replaceFirst(RegExp(r'\.$'), '');
 }
 
-/// "22 kg ea", "15 kg", "set kg" (cold start), "" (bodyweight).
+/// "22 kg each hand", "15 kg", "set kg" (cold start), "" (bodyweight).
 String loadLabel(int? grams, LoadUnit unit) {
   switch (unit) {
     case LoadUnit.bodyweight:
@@ -129,11 +129,11 @@ String loadLabel(int? grams, LoadUnit unit) {
     case LoadUnit.kg:
       return grams == null ? 'set kg' : '${kg(grams)} kg';
     case LoadUnit.kgEach:
-      return grams == null ? 'set kg' : '${kg(grams)} kg ea';
+      return grams == null ? 'set kg' : '${kg(grams)} kg each hand';
   }
 }
 
-/// One set in the one notation (U40): "10 × 22.5 kg ea", "12 reps", "0:45".
+/// One set in the one notation (U40): "10 × 22.5 kg each hand", "12 reps", "0:45".
 /// Every screen that prints a set goes through here (gym_engine formatSet).
 String setText(int? reps, int? loadG, LoadUnit unit) => formatSet(
   reps: reps,
@@ -146,7 +146,7 @@ String setText(int? reps, int? loadG, LoadUnit unit) => formatSet(
   },
 );
 
-/// "3 × 10 · 22 kg ea", "3 × 0:45".
+/// "3 × 10 · 22 kg each hand", "3 × 0:45".
 String prescription(PlanItem p) {
   final work = p.unit == LoadUnit.timed ? clock(p.reps) : '${p.reps}';
   final load = loadLabel(p.loadG, p.unit);
@@ -244,7 +244,7 @@ class SessionLogView {
   final int minutes;
 }
 
-/// "10 × 22 kg ea", "12 reps" (no load), "skipped".
+/// "10 × 22 kg each hand", "12 reps" (no load), "skipped".
 String logSetLine(LogSet s) {
   if (s.state == LogSetState.skipped) return 'skipped';
   if (s.timed) return 'timer block';

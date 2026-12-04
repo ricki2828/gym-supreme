@@ -34,8 +34,11 @@ void main() {
     expect(find.text('48:12'), findsOneWidget);
     expect(find.text('1:34'), findsOneWidget);
     expect(find.text('14 rests · rest timer as run'), findsOneWidget);
-    expect(find.text('Dumbbell bench press · 10 × 24 kg ea'), findsOneWidget);
-    expect(find.text('was 10 × 22 kg ea'), findsOneWidget);
+    expect(
+      find.text('Dumbbell bench press · 10 × 24 kg each hand'),
+      findsOneWidget,
+    );
+    expect(find.text('was 10 × 22 kg each hand'), findsOneWidget);
     expect(find.text('+6%'), findsOneWidget);
     expect(find.textContaining('e1RM 31.9 vs 30.2'), findsOneWidget);
     expect(find.text('CHEST & FRONT DELTS'), findsOneWidget);
