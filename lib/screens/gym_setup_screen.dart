@@ -333,6 +333,7 @@ class _GymCards extends StatelessWidget {
     // Grows with large text so a two-line name and the kit line still fit.
     height: MediaQuery.textScalerOf(context).scale(120).clamp(120.0, 190.0),
     child: ListView(
+      key: const Key('gym.cards'),
       scrollDirection: Axis.horizontal,
       children: [
         for (final g in gyms) ...[

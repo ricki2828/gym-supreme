@@ -142,27 +142,52 @@ class HistoryRowTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 14),
+              // Two lines: type and volume, then date / gym on the left and
+              // sets / time on the right. The left side wraps (max 2 lines)
+              // and keeps 8 px from the right; the numbers never shrink.
               Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(label.toUpperCase(), style: LitType.display(28)),
-                    Text(
-                      '${shortDate(row.startedAt)} · ${row.gymName}',
-                      style: LitType.body(14, Lit.inkSecondary),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            label.toUpperCase(),
+                            style: LitType.display(28),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${thousands(volume)} KG',
+                          style: LitType.display(24),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${shortDate(row.startedAt)} · ${row.gymName}',
+                            key: const Key('history.row.where'),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: LitType.body(14, Lit.inkSecondary),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '${row.setCount} sets · ${clock(row.durationS)}',
+                          key: const Key('history.row.sets'),
+                          style: LitType.body(14, Lit.inkSecondary),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text('${thousands(volume)} KG', style: LitType.display(24)),
-                  Text(
-                    '${row.setCount} sets · ${clock(row.durationS)}',
-                    style: LitType.body(14, Lit.inkSecondary),
-                  ),
-                ],
               ),
             ],
           ),

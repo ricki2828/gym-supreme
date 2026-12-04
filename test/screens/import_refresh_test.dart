@@ -11,6 +11,7 @@ import 'package:gym_supreme/screens/import_flow.dart';
 
 import 'fixtures.dart';
 import 'flaky_port.dart';
+import 'nav_helpers.dart';
 
 void main() {
   final catalog = eng.Catalog.fromJson(
@@ -102,8 +103,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('· Hotel'), findsNothing);
 
+    // Diagnostics is the last row of Settings (dogfood and debug builds).
+    await openTab(tester, 'Settings');
     final diag = find.byKey(const Key('home.diagnostics'));
-    await tester.scrollUntilVisible(diag, 200);
     await tester.ensureVisible(diag);
     await tester.pumpAndSettle();
     await tester.tap(diag);
@@ -119,6 +121,8 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Import a JSON export'), findsNothing);
+    // Back on Settings; History reads the store afresh and lists the import.
+    await openTab(tester, 'History');
     final row = find.textContaining('· Hotel');
     await tester.scrollUntilVisible(row, 200);
     expect(row, findsOneWidget);

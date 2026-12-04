@@ -215,7 +215,7 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
         backgroundColor: Lit.ground,
         elevation: 0,
         iconTheme: const IconThemeData(color: Lit.ink),
-        title: Text('PROFILE', style: LitType.display(30)),
+        title: Text('PROFILE', style: LedgerType.title()),
       ),
       body: SafeArea(
         child: ListView(

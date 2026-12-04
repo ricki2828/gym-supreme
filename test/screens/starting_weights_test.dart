@@ -13,6 +13,7 @@ import 'package:gym_supreme/screens/starting_weights_screen.dart';
 
 import 'fixtures.dart';
 import 'flaky_port.dart';
+import 'nav_helpers.dart';
 
 void main() {
   final catalog = eng.Catalog.fromJson(
@@ -325,8 +326,7 @@ void main() {
     phone(tester);
     await tester.pumpWidget(MaterialApp(home: GymRoot(deps: deps)));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Gyms'));
-    await tester.pumpAndSettle();
+    await openGymsEditor(tester);
     await tester.scrollUntilVisible(
       find.byKey(const Key('gym.starting_weights')),
       300,
