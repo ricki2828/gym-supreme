@@ -41,6 +41,7 @@ echo "migration base: $(basename "$BASE") (0.2.0, schema v1)"
 launch "$PKG" || { echo "0.2.0 base did not start" >&2; exit 1; }
 fatal_check "$PKG" "0.2.0 launch"
 if [ "$sdk" -ge 33 ]; then adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS; fi
+phase "Log a real workout on 0.2.0 (start, 2 sets, finish, sto"
 # Log a real workout on 0.2.0 (start, 2 sets, finish, stored) through the e2e driver.
 adb logcat -c || true
 e2e_cmd run
@@ -49,6 +50,7 @@ fin="$(e2e_lines | grep '"step":"finish"')"
 grep -q '"stored":true' <<< "$fin" || { echo "::error::0.2.0 e2e run did not store a workout: $fin" >&2; exit 1; }
 before_line="$(history_line)"
 before="$(uuids_of <<< "$before_line")"
+phase "0.2.0 predates schema v2 and its history line has no sc"
 # 0.2.0 predates schema v2 and its history line has no schema_version key: proves the base is v1.
 ! grep -q '"schema_version"' <<< "$before_line" || { echo "::error::base is not schema v1 (history has schema_version): $before_line" >&2; exit 1; }
 echo "migration before (0.2.0): uuids $before"
@@ -74,6 +76,7 @@ echo "migration schema_version after: ${sv:-missing}"
 grep -q '"restore_failed":0' <<< "$after_line" || { echo "::error::migration: restore_failed set: $after_line" >&2; exit 1; }
 fatal_check "$PKG" "after migration"
 newer_db_check "after migration"
+phase "Leave a clean device: the smoke that follows expects a"
 # Leave a clean device: the smoke that follows expects a fresh install (notification ask, grants).
 adb uninstall "$PKG" > /dev/null
 echo "migration install-over ok: ${before} kept, schema v1 -> v2"
