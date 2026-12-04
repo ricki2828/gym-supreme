@@ -13,6 +13,7 @@ import 'package:gym_supreme/screens/settings_profile.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import 'fixtures.dart';
+import '../golden/ledger_fixture.dart';
 import 'flaky_port.dart';
 import 'progress_fixtures.dart';
 
@@ -88,10 +89,9 @@ void main() {
     expect(find.textContaining('Trend shows after a second'), findsWidgets);
   });
 
-  testWidgets('lift names wrap to two lines before any ellipsis (1.3x)', (
-    tester,
-  ) async {
-    await pumpScreen(tester, view(sixWeeks()), textScale: 1.3);
+  /// Every lift-name Text is maxLines 2 + ellipsis, and the long bench name
+  /// is not ellipsized.
+  void expectNamesWrapNotEllipsize(WidgetTester tester) {
     final names = find.byWidgetPredicate(
       (w) =>
           w is Text &&
@@ -114,6 +114,31 @@ void main() {
       ),
     );
     expect(para.didExceedMaxLines, isFalse);
+  }
+
+  testWidgets('lift names wrap to two lines before any ellipsis (412, 1.3x)', (
+    tester,
+  ) async {
+    await pumpScreen(tester, view(sixWeeks()), textScale: 1.3);
+    expectNamesWrapNotEllipsize(tester);
+  });
+
+  testWidgets('lift names wrap to two lines before any ellipsis (360, 1.3x)', (
+    tester,
+  ) async {
+    ledgerPhone(tester, textScale: 1.3, height: 1900);
+    await tester.pumpWidget(
+      ledgerWrap(
+        ProgressScreen(
+          view: view(sixWeeks()),
+          onOpenProfile: () {},
+          onOpenLift: (_) {},
+          onConfirm: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expectNamesWrapNotEllipsize(tester);
   });
 
   testWidgets('empty history', (tester) async {
