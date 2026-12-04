@@ -218,7 +218,6 @@ class _RestPlannerState extends State<RestPlanner> {
 
   @override
   Widget build(BuildContext context) {
-    final ink = widget.ink;
     final have = {for (final e in widget.equipment) e.id};
     final groups = [
       for (final g in _groups)
