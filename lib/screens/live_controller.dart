@@ -20,6 +20,22 @@ class AddSetOutcome {
   final String? after;
 }
 
+/// V-ui: the set a spoken result is judged against, and the id it was said
+/// on. [coldStart]: a loaded lift with no weight yet (a set with no load
+/// cannot be logged, as with a DONE tap).
+class VoiceTarget {
+  const VoiceTarget({
+    required this.setId,
+    required this.ctx,
+    required this.coldStart,
+    required this.unit,
+  });
+  final String setId;
+  final eng.VoiceContext ctx;
+  final bool coldStart;
+  final LoadUnit unit;
+}
+
 /// What a planner tap ([LiveController.slotNext] / [LiveController.queueEnd])
 /// did.
 enum PlanResult {
@@ -316,6 +332,78 @@ class LiveController extends ChangeNotifier {
           )
         : f;
   });
+
+  /// V-ui: what a spoken result is judged against. Null unless the SET
+  /// screen of a reps set is up: running, not paused, not resting, not a
+  /// timed set or timer block.
+  VoiceTarget? voiceTarget() {
+    final s = _s;
+    if (s == null || s.finished || s.state == eng.SessionState.paused) {
+      return null;
+    }
+    final cur = s.currentSet;
+    final at = s.current;
+    if (cur == null || at == null || cur.state != eng.SetState.pending) {
+      return null;
+    }
+    if (view()?.restLeftS != null || currentTimer != null) return null;
+    final ex = s.exercises[at.exercise];
+    final unit = unitOfKind(ex.loadKind);
+    if (unit == LoadUnit.timed) return null;
+    final steps = _stepsFor(s)?.loadsG ?? const <int>[];
+    int? step;
+    for (var i = 1; i < steps.length; i++) {
+      final d = steps[i] - steps[i - 1];
+      if (d > 0 && (step == null || d < step)) step = d;
+    }
+    final last = engine
+        .lastTime(gymId: s.gymId, exerciseId: ex.exerciseId)
+        ?.sets
+        .lastOrNull;
+    return VoiceTarget(
+      setId: cur.setId,
+      unit: unit,
+      coldStart:
+          cur.targetLoadG == null &&
+          (unit == LoadUnit.kg || unit == LoadUnit.kgEach),
+      ctx: eng.VoiceContext(
+        unit: switch (unit) {
+          LoadUnit.kg => eng.SetUnit.kg,
+          LoadUnit.kgEach => eng.SetUnit.kgEach,
+          _ => eng.SetUnit.bodyweight,
+        },
+        stepG: step,
+        shownLoadG: cur.targetLoadG,
+        shownReps: cur.targetReps,
+        lastLoadG: last?.loadG,
+        lastReps: last?.reps,
+      ),
+    );
+  }
+
+  /// V-ui: a spoken set. The same Done as a tap (same completion rules, the
+  /// rest starts), with [reps] / [loadG] when he said them (omitted = as
+  /// shown) and `via: voice`. Only for [setId] while it is still the current
+  /// pending set; true when it was logged and saved.
+  Future<bool> doneVoice(String setId, {int? reps, int? loadG}) async {
+    var applied = false;
+    await _transition((s) {
+      final set = s.currentSet;
+      if (set == null || set.setId != setId) return s;
+      final next = eng.Session.done(
+        s,
+        setId,
+        nowMs: nowMs(),
+        loadG: loadG ?? set.targetLoadG,
+        reps: reps ?? set.targetReps,
+        completion: _completionFor(s, set),
+        via: eng.SetVia.voice,
+      );
+      applied = !identical(next, s);
+      return next;
+    });
+    return applied && !_caughtUp && lastError == null;
+  }
 
   /// Undo the most recently logged set (P1-6): it goes back to pending with
   /// its plan, and its rest is cleared. One path with timers (TimerSession).

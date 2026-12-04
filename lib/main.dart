@@ -11,7 +11,9 @@ import 'app/flavor.dart';
 import 'app/screen_awake.dart';
 import 'app/services.dart';
 import 'app/workout_port.dart';
+import 'platform/platform_api.g.dart' show VoiceApi, voiceEvents;
 import 'screens/flows/flows.dart';
+import 'screens/voice_hold.dart' show VoiceLink;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -174,6 +176,8 @@ class _GymSupremeAppState extends State<GymSupremeApp> {
           persist: s.persist,
           // 0.3 H1: finish, edit, delete and undo keep Health Connect in step.
           health: s.health,
+          // V-ui: built only when a live screen opens with the flag on.
+          voiceLink: () => VoiceLink(api: VoiceApi(), events: voiceEvents()),
         ),
         onOpenDiagnostics: showDiagnostics
             ? () => _nav.currentState!.push(

@@ -37,6 +37,7 @@ import '../settings_profile.dart';
 import '../settings_screen.dart';
 import '../starting_weights_screen.dart';
 import '../view_models.dart';
+import '../voice_hold.dart';
 import '../weight_list_screen.dart';
 import '../workout_detail_screen.dart';
 import '../../widgets/ledger/ledger_widgets.dart';
@@ -57,6 +58,7 @@ class GymDeps {
     this.persist,
     this.health,
     this.screenAwake,
+    this.voiceLink,
   }) : nowMs = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch),
        tzOffsetMin =
            tzOffsetMin ?? (() => DateTime.now().timeZoneOffset.inMinutes);
@@ -78,6 +80,11 @@ class GymDeps {
 
   /// Keeps the screen on during a session (0.3 X1); null in tests.
   final ScreenAwake? screenAwake;
+
+  /// Voice logging (V-ui): builds the VoiceApi + event stream. Called only
+  /// when the `voice` flag is on and a live screen opens, so with the flag
+  /// off no recogniser, channel or microphone request ever exists.
+  final VoiceLink Function()? voiceLink;
 
   /// Writes the backup snapshot (AppServices.persist). Called after a delete,
   /// an undo and every edit, so the backup matches the history. Null in tests
@@ -385,7 +392,11 @@ class _GymRootState extends State<GymRoot> {
   Future<void> _runLive(LiveController c) async {
     final uuid = await Navigator.of(context).push<String>(
       MaterialPageRoute(
-        builder: (_) => LiveFlow(controller: c, catalog: widget.deps.catalog),
+        builder: (_) => LiveFlow(
+          controller: c,
+          catalog: widget.deps.catalog,
+          voice: voiceLinkFor(widget.deps),
+        ),
       ),
     );
     // Anything not stored stays offered as Resume (paused, or a finish that
@@ -1943,18 +1954,33 @@ Future<void> openRotationEditor(BuildContext context, eng.HistoryStore st) =>
       ),
     );
 
+/// The voice seam for a live screen: the factory's link when the `voice`
+/// flag is on, else null WITHOUT calling the factory (no recogniser, channel
+/// or microphone request exists with the flag off).
+VoiceLink? voiceLinkFor(GymDeps deps) =>
+    Features.voice ? deps.voiceLink?.call() : null;
+
 /// The live screen over a [LiveController]. Pops with the workout uuid on
 /// finish, or null when paused.
 class LiveFlow extends StatefulWidget {
-  const LiveFlow({super.key, required this.controller, required this.catalog});
+  const LiveFlow({
+    super.key,
+    required this.controller,
+    required this.catalog,
+    this.voice,
+  });
   final LiveController controller;
   final eng.Catalog catalog;
+
+  /// Voice logging (V-ui); null = no HOLD TO SAY.
+  final VoiceLink? voice;
   @override
   State<LiveFlow> createState() => _LiveFlowState();
 }
 
-class _LiveFlowState extends State<LiveFlow> {
+class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
   LiveController get c => widget.controller;
+  VoiceHold? _voice;
   int? _equipRev;
   List<eng.Equipment> _equip = const [];
 
@@ -1965,16 +1991,47 @@ class _LiveFlowState extends State<LiveFlow> {
   void initState() {
     super.initState();
     c.addListener(_changed);
+    final link = widget.voice;
+    if (link != null) {
+      WidgetsBinding.instance.addObserver(this);
+      final hold = VoiceHold(link: link, controller: c)
+        ..addListener(_voiceChanged);
+      _voice = hold;
+      unawaited(hold.refresh());
+    }
   }
 
   @override
   void dispose() {
     c.removeListener(_changed);
+    final v = _voice;
+    if (v != null) {
+      WidgetsBinding.instance.removeObserver(this);
+      v.removeListener(_voiceChanged);
+      v.dispose(); // cancels a hold in flight
+    }
     super.dispose();
+  }
+
+  void _voiceChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// App pause cancels listening at once; resume asks availability again.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final v = _voice;
+    if (v == null) return;
+    if (state == AppLifecycleState.resumed) {
+      unawaited(v.refresh());
+    } else {
+      v.cancel();
+    }
   }
 
   void _changed() {
     if (!mounted) return;
+    _voice?.sync();
     // Completed elsewhere (cut 2: lock-screen Finish, picked up on resync):
     // leave with the uuid so post-workout shows.
     final done = c.finishedUuid;
@@ -2255,11 +2312,29 @@ class _LiveFlowState extends State<LiveFlow> {
     }
   }
 
+  /// HOLD TO SAY builder for the set screen; null when voice is off, not
+  /// available on this phone, or no reps set is up.
+  Widget Function(bool, double)? _voiceButton() {
+    final hold = _voice;
+    if (hold == null || !hold.visible) return null;
+    return (stacked, height) => VoiceButton(
+      listening: hold.listening,
+      onDown: () => unawaited(hold.press()),
+      onUp: () => unawaited(hold.release()),
+      height: height,
+      stacked: stacked,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final v = c.view();
     if (v == null) {
       return const Scaffold(backgroundColor: Lit.ground, body: SizedBox());
+    }
+    // A route or sheet over this screen cancels listening.
+    if (_voice != null && ModalRoute.of(context)?.isCurrent == false) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _voice?.cancel());
     }
     final showErr =
         c.lastError != null &&
@@ -2308,6 +2383,7 @@ class _LiveFlowState extends State<LiveFlow> {
                   setExtra: _setExtra(),
                   restPlanner: _restPlanner(),
                   zones: Features.zones,
+                  voiceButton: _voiceButton(),
                   onAddTimer:
                       Features.timers &&
                           c.active &&
@@ -2325,6 +2401,12 @@ class _LiveFlowState extends State<LiveFlow> {
                 ),
               ),
             ),
+            if (_voice != null)
+              VoiceBanner(
+                note: _voice!.note,
+                partial: _voice!.listening ? _voice!.partial : null,
+                onUndo: () => unawaited(_voice!.undo()),
+              ),
             if (showErr)
               // In the layout below the screen, not over it: an overlay hid
               // Finish at the bottom and Pause in the header (B7).

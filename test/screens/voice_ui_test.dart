@@ -1,0 +1,556 @@
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_engine/cut2.dart' as c2;
+import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:gym_supreme/app/feature_flags.dart';
+import 'package:gym_supreme/screens/flows/flows.dart';
+import 'package:gym_supreme/screens/live_controller.dart';
+import 'package:gym_supreme/screens/view_models.dart';
+import 'package:gym_supreme/screens/voice_hold.dart';
+import 'package:supreme_ui/supreme_ui.dart';
+
+import '../support/fake_voice_api.dart';
+import 'fixtures.dart';
+import 'flaky_port.dart';
+
+/// V-ui: HOLD TO SAY on the live set screen, through the real LiveFlow, the
+/// real LiveController and engine (MemoryStore) and a FakeVoiceApi.
+void main() {
+  final catalog = eng.Catalog.fromJson(
+    File('assets/exercises_taxonomy.json').readAsStringSync(),
+    File('assets/exercises.json').readAsStringSync(),
+  );
+  late int now;
+  late eng.GymEngine engine;
+  late FlakyPort port;
+  late LiveController c;
+  late FakeVoiceApi api;
+
+  /// What the first set shows once a weight is picked.
+  late int shownLoad;
+  late int shownReps;
+  late LoadUnit shownUnit;
+
+  String kgs(int g) => (g / 1000).toString().replaceFirst(RegExp(r'\.0$'), '');
+
+  setUp(() async {
+    now = DateTime.utc(2026, 11, 24, 1).millisecondsSinceEpoch;
+    engine = eng.GymEngine(
+      catalog: catalog,
+      store: eng.MemoryStore(),
+      nowMs: () => now,
+      tzOffsetMin: () => 480,
+      random: Random(7),
+    );
+    final g = engine.gymFromPreset('condo').withWeights('dumbbells', [
+      for (var kg = 2; kg <= 24; kg += 2) kg * 1000,
+    ]);
+    engine.saveGym(g);
+    port = FlakyPort();
+    c = LiveController(
+      engine: engine,
+      port: port,
+      nowMs: () => now,
+      tzOffsetMin: 480,
+      tick: const Duration(days: 1),
+    );
+    api = FakeVoiceApi();
+    await c.start(
+      engine.suggest(
+        gymId: g.id,
+        muscleIds: const ['chest', 'front-delts', 'side-delts', 'triceps'],
+        typeId: 'push',
+      ),
+    );
+    // A weight on the first set (the lift and its list are the engine's).
+    await c.load(1);
+    final v = c.view()!;
+    shownLoad = v.loadG!;
+    shownReps = v.reps;
+    shownUnit = v.unit;
+  });
+
+  Future<void> mount(
+    WidgetTester tester, {
+    bool withVoice = true,
+    double scale = 1.0,
+    double? width,
+  }) async {
+    phone(tester, textScale: scale);
+    if (width != null) {
+      tester.view.physicalSize = Size(width * 2.625, 2401.875);
+    }
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: gymTheme(),
+        home: LiveFlow(
+          controller: c,
+          catalog: catalog,
+          voice: withVoice
+              ? VoiceLink(api: api, events: api.events.stream)
+              : null,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> end(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+  }
+
+  final button = find.byKey(const Key('voice.button'));
+  final banner = find.byKey(const Key('voice.banner'));
+
+  eng.SnapshotSet first() => c.snapshot!.exercises.first.sets.first;
+
+  /// Hold, wait for the recogniser to start, let go.
+  Future<void> holdAndRelease(WidgetTester tester) async {
+    expect(button, findsOneWidget, reason: 'HOLD TO SAY is on screen');
+    final g = await tester.startGesture(tester.getCenter(button));
+    await tester.pump();
+    await tester.pump();
+    await g.up();
+    await tester.pump();
+  }
+
+  Future<void> say(WidgetTester tester, List<String> words) async {
+    api.say(words);
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+  }
+
+  group('visibility', () {
+    test('the voice factory is called only with the flag on', () {
+      var calls = 0;
+      final deps = GymDeps(
+        engine: engine,
+        port: port,
+        catalog: catalog,
+        voiceLink: () {
+          calls++;
+          return VoiceLink(api: api, events: api.events.stream);
+        },
+      );
+      final link = voiceLinkFor(deps);
+      expect(calls, Features.voice ? 1 : 0, reason: 'flag voice');
+      expect(link == null, !Features.voice);
+    });
+
+    testWidgets('on the set screen when voice works', (tester) async {
+      await mount(tester);
+      expect(button, findsOneWidget);
+      expect(find.bySemanticsLabel('Hold to say your set'), findsOneWidget);
+      expect(find.text('HOLD TO SAY'), findsOneWidget);
+      await end(tester);
+    });
+
+    testWidgets('flag off (no link): no button, nothing asked', (tester) async {
+      await mount(tester, withVoice: false);
+      expect(button, findsNothing);
+      expect(api.micAsks, 0);
+      await end(tester);
+    });
+
+    testWidgets('no on-device pack: no button', (tester) async {
+      api.onDevice = false;
+      await mount(tester);
+      expect(button, findsNothing);
+      await end(tester);
+    });
+
+    testWidgets('timed set: no button', (tester) async {
+      await c.addTimer(c2.TimerBlock.emom(rounds: 2));
+      await mount(tester);
+      expect(button, findsNothing);
+      await end(tester);
+    });
+
+    testWidgets('rest screen: no button', (tester) async {
+      await c.done();
+      await mount(tester);
+      expect(find.text('SKIP REST'), findsOneWidget);
+      expect(button, findsNothing);
+      await end(tester);
+    });
+  });
+
+  group('what he says', () {
+    testWidgets('a set: logged by voice through the Done path', (tester) async {
+      await mount(tester);
+      await holdAndRelease(tester);
+      await say(tester, ['${shownReps + 1} at ${kgs(shownLoad)}']);
+      final s = first();
+      expect(s.state, eng.SetState.done);
+      expect(s.reps, shownReps + 1);
+      expect(s.loadG, shownLoad);
+      expect(s.via, eng.SetVia.voice);
+      expect(api.logged, 1);
+      expect(
+        find.text('Logged ${setText(shownReps + 1, shownLoad, shownUnit)}'),
+        findsOneWidget,
+      );
+      expect(find.text('SKIP REST'), findsOneWidget, reason: 'rest started');
+      expect(api.starts.single.started, isTrue);
+      await tester.pump(const Duration(seconds: 11));
+      await end(tester);
+    });
+
+    testWidgets('same: logged as shown, via voice', (tester) async {
+      await mount(tester);
+      await holdAndRelease(tester);
+      await say(tester, ['same']);
+      expect(first().state, eng.SetState.done);
+      expect(first().via, eng.SetVia.voice);
+      expect(first().loadG, shownLoad);
+      expect(first().reps, shownReps);
+      await tester.pump(const Duration(seconds: 11));
+      await end(tester);
+    });
+
+    testWidgets('skip: the existing skip path, undoable', (tester) async {
+      await mount(tester);
+      await holdAndRelease(tester);
+      await say(tester, ['skip']);
+      expect(first().state, eng.SetState.skipped);
+      expect(find.text('Skipped this set'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('voice.undo')));
+      await tester.pump();
+      await tester.pump();
+      expect(first().state, eng.SetState.pending);
+      await end(tester);
+    });
+
+    testWidgets('undo: puts the last set back', (tester) async {
+      await c.done();
+      await c.skipRest();
+      await mount(tester);
+      final before = c.snapshot!.exercises.first.sets.first.state;
+      expect(before, eng.SetState.done);
+      await holdAndRelease(tester);
+      await say(tester, ['undo']);
+      expect(first().state, eng.SetState.pending);
+      await tester.pump(const Duration(seconds: 11));
+      await end(tester);
+    });
+
+    testWidgets('undo with nothing to undo: missed, nothing changes', (
+      tester,
+    ) async {
+      await mount(tester);
+      await holdAndRelease(tester);
+      await say(tester, ['undo']);
+      expect(find.text('Nothing to undo'), findsOneWidget);
+      expect(api.missed, 1);
+      expect(api.logged, 0);
+      expect(first().state, eng.SetState.pending);
+      await tester.pump(const Duration(seconds: 11));
+      await end(tester);
+    });
+
+    // Every refusal has its own banner and logs nothing.
+    const miss = "Didn't catch that. Hold and say it again";
+    final refusals = <String, (List<String> Function(), String)>{
+      'words': (() => ['banana'], miss),
+      'nothing': (() => <String>[], miss),
+      'ambiguous': (() => ['24 8'], 'Say kilos or reps'),
+      'jump': (
+        () => ['50 reps'],
+        "That's a big change. Say it again or use the plus and minus buttons",
+      ),
+      'unit': (() => ['22 pounds'], 'Kilos only'),
+      'step': (() => ['8 at 23.3'], 'Say a weight on your plates'),
+      'load': (() => ['2000 kilos'], 'Say a weight above 0'),
+      'reps': (() => ['0 reps'], 'Say a rep count'),
+    };
+    for (final e in refusals.entries) {
+      testWidgets('refused: ${e.key}', (tester) async {
+        await mount(tester);
+        await holdAndRelease(tester);
+        await say(tester, e.value.$1());
+        expect(find.text(e.value.$2), findsOneWidget, reason: e.key);
+        expect(first().state, eng.SetState.pending, reason: 'nothing logged');
+        expect(api.missed, 1);
+        expect(api.logged, 0);
+        await tester.pump(const Duration(seconds: 11));
+        await end(tester);
+      });
+    }
+
+    testWidgets('a recogniser error: missed, nothing logged', (tester) async {
+      await mount(tester);
+      final g = await tester.startGesture(tester.getCenter(button));
+      await tester.pump();
+      await tester.pump();
+      api.fail('audio');
+      await tester.pump();
+      await tester.pump();
+      await g.up();
+      await tester.pump();
+      expect(find.text("Voice isn't working right now"), findsOneWidget);
+      expect(api.missed, 1);
+      expect(first().state, eng.SetState.pending);
+      await tester.pump(const Duration(seconds: 11));
+      await end(tester);
+    });
+
+    testWidgets('no mic permission: banner, nothing listens', (tester) async {
+      api.micGranted = false;
+      await mount(tester);
+      await holdAndRelease(tester);
+      expect(find.text(voiceNoMicText), findsOneWidget);
+      expect(api.starts, isEmpty);
+      expect(button, findsOneWidget, reason: 'the button stays');
+      await tester.pump(const Duration(seconds: 11));
+      await end(tester);
+    });
+
+    testWidgets('readback only through speakIfHeadset', (tester) async {
+      api.headset = true;
+      await mount(tester);
+      await holdAndRelease(tester);
+      await say(tester, ['${shownReps + 1} at ${kgs(shownLoad)}']);
+      expect(api.spoken, [
+        eng.voiceReadback(
+          eng.VoiceSet(reps: shownReps + 1, loadG: shownLoad),
+          shownUnit == LoadUnit.kgEach ? eng.SetUnit.kgEach : eng.SetUnit.kg,
+        ),
+      ]);
+      await tester.pump(const Duration(seconds: 11));
+      await end(tester);
+    });
+  });
+
+  group('Undo', () {
+    testWidgets('within 10 s restores the set; the banner leaves', (
+      tester,
+    ) async {
+      await mount(tester);
+      await holdAndRelease(tester);
+      await say(tester, ['${shownReps + 1} at ${kgs(shownLoad)}']);
+      expect(first().via, eng.SetVia.voice);
+      await tester.pump(const Duration(seconds: 9));
+      expect(find.byKey(const Key('voice.undo')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('voice.undo')));
+      await tester.pump();
+      await tester.pump();
+      expect(first().state, eng.SetState.pending);
+      expect(first().via, isNull);
+      expect(banner, findsNothing);
+      await end(tester);
+    });
+
+    testWidgets('after 10 s the banner and Undo are gone', (tester) async {
+      await mount(tester);
+      await holdAndRelease(tester);
+      await say(tester, ['${shownReps + 1} at ${kgs(shownLoad)}']);
+      await tester.pump(const Duration(seconds: 11));
+      expect(banner, findsNothing);
+      expect(find.byKey(const Key('voice.undo')), findsNothing);
+      await end(tester);
+    });
+  });
+
+  group('cancel', () {
+    testWidgets('app pause mid-hold: cancel, state reset, late final ignored', (
+      tester,
+    ) async {
+      await mount(tester);
+      final g = await tester.startGesture(tester.getCenter(button));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('LISTENING'), findsOneWidget);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      expect(api.listening, isFalse, reason: 'cancel() reached the recogniser');
+      expect(find.text('HOLD TO SAY'), findsOneWidget, reason: 'reset at once');
+      await g.up();
+      await say(tester, ['${shownReps + 1} at ${kgs(shownLoad)}']);
+      expect(first().state, eng.SetState.pending);
+      expect(api.logged, 0);
+      expect(banner, findsNothing);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await end(tester);
+    });
+
+    testWidgets('release then pause: a late final logs nothing', (
+      tester,
+    ) async {
+      await mount(tester);
+      await holdAndRelease(tester);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+      await say(tester, ['${shownReps + 1} at ${kgs(shownLoad)}']);
+      expect(first().state, eng.SetState.pending);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await end(tester);
+    });
+
+    testWidgets('the set changed before the final: it logs nothing', (
+      tester,
+    ) async {
+      await mount(tester);
+      await holdAndRelease(tester);
+      // He taps DONE himself before the words arrive.
+      await tester.tap(find.text('DONE'));
+      await tester.pump();
+      await tester.pump();
+      expect(first().via, isNull);
+      final done = c.snapshot!.exercises.first.sets
+          .where((s) => s.state == eng.SetState.done)
+          .length;
+      await say(tester, ['${shownReps + 1} at ${kgs(shownLoad)}']);
+      expect(
+        c.snapshot!.exercises.first.sets
+            .where((s) => s.state == eng.SetState.done)
+            .length,
+        done,
+        reason: 'the late final did not log the next set',
+      );
+      expect(api.logged, 0);
+      await end(tester);
+    });
+
+    testWidgets('leaving the screen cancels a hold in flight', (tester) async {
+      await mount(tester);
+      final g = await tester.startGesture(tester.getCenter(button));
+      await tester.pump();
+      await tester.pump();
+      expect(api.listening, isTrue);
+      await tester.pumpWidget(const SizedBox());
+      expect(api.listening, isFalse);
+      await g.up();
+      c.dispose();
+    });
+
+    testWidgets('a result with no hold in flight is ignored', (tester) async {
+      await mount(tester);
+      await say(tester, ['${shownReps + 1} at ${kgs(shownLoad)}']);
+      expect(first().state, eng.SetState.pending);
+      expect(api.logged, 0);
+      await end(tester);
+    });
+  });
+
+  group('layout and contrast', () {
+    double contrast(Color a, Color b) {
+      final la = a.computeLuminance() + 0.05, lb = b.computeLuminance() + 0.05;
+      return la > lb ? la / lb : lb / la;
+    }
+
+    Color behind(Element e) {
+      final fills = <Color>[];
+      e.visitAncestorElements((a) {
+        final w = a.widget;
+        Color? col;
+        if (w is Material && w.type != MaterialType.transparency) col = w.color;
+        if (w is ColoredBox) col = w.color;
+        if (w is DecoratedBox) {
+          final d = w.decoration;
+          if (d is BoxDecoration) col = d.color;
+        }
+        if (col != null && col.a > 0) {
+          fills.add(col);
+          if (col.a >= 1) return false;
+        }
+        return true;
+      });
+      var bg = Ledger.bg;
+      for (final f in fills.reversed) {
+        bg = Color.alphaBlend(f, bg);
+      }
+      return bg;
+    }
+
+    List<String> unreadable(Finder under) {
+      final bad = <String>[];
+      var n = 0;
+      for (final el
+          in find
+              .descendant(of: under, matching: find.byType(RichText))
+              .evaluate()) {
+        final rt = el.widget as RichText;
+        final col = rt.text.style?.color;
+        if (col == null || col.a < 1) continue;
+        final txt = rt.text.toPlainText().trim();
+        if (txt.isEmpty) continue;
+        n++;
+        final icon = rt.text.style?.fontFamily == 'MaterialIcons';
+        final r = contrast(col, behind(el));
+        if (r < (icon ? 3.0 : 4.5)) bad.add('"$txt" ${r.toStringAsFixed(2)}:1');
+      }
+      expect(n, greaterThan(0), reason: 'measured something');
+      return bad;
+    }
+
+    testWidgets('the button, idle and listening, is readable and 48 dp', (
+      tester,
+    ) async {
+      await mount(tester);
+      expect(unreadable(button), isEmpty);
+      expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+      expect(tester.getSize(button).width, greaterThanOrEqualTo(48));
+      final g = await tester.startGesture(tester.getCenter(button));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('LISTENING'), findsOneWidget);
+      expect(unreadable(button), isEmpty);
+      await g.up();
+      await tester.pump();
+      await end(tester);
+    });
+
+    testWidgets('the logged banner and the refusal banner are readable', (
+      tester,
+    ) async {
+      await mount(tester);
+      await holdAndRelease(tester);
+      await say(tester, ['${shownReps + 1} at ${kgs(shownLoad)}']);
+      expect(banner, findsOneWidget, reason: 'built before measuring');
+      expect(unreadable(banner), isEmpty);
+      await tester.tap(find.byKey(const Key('voice.undo')));
+      await tester.pump();
+      await tester.pump();
+      await holdAndRelease(tester);
+      await say(tester, ['banana']);
+      expect(banner, findsOneWidget, reason: 'built before measuring');
+      expect(unreadable(banner), isEmpty);
+      await tester.pump(const Duration(seconds: 11));
+      await end(tester);
+    });
+
+    for (final cfg in [(1.3, 360.0), (1.0, 320.0)]) {
+      testWidgets('stacks under DONE at ${cfg.$1}x / ${cfg.$2} dp', (
+        tester,
+      ) async {
+        await mount(tester, scale: cfg.$1, width: cfg.$2);
+        expect(button, findsOneWidget);
+        final doneBottom = tester.getBottomLeft(find.text('DONE')).dy;
+        expect(
+          tester.getTopLeft(button).dy,
+          greaterThanOrEqualTo(doneBottom),
+          reason: 'under DONE, not beside it',
+        );
+        await end(tester);
+      });
+    }
+
+    testWidgets('360 @1.0: beside DONE', (tester) async {
+      await mount(tester, width: 412);
+      final done = find.text('DONE');
+      expect(
+        tester.getTopLeft(button).dx,
+        greaterThan(tester.getTopRight(done).dx),
+        reason: 'to the right of DONE',
+      );
+      await end(tester);
+    });
+  });
+}
