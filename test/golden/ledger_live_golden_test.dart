@@ -4,6 +4,7 @@ import 'package:gym_engine/cut2.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/widgets/cut2/ghost_lines.dart';
+import 'package:gym_supreme/widgets/cut2/live_extras.dart';
 import 'package:gym_supreme/widgets/cut2/timer_panel.dart';
 import 'package:gym_supreme/widgets/session_log_sheet.dart';
 import 'package:supreme_ui/supreme_ui.dart';
@@ -24,6 +25,7 @@ void main() {
     bool reduce = false,
     double height = 800,
     bool settle = true,
+    Finder? mustFind,
   }) async {
     ledgerPhone(tester, textScale: textScale, height: height);
     final home = build();
@@ -38,6 +40,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(tester.takeException(), isNull);
+    if (mustFind != null) {
+      expect(mustFind, findsWidgets, reason: 'the shot shows what it names');
+    }
     await expectLater(
       find.byWidget(home),
       matchesGoldenFile('goldens/$name.png'),
@@ -85,6 +90,7 @@ void main() {
     Widget? planner,
     bool zones = false,
     Widget? extra,
+    List<Widget> actions = const [],
   }) => LiveScreen(
     view: v,
     onReps: (_) {},
@@ -108,6 +114,7 @@ void main() {
     restPlanner: planner,
     zones: zones,
     setExtra: extra,
+    actions: actions,
   );
 
   const ghost = GhostSetLine(
@@ -355,4 +362,81 @@ void main() {
     height13: 1100,
     settle: false,
   );
+
+  // Typed sessions with a running timer block (classic layout): the clock
+  // must be readable on every type colour. Fixed clock, one frame pumped.
+  void typedTimer(
+    String name,
+    WorkoutType type,
+    String exercise,
+    TimerBlock b,
+    int elapsed,
+  ) {
+    final clock = formatClock(b.stateAt(elapsed).phaseRemainingMs);
+    Widget build() => live(
+      liveView(type: type, name: exercise, timerBlock: true),
+      extra: liveTimerExtra(
+        block: b,
+        elapsedAt: (_) => elapsed,
+        running: true,
+        nowMs: () => 0,
+        onStart: () {},
+        onRound: () {},
+        onFinish: () {},
+      ),
+    );
+    for (final (suffix, scale, height) in [
+      ('default', 1.0, 1100.0),
+      ('1_3x', 1.3, 1400.0),
+    ]) {
+      testWidgets(
+        '$name $suffix',
+        (t) => shot(
+          t,
+          '${name}_$suffix',
+          build,
+          textScale: scale,
+          height: height,
+          settle: false,
+          mustFind: find.text(clock),
+        ),
+      );
+    }
+  }
+
+  typedTimer(
+    'ledger_live_timer_typed_engine_emom',
+    WorkoutType.engine,
+    'Rowing EMOM',
+    TimerBlock.emom(rounds: 20, leadInMs: 10000),
+    10000 + 2 * 60000 + 5000,
+  );
+  typedTimer(
+    'ledger_live_timer_typed_legs_amrap',
+    WorkoutType.legs,
+    'Goblet squat AMRAP',
+    TimerBlock.amrap(capMs: 12 * 60000),
+    4 * 60000 + 20000,
+  );
+
+  // Typed (Push) classic set screen with the ADD TIMER action in frame.
+  for (final (suffix, scale, height) in [
+    ('default', 1.0, 1400.0),
+    ('1_3x', 1.3, 1700.0),
+  ]) {
+    testWidgets(
+      'ledger_live_set_add_timer $suffix',
+      (t) => shot(
+        t,
+        'ledger_live_set_add_timer_$suffix',
+        () => live(
+          liveView(undoLabel: undo, canSwap: true, doneSets: 2),
+          actions: [liveAddTimerButton(onTap: () {})],
+        ),
+        textScale: scale,
+        height: height,
+        mustFind: find.text('ADD TIMER'),
+      ),
+    );
+  }
 }

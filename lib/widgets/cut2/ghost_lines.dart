@@ -23,7 +23,8 @@ class GhostSetLine extends StatelessWidget {
       _ => null,
     };
     const ink = Ledger.heroInk;
-    const colour = Ledger.heroInkMuted;
+    // Alpha 0.92 (a11y #109): the hero ink, barely dimmed.
+    final colour = ink.withValues(alpha: 0.92);
     return Semantics(
       label: ghostSetSemantics(l),
       excludeSemantics: true,

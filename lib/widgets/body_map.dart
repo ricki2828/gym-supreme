@@ -219,7 +219,7 @@ class _BodyPainter extends CustomPainter {
   final Color unlit;
   final Color outline;
 
-  static const Color _baseGrey = Color(0xFFDADCD6);
+  static const Color _baseGrey = Ledger.divider;
   static const Color _hatchGround = Color(0xFFD6FFC2);
 
   @override

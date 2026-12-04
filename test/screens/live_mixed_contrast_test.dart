@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/cut2.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
+import 'package:gym_supreme/widgets/cut2/ghost_lines.dart';
 import 'package:gym_supreme/widgets/cut2/live_extras.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
@@ -134,8 +135,12 @@ Future<void> _pump(
   required bool timerBlock,
   required Widget extra,
   List<Widget> actions = const [],
+  bool settle = true,
 }) async {
   phone(t);
+  // Tall enough that the ListView builds every row, the actions row at the
+  // bottom included: a row that is not built is not measured.
+  t.view.physicalSize = const Size(1081.5, 2401.875 * 3);
   await t.pumpWidget(
     MaterialApp(
       theme: gymTheme(),
@@ -161,7 +166,13 @@ Future<void> _pump(
       ),
     ),
   );
-  await t.pumpAndSettle();
+  if (settle) {
+    await t.pumpAndSettle();
+  } else {
+    // A running TimerPanel ticks forever: it never settles.
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+  }
 }
 
 void main() {
@@ -186,6 +197,17 @@ void main() {
           extra: _ghostExtra(),
           actions: [liveAddTimerButton(onTap: () {})],
         );
+        // Classic layout only: the zones layout has no actions row (its ADD
+        // TIMER lives in the menu). Fail loudly if the button was not built.
+        if (!zones) {
+          expect(
+            find.text('ADD TIMER'),
+            findsOneWidget,
+            reason: 'ADD TIMER rendered in the actions row ($name)',
+          );
+        }
+        // The three ghost lines (ahead, behind, level) were really built.
+        expect(find.byType(GhostSetLine), findsNWidgets(3));
         _expectReadable(t, '$name ghost zones=$zones');
       });
       for (final e in blocks.entries) {
@@ -205,6 +227,17 @@ void main() {
               zones: zones,
               timerBlock: true,
               extra: _timerExtra(b, elapsed, running),
+              settle: false,
+            );
+            // The state really rendered: its clock is on screen.
+            final st = b.stateAt(elapsed);
+            final clock = formatClock(
+              st.phase == TimerPhase.done ? 0 : st.phaseRemainingMs,
+            );
+            expect(
+              find.text(clock),
+              findsWidgets,
+              reason: 'clock $clock at t=$elapsed',
             );
             _expectReadable(t, '$name ${e.key} t=$elapsed zones=$zones');
           }
