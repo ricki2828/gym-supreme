@@ -583,7 +583,11 @@ VoiceIntent _bare(_Item a, VoiceContext ctx) {
   // small WHOLE number never wins as a load on its own. Reps-plausible =
   // could be either, ask again; otherwise it is neither, ask again. A number
   // over 30 or a fraction can only be a load and goes through.
-  if (loadRefs.isEmpty && a.whole && a.wholeValue <= _bareRepsMax) {
+  // An off-step number cannot be a load at all, so it is not held back here.
+  if (loadPlausible &&
+      loadRefs.isEmpty &&
+      a.whole &&
+      a.wholeValue <= _bareRepsMax) {
     return repsPlausible
         ? const VoiceUnheard('ambiguous')
         : const VoiceUnheard('jump', 'bare');

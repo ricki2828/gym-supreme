@@ -38,6 +38,19 @@ void main() {
     });
   });
 
+  group('off-step bare number with no references at all', () {
+    const first = VoiceContext(unit: SetUnit.kgEach, stepG: 2500);
+    test('9 is off a 2.5 kg step, so it can only be reps', () {
+      expect(parseVoice('nine', first), const VoiceSet(reps: 9));
+    });
+    test('8 snaps to 7.5 on that step, so it stays ambiguous', () {
+      expect(parseVoice('eight', first), const VoiceUnheard('ambiguous'));
+    });
+    test('an on-step number is ambiguous', () {
+      expect(parseVoice('10', first), const VoiceUnheard('ambiguous'));
+    });
+  });
+
   group('zero load on a loaded lift', () {
     test('a tagged 0 kg is refused', () {
       expect(parseVoice('0 kg', c), const VoiceUnheard('load'));
