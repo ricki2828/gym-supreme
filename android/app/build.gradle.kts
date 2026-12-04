@@ -104,7 +104,15 @@ android {
         // H1: see healthManifest above. Dogfood only; play never declares Health Connect yet.
         if (healthManifest) getByName("dogfood").manifest.srcFile("src/health/AndroidManifest.xml")
         // Voice: see voiceManifest above. Dogfood only; play never declares the microphone yet.
-        if (voiceManifest) getByName("dogfood").manifest.srcFile("src/voice/AndroidManifest.xml")
+        // A source set has ONE manifest, and the `dogfood` flavour's is health's: a second srcFile
+        // there would replace it (#121: both flags lost Health Connect). The voice manifest goes on
+        // the three dogfood VARIANT source sets instead, so the merger sees health (flavour) and
+        // voice (variant) together, whichever flags are on.
+        if (voiceManifest) {
+            for (variantSet in listOf("dogfoodDebug", "dogfoodProfile", "dogfoodRelease")) {
+                maybeCreate(variantSet).manifest.srcFile("src/voice/AndroidManifest.xml")
+            }
+        }
     }
 
     buildTypes {

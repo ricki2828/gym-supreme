@@ -1,6 +1,7 @@
 package app.gymsupreme.voice
 
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -38,9 +39,22 @@ class VoiceManifestTest {
         val g = src("build.gradle.kts").readText()
         assertTrue(g.contains("val voiceManifest: Boolean"))
         val uses = g.lines().filter { it.contains("src/voice/AndroidManifest.xml") && !it.trimStart().startsWith("//") }
-        assertTrue(uses.size == 1)
-        assertTrue(uses.single().contains("if (voiceManifest)"))
-        assertTrue(uses.single().contains("getByName(\"dogfood\")"))
+        assertEquals("one place wires the voice manifest", 1, uses.size)
+        val start = g.lines().indexOfFirst { it.contains("if (voiceManifest) {") }
+        assertTrue("under the voice flag", start >= 0)
+        val block = g.lines().drop(start).takeWhile { !it.startsWith("    }") }.joinToString("\n")
+        // The three dogfood variant source sets; never `play`, never a build type.
+        for (v in listOf("dogfoodDebug", "dogfoodProfile", "dogfoodRelease")) assertTrue(v, block.contains("\"$v\""))
+        assertFalse(block.contains("\"play"))
+    }
+
+    @Test
+    fun `voice never takes the dogfood flavour's manifest, which belongs to health - both flags merge together`() {
+        val g = src("build.gradle.kts").readText().lines().filterNot { it.trimStart().startsWith("//") }
+        val onFlavour = g.filter { it.contains("getByName(\"dogfood\").manifest.srcFile") }
+        assertEquals("exactly one srcFile on the flavour source set", 1, onFlavour.size)
+        assertTrue("and it is health's", onFlavour.single().contains("src/health/AndroidManifest.xml"))
+        assertTrue(onFlavour.single().contains("if (healthManifest)"))
     }
 
     @Test
