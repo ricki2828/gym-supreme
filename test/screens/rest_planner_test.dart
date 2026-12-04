@@ -60,7 +60,7 @@ void main() {
       phone(tester);
       await tester.pumpWidget(host(planner: fakePlanner()));
       expect(find.text('SKIP REST'), findsOneWidget);
-      expect(find.text('START NOW'), findsNothing);
+      expect(find.byKey(const Key('whatsnext.start')), findsNothing);
       expect(find.text('CHANGE THE NEXT SET'), findsNothing);
       expect(find.text('UP NEXT · SET 3 OF 3'), findsOneWidget);
       expect(find.text("PLAN NEXT: WHAT'S FREE?"), findsOneWidget);

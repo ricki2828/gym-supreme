@@ -65,9 +65,9 @@ Widget panels() {
       onFinish: () {},
     ),
   );
-  // The live set screen floods with the type colour; panels sit on it.
+  // The live set screen is the Ledger canvas; panels are cards on it.
   return Scaffold(
-    backgroundColor: Lit.pull,
+    backgroundColor: Ledger.bg,
     body: SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(20),
@@ -90,16 +90,16 @@ Widget ghosts() => Scaffold(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Ghost lines sit on the set screen's type-colour flood.
+          // Ghost lines sit inside the set screen's gym hero tile.
           Container(
-            color: Lit.pull,
+            color: Ledger.hero,
             padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'DB BENCH PRESS',
-                  style: LitType.display(34, Lit.onColour),
+                  style: LitType.display(34, Ledger.heroInk),
                 ),
                 const GhostSetLine(
                   perHand: true,

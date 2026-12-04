@@ -2,21 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:gym_engine/cut2.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
-import '../lit_widgets.dart';
-
-/// Ghost line under the current or a done set (LiveScreen.setExtra, R6).
+/// Ghost line under the current set, inside the gym hero tile
+/// (LiveScreen.setExtra, R6): `ink` on the hero, never on the canvas.
 /// Renders nothing when there is no ghost (first session at this gym).
 class GhostSetLine extends StatelessWidget {
-  const GhostSetLine({
-    super.key,
-    required this.line,
-    this.perHand = false,
-    this.ink = Lit.onColour,
-  });
+  const GhostSetLine({super.key, required this.line, this.perHand = false});
 
   final SetGhostLine? line;
   final bool perHand;
-  final Color ink;
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +22,8 @@ class GhostSetLine extends StatelessWidget {
       GhostVerdict.behind => Icons.arrow_drop_down,
       _ => null,
     };
+    const ink = Ledger.heroInk;
+    // Alpha 0.92 (a11y #109): the hero ink, barely dimmed.
     final colour = ink.withValues(alpha: 0.92);
     return Semantics(
       label: ghostSetSemantics(l),
@@ -45,7 +40,8 @@ class GhostSetLine extends StatelessWidget {
             Flexible(
               child: Text(
                 text,
-                style: LitType.body(14, colour, FontWeight.w600),
+                style: LedgerType.bodyText(colour)
+                    .copyWith(fontSize: 14, fontWeight: FontWeight.w600),
               ),
             ),
           ],
@@ -58,7 +54,11 @@ class GhostSetLine extends StatelessWidget {
 /// Session-total line (N3) for the post-workout screen
 /// (PostWorkoutScreen.totalExtra) and the live screen. Hidden when null.
 class GhostTotalLine extends StatelessWidget {
-  const GhostTotalLine({super.key, required this.total, this.ink = Lit.ink});
+  const GhostTotalLine({
+    super.key,
+    required this.total,
+    this.ink = Ledger.text,
+  });
 
   final SessionGhostTotal? total;
   final Color ink;
@@ -69,7 +69,10 @@ class GhostTotalLine extends StatelessWidget {
     if (text == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Text(text, style: LitType.body(15, ink, FontWeight.w700)),
+      child: Text(
+        text,
+        style: LedgerType.bodyText(ink).copyWith(fontWeight: FontWeight.w700),
+      ),
     );
   }
 }

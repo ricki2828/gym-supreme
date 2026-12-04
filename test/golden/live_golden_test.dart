@@ -223,7 +223,7 @@ void main() {
   Future<void> logShot(WidgetTester tester, String name, Widget sheet) async {
     phone(tester);
     final home = Scaffold(
-      backgroundColor: WorkoutType.pull.colour,
+      backgroundColor: Ledger.bg,
       body: Stack(
         children: [
           Positioned(

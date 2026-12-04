@@ -119,18 +119,26 @@ void main() {
     expect(find.textContaining('starting weight,'), findsNothing);
   });
 
-  testWidgets('rest is its own colour, never a session type colour', (
+  testWidgets('rest and set are on the Ledger canvas, never a type colour', (
     tester,
   ) async {
     phone(tester);
     for (final type in WorkoutType.values) {
-      await tester.pumpWidget(
-        app(LiveScreen(view: liveView(restLeftS: 60, type: type))),
-      );
-      final bg = tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor;
-      expect(Lit.sessionTypes, isNot(contains(bg)), reason: type.name);
-      expect(bg, isNot(Lit.pb));
-      expect(bg, Lit.rest);
+      for (final rest in [60, null]) {
+        await tester.pumpWidget(
+          app(
+            LiveScreen(
+              view: liveView(restLeftS: rest, type: type),
+            ),
+          ),
+        );
+        final bg = tester
+            .widget<Scaffold>(find.byType(Scaffold))
+            .backgroundColor;
+        expect(Lit.sessionTypes, isNot(contains(bg)), reason: type.name);
+        expect(bg, isNot(Lit.pb));
+        expect(bg, Ledger.bg, reason: '${type.name} rest=$rest');
+      }
     }
   });
 

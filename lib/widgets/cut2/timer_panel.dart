@@ -3,7 +3,8 @@ import 'package:flutter/scheduler.dart';
 import 'package:gym_engine/cut2.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
-import '../lit_widgets.dart';
+import '../ledger/ledger_widgets.dart';
+import '../lit_widgets.dart' show BigButton;
 
 /// The running timer block on the live screen (R4). Display only: the cues
 /// sound from WorkoutService. The countdown is derived on every frame from
@@ -19,8 +20,7 @@ class TimerPanel extends StatefulWidget {
     this.onStart,
     this.onRound,
     this.onFinish,
-    this.ink = Lit.onColour,
-    this.accent = Lit.legs,
+    this.accent = Ledger.success,
   });
 
   final TimerBlock block;
@@ -42,7 +42,8 @@ class TimerPanel extends StatefulWidget {
 
   /// Stop early, or log the block at the end.
   final VoidCallback? onFinish;
-  final Color ink;
+
+  /// The running dot beside the phase name. Data, never a fill.
   final Color accent;
 
   @override
@@ -106,25 +107,44 @@ class _TimerPanelState extends State<TimerPanel>
     final big = formatClock(
       st.phase == TimerPhase.done ? 0 : st.phaseRemainingMs,
     );
-    final ink = widget.ink;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      decoration: BoxDecoration(
-        color: ink.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: widget.accent, width: 2),
-      ),
+    return LedgerCard(
+      margin: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(timerPhaseText(b, st), style: LitType.cap(13, ink)),
+          Row(
+            children: [
+              Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: widget.running && !done ? widget.accent : Ledger.text3,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  timerPhaseText(b, st),
+                  style: LedgerType.kicker(Ledger.text3),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 4),
           // The clock is a plain label (read on focus). Only phase and round
           // changes are announced, never every second.
           Semantics(
             label: '${timerPhaseText(b, st)}, $big left',
             excludeSemantics: true,
-            child: Text(big, style: LitType.display(72, ink)),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                big,
+                style: LedgerType.displayXL(Ledger.text).copyWith(fontSize: 72),
+              ),
+            ),
           ),
           const SizedBox(height: 4),
           Semantics(
@@ -135,15 +155,17 @@ class _TimerPanelState extends State<TimerPanel>
             excludeSemantics: true,
             child: Text(
               started ? timerRoundText(b, st) : b.title,
-              style: LitType.body(14, ink, FontWeight.w600),
+              style: LedgerType.bodyText(Ledger.text2)
+                  .copyWith(fontWeight: FontWeight.w600),
             ),
           ),
           const SizedBox(height: 14),
           if (!started)
             BigButton(
               label: 'START',
-              colour: widget.accent,
-              ink: Lit.onColour,
+              colour: Ledger.text,
+              ink: Ledger.bg,
+              radius: LedgerRadius.button,
               onTap: widget.onStart,
               semanticLabel: 'Start ${b.title}',
             )
@@ -155,9 +177,10 @@ class _TimerPanelState extends State<TimerPanel>
                   Expanded(
                     child: BigButton(
                       label: 'ROUND',
-                      colour: widget.accent,
-                      ink: Lit.onColour,
+                      colour: Ledger.text,
+                      ink: Ledger.bg,
                       fontSize: 24,
+                      radius: LedgerRadius.button,
                       onTap: widget.onRound,
                       semanticLabel: 'Round done',
                     ),
@@ -167,11 +190,10 @@ class _TimerPanelState extends State<TimerPanel>
                 Expanded(
                   child: BigButton(
                     label: done ? 'LOG IT' : 'STOP',
-                    colour: done ? widget.accent : ink,
-                    ink: done || ink.computeLuminance() > 0.5
-                        ? Lit.onColour
-                        : Ledger.text,
+                    colour: done ? Ledger.text : Ledger.card2,
+                    ink: done ? Ledger.bg : Ledger.text,
                     fontSize: 24,
+                    radius: LedgerRadius.button,
                     onTap: widget.onFinish,
                     semanticLabel: done ? 'Log this block' : 'Stop the block',
                   ),
