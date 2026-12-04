@@ -1,10 +1,12 @@
 package app.gymsupreme.voice
 
 import android.annotation.TargetApi
+import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Build
@@ -29,11 +31,50 @@ class AndroidVoiceEnv(context: Context) : VoiceEnv {
         context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 }
 
-/** AudioDeviceInfo type ids of the current outputs. */
-fun outputDeviceTypes(context: Context): List<Int> {
-    val audio = context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-    return audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).map { it.type }
+/**
+ * The readback's audio attributes: navigation-guidance speech, a quiet prompt that ducks music. The
+ * same attributes pick the route (below) and play the speech.
+ */
+val READBACK_ATTRS: AudioAttributes = AudioAttributes.Builder()
+    .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+    .build()
+
+/**
+ * The outputs the readback would actually come out of. API 33+: the audio policy's answer for
+ * [READBACK_ATTRS] (the ACTIVE route, so a connected but unused Bluetooth speaker does not count).
+ * Below 33: every connected output, the best the platform offers. Bluetooth outputs carry their
+ * device class (null when it cannot be read: no BLUETOOTH_CONNECT, BLE, an error), and
+ * [VoiceRoute] treats an unreadable class as not a headset.
+ */
+fun activeOutputs(context: Context): List<OutputDevice> {
+    val ctx = context.applicationContext
+    val audio = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    val devices: List<AudioDeviceInfo> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        audio.getAudioDevicesForAttributes(READBACK_ATTRS)
+    } else {
+        audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList()
+    }
+    return devices.map { OutputDevice(it.type, bluetoothClass(ctx, it)) }
 }
+
+private fun bluetoothClass(context: Context, d: AudioDeviceInfo): Int? {
+    if (d.type != AudioDeviceInfo.TYPE_BLUETOOTH_A2DP && d.type != BLE_HEADSET_TYPE) return null
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+        context.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
+    ) {
+        return null
+    }
+    return try {
+        val adapter = (context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
+        adapter?.getRemoteDevice(d.address)?.bluetoothClass?.deviceClass
+    } catch (_: RuntimeException) {
+        null
+    }
+}
+
+/** AudioDeviceInfo.TYPE_BLE_HEADSET (API 31); a literal so minSdk 29 lint stays quiet. */
+private const val BLE_HEADSET_TYPE = 26
 
 /**
  * The only recogniser factory in the app: `createOnDeviceSpeechRecognizer`, API 31+. Below that it
@@ -84,32 +125,27 @@ class AndroidRecognizerFactory(context: Context) : RecognizerFactory {
 }
 
 /**
- * Quiet spoken readback. Called only after [VoiceFeedback] has found a headset on the output route.
+ * Quiet spoken readback. Called only after [VoiceFeedback] has found a headset on the output route,
+ * and [stillHeadset] is asked AGAIN just before speaking (the route can change while TTS starts).
  * Ducks other audio while it speaks. The text is never logged.
  */
-class HeadsetSpeaker(context: Context) {
+class HeadsetSpeaker(context: Context, stillHeadset: () -> Boolean) {
     private val context = context.applicationContext
     private val audio = this.context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var tts: TextToSpeech? = null
     private var ready = false
     private var failed = false
-    private var pending: String? = null
     private var focus: AudioFocusRequest? = null
-
-    private val attrs: AudioAttributes = AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-        .build()
+    private val gate = ReadbackGate(stillHeadset) { say(it) }
 
     fun speak(text: String) {
         if (failed) return
-        val t = tts
-        if (t == null) {
-            pending = text
+        if (tts == null) {
+            gate.hold(text)
             tts = TextToSpeech(context) { status ->
                 if (status == TextToSpeech.SUCCESS) {
                     ready = true
-                    tts?.setAudioAttributes(attrs)
+                    tts?.setAudioAttributes(READBACK_ATTRS)
                     tts?.language = Locale.getDefault()
                     tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                         override fun onStart(utteranceId: String?) {}
@@ -118,20 +154,20 @@ class HeadsetSpeaker(context: Context) {
                         @Deprecated("Deprecated in Java")
                         override fun onError(utteranceId: String?) = abandonFocus()
                     })
-                    pending?.let { p -> pending = null; say(p) }
+                    gate.ready()
                 } else {
                     failed = true
-                    pending = null
+                    gate.failed()
                 }
             }
             return
         }
-        if (ready) say(text) else pending = text
+        if (ready) gate.speakNow(text) else gate.hold(text)
     }
 
     private fun say(text: String) {
         val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-            .setAudioAttributes(attrs)
+            .setAudioAttributes(READBACK_ATTRS)
             .build()
         try {
             if (audio.requestAudioFocus(req) != AudioManager.AUDIOFOCUS_REQUEST_FAILED) focus = req

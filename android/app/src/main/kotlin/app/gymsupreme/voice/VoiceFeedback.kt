@@ -7,7 +7,7 @@ package app.gymsupreme.voice
  */
 class VoiceFeedback(
     private val enabled: Boolean,
-    private val outputTypes: () -> List<Int>,
+    private val outputs: () -> List<OutputDevice>,
     private val buzz: (LongArray) -> String,
     private val speak: (String) -> Unit,
     private val log: (String, Map<String, Any>) -> Unit,
@@ -22,7 +22,7 @@ class VoiceFeedback(
     fun speakIfHeadset(text: String): Boolean {
         if (!enabled) return false
         val headset = try {
-            VoiceRoute.isHeadset(outputTypes())
+            VoiceRoute.isHeadset(outputs())
         } catch (_: RuntimeException) {
             false
         }

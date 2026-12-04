@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.util.Log
 import androidx.health.connect.client.PermissionController
 import app.gymsupreme.health.HealthApiImpl
+import app.gymsupreme.voice.MicPermissionGate
 import app.gymsupreme.voice.VoiceApiImpl
 import app.gymsupreme.voice.VoiceEventStream
 import app.gymsupreme.platform.HealthApi
@@ -157,15 +158,22 @@ class MainActivity : FlutterActivity() {
      */
     fun requestMicPermission(callback: (Result<Boolean>) -> Unit) {
         val prefs = getSharedPreferences(VOICE_PREFS, Context.MODE_PRIVATE)
-        when {
-            !Features.voice -> callback(Result.success(false))
-            checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED ->
-                callback(Result.success(true))
-            prefs.getBoolean(MIC_ASKED, false) && !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO) ->
-                callback(Result.success(false))
-            micCallback != null ->
+        val granted = Features.voice &&
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        when (
+            MicPermissionGate.decide(
+                enabled = Features.voice,
+                granted = granted,
+                askedBefore = prefs.getBoolean(MIC_ASKED, false),
+                showRationale = Features.voice && shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO),
+                requestOpen = micCallback != null,
+            )
+        ) {
+            MicPermissionGate.Action.DENY_FLAG_OFF, MicPermissionGate.Action.BLOCKED -> callback(Result.success(false))
+            MicPermissionGate.Action.GRANTED -> callback(Result.success(true))
+            MicPermissionGate.Action.PENDING ->
                 callback(Result.failure(FlutterError("already_pending", "a microphone permission request is open", null)))
-            else -> {
+            MicPermissionGate.Action.ASK -> {
                 micCallback = callback
                 prefs.edit().putBoolean(MIC_ASKED, true).apply()
                 requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), MIC_REQUEST_CODE)
@@ -263,6 +271,12 @@ class MainActivity : FlutterActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         noteSelftest(intent)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // A hold in progress ends when the screen goes away: nothing may listen or emit in the background.
+        voice?.cancel()
     }
 
     override fun onResume() {

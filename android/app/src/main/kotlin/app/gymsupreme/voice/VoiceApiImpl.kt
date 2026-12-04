@@ -64,9 +64,12 @@ class VoiceApiImpl(
     private var speaker: HeadsetSpeaker? = null
     private val feedback = VoiceFeedback(
         enabled = enabled,
-        outputTypes = { outputDeviceTypes(context) },
+        outputs = { activeOutputs(context) },
         buzz = { alerter.buzz(it) },
-        speak = { (speaker ?: HeadsetSpeaker(context).also { s -> speaker = s }).speak(it) },
+        speak = { text ->
+            val sp = speaker ?: HeadsetSpeaker(context) { VoiceRoute.isHeadset(activeOutputs(context)) }.also { speaker = it }
+            sp.speak(text)
+        },
         log = log,
     )
 

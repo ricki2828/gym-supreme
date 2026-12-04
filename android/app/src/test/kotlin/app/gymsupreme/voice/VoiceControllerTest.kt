@@ -192,6 +192,23 @@ class VoiceControllerTest {
     }
 
     @Test
+    fun `cancel while listening - nothing is emitted afterwards, whatever the recogniser still says`() {
+        val r = Rig()
+        r.controller.start()
+        r.last.events.onReady()
+        val before = r.events.size
+        r.controller.cancel()
+        assertFalse(r.controller.listening)
+        r.last.events.onReady()
+        r.last.events.onPartial(listOf("late partial"))
+        r.last.events.onFinal(listOf("late final"))
+        r.last.events.onError(SpeechRecognizer.ERROR_NO_MATCH)
+        assertEquals("no partial, finalResult or error after cancel", before, r.events.size)
+        // A new hold still works after a cancel (onPause then back).
+        assertTrue(r.controller.start().started)
+    }
+
+    @Test
     fun `an error ends the hold with its Pigeon code`() {
         val r = Rig()
         r.controller.start()
