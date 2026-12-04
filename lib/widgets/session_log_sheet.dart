@@ -143,7 +143,13 @@ class SessionLogSheet extends StatelessWidget {
           ],
         ),
       ),
-      const SizedBox(height: 10),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+        child: Text(
+          'Tap Edit to fix reps or weight',
+          style: LedgerType.caption(Ledger.text2),
+        ),
+      ),
       if (note != null)
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),

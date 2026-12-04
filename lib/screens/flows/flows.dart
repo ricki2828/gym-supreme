@@ -1890,9 +1890,7 @@ class _LiveFlowState extends State<LiveFlow> {
 
   /// Under the current set: the timer panel on a timer block, else the
   /// ghost line. Null when both features are off.
-  /// [ink]: the set screen's ink (dark on a type colour, light on the Mixed
-  /// dark canvas).
-  Widget? _setExtra(Color ink) {
+  Widget? _setExtra() {
     final block = c.currentTimer;
     if (Features.timers && block != null) {
       return Padding(
@@ -1905,15 +1903,12 @@ class _LiveFlowState extends State<LiveFlow> {
           onStart: c.startTimer,
           onRound: c.markRound,
           onFinish: () => _finishTimer(block),
-          ink: ink,
         ),
       );
     }
     if (Features.ghost) {
       final g = c.currentGhost();
-      if (g != null) {
-        return GhostSetLine(line: g, perHand: c.currentPerHand, ink: ink);
-      }
+      if (g != null) return GhostSetLine(line: g, perHand: c.currentPerHand);
     }
     return null;
   }
@@ -2113,12 +2108,8 @@ class _LiveFlowState extends State<LiveFlow> {
         if (!didPop) unawaited(_pause());
       },
       child: ColoredBox(
-        // The screen's own flood colour, so no stripe shows round the banner.
-        color: v.allDone
-            ? (v.type?.colour ?? Lit.ground)
-            : v.restLeftS != null
-            ? Lit.rest
-            : (v.type?.colour ?? Lit.ground),
+        // The screen's own canvas, so no stripe shows round the banner.
+        color: Ledger.bg,
         child: Column(
           children: [
             Expanded(
@@ -2150,7 +2141,7 @@ class _LiveFlowState extends State<LiveFlow> {
                   onSwap: _swap,
                   onAddSet: c.addSet,
                   onOpenLog: Features.sessionLog && c.active ? _openLog : null,
-                  setExtra: _setExtra(v.type?.onColour ?? Lit.ink),
+                  setExtra: _setExtra(),
                   restPlanner: _restPlanner(),
                   zones: Features.zones,
                   onAddTimer:
@@ -2167,10 +2158,8 @@ class _LiveFlowState extends State<LiveFlow> {
                         c.currentTimer == null)
                       BigButton(
                         label: 'ADD TIMER',
-                        colour: (v.type?.onColour ?? Lit.ink).withValues(
-                          alpha: 0.12,
-                        ),
-                        ink: v.type?.onColour ?? Lit.ink,
+                        colour: Ledger.card2,
+                        ink: Ledger.text,
                         fontSize: 22,
                         height: 52,
                         onTap: _addTimer,

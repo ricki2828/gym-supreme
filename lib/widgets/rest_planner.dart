@@ -27,7 +27,6 @@ class RestPlanner extends StatefulWidget {
     required this.candidates,
     required this.onNext,
     required this.onQueue,
-    this.ink = Ledger.text,
   });
 
   final int revision;
@@ -37,7 +36,6 @@ class RestPlanner extends StatefulWidget {
   final List<eng.PlanCandidate> Function(eng.PlanNextFilter filter) candidates;
   final Future<PlanResult> Function(String exerciseId) onNext;
   final Future<PlanResult> Function(String exerciseId) onQueue;
-  final Color ink;
 
   @override
   State<RestPlanner> createState() => _RestPlannerState();
@@ -171,7 +169,7 @@ class _RestPlannerState extends State<RestPlanner> {
   }
 
   Widget _chip(String label, bool on, VoidCallback onTap, {Key? key}) {
-    final ink = widget.ink;
+    const ink = Ledger.text;
     return Semantics(
       button: true,
       selected: on,
@@ -185,7 +183,7 @@ class _RestPlannerState extends State<RestPlanner> {
           borderRadius: BorderRadius.circular(LedgerRadius.button),
         ),
         child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: const BoxConstraints(minHeight: 48),
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: ShapeDecoration(
@@ -363,7 +361,7 @@ class _RestPlannerState extends State<RestPlanner> {
           borderRadius: BorderRadius.circular(LedgerRadius.button),
         ),
         child: Container(
-          constraints: const BoxConstraints(minHeight: 44, minWidth: 56),
+          constraints: const BoxConstraints(minHeight: 48, minWidth: 56),
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: ShapeDecoration(
