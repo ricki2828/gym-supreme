@@ -2021,7 +2021,7 @@ class _RestPanel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
     decoration: BoxDecoration(
-      color: ink.withValues(alpha: 0.12),
+      color: _wash(ink, 0.3),
       borderRadius: BorderRadius.circular(18),
     ),
     child: Row(
