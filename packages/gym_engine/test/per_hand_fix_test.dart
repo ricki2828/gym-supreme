@@ -72,7 +72,8 @@ void main() {
       final from30 = [30000, 32500, 35000, 40000];
       expect(halveLoadG(40000, from30), isNull);
       expect(halveLoadG(60000, from30), 30000, reason: 'half = 30: exact');
-      expect(halveLoadG(62500, from30), 32500, reason: 'in range');
+      expect(halveLoadG(63000, from30), 32500, reason: 'in range');
+      expect(halveLoadG(62500, from30), 30000, reason: 'a tie goes lower');
       expect(halveLoadG(64000, from30), 32500, reason: 'within one step');
     });
 
