@@ -34,7 +34,7 @@ enum VoiceState {
 }
 
 /// What a banner is about; only [logged] and [skipped] carry Undo.
-enum VoiceNoteKind { logged, skipped, undone, missed, problem }
+enum VoiceNoteKind { logged, skipped, undone, missed, problem, info }
 
 class VoiceNote {
   const VoiceNote(this.kind, this.text, {this.setId});
@@ -71,6 +71,10 @@ String voiceErrorText(String? code) => switch (code) {
   null => voiceUnheardText(const eng.VoiceUnheard('words')),
   _ => "Voice isn't working right now",
 };
+
+/// Shown (and nothing starts) when the permission dialog was just answered:
+/// the finger left the button to tap Allow, so the mic must not open.
+const voiceMicOnText = 'Microphone on. Hold to say';
 
 const voiceNoMicText =
     'The microphone is off for Gym Supreme. Allow it in '
@@ -125,6 +129,9 @@ class VoiceHold extends ChangeNotifier {
   /// The mic permission dialog is up: it sends inactive / paused, which is
   /// not the user leaving, so lifecycle cancels are ignored meanwhile.
   bool _asking = false;
+
+  /// A lifecycle event arrived while asking: the system dialog was shown.
+  bool _dialogShown = false;
 
   /// Asks Kotlin whether voice can work. Creates no recogniser.
   Future<void> refresh() async {
@@ -191,6 +198,7 @@ class VoiceHold extends ChangeNotifier {
     _tell();
     final bool granted;
     _asking = true;
+    _dialogShown = false;
     try {
       granted = await link.api.requestMicPermission();
     } on Object {
@@ -211,6 +219,14 @@ class VoiceHold extends ChangeNotifier {
     if (!granted) {
       _reset();
       _show(const VoiceNote(VoiceNoteKind.problem, voiceNoMicText), noteFor);
+      _tell();
+      return;
+    }
+    if (_dialogShown) {
+      // He lifted his finger to tap Allow: never open the mic unheld. The
+      // next press starts.
+      _reset();
+      _show(const VoiceNote(VoiceNoteKind.info, voiceMicOnText), noteFor);
       _tell();
       return;
     }
@@ -284,7 +300,11 @@ class VoiceHold extends ChangeNotifier {
   /// App pause, leaving the screen, a set change, a route change. Resets at
   /// once; any later result is dropped.
   void cancel({bool lifecycle = false}) {
-    if (_disposed || (lifecycle && _asking)) return;
+    if (_disposed) return;
+    if (lifecycle && _asking) {
+      _dialogShown = true;
+      return;
+    }
     final active = state != VoiceState.idle || _setId != null;
     _gen++;
     _reset();

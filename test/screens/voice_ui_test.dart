@@ -23,14 +23,19 @@ class _DialogApi extends FakeVoiceApi {
   _DialogApi(this.binding);
   final TestWidgetsFlutterBinding binding;
 
+  /// The dialog is up on this ask (first ask only, in the tests).
+  bool asksDialog = true;
+
   @override
   Future<bool> requestMicPermission() async {
-    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-    binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    if (asksDialog) {
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    }
     return super.requestMicPermission();
   }
 }
@@ -280,7 +285,7 @@ void main() {
       await end(tester);
     });
 
-    widgets('permission dialog (inactive/paused) does not kill the 1st press', (
+    widgets('after the dialog: note shown, mic NOT opened, UI idle', (
       tester,
     ) async {
       api = _DialogApi(tester.binding);
@@ -289,13 +294,45 @@ void main() {
       await tester.pump();
       await tester.pump();
       await tester.pump();
-      expect(api.micAsks, 1);
-      expect(api.listening, isTrue, reason: 'the same press reached listening');
-      expect(find.text(voiceLabelListening), findsOneWidget);
       await g.up();
+      await tester.pump();
+      expect(api.micAsks, 1);
+      expect(api.starts, isEmpty, reason: 'startListening never called');
+      expect(api.listening, isFalse);
+      expect(find.text(voiceMicOnText), findsOneWidget);
+      expect(find.text(voiceLabelIdle), findsOneWidget, reason: 'idle');
+      await tester.pump(const Duration(seconds: 11));
+      await end(tester);
+    });
+
+    widgets('the NEXT press after the dialog listens and its final logs', (
+      tester,
+    ) async {
+      final dialog = _DialogApi(tester.binding);
+      api = dialog;
+      await mount(tester);
+      await holdAndRelease(tester);
+      expect(api.starts, isEmpty);
+      dialog.asksDialog = false; // permission is granted now: no dialog
+      await holdAndRelease(tester);
+      expect(api.starts, hasLength(1), reason: 'the next press started');
       await say(tester, ['${shownReps + 1} at ${kgs(shownLoad)}']);
       expect(first().state, eng.SetState.done, reason: 'the final logged');
       expect(first().via, eng.SetVia.voice);
+      await tester.pump(const Duration(seconds: 11));
+      await end(tester);
+    });
+
+    widgets('mic denied after the dialog: no start, the denied message', (
+      tester,
+    ) async {
+      final dialog = _DialogApi(tester.binding)..micGranted = false;
+      api = dialog;
+      await mount(tester);
+      await holdAndRelease(tester);
+      expect(api.starts, isEmpty);
+      expect(find.text(voiceNoMicText), findsOneWidget);
+      expect(find.text(voiceMicOnText), findsNothing);
       await tester.pump(const Duration(seconds: 11));
       await end(tester);
     });
