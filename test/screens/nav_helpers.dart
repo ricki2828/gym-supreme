@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -17,9 +19,25 @@ Future<void> openGymsEditor(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// System back (what the Android back button does): asks the top route's
-/// PopScope first, exactly like a real press.
+/// System back (what the Android back button does): `maybePop` asks the top
+/// route's PopScope first, exactly like a real press.
 Future<void> systemBack(WidgetTester tester) async {
-  await tester.binding.handlePopRoute();
+  final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+  unawaited(nav.maybePop());
+  await tester.pumpAndSettle();
+}
+
+/// Scrolls the first list until the keyed widget is built and on screen
+/// (with the rotation hero on, Today's lower cards are below the lazy fold).
+Future<void> revealKey(WidgetTester tester, String key) async {
+  final f = find.byKey(Key(key));
+  if (f.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      f,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+  }
+  await tester.ensureVisible(f);
   await tester.pumpAndSettle();
 }

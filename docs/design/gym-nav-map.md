@@ -11,7 +11,7 @@ Bottom tabs, decided 3 Dec: **Today | History | Progress | Settings** (same set 
 | Picker | Today > Pick muscles / LIGHT SOMETHING UP | same | 1 | 1 | `PickerScreen` |
 | Live | Resume card > Resume, or Picker > Start | same (in-session) | 1 from Resume | 1 from Resume | `LiveScreen` |
 | Post-workout | After Finish | same (in-session) | n/a | n/a | flows_test (not in reach test) |
-| Session summary | After Finish (flag `summary`) | same (in-session) | n/a | n/a | session_summary_flow_test |
+| Session summary | After Finish (flag `summary`), or Workout detail > Summary | same | n/a | n/a | session_summary_flow_test |
 | Timer picker | Live > Add timer | same (in-session) | n/a | n/a | live tests (not in reach test) |
 | History | Today, below the hero | **History tab** | 0 | 1 | `HISTORY`, `today.history_all` |
 | Last workout card | (new) | Today, under the start button; opens History | 1 | 1 | `today.last_workout` |

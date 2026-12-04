@@ -757,6 +757,7 @@ class _LastWorkoutCard extends StatelessWidget {
     final label = (type?.label ?? 'Mixed').toUpperCase();
     return Semantics(
       button: onTap != null,
+      onTap: onTap,
       label:
           'Last workout, $label, ${shortDate(row.startedAt)}, '
           '${row.gymName}. Opens history',

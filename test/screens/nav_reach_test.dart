@@ -124,6 +124,7 @@ void main() {
     expect(find.text('GYM SUPREME'), findsOneWidget);
     // The history list moved off Today; the last workout stays as a card.
     expect(find.byType(HistoryRowTile), findsNothing);
+    await revealKey(tester, 'today.last_workout');
     expect(find.byKey(const Key('today.last_workout')), findsOneWidget);
   });
 
@@ -186,6 +187,7 @@ void main() {
 
   testWidgets('Last workout card opens History (1 tap)', (tester) async {
     await pumpRoot(tester);
+    await revealKey(tester, 'today.last_workout');
     await tester.tap(find.byKey(const Key('today.last_workout')));
     await tester.pumpAndSettle();
     expect(find.text('HISTORY'), findsOneWidget);
