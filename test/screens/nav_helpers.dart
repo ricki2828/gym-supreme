@@ -68,6 +68,20 @@ Future<void> revealGymCard(WidgetTester tester, Finder card) async {
   final row = find.byWidgetPredicate(
     (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
   );
+  if (row.evaluate().isEmpty) {
+    // CI log evidence for the next round, instead of another guess.
+    for (final e in find.byType(Scrollable).evaluate()) {
+      debugPrint(
+        'revealGymCard: Scrollable ${(e.widget as Scrollable).axisDirection}',
+      );
+    }
+    debugPrint(
+      'revealGymCard: heading=${heading.evaluate().isNotEmpty} '
+      'Basement=${find.text('Basement').evaluate().isNotEmpty} '
+      'Where are you training?='
+      '${find.text('Where are you training?').evaluate().isNotEmpty}',
+    );
+  }
   expect(
     row,
     findsWidgets,
