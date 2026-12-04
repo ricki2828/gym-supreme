@@ -211,7 +211,7 @@ List<HalveLine> halveLines(
           );
         }(),
     ])
-      if (line != null) line,
+      ?line,
   ];
 }
 
