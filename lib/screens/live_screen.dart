@@ -535,13 +535,16 @@ class LiveScreen extends StatelessWidget {
         children: [done, const SizedBox(height: 8), make(true, 56)],
       );
     }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(child: done),
-        const SizedBox(width: 10),
-        SizedBox(width: 88, child: make(false, height)),
-      ],
+    return SizedBox(
+      height: height,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: done),
+          const SizedBox(width: 10),
+          SizedBox(width: 88, child: make(false, height)),
+        ],
+      ),
     );
   }
 

@@ -79,6 +79,7 @@ void main() {
     double scale = 1.0,
     double? width,
     LiveController? controller,
+    bool settle = true,
   }) async {
     phone(tester, textScale: scale);
     if (width != null) {
@@ -96,7 +97,12 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    // A timer block ticks for ever: never settle on it.
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
   }
 
   Future<void> end(WidgetTester tester) async {
@@ -167,7 +173,7 @@ void main() {
 
     testWidgets('timed set: no button', (tester) async {
       await c.addTimer(c2.TimerBlock.emom(rounds: 2));
-      await mount(tester);
+      await mount(tester, settle: false);
       expect(button, findsNothing);
       await end(tester);
     });
@@ -285,6 +291,47 @@ void main() {
       expect(api.logged, 0);
       await tester.pump(const Duration(seconds: 11));
       await end(tester);
+    });
+
+    testWidgets('the lift\'s own rack decides: 22 refused, 22.5 logged', (
+      tester,
+    ) async {
+      final g = engine.gyms().first.withWeights('dumbbells', [
+        for (var kg = 2; kg <= 20; kg += 2) kg * 1000,
+        22500,
+      ]);
+      engine.saveGym(g);
+      final rack = LiveController(
+        engine: engine,
+        port: FlakyPort(),
+        nowMs: () => now,
+        tzOffsetMin: 480,
+        tick: const Duration(days: 1),
+      );
+      await rack.start(
+        engine.suggest(
+          gymId: g.id,
+          muscleIds: const ['chest', 'front-delts', 'side-delts', 'triceps'],
+          typeId: 'push',
+        ),
+      );
+      await rack.load(1);
+      await mount(tester, controller: rack);
+      await holdAndRelease(tester);
+      await say(tester, ['8 at 22']);
+      final set = rack.snapshot!.exercises.first.sets.first;
+      expect(set.state, eng.SetState.pending, reason: '22 is not on the rack');
+      expect(api.missed, 1);
+      await tester.pump(const Duration(seconds: 11));
+      await holdAndRelease(tester);
+      await say(tester, ['8 at 22.5']);
+      final done = rack.snapshot!.exercises.first.sets.first;
+      expect(done.state, eng.SetState.done);
+      expect(done.loadG, 22500);
+      await tester.pump(const Duration(seconds: 11));
+      await tester.pumpWidget(const SizedBox());
+      rack.dispose();
+      c.dispose();
     });
 
     testWidgets('reps only with no weight shown: refused too', (tester) async {

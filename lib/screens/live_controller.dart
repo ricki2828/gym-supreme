@@ -351,12 +351,8 @@ class LiveController extends ChangeNotifier {
     final ex = s.exercises[at.exercise];
     final unit = unitOfKind(ex.loadKind);
     if (unit == LoadUnit.timed) return null;
-    final steps = _stepsFor(s)?.loadsG ?? const <int>[];
-    int? step;
-    for (var i = 1; i < steps.length; i++) {
-      final d = steps[i] - steps[i - 1];
-      if (d > 0 && (step == null || d < step)) step = d;
-    }
+    // The lift's own grid (rack, plates, stack): a spoken load must be on it.
+    final grid = _stepsFor(s)?.loadsG ?? const <int>[];
     final last = engine
         .lastTime(gymId: s.gymId, exerciseId: ex.exerciseId)
         ?.sets
@@ -373,7 +369,7 @@ class LiveController extends ChangeNotifier {
           LoadUnit.kgEach => eng.SetUnit.kgEach,
           _ => eng.SetUnit.bodyweight,
         },
-        stepG: step,
+        allowedLoadsG: grid.isEmpty ? null : List.of(grid),
         shownLoadG: cur.targetLoadG,
         shownReps: cur.targetReps,
         lastLoadG: last?.loadG,
