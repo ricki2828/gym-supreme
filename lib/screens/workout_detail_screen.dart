@@ -25,6 +25,19 @@ class DetailSet {
   final bool timed;
 }
 
+/// D2: one line of the halve card: "Dumbbell bench press / logged 3 × 10 ·
+/// 40 kg each hand / → 20 kg".
+class HalveLineView {
+  const HalveLineView({
+    required this.name,
+    required this.logged,
+    required this.to,
+  });
+  final String name;
+  final String logged;
+  final String to;
+}
+
 class DetailLift {
   const DetailLift({
     required this.name,
@@ -107,8 +120,18 @@ class WorkoutDetailScreen extends StatelessWidget {
     this.onEditSet,
     this.onRemoveSet,
     this.onSummary,
+    this.halveLines,
+    this.onHalve,
+    this.onKeep,
   });
   final WorkoutDetailView view;
+
+  /// D2: the "Check your dumbbell weights" card; null = no card.
+  final List<HalveLineView>? halveLines;
+
+  /// "Halve these" (the only thing that writes) and "They're right".
+  final VoidCallback? onHalve;
+  final VoidCallback? onKeep;
 
   /// Delete the workout (asked for here, confirmed here). Null: read-only.
   final VoidCallback? onDelete;
@@ -336,6 +359,8 @@ class WorkoutDetailScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
+          if (halveLines != null && halveLines!.isNotEmpty)
+            _HalveCard(lines: halveLines!, onHalve: onHalve, onKeep: onKeep),
           if (view.lifts.isEmpty)
             Text(
               'No sets were logged in this workout.',
@@ -347,6 +372,152 @@ class WorkoutDetailScreen extends StatelessWidget {
               onTapSet: _editable ? (i) => _editSet(context, l, i) : null,
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _HalveCard extends StatelessWidget {
+  const _HalveCard({required this.lines, this.onHalve, this.onKeep});
+  final List<HalveLineView> lines;
+  final VoidCallback? onHalve;
+  final VoidCallback? onKeep;
+
+  Widget _button(String label, VoidCallback? onTap, Key key, bool primary) =>
+      Expanded(
+        child: Semantics(
+          button: true,
+          enabled: onTap != null,
+          label: label,
+          excludeSemantics: true,
+          onTap: onTap,
+          child: InkWell(
+            key: key,
+            onTap: onTap,
+            customBorder: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(LedgerRadius.button),
+            ),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 56),
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: ShapeDecoration(
+                color: primary ? Ledger.text : Ledger.card2,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(LedgerRadius.button),
+                ),
+              ),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: LedgerType.bodyText(primary ? Ledger.bg : Ledger.text)
+                    .copyWith(fontSize: 15, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final body = LedgerType.bodyText(Ledger.text).copyWith(height: 1.35);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Container(
+        key: const Key('halve.card'),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        decoration: BoxDecoration(
+          color: Ledger.card,
+          borderRadius: BorderRadius.circular(LedgerRadius.card),
+          border: Border.all(color: Ledger.warning, width: 2),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'CHECK YOUR DUMBBELL WEIGHTS',
+              style: LedgerType.kicker(Ledger.warning),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Dumbbell weights are per hand. If you logged both dumbbells '
+              "together on this day, halve them here. Your other workouts "
+              "don't change.",
+              style: body.copyWith(fontSize: 16),
+            ),
+            const SizedBox(height: 8),
+            for (var i = 0; i < lines.length; i++)
+              Container(
+                key: Key('halve.line.$i'),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                decoration: BoxDecoration(
+                  border: i == 0
+                      ? null
+                      : const Border(top: BorderSide(color: Ledger.divider)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            lines[i].name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: body.copyWith(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            lines[i].logged,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: body.copyWith(
+                              fontSize: 13,
+                              color: Ledger.text2,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '\u2192 ${lines[i].to}',
+                      style: body.copyWith(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                _button(
+                  'HALVE THESE',
+                  onHalve,
+                  const Key('halve.confirm'),
+                  true,
+                ),
+                const SizedBox(width: 8),
+                _button(
+                  "THEY'RE RIGHT",
+                  onKeep,
+                  const Key('halve.keep'),
+                  false,
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Or one set at a time: tap any set below to edit it.',
+              style: body.copyWith(fontSize: 13, color: Ledger.text2),
+            ),
+          ],
+        ),
       ),
     );
   }
