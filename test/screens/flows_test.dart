@@ -15,6 +15,7 @@ import 'package:gym_supreme/screens/view_models.dart';
 
 import 'fixtures.dart';
 import 'flaky_port.dart';
+import 'nav_helpers.dart';
 
 /// The cut-1 loop end to end in widgets: real engine (MemoryStore), t5t's
 /// stub port. Items 1-6: setup, pick, suggest, log, resume, post-workout.
@@ -117,13 +118,21 @@ void main() {
 
     // Back on Today at the top (no kept scroll offset after a workout).
     expect(find.text('GYM SUPREME'), findsOneWidget);
-    // The history row may sit below the rotation hero (lazily built).
+    // Today shows the last workout; the list is on the History tab.
     await tester.scrollUntilVisible(
-      find.text('PUSH'),
+      find.byKey(const Key('today.last_workout')),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('PUSH'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('today.last_workout')),
+        matching: find.text('PUSH'),
+      ),
+      findsOneWidget,
+    );
+    await openTab(tester, 'History');
+    expect(find.byType(HistoryRowTile), findsOneWidget);
   });
 
   testWidgets('review P1-3: Chest + Shoulders + Triceps through the real '
@@ -244,8 +253,7 @@ void main() {
         .withWeights('dumbbells', const [3000, 9000, 26000]);
     engine.saveGym(mine);
     await pumpRoot(tester);
-    await tester.tap(find.text('Gyms'));
-    await tester.pumpAndSettle();
+    await openGymsEditor(tester);
     await tapText(tester, 'Condo gym');
     await tapText(tester, 'SAVE · 6 ON THE FLOOR');
     final g = engine.gym(mine.id)!;
@@ -314,8 +322,7 @@ void main() {
     ]);
     engine.saveGym(g);
     await pumpRoot(tester);
-    await tester.tap(find.text('Gyms'));
-    await tester.pumpAndSettle();
+    await openGymsEditor(tester);
     final row = find.bySemanticsLabel(RegExp(r'^Dumbbells, 2–24 kg ea'));
     await tester.scrollUntilVisible(
       row,
@@ -342,8 +349,8 @@ void main() {
       13500,
       24000,
     ]);
-    await tester.tap(find.text('Today'));
-    await tester.pumpAndSettle();
+    await systemBack(tester);
+    await openTab(tester, 'Today');
     expect(engine.gym(g.id)!.kit['dumbbells']!.weightsG, contains(13500));
   });
 
@@ -352,8 +359,7 @@ void main() {
   ) async {
     engine.saveGym(engine.gymFromPreset('condo'));
     await pumpRoot(tester);
-    await tester.tap(find.text('Gyms'));
-    await tester.pumpAndSettle();
+    await openGymsEditor(tester);
     final row = find.bySemanticsLabel(RegExp(r'^Cable stack, .*app guesses'));
     await tester.scrollUntilVisible(
       row,
@@ -393,8 +399,7 @@ void main() {
   ) async {
     engine.saveGym(engine.gymFromPreset('condo'));
     await pumpRoot(tester);
-    await tester.tap(find.text('Gyms'));
-    await tester.pumpAndSettle();
+    await openGymsEditor(tester);
     final row = find.bySemanticsLabel(RegExp(r'^Cable stack, \d'));
     await tester.scrollUntilVisible(
       row,
@@ -430,8 +435,7 @@ void main() {
     final g = engine.gymFromPreset('condo').toggle('kettlebells');
     engine.saveGym(g);
     await pumpRoot(tester);
-    await tester.tap(find.text('Gyms'));
-    await tester.pumpAndSettle();
+    await openGymsEditor(tester);
     final dumb = find.bySemanticsLabel(RegExp(r'^Dumbbells, \d'));
     await tester.scrollUntilVisible(
       dumb,
@@ -503,8 +507,8 @@ void main() {
       await tester.pumpAndSettle();
     }
     await tapText(tester, 'DONE');
-    // Today opens at the top after a workout; the row may be below the hero.
-    await scrollTodayToEnd(tester);
+    // The workout list lives on the History tab.
+    await openTab(tester, 'History');
     await tester.ensureVisible(find.byType(HistoryRowTile).first);
     await tester.pumpAndSettle();
     await tester.tap(find.byType(HistoryRowTile).first);

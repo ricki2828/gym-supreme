@@ -10,8 +10,10 @@ import 'package:gym_supreme/screens/engine_adapter.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/live_controller.dart';
 
+import '../golden/ledger_fixture.dart';
 import 'fixtures.dart';
 import 'flaky_port.dart';
+import 'nav_helpers.dart';
 
 void main() {
   final catalog = eng.Catalog.fromJson(
@@ -266,6 +268,40 @@ void main() {
     final delete = tester.getRect(find.byKey(const Key('gym.delete')));
     expect(delete.right, lessThanOrEqualTo(320));
     expect(rename.overlaps(delete), isFalse, reason: 'wraps, never overlaps');
+  });
+
+  testWidgets('first run: tick kit, tap add gym, the guard asks', (
+    tester,
+  ) async {
+    ledgerPhone(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GymFlow(deps: deps, firstRun: true, onSaved: saved.add),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final off = catalog.equipment.firstWhere(
+      (e) => !home.equipmentIds.contains(e.id) && e.id != 'bodyweight',
+    );
+    final tile = find.byKey(Key('kit.${off.id}'));
+    await tester.scrollUntilVisible(
+      tile,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(tile);
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    final label = find.textContaining('ON THE FLOOR');
+    final ticked = tester.widget<Text>(label).data;
+    await revealGymCard(tester, find.bySemanticsLabel('Add a gym'));
+    await tester.tap(find.bySemanticsLabel('Add a gym'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('gym.guard.keep')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('gym.guard.keep')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(label).data, ticked, reason: 'ticks kept');
   });
 
   testWidgets('first run: no rename, no delete', (tester) async {

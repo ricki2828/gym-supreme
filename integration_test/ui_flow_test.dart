@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/app/feature_flags.dart';
 import 'package:gym_supreme/app/services.dart';
 import 'package:gym_supreme/main.dart';
+import 'package:gym_supreme/screens/history_screen.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/picker_screen.dart';
 import 'package:gym_supreme/screens/post_workout_screen.dart';
@@ -262,6 +263,18 @@ void main() {
     // Back on Today.
     await _tap(tester, find.text('DONE'));
     await _waitFor(tester, 'today', today);
+
+    // The workout list is the History tab now (Today keeps a Last workout
+    // card): the workout just saved is listed there.
+    await _tap(
+      tester,
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('History'),
+      ),
+    );
+    await _waitFor(tester, 'history', find.byType(HistoryRowTile));
+    step('history');
     step('ok');
   });
 }

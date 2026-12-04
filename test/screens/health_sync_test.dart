@@ -14,6 +14,7 @@ import 'package:gym_supreme/screens/workout_detail_screen.dart';
 
 import 'fixtures.dart';
 import 'flaky_port.dart';
+import 'nav_helpers.dart';
 
 /// Kotlin's HealthApi as Dart sees it: records every call.
 class FakeHealthApi extends HealthApi {
@@ -351,7 +352,7 @@ void main() {
       phone(tester);
       await tester.pumpWidget(MaterialApp(home: GymRoot(deps: deps)));
       await tester.pumpAndSettle();
-      await scrollTodayToEnd(tester);
+      await openTab(tester, 'History');
       final row = find.byType(HistoryRowTile).first;
       await tester.ensureVisible(row);
       await tester.pumpAndSettle();
