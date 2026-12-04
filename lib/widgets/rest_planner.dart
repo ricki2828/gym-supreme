@@ -4,14 +4,13 @@ import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/live_controller.dart' show PlanResult;
 import '../screens/view_models.dart' show kg;
-import 'ledger/ledger_widgets.dart';
 
 TextStyle _body(
   double size, [
   Color colour = Ledger.text,
   FontWeight weight = FontWeight.w400,
 ]) =>
-    LedgerText.bodyText(colour)
+    LedgerType.bodyText(colour)
         .copyWith(fontSize: size, fontWeight: weight, height: 1.35);
 
 /// Rest-screen "Plan next: what's free?" (F2): equipment and muscle filters

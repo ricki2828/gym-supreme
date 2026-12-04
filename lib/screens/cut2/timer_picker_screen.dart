@@ -93,7 +93,7 @@ class _TimerPickerScreenState extends State<TimerPickerScreen> {
                 ChoiceChip(
                   label: Text(
                     p.block.title,
-                    style: LedgerText.bodyText(
+                    style: LedgerType.bodyText(
                       p.block == b ? Ledger.bg : Ledger.text,
                     ).copyWith(fontSize: 14),
                   ),
@@ -222,7 +222,7 @@ class _TimerPickerScreenState extends State<TimerPickerScreen> {
           const SizedBox(height: 12),
           Text(
             'Total ${formatClock(b.totalMs)}',
-            style: LedgerText.caption(Ledger.text2),
+            style: LedgerType.caption(Ledger.text2),
           ),
           const SizedBox(height: 20),
           BigButton(
@@ -276,7 +276,7 @@ class _Stepper extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 6),
     child: Row(
       children: [
-        Expanded(child: Text(label, style: LedgerText.bodyL())),
+        Expanded(child: Text(label, style: LedgerType.bodyL())),
         _Round(
           Icons.remove,
           'Less $label',

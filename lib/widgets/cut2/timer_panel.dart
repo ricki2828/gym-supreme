@@ -158,7 +158,7 @@ class _TimerPanelState extends State<TimerPanel>
             excludeSemantics: true,
             child: Text(
               started ? timerRoundText(b, st) : b.title,
-              style: LedgerText.bodyText(Ledger.text2)
+              style: LedgerType.bodyText(Ledger.text2)
                   .copyWith(fontWeight: FontWeight.w600),
             ),
           ),

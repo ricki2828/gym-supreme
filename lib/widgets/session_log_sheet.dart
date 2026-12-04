@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/view_models.dart';
-import 'ledger/ledger_widgets.dart';
 import 'lit_widgets.dart' show BigButton;
 
 TextStyle _num(double size, [Color colour = Ledger.text]) =>
@@ -13,7 +12,7 @@ TextStyle _body(
   Color colour = Ledger.text,
   FontWeight weight = FontWeight.w400,
 ]) =>
-    LedgerText.bodyText(colour)
+    LedgerType.bodyText(colour)
         .copyWith(fontSize: size, fontWeight: weight, height: 1.35);
 
 TextStyle _cap(double size, [Color colour = Ledger.text3]) =>

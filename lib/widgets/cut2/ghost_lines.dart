@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:gym_engine/cut2.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
-import '../ledger/ledger_widgets.dart';
 
 /// Ghost line under the current set, inside the gym hero tile
 /// (LiveScreen.setExtra, R6): `ink` on the hero, never on the canvas.
@@ -46,7 +45,7 @@ class GhostSetLine extends StatelessWidget {
             Flexible(
               child: Text(
                 text,
-                style: LedgerText.bodyText(colour)
+                style: LedgerType.bodyText(colour)
                     .copyWith(fontSize: 14, fontWeight: FontWeight.w600),
               ),
             ),
@@ -77,7 +76,7 @@ class GhostTotalLine extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Text(
         text,
-        style: LedgerText.bodyText(ink).copyWith(fontWeight: FontWeight.w700),
+        style: LedgerType.bodyText(ink).copyWith(fontWeight: FontWeight.w700),
       ),
     );
   }

@@ -18,7 +18,7 @@ TextStyle _body(
   Color colour = Ledger.text,
   FontWeight weight = FontWeight.w400,
 ]) =>
-    LedgerText.bodyText(colour)
+    LedgerType.bodyText(colour)
         .copyWith(fontSize: size, fontWeight: weight, height: 1.35);
 
 TextStyle _cap(double size, [Color colour = Ledger.text3]) =>
