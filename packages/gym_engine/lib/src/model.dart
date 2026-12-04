@@ -284,6 +284,22 @@ enum Completion {
 /// Where the Done came from (R3).
 enum SetSource { app, lockscreen }
 
+/// How a done set was entered when that is worth keeping (voice logging,
+/// flag `voice`). Only `voice` exists. Additive and optional everywhere
+/// (snapshot key `via`, export key `via`, `set_row.via`): absent = not
+/// recorded. It is NOT a [Completion]: [Completion.fromWire] and the Kotlin
+/// `COMPLETIONS` are strict, a new value would make older builds throw.
+/// The completion stays what the values imply (`tap_unchanged` when equal to
+/// what was shown, `adjusted` otherwise). A later hand edit keeps `via`
+/// (the set WAS logged by voice; its completion then reads `typed`); undo
+/// clears it with the rest of the set.
+enum SetVia {
+  voice;
+
+  /// An unknown future value reads as "not recorded", never an error.
+  static SetVia? fromWire(Object? w) => w == 'voice' ? voice : null;
+}
+
 /// `reps` (load x reps) or `timed` (a timer block, R4).
 enum SetKind { reps, timed }
 
@@ -305,6 +321,7 @@ class SetRecord {
     this.offsetMs,
     this.source = SetSource.app,
     this.blockJson,
+    this.via,
   });
 
   final String setId;
@@ -336,6 +353,9 @@ class SetRecord {
   final bool skipped;
   final SetSource source;
 
+  /// Set by voice logging; null = not recorded (see [SetVia]).
+  final SetVia? via;
+
   /// Timer block definition and round marks for `kind == timed` (R4).
   final String? blockJson;
 
@@ -358,6 +378,7 @@ class SetRecord {
     offsetMs: offsetMs,
     source: source,
     blockJson: blockJson,
+    via: via,
   );
 
   /// Load volume in gram-reps. Timed and skipped sets carry none (R4).
