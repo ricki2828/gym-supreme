@@ -98,7 +98,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
                   card.gymName!,
-                  style: LedgerText.caption(Ledger.text3),
+                  style: LedgerType.caption(Ledger.text3),
                 ),
               ),
             const SizedBox(height: 16),
@@ -153,11 +153,11 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
     final value = v.bestKg == null ? '—' : '${kgText(v.bestKg!)}$_unitSuffix';
     final sub = v.bestKg == null
         ? 'nothing counted yet'
-        : card.ratio != null
-        ? '${card.ratio!.toStringAsFixed(2)} × bodyweight'
-        : v.rough
-        ? 'rough estimate'
-        : '';
+        : [
+            if (v.rough) 'rough',
+            if (card.ratio != null)
+              '${card.ratio!.toStringAsFixed(2)} × bodyweight',
+          ].join(' · ');
     return Semantics(
       container: true,
       label: 'BEST E1RM: $value${sub.isEmpty ? '' : ', $sub'}',
@@ -175,7 +175,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
               child: Text(value, style: LedgerType.displayL(Ledger.heroInk)),
             ),
             if (sub.isNotEmpty)
-              Text(sub, style: LedgerText.caption(Ledger.heroInkMuted)),
+              Text(sub, style: LedgerType.caption(Ledger.heroInkMuted)),
           ],
         ),
       ),
@@ -242,7 +242,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                     : 'One session so far: ${kgText(pts.first.kg)} kg '
                           'e1RM on ${pts.first.date}. A trend needs two.',
                 key: const Key('lift.chart.empty'),
-                style: LedgerText.bodyText(Ledger.text2),
+                style: LedgerType.bodyText(Ledger.text2),
               ),
             )
           else
@@ -281,7 +281,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                 '${kgText(pts[sel].kg)} kg e1RM · ${pts[sel].date} · '
                 '${pts[sel].set}',
                 key: const Key('lift.chart.picked'),
-                style: LedgerText.caption(Ledger.text2)
+                style: LedgerType.caption(Ledger.text2)
                     .copyWith(fontWeight: FontWeight.w700),
               ),
             ),
@@ -329,7 +329,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                           children: [
                             Text(
                               '${n}RM',
-                              style: LedgerText.caption(Ledger.text3),
+                              style: LedgerType.caption(Ledger.text3),
                             ),
                             const SizedBox(height: 2),
                             FittedBox(
@@ -369,7 +369,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 'No sessions yet.',
-                style: LedgerText.bodyText(Ledger.text2),
+                style: LedgerType.bodyText(Ledger.text2),
               ),
             ),
           for (var i = 0; i < shown.length; i++) ...[
@@ -390,13 +390,13 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                   children: [
                     Text(
                       '${shown[i].date} · ${shown[i].gymName}',
-                      style: LedgerText.bodyText().copyWith(
+                      style: LedgerType.bodyText().copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     Text(
                       shown[i].line,
-                      style: LedgerText.caption(Ledger.text2),
+                      style: LedgerType.caption(Ledger.text2),
                     ),
                   ],
                 ),
@@ -448,7 +448,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                       child: Text(
                         '${sets.length} ${sets.length == 1 ? 'set' : 'sets'} '
                         'left out of the stats · review',
-                        style: LedgerText.bodyL(),
+                        style: LedgerType.bodyL(),
                       ),
                     ),
                     Icon(
@@ -464,7 +464,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
             const SizedBox(height: 4),
             Text(
               'Sets in the last 90 days that do not count, and why.',
-              style: LedgerText.caption(Ledger.text2),
+              style: LedgerType.caption(Ledger.text2),
             ),
             for (final s in sets.take(cap)) ...[
               const SizedBox(height: 8),
@@ -479,13 +479,13 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                         children: [
                           Text(
                             '${s.what} · ${s.when}',
-                            style: LedgerText.bodyText().copyWith(
+                            style: LedgerType.bodyText().copyWith(
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           Text(
                             s.reason,
-                            style: LedgerText.caption(Ledger.text2),
+                            style: LedgerType.caption(Ledger.text2),
                           ),
                         ],
                       ),
@@ -505,7 +505,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
             if (sets.length > cap)
               Text(
                 'and ${sets.length - cap} older sets',
-                style: LedgerText.bodyText(Ledger.text2),
+                style: LedgerType.bodyText(Ledger.text2),
               ),
           ],
         ],
@@ -546,7 +546,7 @@ class _Kpi extends StatelessWidget {
           ),
           Text(
             sub.isEmpty ? ' ' : sub,
-            style: LedgerText.caption(Ledger.text2),
+            style: LedgerType.caption(Ledger.text2),
           ),
         ],
       ),
@@ -576,7 +576,7 @@ class _RangeChip extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Container(
-        constraints: const BoxConstraints(minHeight: 44, minWidth: 48),
+        constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: on ? Ledger.text : Colors.transparent,
@@ -584,7 +584,7 @@ class _RangeChip extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: LedgerText.bodyL(on ? Ledger.bg : Ledger.text2),
+          style: LedgerType.bodyL(on ? Ledger.bg : Ledger.text2),
         ),
       ),
     ),
@@ -593,7 +593,7 @@ class _RangeChip extends StatelessWidget {
 
 /// The e1RM line: time on x, kg on y, a dot on the selected point (the
 /// latest by default). One dot per plotted session, joined by a line whose
-/// colour carries the change (success up, error down). [rise] lifts it from
+/// is neutral (shape, not a verdict). [rise] lifts it from
 /// the baseline on load.
 @visibleForTesting
 class TrendPainter extends CustomPainter {
@@ -637,7 +637,7 @@ class TrendPainter extends CustomPainter {
       return baseY + (target - baseY) * rise;
     }
 
-    final colour = pts.last.kg >= pts.first.kg ? Ledger.success : Ledger.error;
+    const colour = Ledger.text2;
     canvas.drawLine(
       Offset(0, size.height - 2),
       Offset(size.width, size.height - 2),

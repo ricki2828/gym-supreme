@@ -228,4 +228,4 @@ From the 3 Dec design review. One line each; tick them off in the app's redesign
 ## Decided 3 Dec (Ricki)
 1. Fonts: all three apps use Saira Extra Condensed + Schibsted Grotesk. Health switches from Barlow Condensed + Manrope.
 2. Gym keeps its workout-type colours, on chips and charts only (section 1, workout-type table). Engine moves to `#B866FF` on dark for contrast.
-3. All three apps get a bottom tab bar (section 3, Navigation). Gym has none today.
+3. All three apps get a bottom tab bar (section 3, Navigation). Gym (4-Dec, Ricki): Today, History, Progress, Settings, the same set as Run; it replaces Gym's old Today/Body/Gyms/Progress bar (body map moves into Progress, Gyms into Settings).

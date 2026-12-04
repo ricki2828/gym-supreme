@@ -301,7 +301,13 @@ class _BodyPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4
       ..strokeJoin = StrokeJoin.round;
-    final untrained = Ledger.text3.withValues(alpha: 0.5);
+    // Untrained: card2 well with a text3 outline (5.7:1 on card, so the
+    // shape clears the 3:1 graphics minimum); trained: the type colour.
+    final ring = Paint()
+      ..color = Ledger.text3
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.3
+      ..strokeJoin = StrokeJoin.round;
     for (final (id, shapes) in parts) {
       if (id == null) continue;
       for (final s in shapes) {
@@ -313,10 +319,14 @@ class _BodyPainter extends CustomPainter {
         }
         if (resting.contains(id)) {
           _hatch(canvas, path);
+          canvas.drawPath(path, seam);
+        } else if (fills[id] case final colour?) {
+          canvas.drawPath(path, Paint()..color = colour);
+          canvas.drawPath(path, seam);
         } else {
-          canvas.drawPath(path, Paint()..color = fills[id] ?? untrained);
+          canvas.drawPath(path, Paint()..color = Ledger.card2);
+          canvas.drawPath(path, ring);
         }
-        canvas.drawPath(path, seam);
       }
     }
   }
@@ -327,8 +337,9 @@ class _BodyPainter extends CustomPainter {
     canvas.clipPath(path);
     final b = path.getBounds();
     canvas.drawRect(b, Paint()..color = ledger ? Ledger.card2 : _hatchGround);
+    // Classic hatch: its ground is a fixed light green, whatever the theme.
     final ink = Paint()
-      ..color = ledger ? Ledger.text3 : Lit.ink
+      ..color = ledger ? Ledger.text3 : Lit.onColour
       ..strokeWidth = 1.3;
     final span = b.width + b.height;
     for (double t = -span; t < span; t += 5) {

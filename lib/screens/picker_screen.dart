@@ -85,7 +85,10 @@ class PickerScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final big = MediaQuery.textScalerOf(context).scale(10) > 12.5;
-    final fills = {for (final m in selected) m: _pickColour};
+    // A Mixed pick has no type colour: draw it mid-light so it reads against
+    // the unlit figure on the dark canvas.
+    final mapPick = plan?.type?.colour ?? Ledger.text2;
+    final fills = {for (final m in selected) m: mapPick};
     final resting = {
       for (final e in days.entries)
         if (e.value.resting && !selected.contains(e.key)) e.key,
@@ -119,6 +122,8 @@ class PickerScreen extends StatelessWidget {
       fills: fills,
       resting: resting,
       noKit: noKit,
+      unlit: Lit.card2,
+      outline: Lit.inkQuiet,
       width: big ? 150 : 176,
       onTapMuscle: onToggleGroup == null
           ? null

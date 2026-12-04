@@ -140,7 +140,7 @@ class ConsistencySection extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: Text(value, style: LedgerType.displayM()),
       ),
-      Text(sub, style: LedgerText.caption(Ledger.text2)),
+      Text(sub, style: LedgerType.caption(Ledger.text2)),
     ],
   );
 
@@ -177,7 +177,7 @@ class _LegendDot extends StatelessWidget {
         decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
       ),
       const SizedBox(width: 6),
-      Text(label, style: LedgerText.caption(Ledger.text2)),
+      Text(label, style: LedgerType.caption(Ledger.text2)),
     ],
   );
 }
@@ -263,7 +263,7 @@ class MuscleSetsSection extends StatelessWidget {
                   Expanded(
                     child: Text(
                       r.name,
-                      style: LedgerText.bodyText().copyWith(
+                      style: LedgerType.bodyText().copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
