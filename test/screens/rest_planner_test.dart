@@ -176,15 +176,29 @@ void main() {
     testWidgets('more is one collapsed line; a tap opens it', (tester) async {
       phone(tester);
       await tester.pumpWidget(host(planner: fakePlanner()));
-      expect(find.byKey(const Key('planner.row.cable-cross')), findsNothing);
-      await tester.ensureVisible(find.byKey(const Key('planner.more')));
-      await tester.tap(find.byKey(const Key('planner.more')));
-      await tester.pump();
-      expect(find.byKey(const Key('planner.row.cable-cross')), findsOneWidget);
+      final more = find.byKey(const Key('planner.more'));
+      final row = find.byKey(const Key('planner.row.cable-cross'));
+      expect(row, findsNothing);
+      final before = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('planner.row.'),
+      );
+      final collapsed = before.evaluate().length;
+      // It sits below the fold on this surface: scroll to it and settle first.
+      await tester.ensureVisible(more);
+      await tester.pumpAndSettle();
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(row, findsOneWidget);
+      expect(before.evaluate().length, collapsed + 1, reason: 'one more row');
       expect(find.byKey(const Key('planner.next.cable-cross')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('planner.more')));
-      await tester.pump();
-      expect(find.byKey(const Key('planner.row.cable-cross')), findsNothing);
+      await tester.ensureVisible(more);
+      await tester.pumpAndSettle();
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(row, findsNothing);
+      expect(before.evaluate().length, collapsed);
     });
 
     testWidgets('only one group present: no empty cards', (tester) async {

@@ -46,10 +46,17 @@ class _Hero extends StatelessWidget {
 
 /// Under a dumbbell weight on the hero: who the number belongs to (D1). A
 /// two-dumbbell glyph and "EACH HAND", then the both-hands total in words so
-/// 20 and 40 can't be mixed up. Short phones at big text hide it (see tight).
+/// 20 and 40 can't be mixed up. [compact] (a short screen) drops the
+/// sentence and keeps the tag; the zones layout hides both at big text on a
+/// short phone (see tight), where DONE's caption says "each hand".
 class _EachHand extends StatelessWidget {
-  const _EachHand({required this.loadG});
+  const _EachHand({required this.loadG, this.compact = false});
   final int? loadG;
+  final bool compact;
+
+  /// Screens shorter than this (dp) get the compact tag.
+  static bool shortScreen(BuildContext context) =>
+      MediaQuery.sizeOf(context).height < 700;
   @override
   Widget build(BuildContext context) {
     final g = loadG;
@@ -78,7 +85,7 @@ class _EachHand extends StatelessWidget {
             ],
           ),
         ),
-        if (g != null) ...[
+        if (g != null && !compact) ...[
           const SizedBox(height: 6),
           Text(
             'Weight of one dumbbell · ${kg(g * 2)} kg both hands together',
@@ -626,7 +633,12 @@ class LiveScreen extends StatelessWidget {
                       ),
                       if (view.unit == LoadUnit.kgEach) ...[
                         const SizedBox(height: 6),
-                        Center(child: _EachHand(loadG: view.loadG)),
+                        Center(
+                          child: _EachHand(
+                            loadG: view.loadG,
+                            compact: _EachHand.shortScreen(context),
+                          ),
+                        ),
                       ],
                       if (view.plateLine != null) ...[
                         const SizedBox(height: 6),
@@ -889,7 +901,12 @@ class LiveScreen extends StatelessWidget {
                             // "each hand" and there is no room for the tag.
                             if (view.unit == LoadUnit.kgEach && !tight) ...[
                               const SizedBox(height: 4),
-                              Center(child: _EachHand(loadG: view.loadG)),
+                              Center(
+                                child: _EachHand(
+                                  loadG: view.loadG,
+                                  compact: _EachHand.shortScreen(context),
+                                ),
+                              ),
                             ],
                             if (view.plateLine != null)
                               Text(
