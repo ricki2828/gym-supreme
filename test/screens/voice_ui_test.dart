@@ -320,11 +320,29 @@ void main() {
         tzOffsetMin: 480,
         tick: const Duration(days: 1),
       );
+      // Never rely on suggest's order: put a dumbbell lift (unit ea) first.
+      final plan = engine.suggest(
+        gymId: g.id,
+        muscleIds: const ['chest', 'front-delts', 'side-delts', 'triceps'],
+        typeId: 'push',
+      );
+      final at = plan.items.indexWhere((x) => x.unit == eng.LoadUnit.ea);
+      expect(
+        at,
+        greaterThanOrEqualTo(0),
+        reason: 'a dumbbell lift in ${plan.items.map((x) => x.name).toList()}',
+      );
       await rack.start(
-        engine.suggest(
-          gymId: g.id,
-          muscleIds: const ['chest', 'front-delts', 'side-delts', 'triceps'],
-          typeId: 'push',
+        eng.SessionPlan(
+          gymId: plan.gymId,
+          typeId: plan.typeId,
+          muscles: plan.muscles,
+          uncovered: plan.uncovered,
+          estimatedMinutes: plan.estimatedMinutes,
+          items: [
+            plan.items[at],
+            ...plan.items.where((x) => x != plan.items[at]),
+          ],
         ),
       );
       await rack.load(1);
