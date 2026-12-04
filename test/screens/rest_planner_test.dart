@@ -173,6 +173,59 @@ void main() {
       expect(find.byKey(const Key('planner.row.cable-fly')), findsOneWidget);
     });
 
+    testWidgets('Just done: the check is an Icon, never the character', (
+      tester,
+    ) async {
+      phone(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: gymTheme(),
+          home: LiveScreen(
+            view: liveView(
+              restLeftS: 75,
+              justDone: 'Dumbbell bench press · set 3 of 3',
+            ),
+            onSkipRest: () {},
+            onFinish: () {},
+            restPlanner: fakePlanner(),
+          ),
+        ),
+      );
+      final line = find.byKey(const Key('rest.just_done'));
+      expect(line, findsOneWidget);
+      final text = tester.widget<Text>(line).textSpan!.toPlainText();
+      expect(text, startsWith('Just done: Dumbbell bench press · set 3 of 3'));
+      for (final glyph in ['\u2713', '\u2714', '\u2192']) {
+        expect(text, isNot(contains(glyph)), reason: 'font has no $glyph');
+      }
+      expect(
+        find.descendant(of: line, matching: find.byIcon(Icons.check_rounded)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('swap and not-today reasons wrap in full at 1.3x', (
+      tester,
+    ) async {
+      screen(tester, 360, 900, scale: 1.3);
+      await tester.pumpWidget(host(planner: fakePlanner()));
+      for (final id in ['pushup-w', 'bb-ohp']) {
+        final f = find.descendant(
+          of: find.byKey(Key('planner.row.$id')),
+          matching: find.byType(Text),
+        );
+        final reason = tester
+            .widgetList<Text>(f)
+            .firstWhere(
+              (t) =>
+                  (t.data ?? '').contains('instead of') ||
+                  (t.data ?? '').contains('already did'),
+            );
+        expect(reason.maxLines, isNull, reason: id);
+        expect(reason.overflow, isNot(TextOverflow.ellipsis), reason: id);
+      }
+    });
+
     testWidgets('more is one collapsed line; a tap opens it', (tester) async {
       phone(tester);
       await tester.pumpWidget(host(planner: fakePlanner()));

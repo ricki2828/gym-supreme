@@ -483,12 +483,25 @@ class _HalveCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      '\u2192 ${lines[i].to}',
-                      style: body.copyWith(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const ExcludeSemantics(
+                          child: Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 16,
+                            color: Ledger.text,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          lines[i].to,
+                          style: body.copyWith(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

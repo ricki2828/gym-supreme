@@ -2667,12 +2667,30 @@ class _RestScreen extends StatelessWidget {
                   ),
                   if (view.justDone != null) ...[
                     const SizedBox(height: 8),
-                    Text(
-                      'Just done: ${view.justDone} \u2713',
-                      key: const Key('rest.just_done'),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: _body(14, Ledger.heroInkMuted, FontWeight.w600),
+                    // The check is an Icon, not the character: the Ledger
+                    // body font has no glyph for it (it drew a box).
+                    Semantics(
+                      label: 'Just done: ${view.justDone}',
+                      excludeSemantics: true,
+                      child: Text.rich(
+                        TextSpan(
+                          text: 'Just done: ${view.justDone} ',
+                          children: const [
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.middle,
+                              child: Icon(
+                                Icons.check_rounded,
+                                size: 16,
+                                color: Ledger.heroInkMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                        key: const Key('rest.just_done'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _body(14, Ledger.heroInkMuted, FontWeight.w600),
+                      ),
                     ),
                   ],
                 ],

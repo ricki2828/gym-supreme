@@ -498,10 +498,14 @@ class _RestPlannerState extends State<RestPlanner> {
                     FontWeight.w800,
                   ),
                 ),
+                // The reason IS the point of a swap / not-today row: it wraps
+                // in full. Other sublines stop at two lines.
                 Text(
                   sub,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: c.reason != null ? null : 2,
+                  overflow: c.reason != null
+                      ? TextOverflow.visible
+                      : TextOverflow.ellipsis,
                   style: _body(13, muted ? Ledger.text3 : Ledger.text2),
                 ),
               ],

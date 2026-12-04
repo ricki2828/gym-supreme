@@ -43,7 +43,7 @@ void main() {
         to: '18 kg',
       ),
       HalveLineView(
-        name: 'Barbell Bench Press - Medium Grip Dumbbell Variation Long Name',
+        name: 'Barbell Bench Press - Medium Grip',
         logged: 'logged 3 sets · 32 kg each hand',
         to: '16 kg',
       ),
