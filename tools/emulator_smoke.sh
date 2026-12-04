@@ -7,6 +7,7 @@ APK="${1:?apk}"; PKG="${2:?package}"
 . "$(dirname "$0")/emulator_common.sh"
 boot_wait
 sdk="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
+phase "install"
 adb logcat -c || true
 adb install -r "$APK"
 if ! launch "$PKG"; then
@@ -16,10 +17,12 @@ fatal_check "$PKG" launch
 line="$(marker_line)"
 [ -n "$line" ] || { echo "no install-marker log line from MainActivity" >&2; timeout 60 adb logcat -d | tail -n 100; exit 1; }
 echo "$line"
+phase "The builds cut-2 flags match GSFEATURES (CI env repo va"
 # The build's cut-2 flags match GS_FEATURES (CI env; repo variable, default empty = all off).
 feat="$(timeout 30 adb logcat -d -s flutter:I | grep -o 'GymSupreme/features.*' | tail -1 || true)"
 [ -n "$feat" ] || { echo "::error::no GymSupreme/features line" >&2; exit 1; }
 echo "$feat"
+phase "Native flags (N0): GSFEATURES decoded from BuildConfig."
 # Native flags (N0): GS_FEATURES decoded from BuildConfig.DART_DEFINES (the same --dart-define list).
 nfeat="$(timeout 30 adb logcat -d -s GymSupreme/features:I | grep -o 'native .*' | tail -1 || true)"
 [ -n "$nfeat" ] || { echo "::error::no native GymSupreme/features line" >&2; exit 1; }
@@ -48,10 +51,12 @@ for f in $flag_names; do
   grep -q " $f=$want" <<< " ${feat#GymSupreme/features }" || { echo "::error::feature $f should be $want (GS_FEATURES='${GS_FEATURES:-}'): $feat" >&2; exit 1; }
   grep -q " $f=$want" <<< " ${nfeat#native }" || { echo "::error::native feature $f should be $want (GS_FEATURES='${GS_FEATURES:-}'): $nfeat" >&2; exit 1; }
 done
+phase "The bundled SQLite loads (lib/app/dbprobe.dart, printed"
 # The bundled SQLite loads (lib/app/db_probe.dart, printed at startup on the flutter tag).
 db="$(timeout 30 adb logcat -d -s flutter:I | grep -E 'GymSupreme/db (ok|FAILED)' | tail -1 || true)"
 case "$db" in *"GymSupreme/db ok"*) echo "$db";; *) echo "::error::SQLite did not load on API $sdk: ${db:-no GymSupreme/db line}" >&2; exit 1;; esac
 
+phase "S5: the WorkoutService starts as a specialUse foregroun"
 # S5: the WorkoutService starts as a specialUse foreground service from the visible activity,
 # shows its notification and fires a self-test cue 3 s in, then stops itself after 20 s. The
 # dogfood build has no run-as, so the evidence is the GymSupreme/service log (one JSON line per
@@ -80,6 +85,7 @@ e2e_wait() { # e2e_wait <step> <seconds>: fails fast on an error or refused step
   echo "e2e: no $1 step within $2 s" >&2; e2e_lines | tail -n 12 >&2; timeout 60 adb logcat -d | tail -n 60 >&2; exit 1
 }
 
+phase "Notification ask (t3x, 0.1.1): on a fresh install the a"
 # Notification ask (t3x, 0.1.1): on a fresh install the app's one-time ask must show the system
 # permission dialog on API 33+ (and resolve without one below 33). Runs BEFORE any pm grant.
 ask_lines() { timeout 30 adb logcat -d -s GymSupreme/service:I | grep -E '"event":"notif_request' || true; }
@@ -131,6 +137,7 @@ stopped="$(wait_for '"event":"service_stopped".*"reason":"selftest_done"' 40)" |
 echo "S5 stop: $stopped"
 fatal_check "$PKG" service
 
+phase "Session path (phase-1 exit: rest alert covered, crash-s"
 # Session path (phase-1 exit: rest alert covered, crash-safe resume). A schema-v1 snapshot goes
 # through LiveSession as Dart sends it: journal line, service start, 3 s rest, alert. Then the
 # process is killed and relaunched: the journal must be found. Then finish + delete.
@@ -156,6 +163,7 @@ done
 echo "session notification: $noti"
 sfg="$(adb shell dumpsys activity services "$PKG" | tr -d '\r' | grep -E 'isForeground=true' | head -1 || true)"
 [ -n "$sfg" ] || { echo "session: service is not foreground" >&2; exit 1; }
+phase "L1 lock-screen Done (0.3): the selftest takes the notif"
 # L1 lock-screen Done (0.3): the selftest takes the notification's own Done PendingIntent, closes
 # the activity (Flutter detaches), and 5 s later, with the screen off, fires it twice (double
 # tap) and once more after the notification moved on (stale). lockdone on: exactly one set is
@@ -239,6 +247,7 @@ if [ "$lockdone" = 1 ]; then
   fatal_check "$PKG" "lock-screen Done after a pick"
 fi
 
+phase "Starting weights (0.3 S1), before the flows below log a"
 # Starting weights (0.3 S1), before the flows below log anything: a 20 kg starting weight on a chest lift
 # with no history must be the planned load and the live set's target; the workout is discarded
 # and the weight cleared, so nothing is left behind for the flows below.
@@ -255,6 +264,7 @@ fatal_check "$PKG" "e2e start_weight"
 
 # Phase-1 exit e2e (lib/app/e2e_driver.dart): the real Dart flow through LiveController, the
 # SQLite store and the WorkoutService, driven by the gym_e2e launch extra (dogfood/debug only).
+phase "Each command carries a nonce that the driver echoes in"
 # Each command carries a nonce that the driver echoes in every line: only lines from THIS
 # command count, so a failed `logcat -c` cannot produce a false pass.
 adb logcat -c || true
@@ -286,6 +296,7 @@ e2e_lines | sed 's/^/e2e resume: /'
 e2e_lines | grep '"step":"recover"' | grep -q '"action":"offerResume"' || { echo "e2e: the killed workout was not offered for resume" >&2; exit 1; }
 [ "$(e2e_lines | grep '"step":"finish"' | e2e_field uuid)" = "$started_uuid" ] || { echo "e2e: resumed a different workout than the one killed" >&2; exit 1; }
 fatal_check "$PKG" "e2e resume"
+phase "Discard (0.2.1 D2): start, log 2 sets, discard (pause,"
 # Discard (0.2.1 D2): start, log 2 sets, discard (pause, then delete the journal). The journal is
 # gone, nothing is stored, the service accepts a fresh start (no already_running), and a
 # force-stop + relaunch finds no Resume and no new workout.
@@ -338,6 +349,7 @@ h="$(e2e_lines | grep '"step":"history"')"
 [ "$(count_of <<< "$h")" = "$count_before" ] && grep -q '"pending_journal":false' <<< "$h" \
   || { echo "::error::API $sdk: after relaunch the discarded workout came back: $h" >&2; exit 1; }
 fatal_check "$PKG" "after discard relaunch"
+phase "Stale start (WorkoutService.onStartCommand): startSessi"
 # Stale start (WorkoutService.onStartCommand): startSession + paused submit with no await between.
 # The queued start callback must go idle (start_ignored stale=true), leaving no foreground service.
 adb logcat -c || true
@@ -364,6 +376,7 @@ if grep -q 'isForeground=true' <<< "$svcs"; then
   adb shell dumpsys activity services "$PKG" | tr -d '\r' | head -n 30 >&2; exit 1
 fi
 fatal_check "$PKG" "e2e stale_start"
+phase "Delete (0.2.1 D3): two quick workouts, the second delet"
 # Delete (0.2.1 D3): two quick workouts, the second deleted. It must leave history (the driver
 # checks history, not isStored, which stays true for deleted workouts), the export must hold its
 # tombstone, and a force-stop + relaunch must not bring it back (recovery must not re-save it).
@@ -401,6 +414,7 @@ wl="$(sed -n 's/.*"workout_uuids":\(\[[^]]*\]\).*/\1/p' <<< "$ex" | head -1)"
 has_uuid "$kept_uuid" "$wl" && ! has_uuid "$deleted_uuid" "$wl" \
   || { echo "::error::API $sdk: export workouts wrong (kept missing or deleted present): $ex" >&2; exit 1; }
 fatal_check "$PKG" "after delete relaunch"
+phase "Live reorder (R1, 0.3.0): log a set, send the current e"
 # Live reorder (R1, 0.3.0): log a set, send the current exercise "later", kill the app. The journal
 # must come back with the same order, the same current exercise and the logged set still inside its
 # exercise (it moved with it), and Resume must show that exercise.
@@ -456,6 +470,7 @@ wr="$(e2e_lines | grep '"step":"reorder_resumed"')"
 grep -q '"at_end":true' <<< "$wr" \
   || { echo "::error::API $sdk: What's next? gone after the kill: $wr" >&2; exit 1; }
 fatal_check "$PKG" "e2e whatsnext"
+phase "Rest alert with notifications DENIED (t3x, 0.1.1): plan"
 # Rest alert with notifications DENIED (t3x, 0.1.1): plan 6.2 says the service itself buzzes
 # and plays the tone, so a refused permission must not silence the rest. API 33+ only (below
 # 33 the permission does not exist). Revoking kills the app; the e2e run starts it again.
@@ -476,6 +491,7 @@ if [ "$sdk" -ge 33 ]; then
   grep -q 'POST_NOTIFICATIONS: granted=false' <<< "$pkgd" || { echo "::error::API $sdk: permission was not actually denied during the check" >&2; exit 1; }
   fatal_check "$PKG" "rest alert, notifications denied"
 fi
+phase "Restore drill (0.2 item 5b, review P1-7), API 34 only:"
 # Restore drill (0.2 item 5b, review P1-7), API 34 only: Android Auto Backup through the local
 # transport, uninstall (wipes app data), reinstall, restore, then the workouts logged above must
 # come back through files/backup/gym-snapshot.db (the only file the rules back up).

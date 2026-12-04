@@ -42,6 +42,7 @@ fresh_install() {
 adb shell bmgr enable false > /dev/null 2>&1 || true  # no restore-at-install from the smoke's backup
 fresh_install
 
+phase "1. Picker opens, BACK resolves it as cancelled on both"
 # 1. Picker opens, BACK resolves it as cancelled on both sides.
 adb logcat -c || true
 e2e_cmd pick
@@ -58,6 +59,7 @@ e2e_lines | grep '"step":"pick"' | grep -q '"result":"null"' || { echo "::error:
 echo "import picker ok"
 fatal_check "$PKG" "import picker"
 
+phase "2. Round trip through uninstall. Every capture below en"
 # 2. Round trip through uninstall. Every capture below ends in `|| true` so a miss reaches its
 # ::error:: line instead of dying silently under set -e/pipefail; fatal_check runs before every
 # `logcat -c` so no crash line is wiped unread.
@@ -100,6 +102,7 @@ echo "import: $imp"
 [ "$(num_of digest <<< "$imp" || true)" = "$d_before" ] && [ "$(num_of count <<< "$imp" || true)" = "$c_before" ] \
   || { echo "::error::API $sdk import: history after import differs from before uninstall: $imp (before digest $d_before)" >&2; exit 1; }
 fatal_check "$PKG" "import"
+phase "Workouts deleted on the old install are not in the expo"
 # Workouts deleted on the old install are not in the export, so they cannot come back; this
 # guards the export side. The tombstone skip itself is checked next.
 adb logcat -c || true
@@ -109,6 +112,7 @@ ex="$(grab export)"
 for u in "${deleted[@]}"; do
   ! grep -qF "\"$u\"" <<< "$ex" || { echo "::error::API $sdk import: deleted workout $u came back: $ex" >&2; exit 1; }
 done
+phase "Tombstone: delete one imported workout here, import the"
 # Tombstone: delete one imported workout here, import the same bundle again: it stays deleted.
 adb logcat -c || true
 e2e_cmd delete_one
