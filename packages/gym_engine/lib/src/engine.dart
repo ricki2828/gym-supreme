@@ -1042,7 +1042,9 @@ class GymEngine implements GymApi {
       if (inSession && !filter.includePlanned) continue;
       final todays = e.primary.any(today.contains);
       final rested = e.primary.every((m) => !(status[m]?.resting ?? false));
-      if (!(todays || (filter.scope == PlanScope.anyRested && rested))) {
+      if (!(todays ||
+          filter.scope == PlanScope.all ||
+          (filter.scope == PlanScope.anyRested && rested))) {
         continue;
       }
       rows.add((e, todays));
@@ -1071,6 +1073,27 @@ class GymEngine implements GymApi {
       if (a.$1.isCompound != b.$1.isCompound) return a.$1.isCompound ? -1 : 1;
       return a.$1.name.compareTo(b.$1.name);
     });
+    // U1/U2 grouping inputs: what is resting, what already did its share
+    // today (done sets, primary muscle), and what a swap could replace.
+    final muscleNames = {for (final m in catalog.muscles) m.id: m.name};
+    final restingLast = <String, int>{
+      for (final st in status.values)
+        if (st.resting && st.lastTrainedAtMs != null)
+          st.muscleId: st.lastTrainedAtMs!,
+    };
+    final hardToday = <String, int>{};
+    final remaining = <PlanRemaining>[];
+    for (final x in session.exercises) {
+      final ex = catalog.exercise(x.exerciseId);
+      if (ex == null) continue;
+      final doneN = x.sets.where((q) => q.state == SetState.done).length;
+      for (final m in ex.primary) {
+        hardToday[m] = (hardToday[m] ?? 0) + doneN;
+      }
+      if (pending.contains(x.exerciseId) && !x.anyLogged) {
+        remaining.add(PlanRemaining(x.exerciseId, ex.name, ex.primary));
+      }
+    }
     final out = <PlanCandidate>[];
     for (final (e, todays) in rows.take(max(0, filter.limit))) {
       final unit = unitFor(e);
@@ -1079,6 +1102,15 @@ class GymEngine implements GymApi {
         for (final id in _usedKit(e, kit))
           if (id != bodyweight) catalog.equipmentById(id)?.name ?? id,
       ];
+      final cls = classifyPlanCandidate(
+        inPlan: pending.contains(e.id),
+        primary: e.primary,
+        muscleNames: muscleNames,
+        restingLastMs: restingLast,
+        hardSetsToday: hardToday,
+        remaining: remaining,
+        tzOffsetMin: _tz(),
+      );
       out.add(
         PlanCandidate(
           exerciseId: e.id,
@@ -1091,6 +1123,9 @@ class GymEngine implements GymApi {
           done: logged.contains(e.id) && !pending.contains(e.id),
           last: last,
           lastLine: last == null ? null : _lastLine(last.sets, unit),
+          group: cls.group,
+          reason: cls.reason,
+          replacesExerciseId: cls.replacesExerciseId,
         ),
       );
     }

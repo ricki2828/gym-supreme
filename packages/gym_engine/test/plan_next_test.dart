@@ -288,6 +288,51 @@ void main() {
       },
     );
 
+    test('scope all lists every lift, each with a group and its reason', () {
+      final s = session();
+      final c = r.engine.planNextCandidates(
+        gymId: r.g1,
+        session: s,
+        filter: const PlanNextFilter(
+          scope: PlanScope.all,
+          includePlanned: true,
+          limit: 1000,
+        ),
+      );
+      final any = r.engine.planNextCandidates(
+        gymId: r.g1,
+        session: s,
+        filter: const PlanNextFilter(
+          scope: PlanScope.anyRested,
+          includePlanned: true,
+          limit: 1000,
+        ),
+      );
+      expect(c.length, greaterThanOrEqualTo(any.length));
+      for (final x in c) {
+        expect(
+          x.group == PlanGroup.inPlan,
+          x.inPlan,
+          reason: '${x.name}: in plan <=> inPlan group',
+        );
+        expect(
+          x.reason != null,
+          x.group == PlanGroup.goodSwap || x.group == PlanGroup.notToday,
+          reason: x.name,
+        );
+        expect(
+          x.replacesExerciseId != null,
+          x.group == PlanGroup.goodSwap,
+          reason: x.name,
+        );
+      }
+      final swaps = c.where((x) => x.group == PlanGroup.goodSwap);
+      final inSession = {for (final e in s.exercises) e.exerciseId};
+      for (final x in swaps) {
+        expect(inSession, contains(x.replacesExerciseId), reason: x.name);
+      }
+    });
+
     test('equipment filter', () {
       final c = r.engine.planNextCandidates(
         gymId: r.g1,
