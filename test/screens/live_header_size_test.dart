@@ -1,0 +1,65 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/rendering.dart';
+import 'package:gym_supreme/screens/live_screen.dart';
+import 'package:supreme_ui/supreme_ui.dart';
+
+import 'live_fixtures.dart';
+
+/// The live header's count line ('LIFT 1 OF 5 · SET 3 OF 3' or the short
+/// 'SET 3 OF 3') must stay readable: effective size (font size times the
+/// FittedBox scale that is really applied) >= 13.
+void main() {
+  final line = find.textContaining(
+    RegExp(r'^(LIFT \d+ OF \d+ · )?SET \d+ OF \d+$'),
+  );
+  for (final width in [320.0, 360.0]) {
+    for (final scale in [1.0, 1.3]) {
+      testWidgets('live header count line >= 13 sp: ${width}dp x$scale', (
+        t,
+      ) async {
+        t.view.physicalSize = Size(width * 2, 1600);
+        t.view.devicePixelRatio = 2;
+        t.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(t.view.reset);
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+        await t.pumpWidget(
+          MaterialApp(
+            theme: gymTheme(),
+            home: LiveScreen(
+              view: liveView(canSwap: true),
+              onReps: (_) {},
+              onLoad: (_) {},
+              onDone: () {},
+              onRestDelta: (_) {},
+              onSkipRest: () {},
+              onReorder: (_, _) {},
+              onDoLater: () {},
+              onPickNext: (_) {},
+              onChangeOrder: () {},
+              onPause: () {},
+              onFinish: () {},
+              onDiscard: () {},
+              onRestPlanDelta: (_) {},
+              onOpenLog: () {},
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect(line, findsOneWidget, reason: 'the header count line is built');
+        final rp = t.renderObject<RenderParagraph>(line);
+        final style = (t.widget<Text>(line).style)!;
+        // Painted width / laid-out width = the FittedBox scale in effect
+        // (getRect maps through the paint transforms).
+        final shown = t.getRect(line).width / rp.size.width;
+        final effective = style.fontSize! * shown;
+        expect(
+          effective,
+          greaterThanOrEqualTo(13),
+          reason:
+              '${(t.widget<Text>(line).data)} at ${effective.toStringAsFixed(1)} sp',
+        );
+      });
+    }
+  }
+}
