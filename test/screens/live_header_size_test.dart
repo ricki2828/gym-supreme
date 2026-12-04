@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
@@ -47,11 +47,14 @@ void main() {
         );
         await t.pumpAndSettle();
         expect(line, findsOneWidget, reason: 'the header count line is built');
-        final rp = t.renderObject<RenderParagraph>(line);
+        // Text with a semanticsLabel is wrapped in a Semantics node: take the
+        // paragraph itself.
+        final para = find.descendant(of: line, matching: find.byType(RichText));
+        final rp = t.renderObject<RenderParagraph>(para);
         final style = (t.widget<Text>(line).style)!;
         // Painted width / laid-out width = the FittedBox scale in effect
         // (getRect maps through the paint transforms).
-        final shown = t.getRect(line).width / rp.size.width;
+        final shown = t.getRect(para).width / rp.size.width;
         final effective = style.fontSize! * shown;
         expect(
           effective,
