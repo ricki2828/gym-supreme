@@ -413,6 +413,14 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get
+      - name: Throwaway debug keystore (the dogfood signing config falls back to the debug key, which a fresh runner lacks)
+        # Not a secret: the standard Android debug credentials, generated on the runner and thrown
+        # away with it. build.gradle.kts signing is untouched.
+        run: |
+          mkdir -p "$HOME/.config/.android"
+          keytool -genkeypair -keystore "$HOME/.config/.android/debug.keystore" \
+            -storepass android -keypass android -alias androiddebugkey \
+            -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 365
       - name: Build the dogfood APK with only these flags (arm64, R8, debug-signed)
         run: |
           echo "GS_FEATURES for this build: '${GS_FEATURES:-none (all off)}'"
