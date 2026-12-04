@@ -281,6 +281,38 @@ void main() {
       });
     }
 
+    testWidgets('an empty week shows a dash and reads "no volume"', (
+      tester,
+    ) async {
+      final base = detailOf(sixWeeks(), bench);
+      final v = LiftDetailView(
+        card: base.card,
+        unit: base.unit,
+        nowMs: base.nowMs,
+        points: base.points,
+        repMaxes: base.repMaxes,
+        sessions: base.sessions,
+        bestKg: base.bestKg,
+        weekVolumeKg: 0,
+        avg4WeekKg: 4200,
+      );
+      await pump(tester, v);
+      final tile = find.byKey(const Key('lift.kpi.volume'));
+      await reveal(tester, tile);
+      expect(
+        find.descendant(of: tile, matching: find.text('—')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: tile, matching: find.text('0 KG')),
+        findsNothing,
+      );
+      expect(
+        tester.getSemantics(tile),
+        matchesSemantics(label: contains('no volume')),
+      );
+    });
+
     testWidgets('a lift with nothing counted shows dashes, not zeros', (
       tester,
     ) async {
