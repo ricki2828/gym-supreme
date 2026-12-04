@@ -1164,7 +1164,7 @@ class _ZoneButton extends StatelessWidget {
       style: OutlinedButton.styleFrom(
         foregroundColor: ink,
         backgroundColor: Ledger.card2,
-        minimumSize: const Size(0, 44),
+        minimumSize: const Size(0, 48),
         side: BorderSide.none,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(LedgerRadius.button),
@@ -1227,7 +1227,7 @@ class _RestPillState extends State<_RestPill> {
         style: OutlinedButton.styleFrom(
           foregroundColor: ink,
           backgroundColor: Ledger.card2,
-          minimumSize: const Size(0, 44),
+          minimumSize: const Size(0, 48),
           side: BorderSide.none,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(LedgerRadius.button),
@@ -1381,7 +1381,7 @@ class _NextStrip extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Ledger.text,
                       backgroundColor: Ledger.card2,
-                      minimumSize: const Size(0, 44),
+                      minimumSize: const Size(0, 48),
                       side: BorderSide.none,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(
@@ -2426,6 +2426,11 @@ class _RestScreen extends StatelessWidget {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Buzz and a tone when it ends, even locked.',
+                    style: LedgerType.caption(Ledger.heroInkMuted),
+                  ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
@@ -2732,7 +2737,7 @@ class _UpNextCardState extends State<_UpNextCard> {
       style: OutlinedButton.styleFrom(
         foregroundColor: on ? Ledger.bg : Ledger.text,
         backgroundColor: on ? Ledger.text : Ledger.card2,
-        minimumSize: const Size(0, 44),
+        minimumSize: const Size(0, 48),
         padding: const EdgeInsets.symmetric(horizontal: 6),
         side: BorderSide.none,
         shape: RoundedRectangleBorder(

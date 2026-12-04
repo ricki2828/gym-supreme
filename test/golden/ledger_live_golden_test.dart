@@ -29,7 +29,10 @@ void main() {
     final home = build();
     await tester.pumpWidget(ledgerWrap(home, reduceMotion: reduce));
     // A running TimerPanel ticks forever: pump a frame, don't settle.
-    if (settle) {
+    if (reduce) {
+      // Reduce motion: one frame is the final state; nothing to settle.
+      await tester.pump();
+    } else if (settle) {
       await tester.pumpAndSettle();
     } else {
       await tester.pump(const Duration(milliseconds: 50));

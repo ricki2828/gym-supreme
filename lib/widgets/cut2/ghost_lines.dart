@@ -6,16 +6,10 @@ import 'package:supreme_ui/supreme_ui.dart';
 /// (LiveScreen.setExtra, R6): `ink` on the hero, never on the canvas.
 /// Renders nothing when there is no ghost (first session at this gym).
 class GhostSetLine extends StatelessWidget {
-  const GhostSetLine({
-    super.key,
-    required this.line,
-    this.perHand = false,
-    this.ink = Ledger.heroInk,
-  });
+  const GhostSetLine({super.key, required this.line, this.perHand = false});
 
   final SetGhostLine? line;
   final bool perHand;
-  final Color ink;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +22,8 @@ class GhostSetLine extends StatelessWidget {
       GhostVerdict.behind => Icons.arrow_drop_down,
       _ => null,
     };
-    final colour = ink == Ledger.heroInk ? Ledger.heroInkMuted : ink;
+    const ink = Ledger.heroInk;
+    const colour = Ledger.heroInkMuted;
     return Semantics(
       label: ghostSetSemantics(l),
       excludeSemantics: true,

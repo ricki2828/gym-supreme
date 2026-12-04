@@ -221,7 +221,7 @@ class _TimerPickerScreenState extends State<TimerPickerScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Total ${formatClock(b.totalMs)}',
+            'Total ${formatClock(b.totalMs)}. Buzzes with the screen off.',
             style: LedgerType.caption(Ledger.text2),
           ),
           const SizedBox(height: 20),

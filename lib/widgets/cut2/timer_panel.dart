@@ -20,7 +20,6 @@ class TimerPanel extends StatefulWidget {
     this.onStart,
     this.onRound,
     this.onFinish,
-    this.ink = Ledger.text,
     this.accent = Ledger.success,
   });
 
@@ -43,7 +42,6 @@ class TimerPanel extends StatefulWidget {
 
   /// Stop early, or log the block at the end.
   final VoidCallback? onFinish;
-  final Color ink;
 
   /// The running dot beside the phase name. Data, never a fill.
   final Color accent;
@@ -109,7 +107,6 @@ class _TimerPanelState extends State<TimerPanel>
     final big = formatClock(
       st.phase == TimerPhase.done ? 0 : st.phaseRemainingMs,
     );
-    final ink = widget.ink;
     return LedgerCard(
       margin: EdgeInsets.zero,
       child: Column(
@@ -145,7 +142,7 @@ class _TimerPanelState extends State<TimerPanel>
               alignment: Alignment.centerLeft,
               child: Text(
                 big,
-                style: LedgerType.displayXL(ink).copyWith(fontSize: 72),
+                style: LedgerType.displayXL(Ledger.text).copyWith(fontSize: 72),
               ),
             ),
           ),

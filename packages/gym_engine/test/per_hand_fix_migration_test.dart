@@ -159,6 +159,32 @@ void main() {
       }
     }
     expect(setRows(store, w.uuid), setRows(manual, w.uuid));
+    // Best e1RM and PBs, from the same calls the lift page reads
+    // (StrengthAnalysis.bestFor / pbHistory / liftDetail), per halved lift.
+    StrengthAnalysis analysis(SqliteStore st) => StrengthAnalysis(
+      workouts: st.workouts(),
+      catalog: catalog,
+      nowMs: now,
+      deletedUuids: st.deletedWorkoutUuids().toSet(),
+    );
+    final halvedA = analysis(store);
+    final manualA = analysis(manual);
+    for (final l in card) {
+      final h = halvedA.bestFor(l.exerciseId);
+      final m = manualA.bestFor(l.exerciseId);
+      expect(h?.best.e1rm, m?.best.e1rm, reason: '${l.exerciseId} best e1RM');
+      expect(h?.bestSolid?.e1rm, m?.bestSolid?.e1rm, reason: 'best solid');
+      expect(
+        [for (final p in halvedA.pbHistory(l.exerciseId)) p.point.e1rm],
+        [for (final p in manualA.pbHistory(l.exerciseId)) p.point.e1rm],
+        reason: '${l.exerciseId} PBs',
+      );
+      expect(
+        halvedA.liftDetail(l.exerciseId)?.best?.e1rm,
+        manualA.liftDetail(l.exerciseId)?.best?.e1rm,
+        reason: '${l.exerciseId} lift page best',
+      );
+    }
     expect(
       store.workout(w.uuid)!.volumeGReps,
       manual.workout(w.uuid)!.volumeGReps,

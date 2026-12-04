@@ -11,9 +11,9 @@ import '../../app/health_weight.dart';
 import '../../app/workout_port.dart';
 import '../../widgets/cut2/amrap_entry.dart';
 import '../../widgets/cut2/ghost_lines.dart';
+import '../../widgets/cut2/live_extras.dart';
 import '../../widgets/cut2/rotation_chip.dart';
 import '../../widgets/cut2/rotation_hero.dart';
-import '../../widgets/cut2/timer_panel.dart';
 import '../../widgets/session_log_sheet.dart';
 import '../cut2/rotation_screen.dart';
 import '../cut2/timer_picker_screen.dart';
@@ -1894,30 +1894,22 @@ class _LiveFlowState extends State<LiveFlow> {
 
   /// Under the current set: the timer panel on a timer block, else the
   /// ghost line. Null when both features are off.
-  /// [ink]: the set screen's ink (dark on a type colour, light on the Mixed
-  /// dark canvas).
-  Widget? _setExtra(Color ink) {
+  Widget? _setExtra() {
     final block = c.currentTimer;
     if (Features.timers && block != null) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: TimerPanel(
-          block: block,
-          elapsedAt: c.timerElapsedMs,
-          running: c.timerRunning,
-          nowMs: c.nowMs,
-          onStart: c.startTimer,
-          onRound: c.markRound,
-          onFinish: () => _finishTimer(block),
-          ink: ink,
-        ),
+      return liveTimerExtra(
+        block: block,
+        elapsedAt: c.timerElapsedMs,
+        running: c.timerRunning,
+        nowMs: c.nowMs,
+        onStart: c.startTimer,
+        onRound: c.markRound,
+        onFinish: () => _finishTimer(block),
       );
     }
     if (Features.ghost) {
       final g = c.currentGhost();
-      if (g != null) {
-        return GhostSetLine(line: g, perHand: c.currentPerHand, ink: ink);
-      }
+      if (g != null) return liveGhostExtra(line: g, perHand: c.currentPerHand);
     }
     return null;
   }
@@ -2121,12 +2113,8 @@ class _LiveFlowState extends State<LiveFlow> {
         if (!didPop) unawaited(_pause());
       },
       child: ColoredBox(
-        // The screen's own flood colour, so no stripe shows round the banner.
-        color: v.allDone
-            ? (v.type?.colour ?? Lit.ground)
-            : v.restLeftS != null
-            ? Lit.rest
-            : (v.type?.colour ?? Lit.ground),
+        // The screen's own canvas, so no stripe shows round the banner.
+        color: Ledger.bg,
         child: Column(
           children: [
             Expanded(
@@ -2158,7 +2146,7 @@ class _LiveFlowState extends State<LiveFlow> {
                   onSwap: _swap,
                   onAddSet: c.addSet,
                   onOpenLog: Features.sessionLog && c.active ? _openLog : null,
-                  setExtra: _setExtra(v.type?.onColour ?? Lit.ink),
+                  setExtra: _setExtra(),
                   restPlanner: _restPlanner(),
                   zones: Features.zones,
                   onAddTimer:
@@ -2173,17 +2161,7 @@ class _LiveFlowState extends State<LiveFlow> {
                         c.active &&
                         c.snapshot?.currentSet != null &&
                         c.currentTimer == null)
-                      BigButton(
-                        label: 'ADD TIMER',
-                        colour: (v.type?.onColour ?? Lit.ink).withValues(
-                          alpha: 0.12,
-                        ),
-                        ink: v.type?.onColour ?? Lit.ink,
-                        fontSize: 22,
-                        height: 52,
-                        onTap: _addTimer,
-                        semanticLabel: 'Add a timer block to this exercise',
-                      ),
+                      liveAddTimerButton(onTap: _addTimer),
                   ],
                 ),
               ),
