@@ -26,6 +26,7 @@ LiveView liveView({
   bool canDoLater = true,
   int restS = 90,
   String? justDone,
+  List<PlanItem>? queue,
 }) => LiveView(
   timerBlock: timerBlock,
   plateLine: plateLine,
@@ -52,8 +53,8 @@ LiveView liveView({
       ? null
       : 'Last time 3 sets · 10 × 22 kg each hand',
   restS: restS,
-  upNext: pushPlan.items.sublist(1),
-  queue: pushPlan.items,
+  upNext: (queue ?? pushPlan.items).sublist(1),
+  queue: queue ?? pushPlan.items,
   canDoLater: canDoLater,
   atExerciseEnd: atExerciseEnd,
   elapsedS: 12 * 60 + 40,
