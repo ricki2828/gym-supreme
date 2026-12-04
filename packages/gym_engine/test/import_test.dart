@@ -494,7 +494,10 @@ void cases(HistoryStore Function() make) {
 
     test('future format, schema or snapshot schema', () {
       refused(edit((j) => j['export_format'] = 4), contains('newer version'));
-      refused(edit((j) => j['schema_version'] = 3), contains('newer version'));
+      refused(
+        edit((j) => j['schema_version'] = importMaxSchemaVersion + 1),
+        contains('newer version'),
+      );
       refused(edit((j) => j['snapshot_schema'] = 2), contains('newer version'));
     });
 

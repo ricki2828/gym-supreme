@@ -87,6 +87,12 @@ CREATE TABLE hr_sample (
 ALTER TABLE workout ADD COLUMN deleted_at_ms INTEGER;
 ALTER TABLE workout ADD COLUMN edited_at_ms INTEGER;
 ''',
+  // v3 (voice logging, flag `voice`). `via` marks a set logged by voice;
+  // NULL = not recorded. Nullable, no CHECK, so a later value needs no
+  // rebuild (see SetVia). A build older than v3 refuses this database.
+  '''
+ALTER TABLE set_row ADD COLUMN via TEXT;
+''',
 ];
 
 int get latestSchemaVersion => migrations.length;
@@ -474,7 +480,7 @@ class SqliteStore implements HistoryStore {
       'INSERT INTO set_row (set_id, workout_uuid, gym_id, exercise_id, '
       'exercise_name, exercise_position, set_ordinal, kind, load_g, reps, '
       'completion, skipped, source, started_at_ms, ended_at_ms, offset_ms, '
-      'block_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+      'block_json, via) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
     );
     try {
       for (final s in w.sets) {
@@ -496,6 +502,7 @@ class SqliteStore implements HistoryStore {
           s.endedAtMs,
           s.offsetMs,
           s.blockJson,
+          s.via?.name,
         ]);
       }
     } finally {
@@ -621,6 +628,7 @@ class SqliteStore implements HistoryStore {
           endedAtMs: r['ended_at_ms'] as int?,
           offsetMs: r['offset_ms'] as int?,
           blockJson: r['block_json'] as String?,
+          via: SetVia.fromWire(r['via']),
         ),
       );
     }
