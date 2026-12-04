@@ -130,13 +130,14 @@ String _kg(int g) {
 }
 
 extension HalveLineText on HalveLine {
-  /// "logged 3 × 10 · 40 kg each hand" (varying reps: "logged 3 sets · ...").
+  /// "logged 3 × 10 at 40 kg" (varying reps: "logged 3 sets at 40 kg"). No
+  /// "each hand": that wording belongs to the corrected figure only.
   String get loggedText =>
-      'logged ${reps == null ? '$sets sets' : '$sets × $reps'} · '
-      '${_kg(fromG)} kg each hand';
+      'logged ${reps == null ? '$sets sets' : '$sets × $reps'} at '
+      '${_kg(fromG)} kg';
 
-  /// "20 kg".
-  String get toText => '${_kg(toG)} kg';
+  /// "20 kg each hand".
+  String get toText => '${_kg(toG)} kg each hand';
 }
 
 /// Half of [loadG], on the nearest of [stepsG] (the gym's dumbbell weights);

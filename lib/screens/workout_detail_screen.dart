@@ -25,8 +25,8 @@ class DetailSet {
   final bool timed;
 }
 
-/// D2: one line of the halve card: "Dumbbell bench press / logged 3 × 10 ·
-/// 40 kg each hand / → 20 kg".
+/// D2: one line of the halve card: "Dumbbell bench press / logged 3 × 10 at
+/// 40 kg" and, on the right, "→ 20 kg each hand".
 class HalveLineView {
   const HalveLineView({
     required this.name,
@@ -455,55 +455,71 @@ class _HalveCard extends StatelessWidget {
                       ? null
                       : const Border(top: BorderSide(color: Ledger.divider)),
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            lines[i].name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: body.copyWith(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
+                child: Semantics(
+                  container: true,
+                  excludeSemantics: true,
+                  label:
+                      '${lines[i].name}, ${lines[i].logged}, '
+                      'becomes ${lines[i].to}',
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              lines[i].name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: body.copyWith(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
-                          ),
-                          Text(
-                            lines[i].logged,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: body.copyWith(
-                              fontSize: 13,
-                              color: Ledger.text2,
+                            Text(
+                              lines[i].logged,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: body.copyWith(
+                                fontSize: 13,
+                                color: Ledger.text2,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const ExcludeSemantics(
-                          child: Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 16,
-                            color: Ledger.text,
-                          ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 2,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            const Padding(
+                              padding: EdgeInsets.only(top: 3),
+                              child: Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 16,
+                                color: Ledger.text,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                lines[i].to,
+                                maxLines: 2,
+                                style: body.copyWith(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 4),
-                        Text(
-                          lines[i].to,
-                          style: body.copyWith(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             const SizedBox(height: 8),
