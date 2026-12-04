@@ -308,6 +308,14 @@ void main() {
         findsNothing,
       );
       expect(find.bySemanticsLabel(RegExp('no volume')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: tile,
+          matching: find.text('4-wk avg 4,200\u00A0kg'),
+        ),
+        findsOneWidget,
+        reason: 'the average carries its unit',
+      );
     });
 
     testWidgets('a lift with nothing counted shows dashes, not zeros', (
