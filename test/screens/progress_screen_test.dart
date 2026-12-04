@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/screens/flows/flows.dart';
@@ -12,6 +13,7 @@ import 'package:gym_supreme/screens/settings_profile.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import 'fixtures.dart';
+import '../golden/ledger_fixture.dart';
 import 'flaky_port.dart';
 import 'progress_fixtures.dart';
 
@@ -85,6 +87,58 @@ void main() {
     expect(find.textContaining('First session at Hotel gym'), findsOneWidget);
     expect(find.text('No counted set yet'), findsOneWidget);
     expect(find.textContaining('Trend shows after a second'), findsWidgets);
+  });
+
+  /// Every lift-name Text is maxLines 2 + ellipsis, and the long bench name
+  /// is not ellipsized.
+  void expectNamesWrapNotEllipsize(WidgetTester tester) {
+    final names = find.byWidgetPredicate(
+      (w) =>
+          w is Text &&
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith('progress.liftName.'),
+    );
+    expect(names, findsWidgets);
+    for (final e in names.evaluate()) {
+      final t = e.widget as Text;
+      expect(t.maxLines, 2);
+      expect(t.overflow, TextOverflow.ellipsis);
+    }
+    final bench = names.evaluate().firstWhere(
+      (e) => (e.widget as Text).data!.contains('Medium Grip'),
+    );
+    final para = tester.renderObject<RenderParagraph>(
+      find.descendant(
+        of: find.byElementPredicate((x) => x == bench),
+        matching: find.byType(RichText),
+      ),
+    );
+    expect(para.didExceedMaxLines, isFalse);
+  }
+
+  testWidgets('lift names wrap to two lines before any ellipsis (412, 1.3x)', (
+    tester,
+  ) async {
+    await pumpScreen(tester, view(sixWeeks()), textScale: 1.3);
+    expectNamesWrapNotEllipsize(tester);
+  });
+
+  testWidgets('lift names wrap to two lines before any ellipsis (360, 1.3x)', (
+    tester,
+  ) async {
+    ledgerPhone(tester, textScale: 1.3, height: 1900);
+    await tester.pumpWidget(
+      ledgerWrap(
+        ProgressScreen(
+          view: view(sixWeeks()),
+          onOpenProfile: () {},
+          onOpenLift: (_) {},
+          onConfirm: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expectNamesWrapNotEllipsize(tester);
   });
 
   testWidgets('empty history', (tester) async {

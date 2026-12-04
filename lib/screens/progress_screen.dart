@@ -435,68 +435,53 @@ class _LiftRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            c.name,
-                            style: LedgerText.bodyL(),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (c.gymName != null)
-                            Text(
-                              c.gymName!,
-                              style: LedgerText.caption(Ledger.text3),
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (c.trendPoints >= 2) ...[
-                      const SizedBox(width: 10),
-                      SizedBox(
-                        width: 56,
-                        height: 28,
-                        child: LedgerSparkline(values: c.trend),
-                      ),
-                    ],
-                    if (kg != null) ...[
-                      const SizedBox(width: 10),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 92),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
+                // The name has the full row width (two lines, then an
+                // ellipsis); value, delta and trend sit on their own line.
+                Text(
+                  c.name,
+                  key: Key('progress.liftName.${c.key}'),
+                  style: LedgerText.bodyL(),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (c.gymName != null)
+                  Text(c.gymName!, style: LedgerText.caption(Ledger.text3)),
+                if (kg != null) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text.rich(
+                        TextSpan(
+                          text: kgText(kg),
+                          style: LedgerType.displayS(),
                           children: [
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerRight,
-                              child: Text.rich(
-                                TextSpan(
-                                  text: kgText(kg),
-                                  style: LedgerType.displayS(),
-                                  children: [
-                                    TextSpan(
-                                      text: ' kg',
-                                      style: LedgerText.bodyL(Ledger.text2),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                            TextSpan(
+                              text: ' kg',
+                              style: LedgerText.bodyL(Ledger.text2),
                             ),
-                            if (delta != null) ...[
-                              const SizedBox(height: 2),
-                              LedgerDelta(delta),
-                            ],
                           ],
                         ),
                       ),
+                      if (delta != null) ...[
+                        const SizedBox(width: 8),
+                        LedgerDelta(delta),
+                      ],
+                      Expanded(
+                        child: c.trendPoints >= 2
+                            ? Align(
+                                alignment: Alignment.centerRight,
+                                child: SizedBox(
+                                  width: 64,
+                                  height: 28,
+                                  child: LedgerSparkline(values: c.trend),
+                                ),
+                              )
+                            : const SizedBox(),
+                      ),
                     ],
-                  ],
-                ),
+                  ),
+                ],
                 if (kg == null)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
@@ -780,33 +765,36 @@ class _PbRowView extends StatelessWidget {
         horizontal: LedgerSpace.cardPad,
         vertical: 12,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  p.lift,
-                  style: LedgerText.bodyText().copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
+          Text(
+            p.lift,
+            key: Key('progress.pbName.${p.lift}'),
+            style: LedgerText.bodyText().copyWith(fontWeight: FontWeight.w600),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Text(
                   'e1RM ${kgText(p.kg)} kg · ${p.ago}',
                   style: LedgerText.caption(Ledger.text2),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 120),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: Text(p.setText, style: LedgerType.displayS()),
-            ),
+              ),
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 140),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(p.setText, style: LedgerType.displayS()),
+                ),
+              ),
+            ],
           ),
         ],
       ),
