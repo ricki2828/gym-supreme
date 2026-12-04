@@ -14,6 +14,7 @@ import 'package:gym_supreme/screens/workout_detail_screen.dart';
 
 import 'fixtures.dart';
 import 'flaky_port.dart';
+import 'nav_helpers.dart';
 
 /// Delete with undo and edit from the history detail (0.2.1 D3), over the
 /// real engine (MemoryStore) and the stub port.
@@ -92,7 +93,7 @@ void main() {
     phone(tester, textScale: scale);
     await tester.pumpWidget(MaterialApp(home: GymRoot(deps: deps)));
     await tester.pumpAndSettle();
-    await scrollTodayToEnd(tester);
+    await openTab(tester, 'History');
   }
 
   Future<void> tapKey(WidgetTester tester, String key) async {
@@ -414,7 +415,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpWidget(MaterialApp(home: GymRoot(deps: deps)));
       await tester.pumpAndSettle();
-      await scrollTodayToEnd(tester);
+      await openTab(tester, 'History');
       await openDetail(tester);
       final first = stored(uuid).sets.first;
       await tapKey(tester, 'set.${first.setId}');

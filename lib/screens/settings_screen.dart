@@ -1,0 +1,274 @@
+import 'package:flutter/material.dart';
+import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:supreme_ui/supreme_ui.dart';
+
+import '../app/feature_flags.dart';
+import '../widgets/ledger/ledger_widgets.dart';
+import 'flows/flows.dart' show GymDeps;
+import 'progress_model.dart' show Profile, kgText;
+import 'weight_list_screen.dart' show PlatePairsScreen, platePairsSummary;
+
+/// The Settings tab (spec section 3, settings rows): one card per group,
+/// each row a label with its value and a chevron, tapping opens the detail.
+/// No toggles (nothing here is an instant on/off) and no prose under a row.
+///
+/// Rows: Profile, Gyms, Starting weights, Plates (flag `plates`, a gym with
+/// plates), Notifications (when the host can open them), and Diagnostics
+/// last, only when [onOpenDiagnostics] is set (dogfood and debug builds).
+class SettingsTab extends StatefulWidget {
+  const SettingsTab({
+    super.key,
+    required this.deps,
+    required this.gym,
+    required this.onOpenProfile,
+    required this.onOpenGyms,
+    required this.onOpenStartingWeights,
+    this.onOpenDiagnostics,
+  });
+
+  final GymDeps deps;
+
+  /// The current gym: Starting weights and Plates are about this one.
+  final eng.Gym gym;
+  final Future<void> Function() onOpenProfile;
+  final Future<void> Function() onOpenGyms;
+  final Future<void> Function() onOpenStartingWeights;
+
+  /// Dogfood/debug only; null hides the row.
+  final Future<void> Function()? onOpenDiagnostics;
+
+  @override
+  State<SettingsTab> createState() => _SettingsTabState();
+}
+
+class _SettingsTabState extends State<SettingsTab> {
+  bool? _notificationsOn;
+  late final AppLifecycleListener _life;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadNotifications();
+    // Back from the system page: show the new state.
+    _life = AppLifecycleListener(onResume: _loadNotifications);
+  }
+
+  @override
+  void dispose() {
+    _life.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadNotifications() async {
+    final n = widget.deps.notifications;
+    if (n == null) return;
+    bool? on;
+    try {
+      on = await n.enabled();
+    } on Object {
+      on = null; // unknown: no value rather than a wrong one
+    }
+    if (mounted && on != _notificationsOn)
+      setState(() => _notificationsOn = on);
+  }
+
+  /// Runs a row's detail screen, then redraws (its value may have changed).
+  Future<void> _then(Future<void> Function() open) async {
+    await open();
+    if (mounted) setState(() {});
+  }
+
+  String get _profileValue {
+    final p = Profile.load(widget.deps.store);
+    return p.log.isEmpty ? 'Not set' : '${kgText(p.log.last.kg)} kg';
+  }
+
+  String get _startingValue {
+    final n = widget.deps.engine.startingWeights().length;
+    return n == 0 ? 'Not set' : '$n set';
+  }
+
+  /// The current gym as stored (the tab's copy can be a step behind).
+  eng.Gym get _gym => widget.deps.engine.gym(widget.gym.id) ?? widget.gym;
+
+  bool get _showPlates => Features.plateMath && _gym.has('plates');
+
+  Future<void> _openPlates() async {
+    final stored = widget.deps.engine.gym(widget.gym.id);
+    if (stored == null || !stored.has('plates')) return;
+    final own = stored.kit['plates']?.weightsG ?? const <int>[];
+    final list = await Navigator.of(context).push<List<int>>(
+      MaterialPageRoute(builder: (_) => PlatePairsScreen(pairsG: own)),
+    );
+    if (list == null || !mounted) return;
+    widget.deps.engine.saveGym(stored.withWeights('plates', list));
+    widget.deps.persist?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final side = ledgerSide(context);
+    final n = widget.deps.notifications;
+    final gymCount = widget.deps.engine.gyms().length;
+    return SafeArea(
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(side, 20, side, 20),
+        children: [
+          Text('SETTINGS', style: LedgerType.title()),
+          const SizedBox(height: 16),
+          const LedgerKicker('YOU'),
+          const SizedBox(height: 10),
+          _Group(
+            children: [
+              _MenuRow(
+                rowKey: const Key('settings.profile'),
+                label: 'Profile',
+                value: _profileValue,
+                onTap: () => _then(widget.onOpenProfile),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          const LedgerKicker('TRAINING'),
+          const SizedBox(height: 10),
+          _Group(
+            children: [
+              _MenuRow(
+                rowKey: const Key('settings.gyms'),
+                label: 'Gyms',
+                value: gymCount > 1
+                    ? '${widget.gym.name} +${gymCount - 1}'
+                    : widget.gym.name,
+                onTap: () => _then(widget.onOpenGyms),
+              ),
+              _MenuRow(
+                rowKey: const Key('settings.starting_weights'),
+                label: 'Starting weights',
+                value: _startingValue,
+                onTap: () => _then(widget.onOpenStartingWeights),
+              ),
+              if (_showPlates)
+                _MenuRow(
+                  rowKey: const Key('settings.plates'),
+                  label: 'Plates',
+                  value: platePairsSummary(
+                    _gym.kit['plates']?.weightsG ?? const <int>[],
+                  ),
+                  onTap: () => _then(_openPlates),
+                ),
+            ],
+          ),
+          if (n != null) ...[
+            const SizedBox(height: 20),
+            const LedgerKicker('PHONE'),
+            const SizedBox(height: 10),
+            _Group(
+              children: [
+                _MenuRow(
+                  rowKey: const Key('settings.notifications'),
+                  label: 'Notifications',
+                  value: switch (_notificationsOn) {
+                    true => 'On',
+                    false => 'Off',
+                    null => null,
+                  },
+                  onTap: () async {
+                    await n.openSettings();
+                    await _loadNotifications();
+                  },
+                ),
+              ],
+            ),
+          ],
+          if (widget.onOpenDiagnostics != null) ...[
+            const SizedBox(height: 20),
+            const LedgerKicker('DEBUG'),
+            const SizedBox(height: 10),
+            _Group(
+              children: [
+                _MenuRow(
+                  // Same key as the old Today button.
+                  rowKey: const Key('home.diagnostics'),
+                  label: 'Diagnostics',
+                  onTap: () => _then(widget.onOpenDiagnostics!),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A card of rows split by dividers.
+class _Group extends StatelessWidget {
+  const _Group({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => LedgerCard(
+    padding: EdgeInsets.zero,
+    margin: EdgeInsets.zero,
+    child: Column(
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0) const LedgerDivider(),
+          children[i],
+        ],
+      ],
+    ),
+  );
+}
+
+/// Menu row: label left, value in `text2` and a chevron right. When the value
+/// no longer fits beside the label (textScale 1.3) it wraps under it.
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
+    required this.rowKey,
+    required this.label,
+    required this.onTap,
+    this.value,
+  });
+  final Key rowKey;
+  final String label;
+  final String? value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: InkWell(
+      key: rowKey,
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: LedgerSpace.rowMin),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: LedgerSpace.cardPad,
+            vertical: 10,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 2,
+                  children: [
+                    Text(label, style: LedgerText.bodyL()),
+                    if (value != null)
+                      Text(value!, style: LedgerText.bodyText(Ledger.text2)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.chevron_right, color: Ledger.text3),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}

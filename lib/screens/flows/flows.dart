@@ -34,10 +34,12 @@ import '../progress_model.dart';
 import '../progress_screen.dart';
 import '../screen_awake.dart';
 import '../settings_profile.dart';
+import '../settings_screen.dart';
 import '../starting_weights_screen.dart';
 import '../view_models.dart';
 import '../weight_list_screen.dart';
 import '../workout_detail_screen.dart';
+import '../../widgets/ledger/ledger_widgets.dart';
 import '../../widgets/lit_widgets.dart';
 import '../../widgets/rest_planner.dart';
 
@@ -413,7 +415,10 @@ class _GymRootState extends State<GymRoot> {
       return GymFlow(deps: widget.deps, firstRun: true, onSaved: _refresh);
     }
     final gym = _engine.gym(_gymId!)!;
-    final tabs = [
+    // Today / History / Progress / Settings (G0). Each tab rebuilds on every
+    // visit (KeyedSubtree), so Today, History and Progress stay fresh; the
+    // gym editor is a pushed route from Settings (B28 guard lives there).
+    final tabs = <Widget>[
       _Today(
         scrollEpoch: _todayEpoch,
         historyEpoch: _historyEpoch,
@@ -425,8 +430,28 @@ class _GymRootState extends State<GymRoot> {
         onSwitchGym: _switchGym,
         onResume: _resume,
         onDiscard: _discardPending,
-        onHistoryChanged: () {
-          if (mounted) setState(() => _historyEpoch++);
+        onHistoryChanged: _historyChanged,
+        onOpenHistory: () => setState(() => _tab = 1),
+        recoveryError: _recoveryError,
+        notificationsOff: _notificationsOff,
+        onOpenNotificationSettings: widget.deps.notifications == null
+            ? null
+            : () => widget.deps.notifications!.openSettings(),
+      ),
+      _HistoryTab(
+        deps: widget.deps,
+        historyEpoch: _historyEpoch,
+        onHistoryChanged: _historyChanged,
+      ),
+      ProgressTab(deps: widget.deps, gymId: gym.id),
+      SettingsTab(
+        deps: widget.deps,
+        gym: gym,
+        onOpenProfile: () => openProfileScreen(context, widget.deps),
+        onOpenGyms: _openGyms,
+        onOpenStartingWeights: () async {
+          await openStartingWeights(context, widget.deps, gym.id);
+          _historyChanged();
         },
         onOpenDiagnostics: widget.onOpenDiagnostics == null
             ? null
@@ -434,66 +459,74 @@ class _GymRootState extends State<GymRoot> {
                 await widget.onOpenDiagnostics!();
                 if (mounted) setState(() {});
               },
-        recoveryError: _recoveryError,
-        notificationsOff: _notificationsOff,
-        onOpenNotificationSettings: widget.deps.notifications == null
-            ? null
-            : () => widget.deps.notifications!.openSettings(),
       ),
-      _BodyTab(deps: widget.deps, gymId: gym.id),
-      const SizedBox.shrink(), // Gyms: kept alive below (B28)
-      ProgressTab(deps: widget.deps),
     ];
-    // B28: the gym editor holds unsaved toggles, so it stays mounted (hidden)
-    // while another tab shows. The other tabs rebuild on every visit so
-    // Today and Progress stay fresh.
-    final gymTab = Offstage(
-      offstage: _tab != 2,
-      child: TickerMode(
-        enabled: _tab == 2,
-        child: GymFlow(
-          key: ValueKey(gym.id),
-          deps: widget.deps,
-          gym: gym,
-          onSaved: _refresh,
+    return Scaffold(
+      backgroundColor: Ledger.bg,
+      body: KeyedSubtree(key: ValueKey(_tab), child: tabs[_tab]),
+      bottomNavigationBar: NavigationBarTheme(
+        data: NavigationBarThemeData(
+          backgroundColor: Ledger.card,
+          indicatorColor: Ledger.card2,
+          labelTextStyle: WidgetStateProperty.resolveWith(
+            (states) => LedgerText.caption(
+              states.contains(WidgetState.selected)
+                  ? Ledger.text
+                  : Ledger.text3,
+            ),
+          ),
+          iconTheme: WidgetStateProperty.resolveWith(
+            (states) => IconThemeData(
+              color: states.contains(WidgetState.selected)
+                  ? Ledger.text
+                  : Ledger.text2,
+            ),
+          ),
+        ),
+        child: NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: (i) => setState(() => _tab = i),
+          destinations: const [
+            NavigationDestination(icon: Icon(Icons.today), label: 'Today'),
+            NavigationDestination(icon: Icon(Icons.history), label: 'History'),
+            NavigationDestination(
+              icon: Icon(Icons.show_chart),
+              label: 'Progress',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.settings),
+              label: 'Settings',
+            ),
+          ],
         ),
       ),
     );
-    return Scaffold(
-      backgroundColor: Lit.ground,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          gymTab,
-          if (_tab != 2) KeyedSubtree(key: ValueKey(_tab), child: tabs[_tab]),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        backgroundColor: Lit.card,
-        indicatorColor: Lit.card2,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.today), label: 'Today'),
-          NavigationDestination(
-            icon: Icon(Icons.accessibility_new),
-            label: 'Body',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.fitness_center),
-            label: 'Gyms',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.show_chart),
-            label: 'Progress',
-          ),
-        ],
+  }
+
+  void _historyChanged() {
+    if (mounted) setState(() => _historyEpoch++);
+  }
+
+  /// Settings > Gyms: the gym editor as a pushed route. Its Save makes the
+  /// saved gym the current one ([_refresh]) and closes it.
+  Future<void> _openGyms() async {
+    final gym = _engine.gym(_gymId!);
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => GymFlow(
+          deps: widget.deps,
+          gym: gym,
+          onSaved: _refresh,
+          asRoute: true,
+        ),
       ),
     );
+    if (mounted) setState(() {});
   }
 }
 
-/// Today: Resume if a session is waiting, start a new one, history below.
+/// Today: Resume if a session is waiting, start a new one, and a card for
+/// the last workout (the full list lives on the History tab).
 class _Today extends StatefulWidget {
   /// Bumped after each workout so Today opens at the top again (the hero
   /// is tall; a kept scroll offset hid the header and the new card).
@@ -512,7 +545,7 @@ class _Today extends StatefulWidget {
     this.onSwitchGym,
     this.onDiscard,
     this.onHistoryChanged,
-    this.onOpenDiagnostics,
+    this.onOpenHistory,
     this.recoveryError,
     this.notificationsOff = false,
     this.onOpenNotificationSettings,
@@ -535,21 +568,17 @@ class _Today extends StatefulWidget {
   final VoidCallback? onSwitchGym;
   final VoidCallback? onDiscard;
 
-  /// A workout was deleted, restored or edited: rebuild Today's list.
+  /// A workout was deleted, restored or edited: rebuild Today.
   final VoidCallback? onHistoryChanged;
-  final VoidCallback? onOpenDiagnostics;
+
+  /// The Last workout card: switch to the History tab.
+  final VoidCallback? onOpenHistory;
 
   @override
   State<_Today> createState() => _TodayState();
 }
 
-/// History page size: the list grows by this many rows per "Load more" (B39).
-const int _historyPage = 50;
-
 class _TodayState extends State<_Today> {
-  /// How many history rows are shown; grows by [_historyPage] on Load more.
-  int _limit = _historyPage;
-
   GymDeps get deps => widget.deps;
   eng.Gym get gym => widget.gym;
   eng.SessionSnapshot? get pending => widget.pending;
@@ -560,7 +589,6 @@ class _TodayState extends State<_Today> {
   VoidCallback? get onSwitchGym => widget.onSwitchGym;
   VoidCallback? get onDiscard => widget.onDiscard;
   VoidCallback? get onHistoryChanged => widget.onHistoryChanged;
-  VoidCallback? get onOpenDiagnostics => widget.onOpenDiagnostics;
   Object? get recoveryError => widget.recoveryError;
   bool get notificationsOff => widget.notificationsOff;
   VoidCallback? get onOpenNotificationSettings =>
@@ -568,10 +596,8 @@ class _TodayState extends State<_Today> {
 
   @override
   Widget build(BuildContext context) {
-    // One extra row tells whether anything lies beyond this page.
-    final fetched = deps.engine.history(limit: _limit + 1);
-    final hasMore = fetched.length > _limit;
-    final rows = [for (final r in fetched.take(_limit)) historyRowOf(r)];
+    final newest = deps.engine.history(limit: 1);
+    final last = newest.isEmpty ? null : historyRowOf(newest.first);
     final p = pending;
     final pv = p == null ? null : liveViewOf(p, nowMs: deps.nowMs());
     // F1: with rotation on and nothing paused, Today leads with the next
@@ -587,14 +613,15 @@ class _TodayState extends State<_Today> {
             historyEpoch: widget.historyEpoch,
           )
         : null;
+    final side = ledgerSide(context);
     return SafeArea(
       child: ListView(
         key: ValueKey('today-list-${widget.scrollEpoch}'),
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+        padding: EdgeInsets.fromLTRB(side, 20, side, 20),
         children: [
           Row(
             children: [
-              Expanded(child: Text('GYM SUPREME', style: LitType.display(40))),
+              Expanded(child: Text('GYM SUPREME', style: LedgerType.title())),
               if (hero == null)
                 GymChip(
                   name: gym.name,
@@ -690,50 +717,156 @@ class _TodayState extends State<_Today> {
                   ? 'Pick muscles and start a session'
                   : 'Finish or resume the paused session first',
             ),
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              Expanded(child: Text('HISTORY', style: LitType.display(32))),
-              if (rows.isNotEmpty && deps.store != null)
-                TextButton(
-                  key: const Key('today.history_all'),
-                  onPressed: () => _openAllHistory(context),
-                  style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                  child: Text(
-                    'See all',
-                    style: LitType.body(15, Lit.ink, FontWeight.w800),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (rows.isEmpty) ...[
-            Text(
+          const SizedBox(height: 12),
+          if (last != null)
+            _LastWorkoutCard(row: last, onTap: widget.onOpenHistory)
+          else ...[
+            const LedgerQuiet(
               'Nothing logged yet. Your first session shows up here when '
               'you finish it.',
-              style: LitType.body(15, Lit.inkSecondary),
             ),
-            const SizedBox(height: 12),
             // 0.3 S1: no history to start from, so offer starting weights.
-            OutlinedButton.icon(
+            LedgerButton(
               key: const Key('today.starting_weights'),
-              onPressed: () async {
+              onTap: () async {
                 await openStartingWeights(context, deps, gym.id);
                 onHistoryChanged?.call();
               },
-              icon: const Icon(Icons.edit),
-              label: Text(
-                deps.engine.startingWeights().isEmpty
-                    ? 'Set starting weights'
-                    : 'Starting weights: '
-                          '${deps.engine.startingWeights().length} set',
-              ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Lit.ink,
-                minimumSize: const Size(48, 48),
+              label: deps.engine.startingWeights().isEmpty
+                  ? 'Set starting weights'
+                  : 'Starting weights: '
+                        '${deps.engine.startingWeights().length} set',
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Today's "Last workout" card: the newest session in one line, a tap
+/// opens the History tab.
+class _LastWorkoutCard extends StatelessWidget {
+  const _LastWorkoutCard({required this.row, this.onTap});
+  final HistoryRowView row;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = row.type;
+    final label = (type?.label ?? 'Mixed').toUpperCase();
+    return Semantics(
+      button: onTap != null,
+      label:
+          'Last workout, $label, ${shortDate(row.startedAt)}, '
+          '${row.gymName}. Opens history',
+      excludeSemantics: true,
+      child: LedgerCard(
+        key: const Key('today.last_workout'),
+        onTap: onTap,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const LedgerKicker('LAST WORKOUT'),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      if (type != null) ...[
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: ledgerTypeColour(type),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      Flexible(
+                        child: Text(label, style: LedgerType.displayS()),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${shortDate(row.startedAt)} · ${row.gymName}',
+                    style: LedgerText.caption(),
+                  ),
+                  Text(
+                    '${row.setCount} sets · ${row.durationS ~/ 60} min',
+                    style: LedgerText.caption(),
+                  ),
+                ],
               ),
             ),
-          ] else
+            const Icon(Icons.chevron_right, color: Ledger.text3),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// History page size: the list grows by this many rows per "Load more" (B39).
+const int _historyPage = 50;
+
+/// The History tab: every finished workout, newest first, paged, with the
+/// search entry. A row opens the workout; long-press deletes (with Undo).
+class _HistoryTab extends StatefulWidget {
+  const _HistoryTab({
+    required this.deps,
+    required this.historyEpoch,
+    required this.onHistoryChanged,
+  });
+  final GymDeps deps;
+  final int historyEpoch;
+  final VoidCallback onHistoryChanged;
+
+  @override
+  State<_HistoryTab> createState() => _HistoryTabState();
+}
+
+class _HistoryTabState extends State<_HistoryTab> {
+  /// How many rows are shown; grows by [_historyPage] on Load more.
+  int _limit = _historyPage;
+
+  GymDeps get deps => widget.deps;
+  VoidCallback get onHistoryChanged => widget.onHistoryChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    // One extra row tells whether anything lies beyond this page.
+    final fetched = deps.engine.history(limit: _limit + 1);
+    final hasMore = fetched.length > _limit;
+    final rows = [for (final r in fetched.take(_limit)) historyRowOf(r)];
+    final side = ledgerSide(context);
+    return SafeArea(
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(side, 20, side, 20),
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text('HISTORY', style: LedgerType.title())),
+              if (rows.isNotEmpty && deps.store != null) ...[
+                const SizedBox(width: 12),
+                LedgerButton(
+                  key: const Key('today.history_all'),
+                  label: 'Search',
+                  onTap: () => _openAllHistory(context),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (rows.isEmpty)
+            const LedgerQuiet(
+              'Nothing logged yet. Your first session shows up here when '
+              'you finish it.',
+            )
+          else
             for (final r in rows)
               HistoryRowTile(
                 row: r,
@@ -747,30 +880,16 @@ class _TodayState extends State<_Today> {
                     : (uuid) => _confirmDelete(context, uuid),
               ),
           if (hasMore)
-            Center(
-              child: TextButton(
-                key: const Key('today.history_more'),
-                onPressed: () => setState(() => _limit += _historyPage),
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                child: Text(
-                  'Load more',
-                  style: LitType.body(15, Lit.ink, FontWeight.w800),
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Center(
+                child: LedgerButton(
+                  key: const Key('today.history_more'),
+                  label: 'Load more',
+                  onTap: () => setState(() => _limit += _historyPage),
                 ),
               ),
             ),
-          if (onOpenDiagnostics != null) ...[
-            const SizedBox(height: 24),
-            Center(
-              child: TextButton(
-                key: const Key('home.diagnostics'),
-                onPressed: onOpenDiagnostics,
-                child: Text(
-                  'Diagnostics',
-                  style: LitType.body(14, Lit.inkSecondary, FontWeight.w600),
-                ),
-              ),
-            ),
-          ],
         ],
       ),
     );
@@ -807,7 +926,7 @@ class _TodayState extends State<_Today> {
         ),
       ),
     );
-    onHistoryChanged?.call();
+    onHistoryChanged();
   }
 
   void _openDetail(BuildContext context, String uuid) {
@@ -823,7 +942,7 @@ class _TodayState extends State<_Today> {
             ),
           ),
         )
-        .then((_) => onHistoryChanged?.call());
+        .then((_) => onHistoryChanged());
   }
 
   /// Long-press a history row: confirm, delete, offer Undo.
@@ -832,9 +951,10 @@ class _TodayState extends State<_Today> {
     if (!await askDeleteWorkout(context)) return;
     deleteWorkoutWithUndo(deps, messenger, uuid, onHistoryChanged);
   }
-
-  static String _when(int atMs, int nowMs) => whenLabel(atMs, nowMs);
 }
+
+/// `_Today._when` equivalent for the Resume card.
+String _when(int atMs, int nowMs) => whenLabel(atMs, nowMs);
 
 /// "just now" / "today" / "yesterday" / a date, for the Resume card.
 String whenLabel(int atMs, int nowMs) {
@@ -959,9 +1079,53 @@ class _LiftPageFlowState extends State<LiftPageFlow> {
   }
 }
 
+/// The Health Connect weight row of the profile screen; null without the flag.
+WeightImportControl? _weightControlOf(GymDeps d) {
+  final h = d.health;
+  if (h == null) return null;
+  return WeightImportControl(
+    status: h.refreshWeight,
+    setEnabled: h.setWeightImport,
+    imported: h.weightsImported,
+    importNow: () async {
+      final p = await h.importWeights();
+      if (p != null) d.persist?.call();
+    },
+  );
+}
+
+/// The profile screen (birth year, sex, bodyweight log), pushed. Opened from
+/// Settings and from the Progress nudge; completes when he comes back.
+Future<void> openProfileScreen(BuildContext context, GymDeps deps) async {
+  final st = deps.store;
+  if (st == null) return;
+  await Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => SettingsProfileScreen(
+        initial: Profile.load(st),
+        today: todayIso(deps.nowMs(), deps.tzOffsetMin()),
+        onSave: (p) {
+          try {
+            p.save(st);
+          } on Object {
+            return false;
+          }
+          deps.persist?.call();
+          return true;
+        },
+        weight: _weightControlOf(deps),
+        loadFresh: () => Profile.load(st),
+      ),
+    ),
+  );
+}
+
 class ProgressTab extends StatefulWidget {
-  const ProgressTab({super.key, required this.deps});
+  const ProgressTab({super.key, required this.deps, this.gymId});
   final GymDeps deps;
+
+  /// The gym the body map reads (days since, by muscle). Null: the first gym.
+  final String? gymId;
   @override
   State<ProgressTab> createState() => _ProgressTabState();
 }
@@ -970,6 +1134,9 @@ class _ProgressTabState extends State<ProgressTab> {
   ProgressView? _view;
   bool _failed = false;
   int _gen = 0;
+
+  /// 0 = lifts (the Progress screen), 1 = the body map (days since).
+  int _section = 0;
 
   @override
   void initState() {
@@ -1071,48 +1238,59 @@ class _ProgressTabState extends State<ProgressTab> {
     if (mounted) _reload();
   }
 
-  /// The Health Connect weight row of the profile screen; null without the flag.
-  WeightImportControl? _weightControl() {
-    final h = widget.deps.health;
-    if (h == null) return null;
-    return WeightImportControl(
-      status: h.refreshWeight,
-      setEnabled: h.setWeightImport,
-      imported: h.weightsImported,
-      importNow: () async {
-        final p = await h.importWeights();
-        if (p != null) widget.deps.persist?.call();
-      },
-    );
-  }
-
   Future<void> _openProfile() async {
-    final st = widget.deps.store;
-    if (st == null) return;
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => SettingsProfileScreen(
-          initial: Profile.load(st),
-          today: todayIso(widget.deps.nowMs(), widget.deps.tzOffsetMin()),
-          onSave: (p) {
-            try {
-              p.save(st);
-            } on Object {
-              return false;
-            }
-            widget.deps.persist?.call();
-            return true;
-          },
-          weight: _weightControl(),
-          loadFresh: () => Profile.load(st),
-        ),
-      ),
-    );
-    _reload();
+    await openProfileScreen(context, widget.deps);
+    if (mounted) _reload();
   }
 
+  String? get _bodyGymId {
+    if (widget.gymId != null) return widget.gymId;
+    final gyms = widget.deps.engine.gyms();
+    return gyms.isEmpty ? null : gyms.first.id;
+  }
+
+  /// Lifts | Body switch above the section. The body map is a section of
+  /// Progress (G4); each section keeps its own title and scroll.
   @override
   Widget build(BuildContext context) {
+    final gymId = _bodyGymId;
+    final inner = _section == 1 && gymId != null
+        ? _BodyTab(deps: widget.deps, gymId: gymId)
+        : _lifts(context);
+    return Scaffold(
+      backgroundColor: Ledger.bg,
+      body: Column(
+        children: [
+          if (gymId != null)
+            SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  ledgerSide(context),
+                  12,
+                  ledgerSide(context),
+                  0,
+                ),
+                child: _SectionSwitch(
+                  selected: _section,
+                  onSelect: (i) => setState(() => _section = i),
+                ),
+              ),
+            ),
+          Expanded(
+            // The switch already sits below the status bar.
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: gymId != null,
+              child: inner,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _lifts(BuildContext context) {
     final v = _view;
     if (v == null && _failed) {
       return Scaffold(
@@ -1189,6 +1367,58 @@ class _ProgressTabState extends State<ProgressTab> {
       onIgnoreFlag: _ignore,
     );
   }
+}
+
+/// Lifts | Body: a segmented control on a `card2` track (spec section 3).
+class _SectionSwitch extends StatelessWidget {
+  const _SectionSwitch({required this.selected, required this.onSelect});
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  static const _labels = ['Lifts', 'Body'];
+  static const _keys = ['lifts', 'body'];
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(4),
+    decoration: BoxDecoration(
+      color: Ledger.card2,
+      borderRadius: BorderRadius.circular(LedgerRadius.button),
+    ),
+    child: Row(
+      children: [
+        for (var i = 0; i < _labels.length; i++)
+          Expanded(
+            child: Semantics(
+              button: true,
+              selected: selected == i,
+              child: Material(
+                color: selected == i ? Ledger.card : Colors.transparent,
+                borderRadius: BorderRadius.circular(LedgerRadius.button - 4),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  key: Key('progress.seg.${_keys[i]}'),
+                  onTap: () => onSelect(i),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: LedgerSpace.secondaryButtonMin,
+                    ),
+                    child: Center(
+                      child: Text(
+                        _labels[i],
+                        style: LedgerText.bodyL(
+                          selected == i ? Ledger.text : Ledger.text2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 class _BodyTab extends StatelessWidget {
@@ -2384,10 +2614,16 @@ class GymFlow extends StatefulWidget {
     this.gym,
     this.firstRun = false,
     required this.onSaved,
+    this.asRoute = false,
   });
   final GymDeps deps;
   final eng.Gym? gym;
   final bool firstRun;
+
+  /// Pushed from Settings (B28): a back button, and a guard before leaving
+  /// with unsaved kit ticks. False for the first-run root and in tests that
+  /// mount the editor directly.
+  final bool asRoute;
 
   /// The saved gym's id; the root makes it the current gym.
   final ValueChanged<String> onSaved;
@@ -2460,6 +2696,41 @@ class _GymFlowState extends State<GymFlow> {
 
   /// The saved copy of the gym being edited, or null (first run, new gym).
   eng.Gym? get _stored => widget.deps.engine.gym(_gym.id);
+
+  /// Kit ticks, presets and a new gym wait for Save; weights, plates and
+  /// rename are written at once. So "unsaved" = the kit differs from the
+  /// stored gym, or the gym is not stored yet.
+  bool get _hasUnsaved {
+    final s = _stored;
+    if (s == null) return true;
+    final a = _gym.equipmentIds;
+    final b = s.equipmentIds;
+    return a.length != b.length || !a.containsAll(b);
+  }
+
+  Future<bool> _askLeave() async {
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Leave without saving?'),
+        content: const Text('Your kit changes are not saved yet.'),
+        actions: [
+          TextButton(
+            key: const Key('gym.guard.keep'),
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Keep editing'),
+          ),
+          TextButton(
+            key: const Key('gym.guard.discard'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: Ledger.error),
+            child: const Text('Discard'),
+          ),
+        ],
+      ),
+    );
+    return leave == true;
+  }
 
   /// Rename now, for a saved gym: only the name is written (an unsaved kit
   /// tick waits for the floor Save), so history shows the new name at once.
@@ -2639,7 +2910,7 @@ class _GymFlowState extends State<GymFlow> {
   Widget build(BuildContext context) {
     final cat = widget.deps.catalog;
     final gyms = widget.deps.engine.gyms();
-    return GymSetupScreen(
+    final screen = GymSetupScreen(
       gyms: [
         // Stored order, with the edited copy in its own place (B29); a new
         // unsaved gym goes last.
@@ -2693,7 +2964,46 @@ class _GymFlowState extends State<GymFlow> {
         // B11: the backup snapshot follows the save, not only app hide.
         widget.deps.persist?.call();
         widget.onSaved(_gym.id);
+        // Pushed from Settings: Save closes the editor.
+        if (widget.asRoute && mounted) Navigator.of(context).pop();
       },
+    );
+    if (!widget.asRoute) return screen;
+    return PopScope(
+      // System back and the back button both land here (maybePop); Save
+      // closes with pop(), which does not ask.
+      canPop: !_hasUnsaved,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final nav = Navigator.of(context);
+        if (await _askLeave() && mounted) nav.pop();
+      },
+      child: Scaffold(
+        backgroundColor: Ledger.bg,
+        body: Column(
+          children: [
+            SafeArea(
+              bottom: false,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: IconButton(
+                  key: const Key('gym.back'),
+                  tooltip: 'Back',
+                  icon: const Icon(Icons.arrow_back, color: Ledger.text),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+              ),
+            ),
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: screen,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

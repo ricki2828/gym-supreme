@@ -15,6 +15,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 
 import 'fixtures.dart';
 import 'flaky_port.dart';
+import 'nav_helpers.dart';
 
 void main() {
   final catalog = eng.Catalog.fromJson(
@@ -105,6 +106,7 @@ void main() {
     ) async {
       seed(60);
       await pumpRoot(tester);
+      await openTab(tester, 'History');
       final more = find.byKey(const Key('today.history_more'));
       final oldest = find.byWidgetPredicate(
         (w) => w is HistoryRowTile && w.row.uuid == 'w-0',
@@ -125,6 +127,7 @@ void main() {
     testWidgets('exactly 50 workouts: no Load more', (tester) async {
       seed(50);
       await pumpRoot(tester);
+      await openTab(tester, 'History');
       await tester.scrollUntilVisible(
         find.byWidgetPredicate(
           (w) => w is HistoryRowTile && w.row.uuid == 'w-0',
@@ -138,6 +141,7 @@ void main() {
     testWidgets('51 workouts: Load more reveals the last one', (tester) async {
       seed(51);
       await pumpRoot(tester);
+      await openTab(tester, 'History');
       final more = find.byKey(const Key('today.history_more'));
       final oldest = find.byWidgetPredicate(
         (w) => w is HistoryRowTile && w.row.uuid == 'w-0',
@@ -275,14 +279,9 @@ void main() {
     });
   });
 
-  group('B28 gym tab keeps unsaved edits', () {
-    testWidgets('a kit tick survives a tab switch', (tester) async {
-      await pumpRoot(tester);
-      await tester.tap(find.text('Gyms'));
-      await tester.pumpAndSettle();
-      final label = find.textContaining('ON THE FLOOR');
-      final before = tester.widget<Text>(label).data;
-      // Tick a piece of kit the condo preset lacks, by key.
+  group('B28 gym editor guards unsaved edits', () {
+    /// Ticks a piece of kit the condo preset lacks; returns its id.
+    Future<String> tickNewKit(WidgetTester tester) async {
       final kit = engine.gym(gymId)!.equipmentIds;
       final off = catalog.equipment.firstWhere(
         (e) => !kit.contains(e.id) && e.id != 'bodyweight',
@@ -297,20 +296,57 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(tile);
       await tester.pumpAndSettle();
+      return off.id;
+    }
+
+    testWidgets('backing out with a kit tick asks; Keep editing stays', (
+      tester,
+    ) async {
+      await pumpRoot(tester);
+      await openGymsEditor(tester);
+      final label = find.textContaining('ON THE FLOOR');
+      final before = tester.widget<Text>(label).data;
+      final id = await tickNewKit(tester);
       final ticked = tester.widget<Text>(label).data;
       expect(ticked, isNot(before), reason: 'the tick changed the count');
 
-      await tester.tap(find.text('Today'));
+      await systemBack(tester);
+      expect(find.byKey(const Key('gym.guard.keep')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('gym.guard.keep')));
       await tester.pumpAndSettle();
-      expect(find.text('GYM SUPREME'), findsOneWidget);
-      await tester.tap(find.text('Gyms'));
+      // Still in the editor, tick intact, nothing written.
+      expect(tester.widget<Text>(label).data, ticked);
+      expect(engine.gym(gymId)!.equipmentIds, isNot(contains(id)));
+    });
+
+    testWidgets('Discard leaves the editor and keeps the saved kit', (
+      tester,
+    ) async {
+      await pumpRoot(tester);
+      await openGymsEditor(tester);
+      final id = await tickNewKit(tester);
+      await systemBack(tester);
+      await tester.tap(find.byKey(const Key('gym.guard.discard')));
       await tester.pumpAndSettle();
-      expect(
-        tester.widget<Text>(label).data,
-        ticked,
-        reason: 'unsaved tick still there',
-      );
-      expect(engine.gym(gymId)!.equipmentIds, isNot(contains(off.id)));
+      expect(find.byKey(const Key('settings.gyms')), findsOneWidget);
+      expect(engine.gym(gymId)!.equipmentIds, isNot(contains(id)));
+    });
+
+    testWidgets('the back button asks the same way', (tester) async {
+      await pumpRoot(tester);
+      await openGymsEditor(tester);
+      await tickNewKit(tester);
+      await tester.tap(find.byKey(const Key('gym.back')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('gym.guard.keep')), findsOneWidget);
+    });
+
+    testWidgets('no edit: back leaves without asking', (tester) async {
+      await pumpRoot(tester);
+      await openGymsEditor(tester);
+      await systemBack(tester);
+      expect(find.byKey(const Key('gym.guard.keep')), findsNothing);
+      expect(find.byKey(const Key('settings.gyms')), findsOneWidget);
     });
   });
 
@@ -377,8 +413,7 @@ void main() {
   group('B11 backup persists after save', () {
     testWidgets('saving a gym persists the snapshot', (tester) async {
       await pumpRoot(tester);
-      await tester.tap(find.text('Gyms'));
-      await tester.pumpAndSettle();
+      await openGymsEditor(tester);
       persists = 0;
       final save = find.textContaining('ON THE FLOOR');
       await tester.ensureVisible(save);
