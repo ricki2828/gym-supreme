@@ -30,12 +30,12 @@ abstract final class Ledger {
 
   /// Workout-type colours: DATA ONLY (chips, chart marks, body-map fills,
   /// legend dots). Never a screen or card background. Labels on them use
-  /// [typeLabel]. Engine is #9A7CFF on dark (the light app's #6D3FE0 fails).
+  /// [typeLabel]. Engine is #B866FF on dark (the light app's #6D3FE0 fails).
   static const Color push = Color(0xFFFF6EC7);
   static const Color pull = Color(0xFF6FA0FF);
   static const Color legs = Color(0xFF8CFF5C);
   static const Color core = Color(0xFFFFB78F);
-  static const Color engine = Color(0xFF9A7CFF);
+  static const Color engine = Color(0xFFB866FF);
   static const Color typeLabel = Color(0xFF0D0F13);
 
   /// Zone ramp Z1-Z5, data only. [zoneLabel] gives the text colour on each.

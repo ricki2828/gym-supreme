@@ -65,8 +65,8 @@ Gym keeps its workout-type colours, but ONLY on chips, chart bars, body-map fill
 | Pull | `typePull` | `#6FA0FF` | 6.82 | 6.16 | 7.44 |
 | Legs | `typeLegs` | `#8CFF5C` | 13.87 | 12.54 | 15.14 |
 | Core | `typeCore` | `#FFB78F` | 10.39 | 9.40 | 11.35 |
-| Engine | `typeEngine` | `#9A7CFF` | 5.61 | 5.07 | 6.12 |
-Engine changes for dark: today's `#6D3FE0` is 2.88:1 on `card`, which fails even the 3:1 graphics minimum. All five pass AA as text on `card` and `card2`; text on a type-coloured chip uses `bg`.
+| Engine | `typeEngine` | `#B866FF` | 5.34 | 4.83 | 5.83 |
+Engine changes for dark: today's `#6D3FE0` is 2.88:1 on `card`, which fails even the 3:1 graphics minimum. `#B866FF` (not the lighter `#9A7CFF`) because the five types must also stay at least 90 apart in RGB from each other and from PB cyan; `#9A7CFF` was 56 from Pull. All five pass AA as text on `card` and `card2`; text on a type-coloured chip uses `bg`.
 
 ## 2. Type
 
@@ -158,7 +158,7 @@ Each app maps these names to its own Flutter `ThemeData` / `ThemeExtension`. Nam
     "pull":   { "color": "#6FA0FF", "label": "#0D0F13" },
     "legs":   { "color": "#8CFF5C", "label": "#0D0F13" },
     "core":   { "color": "#FFB78F", "label": "#0D0F13" },
-    "engine": { "color": "#9A7CFF", "label": "#0D0F13" }
+    "engine": { "color": "#B866FF", "label": "#0D0F13" }
   },
   "zone": {
     "z1": { "color": "#2F6DB5", "label": "#FFFFFF" },
@@ -209,7 +209,7 @@ From the 3 Dec design review. One line each; tick them off in the app's redesign
 - R6 The Ledger mock clipped "NORWEGIAN 4x4" in the hero: long session names wrap or scale down (section 2).
 
 ### Gym Supreme
-- G0 Add the bottom tab bar (Today, History, Progress, Settings); Engine type colour to `#9A7CFF`.
+- G0 Add the bottom tab bar (Today, History, Progress, Settings); Engine type colour to `#B866FF`.
 - G1 One style: live set, rest, progress and post-workout move to Ledger (the dark summary screen is closest already).
 - G2 Nothing clipped or colliding: kit pill behind SAVE, reorder row under Finish workout, the right-hand set rail.
 - G3 Cut microcopy ("Buzz and a tone when it ends, even locked", "Starts itself. Buzzes when it ends."); merge START NOW and SKIP REST into one action.
@@ -227,5 +227,5 @@ From the 3 Dec design review. One line each; tick them off in the app's redesign
 
 ## Decided 3 Dec (Ricki)
 1. Fonts: all three apps use Saira Extra Condensed + Schibsted Grotesk. Health switches from Barlow Condensed + Manrope.
-2. Gym keeps its workout-type colours, on chips and charts only (section 1, workout-type table). Engine moves to `#9A7CFF` on dark for contrast.
+2. Gym keeps its workout-type colours, on chips and charts only (section 1, workout-type table). Engine moves to `#B866FF` on dark for contrast.
 3. All three apps get a bottom tab bar (section 3, Navigation). Gym has none today.
