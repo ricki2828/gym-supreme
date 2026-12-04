@@ -421,6 +421,8 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
+            for v in subshell direct; do s=$(date +%s); tools/emulator_budget.sh proof-$v 60s tools/emulator_failfast_proof.sh $v; echo "PROOF-RESULT $v: rc=$? wall=$(( $(date +%s)-s ))s"; done
+            s=$(date +%s); tools/emulator_budget.sh proof-budget 20s tools/emulator_failfast_proof.sh budget; echo "PROOF-RESULT budget: rc=$? wall=$(( $(date +%s)-s ))s"
             if [ "$INSTALL_OVER" = "true" ]; then tools/emulator_budget.sh install-over 4m tools/emulator_install_over.sh apk/prev-x86_64-dogfood.apk apk/app-x86_64-dogfood-release.apk "$DOGFOOD_PKG"; else echo "install-over not run on this job (API ${{ matrix.api-level }}, has_prev=${{ needs.build-dogfood.outputs.has_prev }})"; fi
             if [ "${{ matrix.api-level }}" = "36" ]; then tools/emulator_budget.sh migration 4m tools/emulator_migration_over.sh "apk/$MIGRATION_BASE_APK" apk/app-x86_64-dogfood-release.apk "$DOGFOOD_PKG"; fi
             tools/emulator_budget.sh smoke 8m tools/emulator_smoke.sh apk/app-x86_64-dogfood-release.apk "$DOGFOOD_PKG"
