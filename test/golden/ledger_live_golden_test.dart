@@ -327,10 +327,11 @@ void main() {
     String exercise,
     TimerBlock b,
     int elapsed,
+    List<PlanItem> queue,
   ) {
     final clock = formatClock(b.stateAt(elapsed).phaseRemainingMs);
     Widget build() => live(
-      liveView(type: type, name: exercise, timerBlock: true),
+      liveView(type: type, name: exercise, timerBlock: true, queue: queue),
       extra: liveTimerExtra(
         block: b,
         elapsedAt: (_) => elapsed,
@@ -366,6 +367,32 @@ void main() {
     'Rowing EMOM',
     TimerBlock.emom(rounds: 20, leadInMs: 10000),
     10000 + 2 * 60000 + 5000,
+    const [
+      PlanItem(
+        exerciseId: 'rowing-emom',
+        name: 'Rowing EMOM',
+        sets: 1,
+        reps: 20,
+        loadG: null,
+        unit: LoadUnit.bodyweight,
+      ),
+      PlanItem(
+        exerciseId: 'assault-bike',
+        name: 'Assault bike intervals',
+        sets: 3,
+        reps: 30,
+        loadG: null,
+        unit: LoadUnit.bodyweight,
+      ),
+      PlanItem(
+        exerciseId: 'sled-push',
+        name: 'Sled push',
+        sets: 4,
+        reps: 20,
+        loadG: 60000,
+        unit: LoadUnit.kg,
+      ),
+    ],
   );
   typedTimer(
     'ledger_live_timer_typed_legs_amrap',
@@ -373,6 +400,32 @@ void main() {
     'Goblet squat AMRAP',
     TimerBlock.amrap(capMs: 12 * 60000),
     4 * 60000 + 20000,
+    const [
+      PlanItem(
+        exerciseId: 'goblet-squat-amrap',
+        name: 'Goblet squat AMRAP',
+        sets: 1,
+        reps: 12,
+        loadG: 20000,
+        unit: LoadUnit.kg,
+      ),
+      PlanItem(
+        exerciseId: 'romanian-deadlift',
+        name: 'Romanian deadlift',
+        sets: 3,
+        reps: 10,
+        loadG: 60000,
+        unit: LoadUnit.kg,
+      ),
+      PlanItem(
+        exerciseId: 'walking-lunge',
+        name: 'Walking lunge',
+        sets: 3,
+        reps: 12,
+        loadG: 16000,
+        unit: LoadUnit.kgEach,
+      ),
+    ],
   );
 
   // Typed (Push) classic set screen with the ADD TIMER action in frame.
