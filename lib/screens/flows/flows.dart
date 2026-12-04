@@ -1935,6 +1935,10 @@ class _LiveFlowState extends State<LiveFlow> {
       candidates: c.candidates,
       onNext: c.slotNext,
       onQueue: c.queueEnd,
+      onSwap: c.swapIn,
+      nextExerciseId: s.current == null
+          ? null
+          : s.exercises[s.current!.exercise].exerciseId,
     );
   }
 

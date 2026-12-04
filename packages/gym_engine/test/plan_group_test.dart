@@ -52,6 +52,7 @@ void main() {
     expect(c.group, PlanGroup.goodSwap);
     expect(c.reason, 'Chest · triceps · instead of Cable fly');
     expect(c.replacesExerciseId, 'cable-fly');
+    expect(c.replacesName, 'Cable fly');
   });
 
   test('swap replaces the lift it shares most with; first on a tie', () {

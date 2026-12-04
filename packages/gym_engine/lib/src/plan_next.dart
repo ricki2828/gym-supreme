@@ -53,7 +53,12 @@ class PlanRemaining {
 
 /// The planner's verdict on one lift.
 class PlanClass {
-  const PlanClass(this.group, {this.reason, this.replacesExerciseId});
+  const PlanClass(
+    this.group, {
+    this.reason,
+    this.replacesExerciseId,
+    this.replacesName,
+  });
   final PlanGroup group;
 
   /// The subline: why it is a swap or why it is not today. Null otherwise.
@@ -61,6 +66,9 @@ class PlanClass {
 
   /// For [PlanGroup.goodSwap], the lift it would replace.
   final String? replacesExerciseId;
+
+  /// Its name, for the confirmation line.
+  final String? replacesName;
 }
 
 const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -140,6 +148,7 @@ PlanClass classifyPlanCandidate({
     PlanGroup.goodSwap,
     reason: '${shared.join(' · ')} · instead of ${best.name}',
     replacesExerciseId: best.exerciseId,
+    replacesName: best.name,
   );
 }
 
@@ -180,6 +189,7 @@ class PlanCandidate {
     this.group = PlanGroup.more,
     this.reason,
     this.replacesExerciseId,
+    this.replacesName,
   });
 
   final String exerciseId;
@@ -213,6 +223,9 @@ class PlanCandidate {
 
   /// For a good swap, the in-plan lift it would replace.
   final String? replacesExerciseId;
+
+  /// Its name, for the confirmation line.
+  final String? replacesName;
 }
 
 /// What goes into the session for one lift: the prescription (as suggest

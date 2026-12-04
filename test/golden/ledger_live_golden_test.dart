@@ -173,9 +173,37 @@ void main() {
   // Rest with the planner (Features.planner on).
   variants(
     'ledger_live_rest_planner',
-    () => live(liveView(restLeftS: 75), planner: fakePlanner()),
-    height: 1000,
-    height13: 1300,
+    () => live(
+      liveView(restLeftS: 75, justDone: 'Dumbbell bench press · set 3 of 3'),
+      planner: fakePlanner(),
+    ),
+    height: 1100,
+    height13: 1500,
+  );
+
+  // U1/U2: all four groups populated (the Next-card lift is not repeated),
+  // and the same on a Mixed session (no type colour).
+  variants(
+    'ledger_live_rest_groups',
+    () => live(
+      liveView(restLeftS: 75, justDone: 'Dumbbell bench press · set 3 of 3'),
+      planner: fakePlanner(nextExerciseId: 'incline-db'),
+    ),
+    height: 1100,
+    height13: 1500,
+  );
+  variants(
+    'ledger_live_rest_groups_mixed',
+    () => live(
+      liveView(
+        restLeftS: 75,
+        type: null,
+        justDone: 'Dumbbell bench press · set 3 of 3',
+      ),
+      planner: fakePlanner(nextExerciseId: 'incline-db'),
+    ),
+    height: 1100,
+    height13: 1500,
   );
 
   // The zones set screen (Features.zones on).

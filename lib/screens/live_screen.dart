@@ -156,6 +156,7 @@ class LiveView {
     this.setId,
     this.blockTitle,
     this.undoLabel,
+    this.justDone,
     this.canSwap = false,
     this.doneSets = 0,
     this.volumeKg = 0,
@@ -238,6 +239,11 @@ class LiveView {
   /// The last logged set, e.g. "Dumbbell bench press 10 × 22 kg each hand"; null
   /// when nothing is logged yet (no Undo).
   final String? undoLabel;
+
+  /// "Dumbbell bench press · set 3 of 3": the set just logged, for the rest
+  /// screen's "Just done" line. Null when nothing is logged or the last act
+  /// was a skip.
+  final String? justDone;
 
   /// The current exercise has nothing logged yet, so it can be swapped.
   final bool canSwap;
@@ -2574,71 +2580,87 @@ class _RestScreen extends StatelessWidget {
           children: [
             _Hero(
               pad: 16,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    flex: 5,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'REST · ${clock(view.elapsedS)}',
-                          style: _cap(13, Ledger.heroInkMuted),
-                        ),
-                        Semantics(
-                          liveRegion: true,
-                          label: restAnnounce(left),
-                          excludeSemantics: true,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              clock(left),
-                              style: _num(small ? 72 : 96, Ledger.heroInk),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 5,
-                    child: Column(
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        flex: 5,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _Pill(
-                              '\u221215',
-                              Ledger.heroInk,
-                              onRestDelta == null
-                                  ? null
-                                  : () => onRestDelta!(-15),
-                              onHero: true,
+                            Text(
+                              'REST · ${clock(view.elapsedS)}',
+                              style: _cap(13, Ledger.heroInkMuted),
                             ),
-                            _Pill(
-                              '+15',
-                              Ledger.heroInk,
-                              onRestDelta == null
-                                  ? null
-                                  : () => onRestDelta!(15),
-                              onHero: true,
+                            Semantics(
+                              liveRegion: true,
+                              label: restAnnounce(left),
+                              excludeSemantics: true,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  clock(left),
+                                  style: _num(small ? 72 : 96, Ledger.heroInk),
+                                ),
+                              ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        _skip(choose: false, fontSize: 24, height: 52),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 5,
+                        child: Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                _Pill(
+                                  '\u221215',
+                                  Ledger.heroInk,
+                                  onRestDelta == null
+                                      ? null
+                                      : () => onRestDelta!(-15),
+                                  onHero: true,
+                                ),
+                                _Pill(
+                                  '+15',
+                                  Ledger.heroInk,
+                                  onRestDelta == null
+                                      ? null
+                                      : () => onRestDelta!(15),
+                                  onHero: true,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            _skip(choose: false, fontSize: 24, height: 52),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
+                  if (view.justDone != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Just done: ${view.justDone} \u2713',
+                      key: const Key('rest.just_done'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: _body(14, Ledger.heroInkMuted, FontWeight.w600),
+                    ),
+                  ],
                 ],
               ),
             ),
             _UpNextCard(
               view: view,
               next: next,
+              inPlan: true,
               small: small,
               nextEdit: nextEdit,
               onChangeOrder: view.queue.length > 1 ? onChangeOrder : null,
@@ -2670,12 +2692,16 @@ class _UpNextCard extends StatefulWidget {
     required this.view,
     required this.next,
     required this.small,
+    this.inPlan = false,
     this.nextEdit,
     this.onChangeOrder,
     this.onDoLater,
   });
   final LiveView view;
   final String next;
+
+  /// Says "in your plan" after the prescription (the planner layout).
+  final bool inPlan;
   final bool small;
   final Widget? nextEdit;
   final VoidCallback? onChangeOrder;
@@ -2773,8 +2799,8 @@ class _UpNextCardState extends State<_UpNextCard> {
               Expanded(
                 child: Text(
                   v.atExerciseEnd
-                      ? 'UP NEXT · STARTS WHEN THE REST ENDS'
-                      : 'UP NEXT · SET ${v.set} OF ${v.sets}',
+                      ? 'NEXT · STARTS WHEN THE REST ENDS'
+                      : 'NEXT · SET ${v.set} OF ${v.sets}',
                   style: _cap(12, Ledger.text3),
                 ),
               ),
@@ -2789,7 +2815,7 @@ class _UpNextCardState extends State<_UpNextCard> {
             style: _num(widget.small ? 26 : 32, ink),
           ),
           Text(
-            widget.next,
+            widget.inPlan ? '${widget.next} · in your plan' : widget.next,
             key: const Key('rest.up_next_set'),
             style: _body(15, Ledger.text2, FontWeight.w700),
           ),

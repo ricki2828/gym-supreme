@@ -551,13 +551,23 @@ void main() {
           tester.widget<Text>(find.byKey(const Key('rest.up_next_name')));
       expect(name().data, up.name.toUpperCase());
 
+      // The planner lists the plan under "In your plan" (the Next-card lift
+      // is not repeated there): NEXT on the first of them moves it up.
       final x = engine
           .planNextCandidates(
             gymId: s0.gymId,
             session: s0,
-            filter: const eng.PlanNextFilter(),
+            filter: const eng.PlanNextFilter(
+              scope: eng.PlanScope.all,
+              includePlanned: true,
+              limit: 1000,
+            ),
           )
-          .first;
+          .firstWhere(
+            (c) =>
+                c.group == eng.PlanGroup.inPlan &&
+                c.exerciseId != up.exerciseId,
+          );
       final nextBtn = find.byKey(Key('planner.next.${x.exerciseId}'));
       await tester.ensureVisible(nextBtn);
       await tester.pumpAndSettle();

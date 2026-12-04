@@ -662,6 +662,46 @@ class LiveController extends ChangeNotifier {
   Future<PlanResult> queueEnd(String exerciseId) =>
       _plan(exerciseId, atEnd: true);
 
+  /// "Swap in" (rest-screen Good swaps): [newId] takes the place of
+  /// [replaceId], a lift still to do with nothing logged, through the same
+  /// engine op as the swap sheet (Session.swap: same slot, counts toward the
+  /// swaps metric). Resolved by id inside the transition, so a Done that
+  /// landed first can never swap the wrong lift. [PlanResult.added] when it
+  /// swapped; [PlanResult.unchanged] when the lift has since been started,
+  /// the new one is already waiting, or the swap is not possible.
+  Future<PlanResult> swapIn(String replaceId, String newId) async {
+    var result = PlanResult.unchanged;
+    await _transition((s) {
+      final i = s.exercises.indexWhere(
+        (e) =>
+            e.exerciseId == replaceId &&
+            !e.anyLogged &&
+            e.sets.any((x) => x.state == eng.SetState.pending),
+      );
+      if (i < 0) return s;
+      final waiting = s.exercises.any(
+        (e) =>
+            e.exerciseId == newId &&
+            e.sets.any((x) => x.state == eng.SetState.pending),
+      );
+      if (waiting || (i == s.current?.exercise && _currentHasBlock(s))) {
+        return s;
+      }
+      final add = engine.plannedAdd(
+        gymId: s.gymId,
+        exerciseId: newId,
+        muscles: s.muscles,
+      );
+      if (add == null) return s;
+      final next = eng.Session.swap(s, i, add.item, loadKind: add.loadKind);
+      if (!identical(next, s)) result = PlanResult.added;
+      return next;
+    });
+    if (result == PlanResult.unchanged) return result;
+    if (_caughtUp || lastError != null) return PlanResult.failed;
+    return result;
+  }
+
   Future<PlanResult> _plan(String exerciseId, {required bool atEnd}) async {
     var result = PlanResult.unchanged;
     await _transition((s) {

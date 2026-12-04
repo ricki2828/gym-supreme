@@ -4,6 +4,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/live_controller.dart' show PlanResult;
 import '../screens/view_models.dart' show kg;
+import 'ledger/ledger_widgets.dart' show LedgerCard;
 
 TextStyle _body(
   double size, [
@@ -13,12 +14,14 @@ TextStyle _body(
     LedgerType.bodyText(colour)
         .copyWith(fontSize: size, fontWeight: weight, height: 1.35);
 
-/// Rest-screen "Plan next: what's free?" (F2): equipment and muscle filters
-/// over the lifts the gym can do, each row with NEXT (do it right after the
-/// current exercise) and + Queue (end of the queue). Pure view over
-/// callbacks: [candidates] asks the engine, [onNext]/[onQueue] are the
-/// controller's slotNext/queueEnd. The list is recomputed when [revision]
-/// (the session snapshot's rev) or a filter changes, never on the clock tick.
+/// Rest-screen "Everything else" (F2, U1/U2): the equipment chips, then the
+/// lifts the gym can do in groups the engine decided (PlanCandidate.group):
+/// In your plan, Good swaps, Not today (with its reason), and a collapsed
+/// "N more lifts". Each group has an icon and a word, never colour alone.
+/// Pure view over callbacks: [candidates] asks the engine, [onNext] /
+/// [onQueue] / [onSwap] are the controller's slotNext / queueEnd / swapIn.
+/// The list is recomputed when [revision] (the session snapshot's rev) or
+/// the equipment filter changes, never on the clock tick.
 class RestPlanner extends StatefulWidget {
   const RestPlanner({
     super.key,
@@ -27,6 +30,8 @@ class RestPlanner extends StatefulWidget {
     required this.candidates,
     required this.onNext,
     required this.onQueue,
+    required this.onSwap,
+    this.nextExerciseId,
     this.ink = Ledger.text,
   });
 
@@ -37,6 +42,12 @@ class RestPlanner extends StatefulWidget {
   final List<eng.PlanCandidate> Function(eng.PlanNextFilter filter) candidates;
   final Future<PlanResult> Function(String exerciseId) onNext;
   final Future<PlanResult> Function(String exerciseId) onQueue;
+
+  /// Swap in: (the in-plan lift to replace, the lift that takes its place).
+  final Future<PlanResult> Function(String replaceId, String newId) onSwap;
+
+  /// The lift on the Next card above: not repeated in the groups.
+  final String? nextExerciseId;
   final Color ink;
 
   @override
@@ -99,9 +110,9 @@ String planLast(eng.PlanCandidate c) {
 }
 
 class _RestPlannerState extends State<RestPlanner> {
-  _Group? _group; // null = All
-  eng.PlanScope _scope = eng.PlanScope.todays;
+  _Group? _group; // null = All kit
   bool _busy = false;
+  bool _moreOpen = false;
   late List<eng.PlanCandidate> _rows;
 
   @override
@@ -116,32 +127,35 @@ class _RestPlannerState extends State<RestPlanner> {
     if (old.revision != widget.revision) _rows = _load();
   }
 
+  // Scope all: a lift whose muscle is resting is still listed, under Not
+  // today with its reason. The engine groups; this screen only draws.
   List<eng.PlanCandidate> _load() => widget.candidates(
     eng.PlanNextFilter(
       equipment: _group?.ids ?? const {},
-      scope: _scope,
+      scope: eng.PlanScope.all,
       includePlanned: true,
+      limit: 1000,
     ),
   );
 
-  void _set({_Group? group, bool all = false, eng.PlanScope? scope}) {
+  void _setGroup(_Group? g) {
     setState(() {
-      if (all) _group = null;
-      if (group != null) _group = group;
-      if (scope != null) _scope = scope;
+      _group = g;
       _rows = _load();
     });
   }
 
-  Future<void> _tap(eng.PlanCandidate c, {required bool queue}) async {
+  Future<void> _run(
+    eng.PlanCandidate c,
+    Future<PlanResult> Function() go,
+    String Function(PlanResult) say,
+  ) async {
     if (_busy) return;
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.maybeOf(context);
     PlanResult r;
     try {
-      r = await (queue
-          ? widget.onQueue(c.exerciseId)
-          : widget.onNext(c.exerciseId));
+      r = await go();
     } on Object {
       r = PlanResult.failed;
     }
@@ -150,7 +164,21 @@ class _RestPlannerState extends State<RestPlanner> {
       _busy = false;
       _rows = _load();
     });
-    final text = switch (r) {
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          key: const Key('planner.snack'),
+          content: Text(say(r)),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+  }
+
+  Future<void> _tap(eng.PlanCandidate c, {required bool queue}) => _run(
+    c,
+    () => queue ? widget.onQueue(c.exerciseId) : widget.onNext(c.exerciseId),
+    (r) => switch (r) {
       PlanResult.added =>
         queue ? '${c.name} added to the end.' : '${c.name} is next.',
       PlanResult.moved =>
@@ -158,17 +186,19 @@ class _RestPlannerState extends State<RestPlanner> {
       PlanResult.unchanged =>
         queue ? '${c.name} is already last.' : '${c.name} is already next.',
       PlanResult.failed => 'Could not save. Nothing changed.',
-    };
-    messenger
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          key: const Key('planner.snack'),
-          content: Text(text),
-          duration: const Duration(seconds: 2),
-        ),
-      );
-  }
+    },
+  );
+
+  Future<void> _swap(eng.PlanCandidate c) => _run(
+    c,
+    () => widget.onSwap(c.replacesExerciseId!, c.exerciseId),
+    (r) => switch (r) {
+      PlanResult.added =>
+        '${c.name} swapped in for ${c.replacesName ?? 'that lift'}.',
+      PlanResult.failed => 'Could not save. Nothing changed.',
+      _ => 'Nothing changed. ${c.replacesName ?? 'That lift'} is under way.',
+    },
+  );
 
   Widget _chip(String label, bool on, VoidCallback onTap, {Key? key}) {
     final ink = widget.ink;
@@ -222,77 +252,223 @@ class _RestPlannerState extends State<RestPlanner> {
       for (final g in _groups)
         if (g.ids.any(have.contains)) g,
     ];
+    final rows = [
+      for (final c in _rows)
+        if (c.exerciseId != widget.nextExerciseId) c,
+    ];
+    List<eng.PlanCandidate> of(eng.PlanGroup g) => [
+      for (final c in rows)
+        if (c.group == g) c,
+    ];
+    final plan = of(eng.PlanGroup.inPlan);
+    final swaps = of(eng.PlanGroup.goodSwap);
+    final not = of(eng.PlanGroup.notToday);
+    final more = of(eng.PlanGroup.more);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text("PLAN NEXT: WHAT'S FREE?", style: LedgerType.kicker(Ledger.text3)),
+        Text('EVERYTHING ELSE', style: LedgerType.kicker(Ledger.text3)),
         const SizedBox(height: 8),
-        // One strip (scope, then kit) so the list starts higher on a short
-        // phone.
         _strip([
           _chip(
-            "Today's muscles",
-            _scope == eng.PlanScope.todays,
-            () => _set(scope: eng.PlanScope.todays),
-            key: const Key('planner.scope.todays'),
-          ),
-          _chip(
-            'Any rested',
-            _scope == eng.PlanScope.anyRested,
-            () => _set(scope: eng.PlanScope.anyRested),
-            key: const Key('planner.scope.rested'),
-          ),
-          Container(width: 1, height: 24, color: Ledger.divider),
-          _chip(
-            'All',
+            'All kit',
             _group == null,
-            () => _set(all: true),
+            () => _setGroup(null),
             key: const Key('planner.equip.all'),
           ),
           for (final g in groups)
             _chip(
               g.label,
               _group == g,
-              () => _set(group: g),
+              () => _setGroup(g),
               key: Key('planner.equip.${g.label}'),
             ),
         ]),
-        const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            color: Ledger.card,
-            borderRadius: BorderRadius.circular(LedgerRadius.card),
+        const SizedBox(height: 12),
+        if (rows.isEmpty)
+          LedgerCard(
+            child: Text(
+              'Nothing free matches. Try All kit.',
+              key: const Key('planner.empty'),
+              style: _body(15, Ledger.text, FontWeight.w600),
+            ),
           ),
-          child: _rows.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                    'Nothing free matches. Try Any rested or All.',
-                    key: const Key('planner.empty'),
-                    style: _body(15, Ledger.text, FontWeight.w600),
-                  ),
-                )
-              : Column(
-                  children: [
-                    for (var i = 0; i < _rows.length; i++)
-                      _row(_rows[i], first: i == 0),
-                  ],
-                ),
-        ),
+        if (plan.isNotEmpty)
+          _groupCard(
+            key: 'plan',
+            icon: Icons.check_rounded,
+            label: 'IN YOUR PLAN',
+            accent: Ledger.text2,
+            rows: plan,
+          ),
+        if (swaps.isNotEmpty)
+          _groupCard(
+            key: 'swaps',
+            icon: Icons.swap_horiz_rounded,
+            label: 'GOOD SWAPS',
+            accent: Ledger.success,
+            rows: swaps,
+          ),
+        if (not.isNotEmpty)
+          _groupCard(
+            key: 'not_today',
+            icon: Icons.block_rounded,
+            label: 'NOT TODAY',
+            accent: Ledger.warning,
+            rows: not,
+          ),
+        if (more.isNotEmpty) _moreCard(more),
       ],
     );
   }
 
-  Widget _row(eng.PlanCandidate c, {required bool first}) {
-    const ink = Ledger.text;
-    final sub = [
-      c.primary.map(planMuscle).join(', '),
-      c.equipment,
-      planLast(c),
-    ].join(' · ');
+  /// The card for one group: icon + word + count, then its rows.
+  Widget _groupCard({
+    required String key,
+    required IconData icon,
+    required String label,
+    required Color accent,
+    required List<eng.PlanCandidate> rows,
+  }) => LedgerCard(
+    key: Key('planner.group.$key'),
+    padding: const EdgeInsets.fromLTRB(14, 12, 10, 4),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 2, bottom: 8),
+          child: Row(
+            children: [
+              ExcludeSemantics(child: Icon(icon, size: 16, color: accent)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('$label · ${rows.length}', style: _cap(accent)),
+              ),
+            ],
+          ),
+        ),
+        for (var i = 0; i < rows.length; i++)
+          _row(rows[i], icon: icon, accent: accent, first: i == 0),
+      ],
+    ),
+  );
+
+  /// "N more lifts": one line, tap to open (everything not in a group above).
+  Widget _moreCard(List<eng.PlanCandidate> more) {
+    final n = more.length;
+    return LedgerCard(
+      key: const Key('planner.group.more'),
+      padding: const EdgeInsets.fromLTRB(14, 4, 10, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            button: true,
+            expanded: _moreOpen,
+            label: _moreOpen
+                ? 'Hide $n more lifts'
+                : 'Show $n more ${n == 1 ? 'lift' : 'lifts'}',
+            excludeSemantics: true,
+            onTap: () => setState(() => _moreOpen = !_moreOpen),
+            child: InkWell(
+              key: const Key('planner.more'),
+              onTap: () => setState(() => _moreOpen = !_moreOpen),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 48),
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  children: [
+                    const ExcludeSemantics(
+                      child: Icon(
+                        Icons.more_horiz_rounded,
+                        size: 18,
+                        color: Ledger.text2,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '$n more ${n == 1 ? 'lift' : 'lifts'}',
+                        style: _body(15, Ledger.text, FontWeight.w700),
+                      ),
+                    ),
+                    Icon(
+                      _moreOpen
+                          ? Icons.expand_less_rounded
+                          : Icons.expand_more_rounded,
+                      color: Ledger.text2,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (_moreOpen)
+            for (var i = 0; i < more.length; i++)
+              _row(
+                more[i],
+                icon: Icons.more_horiz_rounded,
+                accent: Ledger.text2,
+                first: false,
+              ),
+        ],
+      ),
+    );
+  }
+
+  TextStyle _cap(Color c) => LedgerType.kicker(c);
+
+  Widget _row(
+    eng.PlanCandidate c, {
+    required IconData icon,
+    required Color accent,
+    required bool first,
+  }) {
+    final muted = c.group == eng.PlanGroup.notToday;
+    final sub = switch (c.group) {
+      eng.PlanGroup.goodSwap || eng.PlanGroup.notToday =>
+        c.reason ?? c.primary.map(planMuscle).join(' · '),
+      eng.PlanGroup.inPlan => [
+        c.primary.map(planMuscle).join(', '),
+        planLast(c),
+      ].join(' · '),
+      eng.PlanGroup.more => [
+        c.primary.map(planMuscle).join(', '),
+        c.equipment,
+        c.done ? 'done today' : planLast(c),
+      ].join(' · '),
+    };
+    final Widget action = switch (c.group) {
+      eng.PlanGroup.goodSwap when c.replacesExerciseId != null => _rowButton(
+        'Swap in',
+        filled: false,
+        muted: false,
+        semantic:
+            'Swap ${c.name} in for ${c.replacesName ?? 'the planned lift'}',
+        onTap: _busy ? null : () => _swap(c),
+        key: Key('planner.swap.${c.exerciseId}'),
+      ),
+      eng.PlanGroup.notToday => _rowButton(
+        'Add anyway',
+        filled: false,
+        muted: true,
+        semantic: 'Add ${c.name} anyway, to the end of the queue',
+        onTap: _busy ? null : () => _tap(c, queue: true),
+        key: Key('planner.add.${c.exerciseId}'),
+      ),
+      _ => _rowButton(
+        'Next',
+        filled: false,
+        muted: false,
+        semantic: 'Do ${c.name} next',
+        onTap: _busy ? null : () => _tap(c, queue: false),
+        key: Key('planner.next.${c.exerciseId}'),
+      ),
+    };
     return Container(
       key: Key('planner.row.${c.exerciseId}'),
-      padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
+      constraints: const BoxConstraints(minHeight: LedgerSpace.listRowMin),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
         border: first
             ? null
@@ -300,43 +476,41 @@ class _RestPlannerState extends State<RestPlanner> {
       ),
       child: Row(
         children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: const BoxDecoration(
+              color: Ledger.card2,
+              shape: BoxShape.circle,
+            ),
+            child: ExcludeSemantics(child: Icon(icon, size: 18, color: accent)),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text.rich(
-                  TextSpan(
-                    text: c.name,
-                    style: _body(15, ink, FontWeight.w800),
-                    children: [
-                      if (c.inPlan || c.done)
-                        TextSpan(
-                          text: c.inPlan ? '  in plan' : '  done',
-                          style: _body(12, Ledger.text2, FontWeight.w600),
-                        ),
-                    ],
+                Text(
+                  c.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: _body(
+                    16,
+                    muted ? Ledger.text2 : Ledger.text,
+                    FontWeight.w800,
                   ),
                 ),
-                Text(sub, style: _body(12, Ledger.text2)),
+                Text(
+                  sub,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: _body(13, muted ? Ledger.text3 : Ledger.text2),
+                ),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          _rowButton(
-            'NEXT',
-            filled: true,
-            semantic: 'Do ${c.name} next',
-            onTap: _busy ? null : () => _tap(c, queue: false),
-            key: Key('planner.next.${c.exerciseId}'),
-          ),
-          const SizedBox(width: 6),
-          _rowButton(
-            '+ Queue',
-            filled: false,
-            semantic: 'Add ${c.name} to the end of the queue',
-            onTap: _busy ? null : () => _tap(c, queue: true),
-            key: Key('planner.queue.${c.exerciseId}'),
-          ),
+          action,
         ],
       ),
     );
@@ -345,11 +519,12 @@ class _RestPlannerState extends State<RestPlanner> {
   Widget _rowButton(
     String label, {
     required bool filled,
+    required bool muted,
     required String semantic,
     required VoidCallback? onTap,
     required Key key,
   }) {
-    const ink = Ledger.text;
+    final ink = muted ? Ledger.text2 : Ledger.text;
     return Semantics(
       button: true,
       enabled: onTap != null,
@@ -363,7 +538,7 @@ class _RestPlannerState extends State<RestPlanner> {
           borderRadius: BorderRadius.circular(LedgerRadius.button),
         ),
         child: Container(
-          constraints: const BoxConstraints(minHeight: 44, minWidth: 56),
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 64),
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: ShapeDecoration(
@@ -372,10 +547,7 @@ class _RestPlannerState extends State<RestPlanner> {
               borderRadius: BorderRadius.circular(LedgerRadius.button),
             ),
           ),
-          child: Text(
-            label,
-            style: _body(14, filled ? Ledger.bg : ink, FontWeight.w800),
-          ),
+          child: Text(label, style: _body(14, ink, FontWeight.w800)),
         ),
       ),
     );

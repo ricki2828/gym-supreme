@@ -25,11 +25,13 @@ LiveView liveView({
   bool atExerciseEnd = false,
   bool canDoLater = true,
   int restS = 90,
+  String? justDone,
 }) => LiveView(
   timerBlock: timerBlock,
   plateLine: plateLine,
   startingWeightG: startingWeightG,
   undoLabel: undoLabel,
+  justDone: justDone,
   canSwap: canSwap,
   type: type,
   exerciseName: name,

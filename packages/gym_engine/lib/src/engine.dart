@@ -1126,6 +1126,7 @@ class GymEngine implements GymApi {
           group: cls.group,
           reason: cls.reason,
           replacesExerciseId: cls.replacesExerciseId,
+          replacesName: cls.replacesName,
         ),
       );
     }
