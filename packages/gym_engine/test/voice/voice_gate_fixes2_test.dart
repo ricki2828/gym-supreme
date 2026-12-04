@@ -43,8 +43,8 @@ void main() {
     test('9 is off a 2.5 kg step, so it can only be reps', () {
       expect(parseVoice('nine', first), const VoiceSet(reps: 9));
     });
-    test('8 snaps to 7.5 on that step, so it stays ambiguous', () {
-      expect(parseVoice('eight', first), const VoiceUnheard('ambiguous'));
+    test('8 is off that step too (no snapping), so it is reps', () {
+      expect(parseVoice('eight', first), const VoiceSet(reps: 8));
     });
     test('an on-step number is ambiguous', () {
       expect(parseVoice('10', first), const VoiceUnheard('ambiguous'));
