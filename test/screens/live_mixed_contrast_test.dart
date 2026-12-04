@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/cut2.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
+import 'package:gym_supreme/widgets/cut2/ghost_lines.dart';
 import 'package:gym_supreme/widgets/cut2/live_extras.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
@@ -205,6 +206,8 @@ void main() {
             reason: 'ADD TIMER rendered in the actions row ($name)',
           );
         }
+        // The three ghost lines (ahead, behind, level) were really built.
+        expect(find.byType(GhostSetLine), findsNWidgets(3));
         _expectReadable(t, '$name ghost zones=$zones');
       });
       for (final e in blocks.entries) {
