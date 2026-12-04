@@ -150,7 +150,7 @@ void main() {
       expect(find.textContaining('in plan', findRichText: true), findsWidgets);
       expect(
         find.text(
-          'Chest · Dumbbells + Adjustable bench · Last 3 sets · 10 × 18 kg ea',
+          'Chest · Dumbbells + Adjustable bench · Last 3 sets · 10 × 18 kg each hand',
         ),
         findsOneWidget,
       );
@@ -323,7 +323,7 @@ void main() {
 
   group('wording and announcements', () {
     test('planLast: same reps, varying reps, bodyweight, none', () {
-      expect(planLast(plannerRows[0]), 'Last 3 sets · 10 × 18 kg ea');
+      expect(planLast(plannerRows[0]), 'Last 3 sets · 10 × 18 kg each hand');
       expect(planLast(plannerRows[1]), 'Last 3 sets · 12 × 15 kg');
       expect(planLast(plannerRows[2]), 'New');
       final varied = eng.PlanCandidate(
@@ -345,7 +345,7 @@ void main() {
           ],
         ),
       );
-      expect(planLast(varied), 'Last 10, 10, 8 · 22 kg ea');
+      expect(planLast(varied), 'Last 10, 10, 8 · 22 kg each hand');
       final bw = eng.PlanCandidate(
         exerciseId: 'b',
         name: 'B',

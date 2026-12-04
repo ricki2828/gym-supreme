@@ -71,7 +71,7 @@ class PlanCandidate {
   /// Last time at this gym; null = never ("New").
   final LastTime? last;
 
-  /// Plain "3 × 10 · 18 kg ea", null when [last] is null.
+  /// Plain "3 × 10 · 18 kg each hand", null when [last] is null.
   final String? lastLine;
 }
 

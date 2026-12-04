@@ -620,7 +620,7 @@ class _TopSetCard extends StatelessWidget {
     }
     final pct = t.deltaPct.round();
     final signed = '${_signed(pct)}%';
-    final ea = t.unit == LoadUnit.kgEach ? ' ea' : '';
+    final ea = t.unit == LoadUnit.kgEach ? ' each hand' : '';
     final line =
         '${t.exerciseName} e1RM ${t.e1rmKg.toStringAsFixed(1)}$ea vs '
         '${t.usualKg.toStringAsFixed(1)}$ea (90-day best)';

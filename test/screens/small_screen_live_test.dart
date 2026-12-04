@@ -16,7 +16,7 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  const undo = 'Single-arm incline dumbbell bench press 10 × 22 kg ea';
+  const undo = 'Single-arm incline dumbbell bench press 10 × 22 kg each hand';
   for (final h in [580.0, 616.0]) {
     testWidgets('live screens fit at 320x${h.toInt()}', (tester) async {
       small(tester, h);

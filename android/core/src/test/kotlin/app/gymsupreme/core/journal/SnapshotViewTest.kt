@@ -35,7 +35,7 @@ class SnapshotViewTest {
         assertEquals(SnapshotView.Current("Dumbbell bench press", 3, 3, 22500, 10, "dumbbell", false), v.current)
         assertEquals(2, v.setsDone)
         assertEquals(4, v.setsTotal)
-        assertEquals("10 × 22.5 kg ea", v.doneLine())
+        assertEquals("10 × 22.5 kg each hand", v.doneLine())
     }
 
     @Test
@@ -54,7 +54,7 @@ class SnapshotViewTest {
         assertEquals("10 × 40 kg", line("stack", 40000, 10))
         assertEquals("12 reps", line("bodyweight", null, 12))
         assertEquals("Set starting weight in the app", line("dumbbell", null, 10))
-        assertEquals("2.5 kg ea", line("dumbbell", 2500, null))
+        assertEquals("2.5 kg each hand", line("dumbbell", 2500, null))
         assertEquals("8 × bodyweight + 10 kg", line("bodyweight", 10000, 8))
     }
 
@@ -97,7 +97,7 @@ class SnapshotViewTest {
         assertEquals("2.05 kg", SnapshotView.kg(2050))
         assertEquals("0.5 kg", SnapshotView.kg(500))
         assertEquals("0 kg", SnapshotView.kg(0))
-        assertEquals("8 × 21.25 kg ea", SnapshotView.of(snap("active", "null", ex("E", "dumbbell", set("a", "pending", 21250, 8)))).doneLine())
+        assertEquals("8 × 21.25 kg each hand", SnapshotView.of(snap("active", "null", ex("E", "dumbbell", set("a", "pending", 21250, 8)))).doneLine())
     }
 
     @Test

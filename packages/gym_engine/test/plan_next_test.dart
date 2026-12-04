@@ -326,7 +326,10 @@ void main() {
       final bench = c.where((x) => x.exerciseId == d.bench).toList();
       if (bench.isNotEmpty) {
         expect(bench.single.last, isNotNull);
-        expect(bench.single.lastLine, matches(RegExp(r'^[\d×, ]+ · .*kg ea$')));
+        expect(
+          bench.single.lastLine,
+          matches(RegExp(r'^[\d×, ]+ · .*kg each hand$')),
+        );
       }
       // A lift with no history says New (null), not a made-up value.
       final fresh = c.where((x) => x.last == null).toList();

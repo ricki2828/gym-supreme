@@ -44,6 +44,55 @@ class _Hero extends StatelessWidget {
   );
 }
 
+/// Under a dumbbell weight on the hero: who the number belongs to (D1). A
+/// two-dumbbell glyph and "EACH HAND", then the both-hands total in words so
+/// 20 and 40 can't be mixed up. [compact] drops the sentence for short phones.
+class _EachHand extends StatelessWidget {
+  const _EachHand({required this.loadG, this.compact = false});
+  final int? loadG;
+  final bool compact;
+  @override
+  Widget build(BuildContext context) {
+    final g = loadG;
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          decoration: BoxDecoration(
+            color: Ledger.heroInk,
+            borderRadius: BorderRadius.circular(LedgerRadius.chip),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ExcludeSemantics(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.fitness_center, size: 14, color: Ledger.hero),
+                    Icon(Icons.fitness_center, size: 14, color: Ledger.hero),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text('EACH HAND', style: _cap(12, Ledger.hero)),
+            ],
+          ),
+        ),
+        if (!compact && g != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Weight of one dumbbell · ${kg(g * 2)} kg both hands together',
+            key: const Key('live.both_hands'),
+            textAlign: TextAlign.center,
+            style: _body(13, Ledger.heroInkMuted, FontWeight.w600),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 /// The workout type as data: a dot in its colour and its name. Never a
 /// background.
 class _TypeKicker extends StatelessWidget {
@@ -136,7 +185,7 @@ class LiveView {
   final int? targetReps;
   final int? targetLoadG;
 
-  /// "Last time 3 sets · 10 × 22 kg ea", or null.
+  /// "Last time 3 sets · 10 × 22 kg each hand", or null.
   final String? lastTime;
 
   /// The starting weight he typed for this lift (0.3 S1) when it seeded
@@ -186,7 +235,7 @@ class LiveView {
   /// unreadable. Shown wherever a set would show "reps × load".
   final String? blockTitle;
 
-  /// The last logged set, e.g. "Dumbbell bench press 10 × 22 kg ea"; null
+  /// The last logged set, e.g. "Dumbbell bench press 10 × 22 kg each hand"; null
   /// when nothing is logged yet (no Undo).
   final String? undoLabel;
 
@@ -570,6 +619,10 @@ class LiveScreen extends StatelessWidget {
                         bg: Ledger.hero,
                         size: 84,
                       ),
+                      if (view.unit == LoadUnit.kgEach) ...[
+                        const SizedBox(height: 6),
+                        Center(child: _EachHand(loadG: view.loadG)),
+                      ],
                       if (view.plateLine != null) ...[
                         const SizedBox(height: 6),
                         Text(
@@ -695,7 +748,8 @@ class LiveScreen extends StatelessWidget {
     required double size,
   }) => _Stepper(
     value: view.loadG == null ? '–' : kg(view.loadG!),
-    unit: view.unit == LoadUnit.kgEach ? 'KG EA' : 'KG',
+    // 'KG' only: the EACH HAND tag under the number says whose weight.
+    unit: 'KG',
     size: size,
     ink: ink,
     bg: bg,
@@ -709,7 +763,7 @@ class LiveScreen extends StatelessWidget {
             final v = await askNumber(
               context,
               title: view.unit == LoadUnit.kgEach
-                  ? 'Kilograms, each'
+                  ? 'Kilograms, each hand'
                   : 'Kilograms',
               unit: 'kg',
               initial: view.loadG == null ? null : view.loadG! / 1000,
@@ -826,6 +880,12 @@ class LiveScreen extends StatelessWidget {
                               bg: Ledger.hero,
                               size: tight ? 44 : 60,
                             ),
+                            // Short phone at big text: DONE's caption says
+                            // "each hand" and there is no room for the tag.
+                            if (view.unit == LoadUnit.kgEach && !tight) ...[
+                              const SizedBox(height: 4),
+                              Center(child: _EachHand(loadG: view.loadG)),
+                            ],
                             if (view.plateLine != null)
                               Text(
                                 view.plateLine!,

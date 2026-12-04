@@ -75,8 +75,8 @@ SessionPlanView planViewOf(
   ],
 );
 
-/// "Last time 3 sets · 10 × 22 kg ea" (sets equal) or "Last time 10, 10, 8 ·
-/// 22 kg ea". The set is in the one notation, so the × always reads reps ×
+/// "Last time 3 sets · 10 × 22 kg each hand" (sets equal) or "Last time 10, 10, 8 ·
+/// 22 kg each hand". The set is in the one notation, so the × always reads reps ×
 /// load, as on the ghost line.
 String? lastTimeLine(eng.LastTime? t, LoadUnit unit) {
   if (t == null || t.sets.isEmpty) return null;

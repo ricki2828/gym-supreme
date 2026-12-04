@@ -316,7 +316,7 @@ void main() {
     await pumpRoot(tester);
     await tester.tap(find.text('Gyms'));
     await tester.pumpAndSettle();
-    final row = find.bySemanticsLabel(RegExp(r'^Dumbbells, 2–24 kg ea'));
+    final row = find.bySemanticsLabel(RegExp(r'^Dumbbells, 2–24 kg each hand'));
     await tester.scrollUntilVisible(
       row,
       200,
@@ -328,7 +328,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(row);
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('4 kg ea'));
+    await tester.tap(find.bySemanticsLabel('4 kg each hand'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add one'));
     await tester.pumpAndSettle();
@@ -513,7 +513,7 @@ void main() {
     final w = store.workout(engine.history().first.uuid)!;
     final logged = w.doneSets.single;
     expect(find.text(logged.exerciseName), findsOneWidget);
-    // 'KG EA' for dumbbells, 'KG' for a stack (#42 may lead with one).
+    // 'KG EACH HAND' for dumbbells, 'KG' for a stack (#42 may lead with one).
     expect(
       find.textContaining('${logged.reps} × ${kg(logged.loadG!)} KG'),
       findsOneWidget,

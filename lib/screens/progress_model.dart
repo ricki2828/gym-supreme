@@ -330,7 +330,7 @@ class IgnoredSet {
   /// The workout the set belongs to (Edit opens it).
   final String? workoutUuid;
 
-  /// "5 × 60 kg", "10 × 60 kg ea".
+  /// "5 × 60 kg", "10 × 60 kg each hand".
   final String what;
   final String reason;
 
@@ -434,7 +434,7 @@ class PbRow {
   final double kg;
   final String date;
 
-  /// The set itself in the one notation: "10 × 22.5 kg ea".
+  /// The set itself in the one notation: "10 × 22.5 kg each hand".
   final String setText;
 
   /// "today", "3 days ago", "2 weeks ago", or the date past two months.
@@ -963,7 +963,7 @@ class LiftPoint {
   });
   final int ms;
 
-  /// The set behind the point, in the one notation ("10 × 24 kg ea").
+  /// The set behind the point, in the one notation ("10 × 24 kg each hand").
   final String set;
 
   /// "24 Nov".
@@ -987,7 +987,7 @@ class LiftSessionRow {
   final String date;
   final String gymName;
 
-  /// The sets in the one notation, joined: "10 × 24 kg ea · 9 × 24 kg ea".
+  /// The sets in the one notation, joined: "10 × 24 kg each hand · 9 × 24 kg each hand".
   final String line;
   final int leftOut;
   final String semantic;
@@ -1013,13 +1013,13 @@ class LiftDetailView {
   /// Name, gym, bodyweight ratio and the left-out sets (as on the list).
   final LiftCard card;
 
-  /// "KG EA", "KG" or "" (bodyweight).
+  /// "KG EACH HAND", "KG" or "" (bodyweight).
   final String unit;
   final int nowMs;
   final double? bestKg;
   final bool rough;
 
-  /// "10 × 24 kg ea" and its date.
+  /// "10 × 24 kg each hand" and its date.
   final String? bestSet;
   final String? bestSetDate;
 
@@ -1088,7 +1088,7 @@ LiftDetailView? buildLiftDetailFrom(LiftDetailInput inp) {
   String fmt(int? reps, int? loadG) =>
       eng.formatSet(reps: reps, loadG: loadG, unit: setUnit);
   final unit = switch (kind) {
-    'dumbbell' => 'KG EA',
+    'dumbbell' => 'KG EACH HAND',
     'bodyweight' => '',
     _ => 'KG',
   };

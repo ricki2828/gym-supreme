@@ -117,8 +117,8 @@ void main() {
       expect(find.text('THIS SESSION'), findsOneWidget);
       expect(find.text('6 OF 8 SETS · 21 MIN'), findsOneWidget);
       expect(find.text('Dumbbell bench press'), findsOneWidget);
-      expect(find.text('10 × 22 KG EA'), findsWidgets);
-      expect(find.text('8 × 22 KG EA'), findsOneWidget);
+      expect(find.text('10 × 22 KG EACH HAND'), findsWidgets);
+      expect(find.text('8 × 22 KG EACH HAND'), findsOneWidget);
       expect(find.text('12 × 15 KG · NEXT'), findsOneWidget);
       expect(find.byKey(const Key('log.edit.s2')), findsOneWidget);
       expect(find.byKey(const Key('log.edit.s6')), findsNothing);

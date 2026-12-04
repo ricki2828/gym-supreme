@@ -71,7 +71,7 @@ void main() {
       engine.startingWeightLifts(gymId: gymId).firstWhere((l) => !l.hasHistory);
 
   String unitText(eng.StartingWeightLift l) =>
-      l.unit == eng.LoadUnit.ea ? 'kg ea' : 'kg';
+      l.unit == eng.LoadUnit.ea ? 'kg each hand' : 'kg';
 
   Text valueOf(WidgetTester tester, String id) =>
       tester.widget<Text>(find.byKey(Key('start.value.$id')));
@@ -280,7 +280,7 @@ void main() {
     expect(done.completion, eng.Completion.coldStart);
   });
 
-  testWidgets('dumbbells read per hand (kg ea), stack lifts plain kg', (
+  testWidgets('dumbbells read per hand (kg each hand), stack lifts plain kg', (
     tester,
   ) async {
     final lifts = engine.startingWeightLifts(gymId: gymId);
@@ -302,9 +302,9 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await reveal(db.exerciseId);
-    expect(valueOf(tester, db.exerciseId).data, '20 kg ea');
+    expect(valueOf(tester, db.exerciseId).data, '20 kg each hand');
     await tapKey(tester, 'start.row.${db.exerciseId}');
-    expect(find.text('kg ea'), findsOneWidget, reason: 'pad suffix');
+    expect(find.text('kg each hand'), findsOneWidget, reason: 'pad suffix');
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     await tester.drag(
@@ -316,7 +316,7 @@ void main() {
     expect(valueOf(tester, stack.exerciseId).data, '30 kg');
     await tapKey(tester, 'start.row.${stack.exerciseId}');
     expect(find.text('kg'), findsOneWidget, reason: 'pad suffix');
-    expect(find.text('kg ea'), findsNothing);
+    expect(find.text('kg each hand'), findsNothing);
   });
 
   testWidgets('Gyms tab: the entry opens the screen for that gym', (

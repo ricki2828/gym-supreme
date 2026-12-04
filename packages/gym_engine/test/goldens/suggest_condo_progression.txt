@@ -7,15 +7,15 @@ incline-dumbbell-flyes -x12 -x12 -x12 | Chest: no history yet. First time here: 
 standing-dumbbell-triceps-extension -x12 -x12 -x12 | Triceps: no history yet. First time here: pick a weight you can do 12 clean reps with.
 ## session 2
 standing-cable-chest-press 20000x11 20000x11 20000x11 20000x11 | Chest is 3 days rested. You did 4 x 10 at 20 kg last time. Aim for one more rep.
-incline-dumbbell-press 25000x8 25000x8 25000x8 | Chest is 3 days rested. You did 3 x 12 at 24 kg ea last time. Up to 25 kg ea.
-dumbbell-flyes 20000x13 20000x13 20000x13 | Chest is 3 days rested. You did 3 x 12 at 20 kg ea last time. Aim for one more rep.
+incline-dumbbell-press 25000x8 25000x8 25000x8 | Chest is 3 days rested. You did 3 x 12 at 24 kg each hand last time. Up to 25 kg each hand.
+dumbbell-flyes 20000x13 20000x13 20000x13 | Chest is 3 days rested. You did 3 x 12 at 20 kg each hand last time. Aim for one more rep.
 triceps-pushdown 20000x13 20000x13 20000x13 | Triceps is 3 days rested. You did 3 x 12 at 20 kg last time. Aim for one more rep.
-incline-dumbbell-flyes 20000x13 20000x13 20000x13 | Chest is 3 days rested. You did 3 x 12 at 20 kg ea last time. Aim for one more rep.
-standing-dumbbell-triceps-extension 20000x13 20000x13 20000x13 | Triceps is 3 days rested. You did 3 x 12 at 20 kg ea last time. Aim for one more rep.
+incline-dumbbell-flyes 20000x13 20000x13 20000x13 | Chest is 3 days rested. You did 3 x 12 at 20 kg each hand last time. Aim for one more rep.
+standing-dumbbell-triceps-extension 20000x13 20000x13 20000x13 | Triceps is 3 days rested. You did 3 x 12 at 20 kg each hand last time. Aim for one more rep.
 ## session 3
 standing-cable-chest-press 20000x12 20000x12 20000x12 20000x12 | Chest is 3 days rested. You did 4 x 11 at 20 kg last time. Aim for one more rep.
-incline-dumbbell-press 25000x13 25000x13 25000x13 | Chest is 3 days rested. You did 3 x 12 at 25 kg ea last time. Top weight here: more reps.
-dumbbell-flyes 20000x14 20000x14 20000x14 | Chest is 3 days rested. You did 3 x 13 at 20 kg ea last time. Aim for one more rep.
+incline-dumbbell-press 25000x13 25000x13 25000x13 | Chest is 3 days rested. You did 3 x 12 at 25 kg each hand last time. Top weight here: more reps.
+dumbbell-flyes 20000x14 20000x14 20000x14 | Chest is 3 days rested. You did 3 x 13 at 20 kg each hand last time. Aim for one more rep.
 triceps-pushdown 20000x14 20000x14 20000x14 | Triceps is 3 days rested. You did 3 x 13 at 20 kg last time. Aim for one more rep.
-incline-dumbbell-flyes 20000x14 20000x14 20000x14 | Chest is 3 days rested. You did 3 x 13 at 20 kg ea last time. Aim for one more rep.
-standing-dumbbell-triceps-extension 20000x14 20000x14 20000x14 | Triceps is 3 days rested. You did 3 x 13 at 20 kg ea last time. Aim for one more rep.
+incline-dumbbell-flyes 20000x14 20000x14 20000x14 | Chest is 3 days rested. You did 3 x 13 at 20 kg each hand last time. Aim for one more rep.
+standing-dumbbell-triceps-extension 20000x14 20000x14 20000x14 | Triceps is 3 days rested. You did 3 x 13 at 20 kg each hand last time. Aim for one more rep.

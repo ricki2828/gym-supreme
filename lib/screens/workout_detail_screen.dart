@@ -203,7 +203,7 @@ class WorkoutDetailScreen extends StatelessWidget {
         final v = await askNumber(
           context,
           title: 'Load',
-          unit: lift.unit == LoadUnit.kgEach ? 'kg ea' : 'kg',
+          unit: lift.unit == LoadUnit.kgEach ? 'kg each hand' : 'kg',
           initial: s.loadG == null ? null : s.loadG! / 1000,
           decimals: true,
           max: 500,

@@ -24,8 +24,8 @@ void main() {
       expect(find.text('6 WK STREAK'), findsOneWidget);
       expect(find.text('4 MUSCLES LIT'), findsOneWidget);
       expect(find.text('CONDO GYM · 48:12'), findsOneWidget);
-      expect(find.text('10 × 24 kg ea'), findsOneWidget);
-      expect(find.text('was 10 × 22 kg ea'), findsOneWidget);
+      expect(find.text('10 × 24 kg each hand'), findsOneWidget);
+      expect(find.text('was 10 × 22 kg each hand'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('7,220 KG'), 200);
       expect(find.text('volume, up 6%'), findsOneWidget);
       expect(find.text('10 · 3 · 3'), findsOneWidget);
@@ -91,7 +91,7 @@ void main() {
       await tester.pumpWidget(
         app(PostWorkoutScreen(view: pushDone, onDone: () {})),
       );
-      expect(find.text('10 × 24 kg ea'), findsOneWidget);
+      expect(find.text('10 × 24 kg each hand'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -259,8 +259,8 @@ void main() {
         findsOneWidget,
         reason: '5 sets, skipped left out',
       );
-      expect(find.text('10 × 22 KG EA'), findsNWidgets(2));
-      expect(find.text('8 × 22 KG EA'), findsOneWidget);
+      expect(find.text('10 × 22 KG EACH HAND'), findsNWidgets(2));
+      expect(find.text('8 × 22 KG EACH HAND'), findsOneWidget);
       expect(find.text('SKIPPED'), findsOneWidget);
       expect(find.text('0:45'), findsOneWidget);
     });

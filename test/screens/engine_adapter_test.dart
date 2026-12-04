@@ -223,7 +223,7 @@ void main() {
         lt([(22000, 10), (22000, 10), (22000, 10)]),
         LoadUnit.kgEach,
       ),
-      'Last time 3 sets · 10 × 22 kg ea',
+      'Last time 3 sets · 10 × 22 kg each hand',
     );
     expect(
       lastTimeLine(lt([(null, 12), (null, 12)]), LoadUnit.bodyweight),
@@ -231,7 +231,7 @@ void main() {
     );
     expect(
       lastTimeLine(lt([(22000, 10), (22000, 10), (22000, 8)]), LoadUnit.kgEach),
-      'Last time 10, 10, 8 · 22 kg ea',
+      'Last time 10, 10, 8 · 22 kg each hand',
     );
     expect(lastTimeLine(null, LoadUnit.kg), isNull);
   });

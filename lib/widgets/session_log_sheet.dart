@@ -460,7 +460,7 @@ class _EditSetSheetState extends State<EditSetSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final unit = widget.set.unit == LoadUnit.kgEach ? 'KG EA' : 'KG';
+    final unit = widget.set.unit == LoadUnit.kgEach ? 'KG EACH HAND' : 'KG';
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),

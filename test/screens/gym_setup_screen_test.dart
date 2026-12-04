@@ -73,7 +73,9 @@ void main() {
         ],
       ),
     );
-    final dumb = find.bySemanticsLabel('Dumbbells, 2–24 kg ea · 3 pairs');
+    final dumb = find.bySemanticsLabel(
+      'Dumbbells, 2–24 kg each hand · 3 pairs',
+    );
     await tester.scrollUntilVisible(
       dumb,
       200,

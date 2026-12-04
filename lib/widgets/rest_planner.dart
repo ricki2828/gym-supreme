@@ -74,7 +74,7 @@ String planMuscle(String id) {
   return s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
 }
 
-/// "Last 3 sets · 10 × 18 kg ea", "Last 10, 10, 8 · 18 kg ea", or "New":
+/// "Last 3 sets · 10 × 18 kg each hand", "Last 10, 10, 8 · 18 kg each hand", or "New":
 /// the same wording as the live screen's last-time line, reps × load.
 // TODO(#85): build the set part with the shared formatSet once #85 is on main.
 String planLast(eng.PlanCandidate c) {
@@ -84,7 +84,7 @@ String planLast(eng.PlanCandidate c) {
   final loads = {for (final s in last.sets) s.loadG};
   final one = loads.length == 1 ? loads.first : null;
   final unit = switch (c.unit) {
-    eng.LoadUnit.ea => ' kg ea',
+    eng.LoadUnit.ea => ' kg each hand',
     eng.LoadUnit.kg => ' kg',
     _ => '',
   };

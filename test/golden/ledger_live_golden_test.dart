@@ -117,7 +117,7 @@ void main() {
       repsDelta: 0,
     ),
   );
-  const undo = 'Dumbbell bench press 10 × 22 kg ea';
+  const undo = 'Dumbbell bench press 10 × 22 kg each hand';
 
   // The classic set screen: hero (reps, load, DONE), the rest card, the
   // set strip across the top, links and the order card.
@@ -129,6 +129,22 @@ void main() {
     ),
     height: 1100,
     height13: 1400,
+  );
+
+  // D1: a dumbbell set says whose weight it is (EACH HAND + the total).
+  testWidgets(
+    'ledger_live_set_each_hand default',
+    (t) => shot(t, 'ledger_live_set_each_hand_default', () => live(liveView())),
+  );
+  testWidgets(
+    'ledger_live_set_each_hand 1.3x',
+    (t) => shot(
+      t,
+      'ledger_live_set_each_hand_1_3x',
+      () => live(liveView()),
+      textScale: 1.3,
+      height: 1000,
+    ),
   );
 
   // Mixed session (no type colour): same canvas, no type dot.

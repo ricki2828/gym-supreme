@@ -31,7 +31,10 @@ void main() {
         repsDelta: 0,
       );
       await t.pumpWidget(app(const GhostSetLine(line: l, perHand: true)));
-      expect(find.text('Last time 10 × 20 kg ea · +2.5 kg'), findsOneWidget);
+      expect(
+        find.text('Last time 10 × 20 kg each hand · +2.5 kg'),
+        findsOneWidget,
+      );
       expect(find.byIcon(Icons.arrow_drop_up), findsOneWidget);
       expect(
         find.bySemanticsLabel('Ahead of last time, 20 kilos for 10 reps'),

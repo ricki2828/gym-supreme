@@ -1144,7 +1144,7 @@ class GymEngine implements GymApi {
   );
 
   // TODO(#85): build this with the shared formatSet once #85 is on main.
-  /// "3 × 10 · 18 kg ea", "10, 10, 8 · 22 kg", "3 × 8" (bodyweight).
+  /// "3 × 10 · 18 kg each hand", "10, 10, 8 · 22 kg", "3 × 8" (bodyweight).
   String _lastLine(List<PlannedSet> sets, LoadUnit unit) {
     final reps = sets.map((s) => s.reps).toSet();
     final work = reps.length == 1
@@ -2249,7 +2249,7 @@ class GymEngine implements GymApi {
   String _kg(int g, LoadUnit unit) {
     final s = '${_num(g / 1000)} kg';
     return switch (unit) {
-      LoadUnit.ea => '$s ea',
+      LoadUnit.ea => '$s each hand',
       LoadUnit.bodyweight => '+$s',
       _ => s,
     };
