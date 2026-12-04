@@ -474,7 +474,7 @@ class _GymRootState extends State<GymRoot> {
             surfaceTintColor: Colors.transparent,
             indicatorColor: Colors.transparent,
             labelTextStyle: WidgetStateProperty.resolveWith(
-              (states) => LedgerText.caption(
+              (states) => LedgerType.caption(
                 states.contains(WidgetState.selected)
                     ? Ledger.text
                     : Ledger.text3,
@@ -803,11 +803,11 @@ class _LastWorkoutCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     '${shortDate(row.startedAt)} · ${row.gymName}',
-                    style: LedgerText.caption(),
+                    style: LedgerType.caption(),
                   ),
                   Text(
                     '${row.setCount} sets · ${row.durationS ~/ 60} min',
-                    style: LedgerText.caption(),
+                    style: LedgerType.caption(),
                   ),
                 ],
               ),

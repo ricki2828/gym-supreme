@@ -258,9 +258,9 @@ class _MenuRow extends StatelessWidget {
                   spacing: 12,
                   runSpacing: 2,
                   children: [
-                    Text(label, style: LedgerText.bodyL()),
+                    Text(label, style: LedgerType.bodyL()),
                     if (value != null)
-                      Text(value!, style: LedgerText.bodyText(Ledger.text2)),
+                      Text(value!, style: LedgerType.bodyText(Ledger.text2)),
                   ],
                 ),
               ),
