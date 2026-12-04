@@ -163,6 +163,9 @@ Future<void> _pump(
   bool settle = true,
 }) async {
   phone(t);
+  // Tall enough that the ListView builds every row, the actions row at the
+  // bottom included: a row that is not built is not measured.
+  t.view.physicalSize = const Size(1081.5, 2401.875 * 3);
   await t.pumpWidget(
     MaterialApp(
       theme: gymTheme(),
@@ -219,6 +222,15 @@ void main() {
           extra: _ghostExtra(type),
           actions: [_addTimer(type)],
         );
+        // Classic layout only: the zones layout has no actions row (its ADD
+        // TIMER lives in the menu). Fail loudly if the button was not built.
+        if (!zones) {
+          expect(
+            find.text('ADD TIMER'),
+            findsOneWidget,
+            reason: 'ADD TIMER rendered in the actions row ($name)',
+          );
+        }
         _expectReadable(t, '$name ghost zones=$zones');
       });
       for (final e in blocks.entries) {
