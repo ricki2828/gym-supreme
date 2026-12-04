@@ -102,12 +102,15 @@ void main() {
       'ten': const VoiceSet(reps: 10),
       'nine': const VoiceSet(reps: 9),
     }, db);
-    // No references at all: > 30 can only be a load; <= 30 a rep count.
+    // No references at all: > 30 can only be a load; <= 30 is ambiguous
+    // (never guessed as reps).
     sets({
       '60': const VoiceSet(loadG: 60000),
       'a hundred': const VoiceSet(loadG: 100000),
-      '8': const VoiceSet(reps: 8),
-      '20': const VoiceSet(reps: 20),
+    }, cold);
+    unheard({
+      '8': const VoiceUnheard('ambiguous'),
+      '20': const VoiceUnheard('ambiguous'),
     }, cold);
     // Both readings pass the guard: ask again, never guess.
     unheard({
@@ -207,9 +210,9 @@ void main() {
         const VoiceUnheard('jump', 'reps'),
       );
     });
-    test('none parse: the first refusal', () {
+    test('none can be read: the first refusal', () {
       expect(
-        parseVoiceAlternatives(['banana', '50 pounds'], db),
+        parseVoiceAlternatives(['banana', 'kilos'], db),
         const VoiceUnheard('words'),
       );
     });
@@ -279,6 +282,15 @@ void main() {
       expect(g(15750, null, c), const VoiceSet(loadG: 15750));
       expect(g(15749, null, c), const VoiceUnheard('jump', 'load'));
     });
+    test('reps within 2 always pass, both directions', () {
+      const three = VoiceContext(unit: SetUnit.kg, shownReps: 3);
+      const five = VoiceContext(unit: SetUnit.kg, shownReps: 5);
+      expect(g(null, 5, three), const VoiceSet(reps: 5));
+      expect(g(null, 3, five), const VoiceSet(reps: 3));
+      expect(g(null, 1, three), const VoiceSet(reps: 1));
+      expect(g(null, 6, three), const VoiceUnheard('jump', 'reps'));
+      expect(g(null, 2, five), const VoiceUnheard('jump', 'reps'));
+    });
     test('load checked first; reps jump alone reports reps', () {
       expect(g(30000, 10), const VoiceUnheard('jump', 'load'));
       expect(g(10000, 30), const VoiceUnheard('jump', 'reps'));
@@ -289,17 +301,17 @@ void main() {
     test('kg total', () {
       expect(
         voiceReadback(const VoiceSet(reps: 8, loadG: 24000), SetUnit.kg),
-        '8 at 24, logged',
+        '8 at 24 kilos, logged',
       );
     });
     test('dumbbell, each hand', () {
       expect(
         voiceReadback(const VoiceSet(reps: 8, loadG: 22500), SetUnit.kgEach),
-        '8 at 22.5 each hand, logged',
+        '8 at 22.5 kilos each hand, logged',
       );
       expect(
         voiceReadback(const VoiceSet(reps: 6, loadG: 21250), SetUnit.kgEach),
-        '6 at 21.25 each hand, logged',
+        '6 at 21.25 kilos each hand, logged',
       );
     });
     test('bodyweight', () {
@@ -316,18 +328,18 @@ void main() {
           const VoiceSet(reps: 8, loadG: 10000),
           SetUnit.bodyweight,
         ),
-        '8 plus 10 added, logged',
+        '8 plus 10 kilos added, logged',
       );
     });
     test('one side only', () {
       expect(voiceReadback(const VoiceSet(reps: 8), SetUnit.kg), '8, logged');
       expect(
         voiceReadback(const VoiceSet(loadG: 22500), SetUnit.kgEach),
-        '22.5 each hand, logged',
+        '22.5 kilos each hand, logged',
       );
       expect(
         voiceReadback(const VoiceSet(loadG: 60000), SetUnit.kg),
-        '60, logged',
+        '60 kilos, logged',
       );
     });
     test('no symbols, only text and digits', () {

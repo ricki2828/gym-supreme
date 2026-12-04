@@ -5,14 +5,14 @@ library;
 import '../set_format.dart';
 import 'voice_parse.dart';
 
-/// "8 at 24, logged", "8 at 24 each hand, logged" (dumbbells), "8, logged"
-/// (bodyweight, nothing added), "8 plus 10 added, logged" (bodyweight with
-/// weight). The caller fills a missing side with the shown value first.
+/// "8 at 24 kilos, logged", "8 at 24 kilos each hand, logged" (dumbbells),
+/// "8, logged" (bodyweight, nothing added), "8 plus 10 kilos added, logged"
+/// (bodyweight with weight). "kilos" once, so it reads right aloud. The caller fills a missing side with the shown value first.
 String voiceReadback(VoiceSet s, SetUnit unit) {
   final reps = s.reps;
   final load = s.loadG;
   final hasLoad = load != null && (unit != SetUnit.bodyweight || load > 0);
-  final kg = hasLoad ? _kgText(load) : null;
+  final kg = hasLoad ? '${_kgText(load)} kilos' : null;
   final String body;
   if (unit == SetUnit.bodyweight) {
     if (reps == null) {

@@ -27,11 +27,14 @@
 /// * Timed: refused ("timed").
 /// * Bodyweight lift (no load kit): it is reps.
 /// * Loaded lift: LOAD-plausible = it snaps to the step and is within 30% of
-///   the shown or the last load (no load reference at all: only when > 30,
-///   because it cannot then be reps); REPS-plausible = a whole number 1 to
-///   30 within 30% of the shown or last reps (no reps reference: any 1 to 30).
+///   the shown or the last load (NO load reference at all, e.g. a first-ever
+///   lift: always plausible, nothing can rule it out); REPS-plausible = a
+///   whole number 1 to 30 within 30% (or 2 reps) of the shown or last reps
+///   (no reps reference: any 1 to 30).
 ///   Only load-plausible = load. Only reps-plausible = reps. Both =
-///   "ambiguous" (asks again, never guesses). Neither = "jump".
+///   "ambiguous" (asks again, never guesses; so a bare 24 on a first-ever
+///   lift is ambiguous, and a bare 60 is a load because 60 cannot be reps).
+///   Neither = "jump".
 /// "30%" is the same 30% as [voiceGuard]; exactly 30% passes.
 library;
 
@@ -133,13 +136,20 @@ VoiceIntent parseVoice(String heard, VoiceContext ctx) =>
 
 /// The recogniser's alternatives, best first: the first that parses wins,
 /// BEFORE the guard (a misheard "fifty" that parses is refused by
-/// [voiceGuard], not swapped for the next alternative). When none parses the
-/// first alternative's refusal is returned.
+/// [voiceGuard], not swapped for the next alternative). Only a refusal of
+/// `words` or `nothing` moves on to the next alternative; any other refusal
+/// is returned at once. When none parses the first alternative's refusal is
+/// returned.
 VoiceIntent parseVoiceAlternatives(List<String> heard, VoiceContext ctx) {
   VoiceIntent? firstFail;
   for (final h in heard) {
     final r = _parseOne(h, ctx);
     if (r is! VoiceUnheard) return r;
+    // Only "could not read it" falls through. A refusal that understood
+    // the words (unit, timed, step, ambiguous, reps, load, jump) is final:
+    // swapping in a lower-ranked alternative would answer a different
+    // question than the one he asked.
+    if (r.reason != 'words' && r.reason != 'nothing') return r;
     firstFail ??= r;
   }
   return firstFail ?? const VoiceUnheard('nothing');
@@ -161,7 +171,12 @@ VoiceIntent voiceGuard(VoiceSet s, VoiceContext ctx) {
     return const VoiceUnheard('jump', 'load');
   }
   if (s.reps != null &&
-      !_withinOfEither(s.reps!, ctx.shownReps, ctx.lastReps)) {
+      !_withinOfEither(
+        s.reps!,
+        ctx.shownReps,
+        ctx.lastReps,
+        slack: _repsSlack,
+      )) {
     return const VoiceUnheard('jump', 'reps');
   }
   return s;
@@ -170,10 +185,14 @@ VoiceIntent voiceGuard(VoiceSet s, VoiceContext ctx) {
 /// `|x - ref| <= 30% of ref`, integers only.
 bool _within30(int x, int ref) => (x - ref).abs() * 10 <= ref * 3;
 
-bool _withinOfEither(int x, int? a, int? b) {
+/// Reps are small numbers where 30% is under one rep, so a set within this
+/// many reps of a reference always passes (3 -> 5 and 5 -> 3).
+const int _repsSlack = 2;
+
+bool _withinOfEither(int x, int? a, int? b, {int slack = 0}) {
   final refs = [if (a != null && a > 0) a, if (b != null && b > 0) b];
   if (refs.isEmpty) return true;
-  return refs.any((r) => _within30(x, r));
+  return refs.any((r) => (x - r).abs() <= slack || _within30(x, r));
 }
 
 // ---- words ----------------------------------------------------------------
@@ -530,7 +549,9 @@ VoiceIntent _bare(_Item a, VoiceContext ctx) {
   if (loadG == null || loadG > _maxLoadG) {
     loadPlausible = false;
   } else if (loadRefs.isEmpty) {
-    loadPlausible = a.milli > _bareRepsMax * 1000 || !a.whole;
+    // Nothing to judge it by, so it stays in the running: a small number
+    // is then ambiguous (say kilos or reps), never guessed as reps.
+    loadPlausible = true;
   } else {
     loadPlausible = loadRefs.any((r) => _within30(loadG, r));
   }
@@ -545,7 +566,10 @@ VoiceIntent _bare(_Item a, VoiceContext ctx) {
   } else if (repRefs.isEmpty) {
     repsPlausible = true;
   } else {
-    repsPlausible = repRefs.any((r) => _within30(a.wholeValue, r));
+    repsPlausible = repRefs.any(
+      (r) =>
+          (a.wholeValue - r).abs() <= _repsSlack || _within30(a.wholeValue, r),
+    );
   }
 
   if (loadPlausible && repsPlausible) return const VoiceUnheard('ambiguous');

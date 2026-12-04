@@ -72,6 +72,18 @@ class LockReducerTest {
     }
 
     @Test
+    fun `a voice-logged set keeps its via mark through a lock-screen Done on the next set`() {
+        val before = fixture("voice")
+        val firstBefore = (((before["exercises"] as List<Any?>)[0] as Map<String, Any?>)["sets"] as List<Map<String, Any?>>)[0]
+        assertEquals("voice", firstBefore["via"])
+        val after = applied(LockReducer.apply(before, LockReducer.Action.DONE, "$uuid:2", 1795400270000))
+        val sets = ((after["exercises"] as List<Any?>)[0] as Map<String, Any?>)["sets"] as List<Map<String, Any?>>
+        assertEquals("voice", sets[0]["via"], "the earlier voice set is copied with its via")
+        assertEquals("done", sets[2]["state"])
+        assertEquals(false, sets[2].containsKey("via"), "a lock-screen Done is not a voice set")
+    }
+
+    @Test
     fun `the input snapshot is never mutated`() {
         val before = fixture("resting")
         val bytes = JsonWriter.write(before)
