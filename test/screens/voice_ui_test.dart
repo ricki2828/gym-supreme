@@ -28,6 +28,7 @@ void main() {
   late FlakyPort port;
   late LiveController c;
   late FakeVoiceApi api;
+  late String gymId;
 
   /// What the first set shows once a weight is picked.
   late int shownLoad;
@@ -50,6 +51,14 @@ void main() {
     ]);
     engine.saveGym(g);
     port = FlakyPort();
+    api = FakeVoiceApi();
+    gymId = g.id;
+  });
+
+  /// The controller is made INSIDE the test body: one made in setUp lives in
+  /// another zone whose microtasks never flush under testWidgets (the cause of
+  /// the hangs on `await c.done()`; see reorder_test pumpLive).
+  Future<void> begin() async {
     c = LiveController(
       engine: engine,
       port: port,
@@ -57,10 +66,9 @@ void main() {
       tzOffsetMin: 480,
       tick: const Duration(days: 1),
     );
-    api = FakeVoiceApi();
     await c.start(
       engine.suggest(
-        gymId: g.id,
+        gymId: gymId,
         muscleIds: const ['chest', 'front-delts', 'side-delts', 'triceps'],
         typeId: 'push',
       ),
@@ -71,7 +79,13 @@ void main() {
     shownLoad = v.loadG!;
     shownReps = v.reps;
     shownUnit = v.unit;
-  });
+  }
+
+  void widgets(String name, Future<void> Function(WidgetTester) body) =>
+      testWidgets(name, (tester) async {
+        await begin();
+        await body(tester);
+      });
 
   Future<void> mount(
     WidgetTester tester, {
@@ -149,7 +163,7 @@ void main() {
       expect(link == null, !Features.voice);
     });
 
-    testWidgets('on the set screen when voice works', (tester) async {
+    widgets('on the set screen when voice works', (tester) async {
       await mount(tester);
       expect(button, findsOneWidget);
       expect(find.bySemanticsLabel('Hold to say your set'), findsOneWidget);
@@ -157,28 +171,28 @@ void main() {
       await end(tester);
     });
 
-    testWidgets('flag off (no link): no button, nothing asked', (tester) async {
+    widgets('flag off (no link): no button, nothing asked', (tester) async {
       await mount(tester, withVoice: false);
       expect(button, findsNothing);
       expect(api.micAsks, 0);
       await end(tester);
     });
 
-    testWidgets('no on-device pack: no button', (tester) async {
+    widgets('no on-device pack: no button', (tester) async {
       api.onDevice = false;
       await mount(tester);
       expect(button, findsNothing);
       await end(tester);
     });
 
-    testWidgets('timed set: no button', (tester) async {
-      await tester.runAsync(() => c.addTimer(c2.TimerBlock.emom(rounds: 2)));
+    widgets('timed set: no button', (tester) async {
+      await c.addTimer(c2.TimerBlock.emom(rounds: 2));
       await mount(tester, settle: false);
       expect(button, findsNothing);
       await end(tester);
     });
 
-    testWidgets('rest screen: no button', (tester) async {
+    widgets('rest screen: no button', (tester) async {
       await c.done();
       await mount(tester);
       expect(find.text('SKIP REST'), findsOneWidget);
@@ -188,7 +202,7 @@ void main() {
   });
 
   group('mic permission', () {
-    testWidgets('never asked on open; asked once by the first press', (
+    widgets('never asked on open; asked once by the first press', (
       tester,
     ) async {
       await mount(tester);
@@ -201,7 +215,7 @@ void main() {
       await end(tester);
     });
 
-    testWidgets('app pause and resume ask nothing either', (tester) async {
+    widgets('app pause and resume ask nothing either', (tester) async {
       await mount(tester);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump();
@@ -213,7 +227,7 @@ void main() {
   });
 
   group('what he says', () {
-    testWidgets('a set: logged by voice through the Done path', (tester) async {
+    widgets('a set: logged by voice through the Done path', (tester) async {
       await mount(tester);
       await holdAndRelease(tester);
       await say(tester, ['${shownReps + 1} at ${kgs(shownLoad)}']);
@@ -233,7 +247,7 @@ void main() {
       await end(tester);
     });
 
-    testWidgets('same: logged as shown, via voice', (tester) async {
+    widgets('same: logged as shown, via voice', (tester) async {
       await mount(tester);
       await holdAndRelease(tester);
       await say(tester, ['same']);
@@ -245,9 +259,7 @@ void main() {
       await end(tester);
     });
 
-    testWidgets('same with no weight shown (cold start): refused', (
-      tester,
-    ) async {
+    widgets('same with no weight shown (cold start): refused', (tester) async {
       final cold = LiveController(
         engine: engine,
         port: FlakyPort(),
@@ -277,7 +289,7 @@ void main() {
       c.dispose();
     });
 
-    testWidgets('same with a shown load of 0: refused, never logged as 0', (
+    widgets('same with a shown load of 0: refused, never logged as 0', (
       tester,
     ) async {
       await c.setLoad(0);
@@ -293,7 +305,7 @@ void main() {
       await end(tester);
     });
 
-    testWidgets('the lift\'s own rack decides: 22 refused, 22.5 logged', (
+    widgets('the lift\'s own rack decides: 22 refused, 22.5 logged', (
       tester,
     ) async {
       final g = engine.gyms().first.withWeights('dumbbells', [
@@ -334,7 +346,7 @@ void main() {
       c.dispose();
     });
 
-    testWidgets('reps only with no weight shown: refused too', (tester) async {
+    widgets('reps only with no weight shown: refused too', (tester) async {
       await c.setLoad(0);
       await mount(tester);
       await holdAndRelease(tester);
@@ -345,7 +357,7 @@ void main() {
       await end(tester);
     });
 
-    testWidgets('skip: the existing skip path, undoable', (tester) async {
+    widgets('skip: the existing skip path, undoable', (tester) async {
       await mount(tester);
       await holdAndRelease(tester);
       await say(tester, ['skip']);
@@ -358,7 +370,7 @@ void main() {
       await end(tester);
     });
 
-    testWidgets('undo: puts the last set back', (tester) async {
+    widgets('undo: puts the last set back', (tester) async {
       await c.done();
       await c.skipRest();
       await mount(tester);
@@ -371,7 +383,7 @@ void main() {
       await end(tester);
     });
 
-    testWidgets('undo with nothing to undo: missed, nothing changes', (
+    widgets('undo with nothing to undo: missed, nothing changes', (
       tester,
     ) async {
       await mount(tester);
@@ -401,7 +413,7 @@ void main() {
       'reps': (() => ['0 reps'], 'Say a rep count'),
     };
     for (final e in refusals.entries) {
-      testWidgets('refused: ${e.key}', (tester) async {
+      widgets('refused: ${e.key}', (tester) async {
         await mount(tester);
         await holdAndRelease(tester);
         await say(tester, e.value.$1());
@@ -414,7 +426,7 @@ void main() {
       });
     }
 
-    testWidgets('a recogniser error: missed, nothing logged', (tester) async {
+    widgets('a recogniser error: missed, nothing logged', (tester) async {
       await mount(tester);
       final g = await tester.startGesture(tester.getCenter(button));
       await tester.pump();
@@ -431,7 +443,7 @@ void main() {
       await end(tester);
     });
 
-    testWidgets('no mic permission: banner, nothing listens', (tester) async {
+    widgets('no mic permission: banner, nothing listens', (tester) async {
       api.micGranted = false;
       await mount(tester);
       await holdAndRelease(tester);
@@ -442,7 +454,7 @@ void main() {
       await end(tester);
     });
 
-    testWidgets('readback only through speakIfHeadset', (tester) async {
+    widgets('readback only through speakIfHeadset', (tester) async {
       api.headset = true;
       await mount(tester);
       await holdAndRelease(tester);
@@ -459,9 +471,7 @@ void main() {
   });
 
   group('Undo', () {
-    testWidgets('within 10 s restores the set; the banner leaves', (
-      tester,
-    ) async {
+    widgets('within 10 s restores the set; the banner leaves', (tester) async {
       await mount(tester);
       await holdAndRelease(tester);
       await say(tester, ['${shownReps + 1} at ${kgs(shownLoad)}']);
@@ -477,7 +487,7 @@ void main() {
       await end(tester);
     });
 
-    testWidgets('after 10 s the banner and Undo are gone', (tester) async {
+    widgets('after 10 s the banner and Undo are gone', (tester) async {
       await mount(tester);
       await holdAndRelease(tester);
       await say(tester, ['${shownReps + 1} at ${kgs(shownLoad)}']);
@@ -489,7 +499,7 @@ void main() {
   });
 
   group('cancel', () {
-    testWidgets('app pause mid-hold: cancel, state reset, late final ignored', (
+    widgets('app pause mid-hold: cancel, state reset, late final ignored', (
       tester,
     ) async {
       await mount(tester);
@@ -511,9 +521,7 @@ void main() {
       await end(tester);
     });
 
-    testWidgets('release then pause: a late final logs nothing', (
-      tester,
-    ) async {
+    widgets('release then pause: a late final logs nothing', (tester) async {
       await mount(tester);
       await holdAndRelease(tester);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -525,7 +533,7 @@ void main() {
       await end(tester);
     });
 
-    testWidgets('the set changed before the final: it logs nothing', (
+    widgets('the set changed before the final: it logs nothing', (
       tester,
     ) async {
       await mount(tester);
@@ -550,7 +558,7 @@ void main() {
       await end(tester);
     });
 
-    testWidgets('leaving the screen cancels a hold in flight', (tester) async {
+    widgets('leaving the screen cancels a hold in flight', (tester) async {
       await mount(tester);
       final g = await tester.startGesture(tester.getCenter(button));
       await tester.pump();
@@ -562,7 +570,7 @@ void main() {
       c.dispose();
     });
 
-    testWidgets('a result with no hold in flight is ignored', (tester) async {
+    widgets('a result with no hold in flight is ignored', (tester) async {
       await mount(tester);
       await say(tester, ['${shownReps + 1} at ${kgs(shownLoad)}']);
       expect(first().state, eng.SetState.pending);
@@ -622,7 +630,7 @@ void main() {
       return bad;
     }
 
-    testWidgets('the button, idle and listening, is readable and 48 dp', (
+    widgets('the button, idle and listening, is readable and 48 dp', (
       tester,
     ) async {
       await mount(tester);
@@ -639,7 +647,7 @@ void main() {
       await end(tester);
     });
 
-    testWidgets('the logged banner and the refusal banner are readable', (
+    widgets('the logged banner and the refusal banner are readable', (
       tester,
     ) async {
       await mount(tester);
@@ -659,9 +667,7 @@ void main() {
     });
 
     for (final cfg in [(1.3, 360.0), (1.0, 320.0)]) {
-      testWidgets('stacks under DONE at ${cfg.$1}x / ${cfg.$2} dp', (
-        tester,
-      ) async {
+      widgets('stacks under DONE at ${cfg.$1}x / ${cfg.$2} dp', (tester) async {
         await mount(tester, scale: cfg.$1, width: cfg.$2);
         expect(button, findsOneWidget);
         final doneBottom = tester.getBottomLeft(find.text('DONE')).dy;
@@ -674,7 +680,7 @@ void main() {
       });
     }
 
-    testWidgets('360 @1.0: beside DONE', (tester) async {
+    widgets('360 @1.0: beside DONE', (tester) async {
       await mount(tester, width: 412);
       final done = find.text('DONE');
       expect(
