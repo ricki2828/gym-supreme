@@ -135,7 +135,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
               semanticValue: v.weekVolumeKg == 0 ? 'no volume' : null,
               sub: v.avg4WeekKg == 0
                   ? 'this week'
-                  : '4-wk avg ${_thousands(v.avg4WeekKg)}',
+                  : '4-wk avg ${_thousands(v.avg4WeekKg)}\u00A0kg',
             ),
             const SizedBox(height: LedgerSpace.cardGap),
             _chartCard(),
