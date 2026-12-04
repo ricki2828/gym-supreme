@@ -68,8 +68,9 @@ class _SettingsTabState extends State<SettingsTab> {
     } on Object {
       on = null; // unknown: no value rather than a wrong one
     }
-    if (mounted && on != _notificationsOn)
+    if (mounted && on != _notificationsOn) {
       setState(() => _notificationsOn = on);
+    }
   }
 
   /// Runs a row's detail screen, then redraws (its value may have changed).
