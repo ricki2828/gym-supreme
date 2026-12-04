@@ -268,6 +268,34 @@ void main() {
     expect(rename.overlaps(delete), isFalse, reason: 'wraps, never overlaps');
   });
 
+  testWidgets('first run: tick kit, tap add gym, the guard asks', (
+    tester,
+  ) async {
+    phone(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GymFlow(deps: deps, firstRun: true, onSaved: saved.add),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final off = catalog.equipment.firstWhere(
+      (e) => !home.equipmentIds.contains(e.id) && e.id != 'bodyweight',
+    );
+    final tile = find.byKey(Key('kit.${off.id}'));
+    await tester.scrollUntilVisible(
+      tile,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(tile);
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Add a gym'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('gym.guard.keep')), findsOneWidget);
+  });
+
   testWidgets('first run: no rename, no delete', (tester) async {
     phone(tester);
     await tester.pumpWidget(

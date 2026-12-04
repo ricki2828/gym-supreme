@@ -2644,6 +2644,11 @@ class _GymFlowState extends State<GymFlow> {
     return a.length != b.length || !a.containsAll(b);
   }
 
+  /// Ticks that a gym switch or add would drop: a never-saved gym counts
+  /// when it has any kit; a saved one when its kit differs from the stored.
+  bool get _hasUnsavedTicks =>
+      _stored == null ? _gym.equipmentIds.isNotEmpty : _hasUnsaved;
+
   Future<bool> _askLeave() async {
     final leave = await showDialog<bool>(
       context: context,
@@ -2884,14 +2889,14 @@ class _GymFlowState extends State<GymFlow> {
       onRename: _stored == null ? null : _rename,
       onDelete: _stored == null || gyms.length < 2 ? null : _delete,
       onPickGym: (id) async {
-        // Switching gym would drop unsaved ticks: ask first (pushed editor).
-        if (widget.asRoute && _hasUnsaved && !await _askLeave()) return;
+        // Switching gym would drop unsaved ticks: ask first.
+        if (_hasUnsavedTicks && !await _askLeave()) return;
         if (!mounted) return;
         setState(() => _use(widget.deps.engine.gym(id) ?? _gym));
       },
       // A new gym starts from the condo preset; he fixes what differs.
       onAddGym: () async {
-        if (widget.asRoute && _hasUnsaved && !await _askLeave()) return;
+        if (_hasUnsavedTicks && !await _askLeave()) return;
         if (!mounted) return;
         setState(
           () => _use(
