@@ -19,9 +19,10 @@
 ///   tags ("24 8") = "ambiguous".
 /// * Pounds ("lb", "pounds") = "unit": the app is kg only.
 /// * A timed set takes no spoken numbers ("timed"); "same/skip/undo" work.
-/// * Load snaps to [VoiceContext.stepG] when it is within a QUARTER step of
-///   a multiple (22.6 -> 22.5 on a 2.5 step); farther = "step". (A half-step
-///   tolerance could never fire: the nearest multiple is always within half.)
+/// * A load must be ON the step grid ([VoiceContext.stepG]) within 0.05 kg
+///   (float noise only), else "step": exact or refused, never snapped to a
+///   neighbour (8 kg on a 2.5 step is refused, not 7.5). A step refusal is
+///   final, like every refusal that understood the words.
 ///
 /// THE BARE-NUMBER RULE ("24" alone, no tag): the number is read both ways.
 /// * Timed: refused ("timed").
@@ -108,6 +109,7 @@ class VoiceContext {
   const VoiceContext({
     required this.unit,
     this.stepG,
+    this.allowedLoadsG,
     this.shownLoadG,
     this.shownReps,
     this.lastLoadG,
@@ -120,6 +122,12 @@ class VoiceContext {
   /// The load increment in grams (per hand for dumbbells); null or 0 = no
   /// snapping.
   final int? stepG;
+
+  /// The lift's real allowed weights in grams (per hand for kgEach), for
+  /// kits one step cannot describe (a rack of 2, 4 .. 20, 22.5). When set and
+  /// not empty it replaces [stepG]: a spoken load passes only within 0.05 kg
+  /// of a member (and that member is logged), else "step".
+  final List<int>? allowedLoadsG;
 
   /// What the screen shows now, and what he did last time at this lift.
   final int? shownLoadG;
@@ -530,15 +538,26 @@ VoiceIntent _parseOne(String heard, VoiceContext ctx) {
   return VoiceSet(reps: reps, loadG: snapped);
 }
 
-/// Thousandths of a kilo (= grams) to the set's step, or null off-step.
+/// Grams on the set's step grid, or null. EXACT or refused: a spoken load
+/// within [_gridNoiseG] of a multiple of the step is that multiple (float
+/// noise from "10.04"), anything else is off the grid and never snapped to a
+/// neighbour (8 kg on a 2.5 kg step is not 7.5).
 int? _snap(int grams, VoiceContext ctx) {
+  final allowed = ctx.allowedLoadsG;
+  if (allowed != null && allowed.isNotEmpty) {
+    for (final a in allowed) {
+      if ((grams - a).abs() <= _gridNoiseG) return a;
+    }
+    return null;
+  }
   final step = ctx.stepG;
   if (step == null || step <= 0) return grams;
   final near = ((grams + step ~/ 2) ~/ step) * step;
-  // Within a quarter step: |grams - near| * 4 <= step.
-  if ((grams - near).abs() * 4 > step) return null;
+  if ((grams - near).abs() > _gridNoiseG) return null;
   return near;
 }
+
+const int _gridNoiseG = 50;
 
 VoiceIntent _bare(_Item a, VoiceContext ctx) {
   if (ctx.unit == SetUnit.bodyweight) {
@@ -583,7 +602,11 @@ VoiceIntent _bare(_Item a, VoiceContext ctx) {
   // small WHOLE number never wins as a load on its own. Reps-plausible =
   // could be either, ask again; otherwise it is neither, ask again. A number
   // over 30 or a fraction can only be a load and goes through.
-  if (loadRefs.isEmpty && a.whole && a.wholeValue <= _bareRepsMax) {
+  // An off-grid number cannot be a load at all, so it is not held back here.
+  if (loadPlausible &&
+      loadRefs.isEmpty &&
+      a.whole &&
+      a.wholeValue <= _bareRepsMax) {
     return repsPlausible
         ? const VoiceUnheard('ambiguous')
         : const VoiceUnheard('jump', 'bare');

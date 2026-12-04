@@ -70,8 +70,6 @@ void main() {
       '22.5kg': const VoiceSet(loadG: 22500),
       '22.5 k': const VoiceSet(loadG: 22500),
       'twenty two and a half kg each': const VoiceSet(loadG: 22500),
-      // 22 is within a quarter step of 22.5: snaps. 24 is not: refused below.
-      '22 kg': const VoiceSet(loadG: 22500),
     }, db);
   });
 
@@ -144,6 +142,8 @@ void main() {
       '135 lbs': const VoiceUnheard('unit'),
       'eight at one thirty five pounds': const VoiceUnheard('unit'),
       '24 kilos': const VoiceUnheard('step'),
+      // Never snapped to a neighbour: 22 is not 22.5.
+      '22 kg': const VoiceUnheard('step'),
       '8 at 24': const VoiceUnheard('step'),
       '24 8': const VoiceUnheard('ambiguous'),
       '8 24 5': const VoiceUnheard('ambiguous'),
