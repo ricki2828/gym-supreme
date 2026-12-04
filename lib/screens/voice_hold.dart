@@ -6,7 +6,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 
 import '../platform/platform_api.g.dart';
 import 'live_controller.dart';
-import 'view_models.dart';
+import 'view_models.dart' show LoadUnit, setText;
 
 /// Kotlin's VoiceApi and its event stream, as one thing the app hands the
 /// live screen. A factory builds it (see GymDeps.voiceLink): with the

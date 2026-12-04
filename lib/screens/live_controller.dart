@@ -10,6 +10,7 @@ import '../app/workout_port.dart';
 import 'engine_adapter.dart';
 import 'live_screen.dart';
 import 'screen_awake.dart';
+import 'view_models.dart' show LoadUnit;
 
 /// What [LiveController.addSetTo] did.
 class AddSetOutcome {
