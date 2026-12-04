@@ -50,7 +50,8 @@ void main() {
   test('good swap: shares a primary muscle with a lift still to do', () {
     final c = go(primary: const ['chest', 'triceps']);
     expect(c.group, PlanGroup.goodSwap);
-    expect(c.reason, 'Chest · triceps · instead of Cable fly');
+    // Only the muscles it shares with the lift it replaces: Cable fly is chest.
+    expect(c.reason, 'Chest · instead of Cable fly');
     expect(c.replacesExerciseId, 'cable-fly');
     expect(c.replacesName, 'Cable fly');
   });
