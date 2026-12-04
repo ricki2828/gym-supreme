@@ -145,6 +145,14 @@ enum _FinishChoice { keep, finish, discard }
 
 const _destructive = Ledger.error;
 
+/// A Mixed session has no type colour, so its screen is the dark canvas and
+/// its ink is light: every "dark button on pastel" flips to a light button.
+bool _onDark(Color ink) => ink.computeLuminance() > 0.5;
+
+/// Translucent lift behind controls: a white wash on pastel, card2 on dark.
+Color _wash(Color ink, double alpha) =>
+    _onDark(ink) ? Lit.card2 : Ledger.text.withValues(alpha: alpha);
+
 /// "Discard this workout? N sets will be lost." True when he confirms. One
 /// copy for the live screen and the Resume card on Today.
 Future<bool> askDiscard(BuildContext context, int doneSets) async {
@@ -499,9 +507,9 @@ class LiveScreen extends StatelessWidget {
                     BigButton(
                       label: 'DONE',
                       sub: _doneSub(),
-                      colour: Lit.onColour,
-                      ink: Ledger.text,
-                      subColour: view.type?.colour ?? Ledger.text,
+                      colour: _onDark(ink) ? Lit.ink : Lit.onColour,
+                      ink: _onDark(ink) ? Lit.onColour : Ledger.text,
+                      subColour: view.type?.colour ?? Lit.onColour,
                       height: 150,
                       fontSize: 110,
                       radius: 28,
@@ -552,6 +560,7 @@ class LiveScreen extends StatelessWidget {
                       moveMenu: true,
                       onReorder: onReorder,
                       onMoveItem: onMoveItem,
+                      dark: view.type == null,
                       ruleColour: ink.withValues(alpha: 0.25),
                     ),
                   ],
@@ -562,6 +571,7 @@ class LiveScreen extends StatelessWidget {
             ),
             _SetRail(
               rail: view.rail,
+              ink: ink,
               accent: bg,
               onTap: onOpenLog,
               label: _logLabel(view),
@@ -718,7 +728,7 @@ class LiveScreen extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
                       decoration: BoxDecoration(
-                        color: Ledger.text.withValues(alpha: 0.4),
+                        color: _wash(ink, 0.4),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Column(
@@ -756,9 +766,9 @@ class LiveScreen extends StatelessWidget {
                     BigButton(
                       label: 'DONE',
                       sub: _doneSub(),
-                      colour: Lit.onColour,
-                      ink: Ledger.text,
-                      subColour: view.type?.colour ?? Ledger.text,
+                      colour: _onDark(ink) ? Lit.ink : Lit.onColour,
+                      ink: _onDark(ink) ? Lit.onColour : Ledger.text,
+                      subColour: view.type?.colour ?? Lit.onColour,
                       height: tight ? 84 : 104,
                       fontSize: tight ? 56 : 72,
                       radius: 24,
@@ -902,7 +912,7 @@ class _TopBar extends StatelessWidget {
         ? 'SET ${view.set}/${view.sets}'
         : 'LIFT ${view.lift}/${view.lifts} · SET ${view.set}/${view.sets}';
     return Container(
-      color: Lit.onColour,
+      color: view.type == null ? Lit.card : Lit.onColour,
       constraints: const BoxConstraints(minHeight: 52),
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Row(
@@ -1065,7 +1075,7 @@ class _RestPillState extends State<_RestPill> {
         onPressed: onDelta == null ? null : () => _open(context),
         style: OutlinedButton.styleFrom(
           foregroundColor: ink,
-          backgroundColor: Ledger.text.withValues(alpha: 0.6),
+          backgroundColor: _wash(ink, 0.6),
           minimumSize: const Size(0, 44),
           side: BorderSide(color: ink, width: 1.5),
           shape: const StadiumBorder(),
@@ -1814,7 +1824,13 @@ class _Stepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      _Round(icon: Icons.remove, tip: 'Less $label', bg: bg, onTap: onMinus),
+      _Round(
+        icon: Icons.remove,
+        tip: 'Less $label',
+        ink: ink,
+        bg: bg,
+        onTap: onMinus,
+      ),
       const SizedBox(width: 12),
       Expanded(
         child: Semantics(
@@ -1844,7 +1860,13 @@ class _Stepper extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 12),
-      _Round(icon: Icons.add, tip: 'More $label', bg: bg, onTap: onPlus),
+      _Round(
+        icon: Icons.add,
+        tip: 'More $label',
+        ink: ink,
+        bg: bg,
+        onTap: onPlus,
+      ),
     ],
   );
 }
@@ -1856,11 +1878,13 @@ class _Round extends StatefulWidget {
   const _Round({
     required this.icon,
     required this.tip,
+    required this.ink,
     required this.bg,
     this.onTap,
   });
   final IconData icon;
   final String tip;
+  final Color ink;
   final Color bg;
   final VoidCallback? onTap;
 
@@ -1910,8 +1934,8 @@ class _RoundState extends State<_Round> {
       onLongPressCancel: _stop,
       child: Material(
         color: widget.onTap == null
-            ? Lit.onColour.withValues(alpha: 0.35)
-            : Lit.onColour,
+            ? widget.ink.withValues(alpha: 0.35)
+            : widget.ink,
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
@@ -1997,7 +2021,7 @@ class _RestPanel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
     decoration: BoxDecoration(
-      color: Lit.onColour.withValues(alpha: 0.12),
+      color: ink.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(18),
     ),
     child: Row(
@@ -2061,12 +2085,14 @@ class _Pill extends StatelessWidget {
 class _SetRail extends StatelessWidget {
   const _SetRail({
     required this.rail,
+    required this.ink,
     required this.accent,
     this.onTap,
     this.label = 'Session log',
   });
   final String label;
   final List<SetTile> rail;
+  final Color ink;
   final Color accent;
 
   /// F3: a tap on any tile opens the session log.
@@ -2111,17 +2137,13 @@ class _SetRail extends StatelessWidget {
 
   Widget _tile(int number, SetTile t) {
     final (Color fill, Color border, Color text) = switch (t) {
-      SetTile.done => (Lit.onColour, Lit.onColour, accent),
-      SetTile.current => (Ledger.text, Lit.onColour, Lit.onColour),
-      SetTile.pending => (
-        Colors.transparent,
-        Lit.onColour.withValues(alpha: 0.4),
-        Lit.onColour,
-      ),
+      SetTile.done => (ink, ink, accent),
+      SetTile.current => (_onDark(ink) ? Lit.card2 : Ledger.text, ink, ink),
+      SetTile.pending => (Colors.transparent, ink.withValues(alpha: 0.4), ink),
       SetTile.skipped => (
         Colors.transparent,
-        Lit.onColour.withValues(alpha: 0.4),
-        Lit.onColour.withValues(alpha: 0.6),
+        ink.withValues(alpha: 0.4),
+        ink.withValues(alpha: 0.6),
       ),
     };
     return Container(
@@ -2639,8 +2661,8 @@ class _AllDone extends StatelessWidget {
                     const SizedBox(height: 24),
                     BigButton(
                       label: 'FINISH',
-                      colour: Lit.onColour,
-                      ink: Ledger.text,
+                      colour: _onDark(ink) ? Lit.ink : Lit.onColour,
+                      ink: _onDark(ink) ? Lit.onColour : Ledger.text,
                       height: 96,
                       fontSize: 64,
                       radius: 28,

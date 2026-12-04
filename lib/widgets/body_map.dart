@@ -337,8 +337,9 @@ class _BodyPainter extends CustomPainter {
     canvas.clipPath(path);
     final b = path.getBounds();
     canvas.drawRect(b, Paint()..color = ledger ? Ledger.card2 : _hatchGround);
+    // Classic hatch: its ground is a fixed light green, whatever the theme.
     final ink = Paint()
-      ..color = ledger ? Ledger.text3 : Lit.ink
+      ..color = ledger ? Ledger.text3 : Lit.onColour
       ..strokeWidth = 1.3;
     final span = b.width + b.height;
     for (double t = -span; t < span; t += 5) {
