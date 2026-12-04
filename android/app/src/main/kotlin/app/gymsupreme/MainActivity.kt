@@ -276,7 +276,7 @@ class MainActivity : FlutterActivity() {
     override fun onPause() {
         super.onPause()
         // A hold in progress ends when the screen goes away: nothing may listen or emit in the background.
-        voice?.cancel()
+        voice?.pause()
     }
 
     override fun onResume() {

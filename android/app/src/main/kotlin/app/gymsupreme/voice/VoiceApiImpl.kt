@@ -67,11 +67,24 @@ class VoiceApiImpl(
         outputs = { activeOutputs(context) },
         buzz = { alerter.buzz(it) },
         speak = { text ->
-            val sp = speaker ?: HeadsetSpeaker(context) { VoiceRoute.isHeadset(activeOutputs(context)) }.also { speaker = it }
+            val sp = speaker ?: HeadsetSpeaker(context) { stillHeadset() }.also { speaker = it }
             sp.speak(text)
         },
         log = log,
     )
+
+    /** The route check the speaker repeats just before speaking; any failure means no readback. */
+    private fun stillHeadset(): Boolean = try {
+        VoiceRoute.isHeadset(activeOutputs(context))
+    } catch (_: RuntimeException) {
+        false
+    }
+
+    /** Pause: a hold ends and no queued readback fires afterwards. */
+    fun pause() {
+        controller.cancel()
+        speaker?.dropPending()
+    }
 
     override fun voiceAvailable(): VoiceAvailability = controller.available()
 

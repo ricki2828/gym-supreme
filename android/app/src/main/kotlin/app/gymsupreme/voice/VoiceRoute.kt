@@ -2,6 +2,9 @@ package app.gymsupreme.voice
 
 import android.media.AudioDeviceInfo
 
+/** The outputs to judge, and whether they are the ACTIVE route (API 33+) or every connected output (below 33). */
+data class RouteSnapshot(val outputs: List<OutputDevice>, val active: Boolean)
+
 /** One audio output on the active route: its [AudioDeviceInfo] type and, for Bluetooth, the device class if known. */
 data class OutputDevice(val type: Int, val btDeviceClass: Int? = null)
 
@@ -34,8 +37,17 @@ object VoiceRoute {
     /** Wearable headset, hands-free, headphones. Not portable audio, loudspeaker, car audio, HiFi, ... */
     private val HEADSET_CLASSES = setOf(CLASS_WEARABLE_HEADSET, CLASS_HANDSFREE, CLASS_HEADPHONES)
 
-    /** True when any output of the active route is a headset. Speaker, earpiece, HDMI, no outputs, unclassified Bluetooth are false. */
-    fun isHeadset(outputs: List<OutputDevice>): Boolean = outputs.any { d ->
-        d.type in PLUGGED_TYPES || (d.type in BLUETOOTH_TYPES && d.btDeviceClass in HEADSET_CLASSES)
-    }
+    private fun OutputDevice.isHeadset(): Boolean =
+        type in PLUGGED_TYPES || (type in BLUETOOTH_TYPES && btDeviceClass in HEADSET_CLASSES)
+
+    /**
+     * Whether readback may speak.
+     * - [RouteSnapshot.active] (API 33+, the audio policy's answer for the readback attributes): that
+     *   IS where the sound goes, so it must be non-empty and EVERY device in it a headset. A route
+     *   with the phone speaker in it is not a headset route.
+     * - Otherwise (API below 33: all connected outputs, no way to know which is used): ANY headset.
+     * Speaker, earpiece, HDMI, an empty route and unclassified Bluetooth are never a headset.
+     */
+    fun isHeadset(route: RouteSnapshot): Boolean =
+        if (route.active) route.outputs.isNotEmpty() && route.outputs.all { it.isHeadset() } else route.outputs.any { it.isHeadset() }
 }

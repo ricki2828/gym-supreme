@@ -45,6 +45,15 @@ class ReadbackGateAndMicGateTest {
         assertEquals(listOf("y"), r.said)
     }
 
+    @Test
+    fun `pause drops the held text so nothing fires after it`() {
+        val r = Rig(headset = true)
+        r.gate.hold("8 reps")
+        r.gate.failed() // HeadsetSpeaker.dropPending
+        r.gate.ready()
+        assertTrue(r.said.isEmpty())
+    }
+
     private fun decide(
         enabled: Boolean = true,
         granted: Boolean = false,

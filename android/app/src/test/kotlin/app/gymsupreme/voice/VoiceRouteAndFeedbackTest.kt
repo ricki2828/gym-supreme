@@ -11,6 +11,12 @@ import org.junit.Test
 class VoiceRouteAndFeedbackTest {
     private fun d(type: Int, cls: Int? = null) = OutputDevice(type, cls)
 
+    /** API 33+: the active route. */
+    private fun act(vararg ds: OutputDevice) = RouteSnapshot(ds.toList(), active = true)
+
+    /** Below 33: every connected output. */
+    private fun conn(vararg ds: OutputDevice) = RouteSnapshot(ds.toList(), active = false)
+
     private val speaker = d(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
     private val a2dp = AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
     private val ble = 26 // AudioDeviceInfo.TYPE_BLE_HEADSET
@@ -22,59 +28,77 @@ class VoiceRouteAndFeedbackTest {
 
     @Test
     fun `speaker, earpiece, HDMI and no outputs are not a headset`() {
-        assertFalse(VoiceRoute.isHeadset(emptyList()))
-        assertFalse(VoiceRoute.isHeadset(listOf(speaker)))
-        assertFalse(VoiceRoute.isHeadset(listOf(d(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE), d(AudioDeviceInfo.TYPE_HDMI))))
-        assertFalse("a call SCO route is not readback headphones", VoiceRoute.isHeadset(listOf(d(AudioDeviceInfo.TYPE_BLUETOOTH_SCO))))
+        assertFalse(VoiceRoute.isHeadset(act()))
+        assertFalse(VoiceRoute.isHeadset(act(speaker)))
+        assertFalse(VoiceRoute.isHeadset(act(d(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE), d(AudioDeviceInfo.TYPE_HDMI))))
+        assertFalse("a call SCO route is not readback headphones", VoiceRoute.isHeadset(act(d(AudioDeviceInfo.TYPE_BLUETOOTH_SCO))))
     }
 
     @Test
     fun `wired and USB headsets are headsets`() {
         for (t in listOf(AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_USB_HEADSET)) {
-            assertTrue("type $t", VoiceRoute.isHeadset(listOf(d(t))))
+            assertTrue("type $t", VoiceRoute.isHeadset(act(d(t))))
         }
     }
 
     @Test
     fun `A2DP headphones, a headset and hands-free are headsets`() {
         for (c in listOf(VoiceRoute.CLASS_HEADPHONES, VoiceRoute.CLASS_WEARABLE_HEADSET, VoiceRoute.CLASS_HANDSFREE)) {
-            assertTrue("class $c", VoiceRoute.isHeadset(listOf(d(a2dp, c))))
+            assertTrue("class $c", VoiceRoute.isHeadset(act(d(a2dp, c))))
         }
     }
 
     @Test
     fun `an A2DP speaker is never a headset - a gym Bluetooth speaker must not read aloud`() {
-        assertFalse(VoiceRoute.isHeadset(listOf(d(a2dp, loudspeaker))))
-        assertFalse(VoiceRoute.isHeadset(listOf(d(a2dp, portableAudio))))
-        assertFalse(VoiceRoute.isHeadset(listOf(d(a2dp, carAudio))))
-        assertFalse("beside the phone speaker too", VoiceRoute.isHeadset(listOf(speaker, d(a2dp, loudspeaker))))
+        assertFalse(VoiceRoute.isHeadset(act(d(a2dp, loudspeaker))))
+        assertFalse(VoiceRoute.isHeadset(act(d(a2dp, portableAudio))))
+        assertFalse(VoiceRoute.isHeadset(act(d(a2dp, carAudio))))
+        assertFalse("beside the phone speaker too", VoiceRoute.isHeadset(act(speaker, d(a2dp, loudspeaker))))
     }
 
     @Test
     fun `Bluetooth audio with an unknown class is not a headset`() {
-        assertFalse(VoiceRoute.isHeadset(listOf(d(a2dp, null))))
-        assertFalse(VoiceRoute.isHeadset(listOf(d(ble, null))))
-        assertFalse(VoiceRoute.isHeadset(listOf(d(a2dp, 0))))
+        assertFalse(VoiceRoute.isHeadset(act(d(a2dp, null))))
+        assertFalse(VoiceRoute.isHeadset(act(d(ble, null))))
+        assertFalse(VoiceRoute.isHeadset(act(d(a2dp, 0))))
     }
 
     @Test
     fun `BLE audio counts only with a headset class`() {
-        assertTrue(VoiceRoute.isHeadset(listOf(d(ble, VoiceRoute.CLASS_HEADPHONES))))
-        assertFalse(VoiceRoute.isHeadset(listOf(d(ble, loudspeaker))))
+        assertTrue(VoiceRoute.isHeadset(act(d(ble, VoiceRoute.CLASS_HEADPHONES))))
+        assertFalse(VoiceRoute.isHeadset(act(d(ble, loudspeaker))))
     }
 
     @Test
-    fun `a headset beside the phone speaker still counts`() {
-        assertTrue(VoiceRoute.isHeadset(listOf(speaker, d(a2dp, VoiceRoute.CLASS_HEADPHONES))))
+    fun `below 33 - all connected outputs, so a headset beside the phone speaker counts (any)`() {
+        assertTrue(VoiceRoute.isHeadset(conn(speaker, d(a2dp, VoiceRoute.CLASS_HEADPHONES))))
+        assertFalse(VoiceRoute.isHeadset(conn(speaker)))
+        assertFalse(VoiceRoute.isHeadset(conn()))
     }
 
-    private class Rig(enabled: Boolean = true, types: List<OutputDevice>, var routeThrows: Boolean = false) {
+    @Test
+    fun `33 plus - the active route is authoritative, so a speaker in it means not a headset (all)`() {
+        assertFalse(VoiceRoute.isHeadset(act(speaker, d(a2dp, VoiceRoute.CLASS_HEADPHONES))))
+        assertFalse(VoiceRoute.isHeadset(act(d(AudioDeviceInfo.TYPE_WIRED_HEADSET), d(AudioDeviceInfo.TYPE_HDMI))))
+    }
+
+    @Test
+    fun `33 plus - an empty active route is not a headset`() {
+        assertFalse(VoiceRoute.isHeadset(act()))
+    }
+
+    @Test
+    fun `33 plus - every device a headset is a headset`() {
+        assertTrue(VoiceRoute.isHeadset(act(d(AudioDeviceInfo.TYPE_WIRED_HEADSET), d(a2dp, VoiceRoute.CLASS_HEADPHONES))))
+    }
+
+    private class Rig(enabled: Boolean = true, types: List<OutputDevice>, var routeThrows: Boolean = false, active: Boolean = true) {
         val spoken = mutableListOf<String>()
         val buzzes = mutableListOf<LongArray>()
         val logs = mutableListOf<Pair<String, Map<String, Any>>>()
         val feedback = VoiceFeedback(
             enabled = enabled,
-            outputs = { if (routeThrows) throw IllegalStateException("audio service") else types },
+            outputs = { if (routeThrows) throw IllegalStateException("audio service") else RouteSnapshot(types, active) },
             buzz = { buzzes += it; "ok" },
             speak = { spoken += it },
             log = { e, f -> logs += e to f },

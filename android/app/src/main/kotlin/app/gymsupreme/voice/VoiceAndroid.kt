@@ -41,21 +41,22 @@ val READBACK_ATTRS: AudioAttributes = AudioAttributes.Builder()
     .build()
 
 /**
- * The outputs the readback would actually come out of. API 33+: the audio policy's answer for
+ * The outputs the readback would actually come out of (see [RouteSnapshot]). API 33+: the audio policy's answer for
  * [READBACK_ATTRS] (the ACTIVE route, so a connected but unused Bluetooth speaker does not count).
  * Below 33: every connected output, the best the platform offers. Bluetooth outputs carry their
  * device class (null when it cannot be read: no BLUETOOTH_CONNECT, BLE, an error), and
  * [VoiceRoute] treats an unreadable class as not a headset.
  */
-fun activeOutputs(context: Context): List<OutputDevice> {
+fun activeOutputs(context: Context): RouteSnapshot {
     val ctx = context.applicationContext
     val audio = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-    val devices: List<AudioDeviceInfo> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    val active = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    val devices: List<AudioDeviceInfo> = if (active) {
         audio.getAudioDevicesForAttributes(READBACK_ATTRS)
     } else {
         audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList()
     }
-    return devices.map { OutputDevice(it.type, bluetoothClass(ctx, it)) }
+    return RouteSnapshot(devices.map { OutputDevice(it.type, bluetoothClass(ctx, it)) }, active)
 }
 
 private fun bluetoothClass(context: Context, d: AudioDeviceInfo): Int? {
@@ -185,6 +186,11 @@ class HeadsetSpeaker(context: Context, stillHeadset: () -> Boolean) {
             }
         }
         focus = null
+    }
+
+    /** Pause: nothing queued may fire later (text held while TTS starts is dropped). */
+    fun dropPending() {
+        gate.failed()
     }
 
     fun release() {

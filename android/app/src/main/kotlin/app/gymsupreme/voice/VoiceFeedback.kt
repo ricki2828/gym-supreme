@@ -7,7 +7,7 @@ package app.gymsupreme.voice
  */
 class VoiceFeedback(
     private val enabled: Boolean,
-    private val outputs: () -> List<OutputDevice>,
+    private val outputs: () -> RouteSnapshot,
     private val buzz: (LongArray) -> String,
     private val speak: (String) -> Unit,
     private val log: (String, Map<String, Any>) -> Unit,
