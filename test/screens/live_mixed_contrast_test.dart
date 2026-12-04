@@ -88,8 +88,9 @@ void _expectReadable(WidgetTester t, String where) {
     checked++;
     final bg = _backgroundBehind(el);
     final r = _contrast(Color.alphaBlend(c, bg), bg);
-    if (r < 3)
+    if (r < 3) {
       bad.add('icon ${(el.widget as Icon).icon} ${r.toStringAsFixed(2)}:1');
+    }
   }
   expect(checked, greaterThan(5), reason: 'found the screen text ($where)');
   expect(bad, isEmpty, reason: 'unreadable on the live set screen ($where)');
