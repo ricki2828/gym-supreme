@@ -192,11 +192,20 @@ void main() {
       expect(t.data, contains('each hand'));
       final p = tester.renderObject<RenderParagraph>(res);
       expect(p.didExceedMaxLines, isFalse, reason: 'line $i');
-      // Full width: the text is not squeezed beside the name.
+      // Its own line: below the 'logged …' text, starting at the line's left
+      // (not squeezed into a side column beside the name).
       final line = find.byKey(Key('halve.line.$i'));
+      final logged = find.descendant(
+        of: line,
+        matching: find.textContaining('logged '),
+      );
+      expect(logged, findsOneWidget);
+      final r = tester.getRect(find.byKey(Key('halve.result.$i')));
+      expect(r.top, greaterThanOrEqualTo(tester.getRect(logged).bottom));
       expect(
-        tester.getSize(res).width,
-        greaterThan(tester.getSize(line).width * 0.5),
+        r.left - tester.getRect(line).left,
+        lessThan(tester.getSize(line).width * 0.25),
+        reason: 'line $i: result starts at the left, not in a side column',
       );
     }
   });
