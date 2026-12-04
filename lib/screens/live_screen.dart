@@ -1368,7 +1368,10 @@ class _Header extends StatelessWidget {
               textScaler: MediaQuery.textScalerOf(context),
               maxLines: 1,
             )..layout();
-            final fits = painter.width <= box.maxWidth;
+            // Narrow phones always get the short line (see _narrowHeader);
+            // wider ones get the long line only when it fits unscaled.
+            final fits =
+                !_narrowHeader(context) && painter.width <= box.maxWidth;
             painter.dispose();
             return FittedBox(
               fit: BoxFit.scaleDown,

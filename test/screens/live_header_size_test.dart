@@ -47,11 +47,14 @@ void main() {
         );
         await t.pumpAndSettle();
         expect(line, findsOneWidget, reason: 'the header count line is built');
-        final rp = t.renderObject<RenderParagraph>(line);
+        // Text with a semanticsLabel is wrapped in a Semantics node: take the
+        // paragraph itself.
+        final para = find.descendant(of: line, matching: find.byType(RichText));
+        final rp = t.renderObject<RenderParagraph>(para);
         final style = (t.widget<Text>(line).style)!;
         // Painted width / laid-out width = the FittedBox scale in effect
         // (getRect maps through the paint transforms).
-        final shown = t.getRect(line).width / rp.size.width;
+        final shown = t.getRect(para).width / rp.size.width;
         final effective = style.fontSize! * shown;
         expect(
           effective,
