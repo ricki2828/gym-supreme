@@ -1940,7 +1940,6 @@ class GymEngine implements GymApi {
     offsetMs: s.offsetMs,
     source: s.source,
     blockJson: s.blockJson,
-    via: s.via,
   );
 
   // ---------------------------------------------------------- export

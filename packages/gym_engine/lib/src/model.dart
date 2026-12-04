@@ -285,9 +285,9 @@ enum Completion {
 enum SetSource { app, lockscreen }
 
 /// How a done set was entered when that is worth keeping (voice logging,
-/// flag `voice`). Only `voice` exists. Additive and optional everywhere
-/// (snapshot key `via`, export key `via`, `set_row.via`): absent = not
-/// recorded. It is NOT a [Completion]: [Completion.fromWire] and the Kotlin
+/// flag `voice`). Only `voice` exists. Additive and optional, in the session
+/// snapshot / journal ONLY (key `via`): it is not stored in SQLite and not
+/// exported (no schema bump; see the PR). Absent = not recorded. It is NOT a [Completion]: [Completion.fromWire] and the Kotlin
 /// `COMPLETIONS` are strict, a new value would make older builds throw.
 /// The completion stays what the values imply (`tap_unchanged` when equal to
 /// what was shown, `adjusted` otherwise). A later hand edit keeps `via`
@@ -321,7 +321,6 @@ class SetRecord {
     this.offsetMs,
     this.source = SetSource.app,
     this.blockJson,
-    this.via,
   });
 
   final String setId;
@@ -353,9 +352,6 @@ class SetRecord {
   final bool skipped;
   final SetSource source;
 
-  /// Set by voice logging; null = not recorded (see [SetVia]).
-  final SetVia? via;
-
   /// Timer block definition and round marks for `kind == timed` (R4).
   final String? blockJson;
 
@@ -378,7 +374,6 @@ class SetRecord {
     offsetMs: offsetMs,
     source: source,
     blockJson: blockJson,
-    via: via,
   );
 
   /// Load volume in gram-reps. Timed and skipped sets carry none (R4).

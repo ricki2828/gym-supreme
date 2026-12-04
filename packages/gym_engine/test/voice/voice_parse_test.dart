@@ -253,7 +253,7 @@ void main() {
         lastLoadG: 20000,
       );
       expect(g(26000, null, c), const VoiceSet(loadG: 26000));
-      expect(g(14000, null, c), const VoiceUnheard('jump', 'load'));
+      expect(g(30000, null, c), const VoiceUnheard('jump', 'load'));
     });
     test('a missing reference is skipped; none at all accepts', () {
       const onlyLast = VoiceContext(unit: SetUnit.kg, lastLoadG: 10000);

@@ -135,17 +135,5 @@ void main() {
       expect(first(edited).via, SetVia.voice);
       expect(first(edited).completion, Completion.typed);
     });
-
-    test('the finished record carries via', () {
-      final done = Session.done(
-        fresh,
-        id,
-        nowMs: t0 + 95000,
-        via: SetVia.voice,
-      );
-      final recs = done.toSetRecords();
-      expect(recs.single.via, SetVia.voice);
-      expect(recs.single.withoutStart().via, SetVia.voice);
-    });
   });
 }

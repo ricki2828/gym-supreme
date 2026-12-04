@@ -550,7 +550,6 @@ class SessionSnapshot {
             endedAtMs: s.endedAtMs,
             offsetMs: s.offsetMs,
             blockJson: s.block == null ? null : jsonEncode(s.block),
-            via: s.via,
           ),
   ];
 
