@@ -17,7 +17,7 @@ import 'starting_weights.dart';
 
 /// The newest database schema an export may come from. Kept in step with
 /// `latestSchemaVersion` in sqlite_store.dart (test: import_test.dart).
-const int importMaxSchemaVersion = 3;
+const int importMaxSchemaVersion = 2;
 
 /// Setting rows carried in the export's `app_settings` (B70): the body
 /// profile (`profile`), confirmed and ignored strength flags (`strength_confirmed`,
@@ -425,9 +425,6 @@ ImportWorkout _workout(Map<String, Object?> j) {
       endedAtMs: sr.intOrNull(m, 'ended_at_ms'),
       offsetMs: sr.intOrNull(m, 'offset_ms'),
       blockJson: block == null ? null : jsonEncode(block),
-      // Optional, additive: an export from before voice logging has none; an
-      // unknown value reads as not recorded.
-      via: SetVia.fromWire(sr.strOrNull(m, 'via')),
     );
     // The value rules of a history edit (D1 editWorkout): a done reps set
     // has at least 1 rep, no load is negative, and time runs forward.

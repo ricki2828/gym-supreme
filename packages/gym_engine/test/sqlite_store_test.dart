@@ -43,7 +43,7 @@ void main() {
   test('fresh database migrates to the latest version', () {
     final s = SqliteStore.inMemory();
     expect(s.schemaVersion, latestSchemaVersion);
-    expect(latestSchemaVersion, 3);
+    expect(latestSchemaVersion, 2);
   });
 
   test('a newer database is refused, not downgraded', () {

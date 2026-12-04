@@ -741,11 +741,7 @@ void main() {
           final ea = GymEngine(catalog: d.catalog, store: a);
           ea.setStartingWeight(incline, 20000);
           expect(a.schemaVersion, latestSchemaVersion);
-          expect(
-            latestSchemaVersion,
-            3,
-            reason: 'S1 adds no migration (v3 = voice)',
-          );
+          expect(latestSchemaVersion, 2, reason: 'S1 adds no migration');
           a.close();
           final b = SqliteStore.open(path);
           expect(GymEngine(catalog: d.catalog, store: b).startingWeights(), {

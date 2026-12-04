@@ -2042,9 +2042,6 @@ class GymEngine implements GymApi {
           'ended_at_ms': s.endedAtMs,
           'offset_ms': s.offsetMs,
           'block': _decodeBlock(s.blockJson),
-          // Optional and last: omitted when not recorded, so exports from
-          // before voice logging are byte-identical.
-          if (s.via != null) 'via': s.via!.name,
         },
     ],
   };
