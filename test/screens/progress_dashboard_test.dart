@@ -66,12 +66,12 @@ void main() {
   });
 
   test('a heatmap day takes its workout type\'s flood colour', () {
-    expect(dayColour('push'), Lit.push);
-    expect(dayColour('pull'), Lit.pull);
-    expect(dayColour('legs'), Lit.legs);
-    expect(dayColour('core'), Lit.core);
-    expect(dayColour('engine'), Lit.engine);
-    expect(dayColour(null), Lit.ink, reason: 'Mixed');
+    expect(dayColour('push'), Ledger.push);
+    expect(dayColour('pull'), Ledger.pull);
+    expect(dayColour('legs'), Ledger.legs);
+    expect(dayColour('core'), Ledger.core);
+    expect(dayColour('engine'), Ledger.engine);
+    expect(dayColour(null), Ledger.text2, reason: 'Mixed');
   });
 
   group('thin history', () {

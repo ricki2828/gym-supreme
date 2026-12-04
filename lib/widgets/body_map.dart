@@ -19,6 +19,7 @@ class BodyMap extends StatelessWidget {
     this.outline = Lit.ink,
     this.onTapMuscle,
     this.semanticLabel,
+    this.ledger = false,
   });
 
   /// Muscle id to fill colour. Missing ids draw white.
@@ -43,6 +44,11 @@ class BodyMap extends StatelessWidget {
   /// carry per-muscle labels (plan 18).
   final String? semanticLabel;
 
+  /// Ledger look (dark card): one soft silhouette, muscles filled with the
+  /// workout-type colours, untrained ones muted. [unlit] and [outline] are
+  /// ignored. Geometry and hit testing are unchanged.
+  final bool ledger;
+
   static const double _vbW = 250;
   static const double _vbH = 326;
 
@@ -55,6 +61,7 @@ class BodyMap extends StatelessWidget {
       noKit: noKit,
       unlit: unlit,
       outline: outline,
+      ledger: ledger,
     );
     Widget child = CustomPaint(size: Size(width, height), painter: painter);
     if (onTapMuscle != null) {
@@ -203,7 +210,9 @@ class _BodyPainter extends CustomPainter {
     required this.noKit,
     required this.unlit,
     required this.outline,
+    this.ledger = false,
   });
+  final bool ledger;
   final Map<String, Color> fills;
   final Set<String> resting;
   final Set<String> noKit;
@@ -223,6 +232,11 @@ class _BodyPainter extends CustomPainter {
   void _side(Canvas canvas, List<(String?, List<BodyShape>)> parts, double dx) {
     canvas.save();
     canvas.translate(dx, 0);
+    if (ledger) {
+      _ledgerSide(canvas, parts);
+      canvas.restore();
+      return;
+    }
     final grey = Paint()..color = _baseGrey;
     for (final s in BodyGeometry.base) {
       canvas.drawPath(s.path(), grey);
@@ -256,15 +270,76 @@ class _BodyPainter extends CustomPainter {
     canvas.restore();
   }
 
+  /// Ledger figure: every part is first fattened with a round stroke so the
+  /// pills fuse into one soft silhouette, then the muscles sit on it as
+  /// colour fields separated by a card-coloured seam.
+  void _ledgerSide(Canvas canvas, List<(String?, List<BodyShape>)> parts) {
+    final body = Paint()..color = Ledger.divider;
+    final fatten = Paint()
+      ..color = Ledger.divider
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 7
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    for (final s in BodyGeometry.base) {
+      canvas.drawPath(s.path(), body);
+    }
+    for (final (_, shapes) in parts) {
+      for (final s in shapes) {
+        final path = s.path();
+        canvas.drawPath(path, fatten);
+        canvas.drawPath(path, body);
+      }
+    }
+    final seam = Paint()
+      ..color = Ledger.card
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeJoin = StrokeJoin.round;
+    final dash = Paint()
+      ..color = Ledger.text3
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..strokeJoin = StrokeJoin.round;
+    // Untrained: card2 well with a text3 outline (5.7:1 on card, so the
+    // shape clears the 3:1 graphics minimum); trained: the type colour.
+    final ring = Paint()
+      ..color = Ledger.text3
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.3
+      ..strokeJoin = StrokeJoin.round;
+    for (final (id, shapes) in parts) {
+      if (id == null) continue;
+      for (final s in shapes) {
+        final path = s.path();
+        if (noKit.contains(id)) {
+          canvas.drawPath(path, Paint()..color = Ledger.card);
+          _dashed(canvas, path, dash);
+          continue;
+        }
+        if (resting.contains(id)) {
+          _hatch(canvas, path);
+          canvas.drawPath(path, seam);
+        } else if (fills[id] case final colour?) {
+          canvas.drawPath(path, Paint()..color = colour);
+          canvas.drawPath(path, seam);
+        } else {
+          canvas.drawPath(path, Paint()..color = Ledger.card2);
+          canvas.drawPath(path, ring);
+        }
+      }
+    }
+  }
+
   /// 45 deg ink hatch on light green, 5-unit pitch (mockup pattern `h`).
   void _hatch(Canvas canvas, Path path) {
     canvas.save();
     canvas.clipPath(path);
     final b = path.getBounds();
-    canvas.drawRect(b, Paint()..color = _hatchGround);
-    // Dark hatch: its ground is a fixed light green, whatever the theme.
+    canvas.drawRect(b, Paint()..color = ledger ? Ledger.card2 : _hatchGround);
+    // Classic hatch: its ground is a fixed light green, whatever the theme.
     final ink = Paint()
-      ..color = Lit.onColour
+      ..color = ledger ? Ledger.text3 : Lit.onColour
       ..strokeWidth = 1.3;
     final span = b.width + b.height;
     for (double t = -span; t < span; t += 5) {
@@ -291,5 +366,6 @@ class _BodyPainter extends CustomPainter {
       !setEquals(old.resting, resting) ||
       !setEquals(old.noKit, noKit) ||
       old.unlit != unlit ||
+      old.ledger != ledger ||
       old.outline != outline;
 }

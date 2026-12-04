@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../widgets/body_map.dart';
-import '../widgets/lit_widgets.dart';
+import '../widgets/ledger/ledger_widgets.dart';
 import 'view_models.dart';
 
 /// One muscle on the Body tab.
@@ -30,18 +30,67 @@ class BodyMuscle {
   bool get filled => days != null && days! < 4 && !resting;
 }
 
-/// The Body tab (b2-body.png, approved M2): days since per muscle.
+/// The Body tab (b2-body.png, approved M2), in Ledger: days since per muscle.
 /// [muscles] in body order (the taxonomy's order).
 class BodyScreen extends StatelessWidget {
   const BodyScreen({super.key, required this.muscles, this.weeklyStreak = 0});
   final List<BodyMuscle> muscles;
   final int weeklyStreak;
 
+  /// A muscle's map colour: its last workout type, a mid grey if unknown.
+  static Color _fill(BodyMuscle m) =>
+      m.lastType == null ? Ledger.text2 : ledgerTypeColour(m.lastType!);
+
+  @override
+  Widget build(BuildContext context) {
+    final side = ledgerSide(context);
+    return Scaffold(
+      backgroundColor: Ledger.bg,
+      body: SafeArea(
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(side, 20, side, 20),
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text('DAYS SINCE', style: LedgerType.title())),
+                if (weeklyStreak > 0) ...[
+                  const SizedBox(width: 12),
+                  LedgerTag('$weeklyStreak WK STREAK', color: Ledger.success),
+                ],
+              ],
+            ),
+            const SizedBox(height: 16),
+            BodySection(
+              muscles: muscles,
+              weeklyStreak: weeklyStreak,
+              showStreak: false,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The Body tab's content without a Scaffold or title: the map card, then
+/// every muscle's days since. Embeddable in another screen. With
+/// [showStreak] a streak tag sits above the map when [weeklyStreak] > 0.
+class BodySection extends StatelessWidget {
+  const BodySection({
+    super.key,
+    required this.muscles,
+    this.weeklyStreak = 0,
+    this.showStreak = true,
+  });
+  final List<BodyMuscle> muscles;
+  final int weeklyStreak;
+  final bool showStreak;
+
   @override
   Widget build(BuildContext context) {
     final fills = {
       for (final m in muscles)
-        if (m.filled) m.id: m.lastType?.colour ?? Lit.ink,
+        if (m.filled) m.id: BodyScreen._fill(m),
     };
     final resting = {
       for (final m in muscles)
@@ -58,7 +107,7 @@ class BodyScreen extends StatelessWidget {
       }
     }
     for (final e in fewest.entries) {
-      legend.add((e.key.colour, '${e.key.label}, ${_ago(e.value)}'));
+      legend.add((ledgerTypeColour(e.key), '${e.key.label}, ${_ago(e.value)}'));
     }
     final restingTypes = {
       for (final m in muscles)
@@ -75,92 +124,64 @@ class BodyScreen extends StatelessWidget {
       for (final m in muscles)
         if (m.days != null) m,
     ]..sort((a, b) => b.days!.compareTo(a.days!));
-    final half = (muscles.length / 2).ceil();
-
-    return Scaffold(
-      backgroundColor: Lit.ground,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text('DAYS SINCE', style: LitType.display(44))),
-                if (weeklyStreak > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Lit.ink,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      '$weeklyStreak WK STREAK',
-                      style: LitType.body(13, Colors.white, FontWeight.w800),
-                    ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (showStreak && weeklyStreak > 0)
+          Padding(
+            padding: const EdgeInsets.only(bottom: LedgerSpace.cardGap),
+            child: LedgerTag('$weeklyStreak WK STREAK', color: Ledger.success),
+          ),
+        LedgerCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: LayoutBuilder(
+                  builder: (context, box) => BodyMap(
+                    ledger: true,
+                    fills: fills,
+                    resting: resting,
+                    width: box.maxWidth < 260 ? box.maxWidth : 260,
+                    semanticLabel:
+                        'Body map. ${fills.length} muscles trained in the '
+                        'last 4 days, ${resting.length} resting.',
                   ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Filled: trained in the last 4 days. Hatched: still resting.',
-              style: LitType.body(14, Lit.inkSecondary),
-            ),
-            const SizedBox(height: 10),
-            Center(
-              child: BodyMap(
-                fills: fills,
-                resting: resting,
-                width: 250,
-                semanticLabel:
-                    'Body map. ${fills.length} muscles trained in the last '
-                    '4 days, ${resting.length} resting.',
-              ),
-            ),
-            const SizedBox(height: 6),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 16,
-              runSpacing: 6,
-              children: [
-                for (final (c, l) in legend) _Key(colour: c, label: l),
-                const _Key(colour: Colors.white, label: 'Ready'),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: Text('EVERY MUSCLE', style: LitType.display(26)),
                 ),
-                if (longest.isNotEmpty)
-                  Text(
-                    'longest rest: ${longest.first.name.toLowerCase()}, '
-                    '${daysLabel(longest.first.days)}',
-                    style: LitType.body(12, Lit.inkSecondary),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: _column(muscles.take(half).toList())),
-                const SizedBox(width: 18),
-                Expanded(child: _column(muscles.skip(half).toList())),
-              ],
-            ),
-          ],
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 16,
+                runSpacing: 8,
+                children: [
+                  for (final (c, l) in legend) _Key(colour: c, label: l),
+                  const _Key(colour: Ledger.card2, ring: true, label: 'Ready'),
+                ],
+              ),
+            ],
+          ),
         ),
-      ),
+        LedgerSection(
+          'EVERY MUSCLE',
+          sub: longest.isEmpty
+              ? null
+              : 'longest rest: ${longest.first.name.toLowerCase()}, '
+                    '${daysLabel(longest.first.days)}',
+        ),
+        LedgerCard(
+          padding: const EdgeInsets.symmetric(horizontal: LedgerSpace.cardPad),
+          child: Column(
+            children: [
+              for (var i = 0; i < muscles.length; i++) ...[
+                if (i > 0) const LedgerDivider(),
+                _MuscleRow(m: muscles[i]),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
-
-  Widget _column(List<BodyMuscle> ms) =>
-      Column(children: [for (final m in ms) _MuscleRow(m: m)]);
 }
 
 String _ago(int days) => switch (days) {
@@ -170,50 +191,55 @@ String _ago(int days) => switch (days) {
 };
 
 class _Key extends StatelessWidget {
-  const _Key({required this.colour, required this.label});
+  const _Key({required this.colour, required this.label, this.ring = false});
 
   /// Null = the resting hatch.
   final Color? colour;
   final String label;
+
+  /// Draw a text3 outline (the "ready" well).
+  final bool ring;
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      _Swatch(colour: colour),
+      _Swatch(colour: colour, ring: ring),
       const SizedBox(width: 6),
-      Text(label, style: LitType.body(12, Lit.ink, FontWeight.w700)),
+      Text(label, style: LedgerType.caption(Ledger.text2)),
     ],
   );
 }
 
 class _Swatch extends StatelessWidget {
-  const _Swatch({this.colour});
+  const _Swatch({this.colour, this.ring = false});
   final Color? colour;
+  final bool ring;
   @override
   Widget build(BuildContext context) => SizedBox(
     width: 12,
     height: 12,
-    child: CustomPaint(painter: _SwatchPainter(colour)),
+    child: CustomPaint(painter: _SwatchPainter(colour, ring)),
   );
 }
 
 class _SwatchPainter extends CustomPainter {
-  _SwatchPainter(this.colour);
+  _SwatchPainter(this.colour, this.ring);
   final Color? colour;
+  final bool ring;
   @override
   void paint(Canvas canvas, Size size) {
     final r = RRect.fromRectAndRadius(
-      (Offset.zero & size).deflate(0.75),
-      const Radius.circular(3),
+      Offset.zero & size,
+      const Radius.circular(6),
     );
     if (colour == null) {
       canvas.save();
       canvas.clipRRect(r);
-      canvas.drawRRect(r, Paint()..color = const Color(0xFFD6FFC2));
+      canvas.drawRRect(r, Paint()..color = Ledger.card2);
       final ink = Paint()
-        ..color = Lit.ink
+        ..color = Ledger.text3
         ..strokeWidth = 1.3;
-      for (double t = -size.height; t < size.width; t += 5) {
+      for (double t = -size.height; t < size.width; t += 4) {
         canvas.drawLine(
           Offset(t, size.height),
           Offset(t + size.height, 0),
@@ -223,18 +249,21 @@ class _SwatchPainter extends CustomPainter {
       canvas.restore();
     } else {
       canvas.drawRRect(r, Paint()..color = colour!);
+      if (ring) {
+        canvas.drawRRect(
+          r.deflate(0.65),
+          Paint()
+            ..color = Ledger.text3
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.3,
+        );
+      }
     }
-    canvas.drawRRect(
-      r,
-      Paint()
-        ..color = Lit.ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5,
-    );
   }
 
   @override
-  bool shouldRepaint(_SwatchPainter old) => old.colour != colour;
+  bool shouldRepaint(_SwatchPainter old) =>
+      old.colour != colour || old.ring != ring;
 }
 
 class _MuscleRow extends StatelessWidget {
@@ -242,7 +271,7 @@ class _MuscleRow extends StatelessWidget {
   final BodyMuscle m;
   @override
   Widget build(BuildContext context) {
-    final fg = m.resting ? Lit.inkQuiet : Lit.ink;
+    final fg = m.resting ? Ledger.text3 : Ledger.text;
     return Semantics(
       label: [
         m.name,
@@ -250,38 +279,44 @@ class _MuscleRow extends StatelessWidget {
         if (m.resting) 'resting',
       ].join(', '),
       excludeSemantics: true,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 34),
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: Lit.hair)),
-        ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
         child: Row(
           children: [
             _Swatch(
               colour: m.resting
                   ? null
-                  : (m.filled ? (m.lastType?.colour ?? Lit.ink) : Colors.white),
+                  : (m.filled ? BodyScreen._fill(m) : Ledger.card2),
+              ring: !m.resting && !m.filled,
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 10),
             Expanded(
               child: Text.rich(
                 TextSpan(
                   text: m.name,
-                  style: LitType.body(13, fg, FontWeight.w700),
+                  style: LedgerType.bodyText(fg)
+                      .copyWith(fontWeight: FontWeight.w600),
                   children: [
                     if (m.resting)
                       TextSpan(
                         text: '  resting',
-                        style: LitType.body(11, Lit.inkQuiet, FontWeight.w700),
+                        style: LedgerType.caption(Ledger.text3),
                       ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(width: 6),
-            Text(
-              daysLabel(m.days).toUpperCase(),
-              style: LitType.display(22, fg),
+            const SizedBox(width: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 96),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  daysLabel(m.days).toUpperCase(),
+                  style: LedgerType.displayS(fg),
+                ),
+              ),
             ),
           ],
         ),

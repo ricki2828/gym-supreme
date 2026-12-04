@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
-import '../widgets/lit_widgets.dart';
+import '../widgets/ledger/ledger_widgets.dart';
 import '../widgets/progress_dashboard.dart';
 import 'progress_model.dart';
 
-/// The Progress tab (G1b): strength per lift, weekly volume, hard sets by
-/// muscle, PBs. A pure widget over [ProgressView]; the adapter in flows.dart
-/// builds the view from the engine.
+/// The Progress tab (G1b), in Ledger: strength per lift, weekly volume, hard
+/// sets by muscle, PBs. A pure widget over [ProgressView]; the adapter in
+/// flows.dart builds the view from the engine.
 class ProgressScreen extends StatelessWidget {
   const ProgressScreen({
     super.key,
@@ -18,6 +18,7 @@ class ProgressScreen extends StatelessWidget {
     this.onEditFlag,
     this.onIgnoreFlag,
     this.showDashboard = false,
+    this.bodySection,
   });
 
   final ProgressView view;
@@ -37,29 +38,48 @@ class ProgressScreen extends StatelessWidget {
   /// weekly sets by muscle group in place of the plain hard-sets list.
   final bool showDashboard;
 
+  /// Optional body map section (e.g. `BodySection`), shown last under a BODY
+  /// heading. Null leaves the screen as it was.
+  final Widget? bodySection;
+
+  /// The headline lift: the heaviest solid e1RM, else the heaviest rough one.
+  static LiftCard? topLift(List<LiftCard> cards) {
+    LiftCard? pick(Iterable<LiftCard> from) {
+      LiftCard? best;
+      for (final c in from) {
+        if (c.bestKg == null) continue;
+        if (best == null || c.bestKg! > best.bestKg!) best = c;
+      }
+      return best;
+    }
+
+    return pick(cards.where((c) => !c.rough)) ?? pick(cards);
+  }
+
   @override
   Widget build(BuildContext context) {
     final bw = view.bodyweight;
+    final side = ledgerSide(context);
+    final top = view.isEmpty ? null : topLift(view.cards);
     return Scaffold(
-      backgroundColor: Lit.ground,
+      backgroundColor: Ledger.bg,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+          padding: EdgeInsets.fromLTRB(side, 20, side, 24),
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Expanded(child: Text('PROGRESS', style: LitType.display(44))),
-                TextButton(
+                Expanded(child: Text('PROGRESS', style: LedgerType.title())),
+                const SizedBox(width: 12),
+                LedgerButton(
                   key: const Key('progress.profile'),
-                  onPressed: onOpenProfile,
-                  child: Text(
-                    'Profile',
-                    style: LitType.body(14, Lit.ink, FontWeight.w800),
-                  ),
+                  label: 'Profile',
+                  onTap: onOpenProfile,
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 16),
             if (view.profile.isEmpty || bw == null || bw.date == null)
               _ProfileNudge(
                 onTap: onOpenProfile,
@@ -86,12 +106,18 @@ class ProgressScreen extends StatelessWidget {
                   onIgnore: onIgnoreFlag,
                 ),
               if (view.flagged.length > 3)
-                _Quiet('+${view.flagged.length - 3} more to check'),
-              _Heading('STRENGTH', 'Best e1RM, last 90 days'),
-              for (final c in view.cards)
-                _LiftTile(card: c, onTap: () => onOpenLift(c)),
-              if (view.cards.isEmpty) const _Quiet('Nothing to estimate yet.'),
-              _Heading('WEEKLY VOLUME', 'kg × reps, last 12 weeks'),
+                LedgerQuiet('+${view.flagged.length - 3} more to check'),
+              if (top != null)
+                _TopLift(card: top, onTap: () => onOpenLift(top)),
+              const LedgerSection('STRENGTH', sub: 'Best e1RM, last 90 days'),
+              if (view.cards.isEmpty)
+                const LedgerQuiet('Nothing to estimate yet.')
+              else
+                _StrengthCard(cards: view.cards, onOpenLift: onOpenLift),
+              const LedgerSection(
+                'WEEKLY VOLUME',
+                sub: 'kg × reps, last 12 weeks',
+              ),
               _VolumeChart(
                 weeks: view.weeks,
                 avg4: showDashboard ? view.avg4WeekVolume : null,
@@ -101,81 +127,35 @@ class ProgressScreen extends StatelessWidget {
               if (showDashboard)
                 MuscleSetsSection(groups: view.muscleGroups)
               else ...[
-                _Heading('HARD SETS', 'Sets that count, by muscle'),
+                const LedgerSection(
+                  'HARD SETS',
+                  sub: 'Sets that count, by muscle',
+                ),
                 if (view.muscles.isEmpty)
-                  const _Quiet('No hard sets this week or last.')
-                else ...[
-                  const _SetsHeader(),
-                  for (final m in view.muscles) _MuscleRow(m: m),
-                ],
+                  const LedgerQuiet('No hard sets this week or last.')
+                else
+                  _HardSetsCard(muscles: view.muscles),
               ],
-              _Heading('PERSONAL BESTS', 'Current best per lift'),
+              const LedgerSection(
+                'PERSONAL BESTS',
+                sub: 'Current best per lift',
+              ),
               if (view.pbs.isEmpty)
-                const _Quiet('Your first best shows up after a counted set.')
+                const LedgerQuiet(
+                  'Your first best shows up after a counted set.',
+                )
               else
-                for (final p in view.pbs) _PbRow(p: p),
+                _PbCard(rows: view.pbs),
+            ],
+            if (bodySection != null) ...[
+              const LedgerSection('BODY'),
+              bodySection!,
             ],
           ],
         ),
       ),
     );
   }
-}
-
-class _Heading extends StatelessWidget {
-  const _Heading(this.title, this.sub);
-  final String title;
-  final String sub;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 22, bottom: 8),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: LitType.display(26)),
-        const SizedBox(height: 2),
-        Text(sub, style: LitType.body(12, Lit.inkSecondary)),
-      ],
-    ),
-  );
-}
-
-class _Quiet extends StatelessWidget {
-  const _Quiet(this.text);
-  final String text;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Text(text, style: LitType.body(14, Lit.inkSecondary)),
-  );
-}
-
-class _Box extends StatelessWidget {
-  const _Box({
-    super.key,
-    required this.child,
-    this.colour = Colors.white,
-    this.onTap,
-  });
-  final Widget child;
-  final Color colour;
-  final VoidCallback? onTap;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: Material(
-      color: colour,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Lit.ink, width: 1.5),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(padding: const EdgeInsets.all(14), child: child),
-      ),
-    ),
-  );
 }
 
 class _ProfileNudge extends StatelessWidget {
@@ -190,28 +170,27 @@ class _ProfileNudge extends StatelessWidget {
   /// Only the old undated bodyweight exists.
   final bool undated;
   @override
-  Widget build(BuildContext context) => _Box(
+  Widget build(BuildContext context) => LedgerCard(
     key: const Key('progress.noProfile'),
     onTap: onTap,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        LedgerKicker(
           undated
               ? 'ADD A DATED WEIGH-IN'
               : hasProfile
               ? 'ADD YOUR BODYWEIGHT'
               : 'NO PROFILE YET',
-          style: LitType.display(22),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 6),
         Text(
           undated
               ? 'Your saved bodyweight has no date, so it cannot be checked '
                     'for age. Log a weigh-in. It stays on this phone.'
               : 'Add your bodyweight to see each lift as a multiple of it. '
                     'It stays on this phone.',
-          style: LitType.body(14, Lit.inkSecondary),
+          style: LedgerType.bodyText(Ledger.text2),
         ),
       ],
     ),
@@ -223,11 +202,14 @@ class _StaleBodyweight extends StatelessWidget {
   final String text;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => _Box(
+  Widget build(BuildContext context) => LedgerCard(
     key: const Key('progress.staleBodyweight'),
-    colour: Lit.rest,
     onTap: onTap,
-    child: Text(text, style: LitType.body(14, Lit.ink, FontWeight.w700)),
+    child: Text(
+      text,
+      style: LedgerType.bodyText(Ledger.warning)
+          .copyWith(fontWeight: FontWeight.w600),
+    ),
   );
 }
 
@@ -240,12 +222,12 @@ class _Empty extends StatelessWidget {
       key: const Key('progress.empty'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('NOTHING TO SHOW YET', style: LitType.display(30)),
-        const SizedBox(height: 6),
+        Text('NOTHING TO SHOW YET', style: LedgerType.title()),
+        const SizedBox(height: 8),
         Text(
           'Finish a workout and your strength shows up here. '
           'Nothing is estimated from sets you have not logged.',
-          style: LitType.body(15, Lit.inkSecondary),
+          style: LedgerType.bodyText(Ledger.text2),
         ),
       ],
     ),
@@ -255,12 +237,12 @@ class _Empty extends StatelessWidget {
 class _FirstData extends StatelessWidget {
   const _FirstData();
   @override
-  Widget build(BuildContext context) => _Box(
+  Widget build(BuildContext context) => LedgerCard(
     key: const Key('progress.firstData'),
-    colour: Lit.rest,
     child: Text(
       'Early days. Trends and bests firm up after a few sessions.',
-      style: LitType.body(14, Lit.ink, FontWeight.w700),
+      style: LedgerType.bodyText(Ledger.text2)
+          .copyWith(fontWeight: FontWeight.w600),
     ),
   );
 }
@@ -279,58 +261,135 @@ class _FlagRow extends StatelessWidget {
   final void Function(IgnoredSet)? onEdit;
   final void Function(IgnoredSet)? onIgnore;
 
-  Widget _btn(Key key, String label, VoidCallback onPressed) => TextButton(
-    key: key,
-    onPressed: onPressed,
-    child: Text(label, style: LitType.body(14, Lit.ink, FontWeight.w800)),
-  );
-
   @override
-  Widget build(BuildContext context) => _Box(
-    colour: Lit.core,
+  Widget build(BuildContext context) => LedgerCard(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           set.light ? 'Confirm light number?' : 'Confirm big number?',
-          style: LitType.body(14, Lit.ink, FontWeight.w800),
+          style: LedgerType.bodyL(Ledger.warning),
         ),
+        const SizedBox(height: 4),
         Text(
           '$lift, ${set.what}, ${set.when}. Left out until you confirm.',
-          style: LitType.body(13, Lit.ink),
+          style: LedgerType.caption(Ledger.text2),
         ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: Wrap(
-            alignment: WrapAlignment.end,
-            children: [
-              if (onEdit != null && set.workoutUuid != null)
-                _btn(
-                  Key('progress.edit.${set.setId}'),
-                  'Edit',
-                  () => onEdit!(set),
-                ),
-              if (onIgnore != null)
-                _btn(
-                  Key('progress.ignore.${set.setId}'),
-                  'Ignore',
-                  () => onIgnore!(set),
-                ),
-              _btn(
-                Key('progress.confirm.${set.setId}'),
-                'Yes',
-                () => onConfirm(set),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (onEdit != null && set.workoutUuid != null)
+              LedgerButton(
+                key: Key('progress.edit.${set.setId}'),
+                label: 'Edit',
+                onTap: () => onEdit!(set),
               ),
-            ],
-          ),
+            if (onIgnore != null)
+              LedgerButton(
+                key: Key('progress.ignore.${set.setId}'),
+                label: 'Ignore',
+                onTap: () => onIgnore!(set),
+              ),
+            LedgerButton(
+              key: Key('progress.confirm.${set.setId}'),
+              label: 'Yes',
+              onTap: () => onConfirm(set),
+            ),
+          ],
         ),
       ],
     ),
   );
 }
 
-class _LiftTile extends StatelessWidget {
-  const _LiftTile({required this.card, required this.onTap});
+/// The screen's one hero tile: the top lift's best e1RM.
+class _TopLift extends StatelessWidget {
+  const _TopLift({required this.card, required this.onTap});
+  final LiftCard card;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = card;
+    final kg = c.bestKg!;
+    return Semantics(
+      container: true,
+      button: true,
+      onTap: onTap,
+      label: [
+        'Top lift',
+        c.name,
+        'best estimated one rep max ${kgText(kg)} kilograms',
+        if (c.rough) 'rough estimate',
+        if (c.ratio != null) '${c.ratio!.toStringAsFixed(2)} times bodyweight',
+      ].join(', '),
+      excludeSemantics: true,
+      child: LedgerHero(
+        key: const Key('progress.hero'),
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const LedgerKicker('TOP LIFT', color: Ledger.heroInkMuted),
+            const SizedBox(height: 6),
+            Text(c.name.toUpperCase(), style: LedgerType.title(Ledger.heroInk)),
+            const SizedBox(height: 8),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text.rich(
+                TextSpan(
+                  text: kgText(kg),
+                  style: LedgerType.displayL(Ledger.heroInk),
+                  children: [
+                    TextSpan(
+                      text: ' kg',
+                      style: LedgerType.displayS(Ledger.heroInkMuted),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Text(
+              [
+                'e1RM${c.bestDate == null ? '' : ' ${c.bestDate}'}',
+                if (c.rough) 'rough',
+                if (c.ratio != null)
+                  '${c.ratio!.toStringAsFixed(2)} × bodyweight',
+              ].join(' · '),
+              style: LedgerType.caption(Ledger.heroInkMuted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One card, one line per lift: name, value and trend line.
+class _StrengthCard extends StatelessWidget {
+  const _StrengthCard({required this.cards, required this.onOpenLift});
+  final List<LiftCard> cards;
+  final void Function(LiftCard) onOpenLift;
+
+  @override
+  Widget build(BuildContext context) => LedgerCard(
+    padding: EdgeInsets.zero,
+    child: Column(
+      children: [
+        for (var i = 0; i < cards.length; i++) ...[
+          if (i > 0) const LedgerDivider(),
+          _LiftRow(card: cards[i], onTap: () => onOpenLift(cards[i])),
+        ],
+      ],
+    ),
+  );
+}
+
+class _LiftRow extends StatelessWidget {
+  const _LiftRow({required this.card, required this.onTap});
   final LiftCard card;
   final VoidCallback onTap;
 
@@ -356,79 +415,117 @@ class _LiftTile extends StatelessWidget {
       ].join(', '),
       excludeSemantics: true,
       button: true,
-      child: _Box(
+      onTap: onTap,
+      child: InkWell(
         key: Key('progress.lift.${c.key}'),
         onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              c.name.toUpperCase(),
-              style: LitType.display(22),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: LedgerSpace.listRowMin),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: LedgerSpace.cardPad,
+              vertical: 14,
             ),
-            if (c.gymName != null)
-              Text(c.gymName!, style: LitType.body(12, Lit.inkSecondary)),
-            const SizedBox(height: 6),
-            if (kg == null)
-              Text(
-                'No counted set yet',
-                style: LitType.body(15, Lit.inkSecondary, FontWeight.w700),
-              )
-            else
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.end,
-                spacing: 10,
-                runSpacing: 4,
-                children: [
-                  Text('${kgText(kg)} kg', style: LitType.display(44)),
-                  if (c.rough) const _RoughTag(),
-                  if (c.ratio != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Text(
-                        '${c.ratio!.toStringAsFixed(2)} × bodyweight',
-                        style: LitType.body(15, Lit.ink, FontWeight.w800),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // The name has the full row width (two lines, then an
+                // ellipsis); value and trend sit on their own line.
+                Text(
+                  c.name,
+                  key: Key('progress.liftName.${c.key}'),
+                  style: LedgerType.bodyL(),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (c.gymName != null)
+                  Text(c.gymName!, style: LedgerType.caption(Ledger.text3)),
+                if (kg != null) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text.rich(
+                        TextSpan(
+                          text: kgText(kg),
+                          style: LedgerType.displayS(),
+                          children: [
+                            TextSpan(
+                              text: ' kg',
+                              style: LedgerType.bodyL(Ledger.text2),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
+                      Expanded(
+                        child: c.trendPoints >= 2
+                            ? Align(
+                                alignment: Alignment.centerRight,
+                                child: SizedBox(
+                                  width: 64,
+                                  height: 28,
+                                  child: LedgerSparkline(values: c.trend),
+                                ),
+                              )
+                            : const SizedBox(),
+                      ),
+                    ],
+                  ),
                 ],
-              ),
-            if (kg != null)
-              Text(
-                [
-                  'e1RM${c.bestDate == null ? '' : ', ${c.bestDate}'}',
-                  if (c.rough)
-                    c.solidKg == null
-                        ? 'needs a heavier set (10 reps or fewer)'
-                        : 'best at 10 reps or fewer: ${kgText(c.solidKg!)} kg',
-                ].join(' · '),
-                style: LitType.body(12, Lit.inkSecondary),
-              ),
-            const SizedBox(height: 8),
-            c.trendPoints >= 2
-                ? SizedBox(
-                    height: 36,
-                    child: CustomPaint(
-                      size: const Size(double.infinity, 36),
-                      painter: SparklinePainter(c.trend),
+                if (kg == null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      'No counted set yet',
+                      style: LedgerType.bodyText(Ledger.text2),
                     ),
                   )
-                : Text(
-                    c.sessions == 0
-                        ? ''
-                        : 'Trend shows after a second session.',
-                    style: LitType.body(12, Lit.inkQuiet),
+                else ...[
+                  const SizedBox(height: 6),
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      if (c.rough) const _RoughTag(),
+                      Text(
+                        [
+                          'e1RM${c.bestDate == null ? '' : ' ${c.bestDate}'}',
+                          if (c.ratio != null)
+                            '${c.ratio!.toStringAsFixed(2)} × bodyweight',
+                        ].join(' · '),
+                        style: LedgerType.caption(Ledger.text2),
+                      ),
+                    ],
                   ),
-            for (final n in notes)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  n,
-                  style: LitType.body(12, Lit.ink, FontWeight.w700),
-                ),
-              ),
-          ],
+                  if (c.rough)
+                    Text(
+                      c.solidKg == null
+                          ? 'needs a heavier set (10 reps or fewer)'
+                          : 'best at 10 reps or fewer: ${kgText(c.solidKg!)} kg',
+                      style: LedgerType.caption(Ledger.text3),
+                    ),
+                ],
+                if (c.trendPoints < 2 && c.sessions != 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      'Trend shows after a second session.',
+                      style: LedgerType.caption(Ledger.text3),
+                    ),
+                  ),
+                for (final n in notes)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      n,
+                      style: LedgerType.caption(Ledger.warning)
+                          .copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -438,81 +535,8 @@ class _LiftTile extends StatelessWidget {
 class _RoughTag extends StatelessWidget {
   const _RoughTag();
   @override
-  Widget build(BuildContext context) => Container(
-    key: const Key('progress.rough'),
-    margin: const EdgeInsets.only(bottom: 8),
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    decoration: BoxDecoration(
-      color: Lit.rest,
-      borderRadius: BorderRadius.circular(999),
-      border: Border.all(color: Lit.ink),
-    ),
-    child: Text('ROUGH · 11-12 REPS', style: LitType.cap(11)),
-  );
-}
-
-/// 12 weekly bests, gaps skipped. Ink line, last point dotted.
-class SparklinePainter extends CustomPainter {
-  SparklinePainter(this.values);
-  final List<double?> values;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final pts = <(int, double)>[
-      for (var i = 0; i < values.length; i++)
-        if (values[i] != null) (i, values[i]!),
-    ];
-    if (pts.length < 2) return;
-    var lo = pts.first.$2, hi = pts.first.$2;
-    for (final p in pts) {
-      if (p.$2 < lo) lo = p.$2;
-      if (p.$2 > hi) hi = p.$2;
-    }
-    final span = hi - lo < 0.001 ? 1.0 : hi - lo;
-    const pad = 4.0;
-    // A flat series sits in the middle, not pinned to the bottom (B58).
-    final flat = hi - lo < 0.001;
-    Offset at((int, double) p) => Offset(
-      pad + (size.width - 2 * pad) * p.$1 / (values.length - 1),
-      flat
-          ? size.height / 2
-          : size.height - pad - (size.height - 2 * pad) * (p.$2 - lo) / span,
-    );
-    final path = Path()..moveTo(at(pts.first).dx, at(pts.first).dy);
-    for (final p in pts.skip(1)) {
-      path.lineTo(at(p).dx, at(p).dy);
-    }
-    canvas.drawLine(
-      Offset(0, size.height - 0.5),
-      Offset(size.width, size.height - 0.5),
-      Paint()
-        ..color = Lit.hair
-        ..strokeWidth = 1,
-    );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = Lit.ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..strokeJoin = StrokeJoin.round,
-    );
-    for (final p in pts) {
-      canvas.drawCircle(at(p), 2.5, Paint()..color = Lit.ink);
-    }
-    canvas.drawCircle(at(pts.last), 5, Paint()..color = Lit.pb);
-    canvas.drawCircle(
-      at(pts.last),
-      5,
-      Paint()
-        ..color = Lit.ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5,
-    );
-  }
-
-  @override
-  bool shouldRepaint(SparklinePainter old) => old.values != values;
+  Widget build(BuildContext context) =>
+      const LedgerTag('ROUGH · 11-12 REPS', key: Key('progress.rough'));
 }
 
 class _VolumeChart extends StatelessWidget {
@@ -525,64 +549,76 @@ class _VolumeChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = weeks.fold<double>(0, (m, w) => w.kgReps > m ? w.kgReps : m);
     final now = weeks.isEmpty ? null : weeks.last;
-    return _Box(
+    return LedgerCard(
       key: const Key('progress.volume'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (now != null)
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.end,
-              spacing: 8,
-              children: [
-                Text(thousandsKg(now.kgReps), style: LitType.display(34)),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(
-                    'kg this week, ${now.workouts} '
-                    '${now.workouts == 1 ? 'workout' : 'workouts'}',
-                    style: LitType.body(13, Lit.inkSecondary),
-                  ),
-                ),
-              ],
+          if (now != null) ...[
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                now.workouts == 0 ? '—' : thousandsKg(now.kgReps),
+                style: LedgerType.displayM(),
+              ),
             ),
-          if (avg4 != null)
             Text(
-              'Average of the weeks before this one: ${thousandsKg(avg4!)} kg a week',
-              key: const Key('progress.volume.avg'),
-              style: LitType.body(12, Lit.inkSecondary),
+              'kg this week, ${now.workouts} '
+              '${now.workouts == 1 ? 'workout' : 'workouts'}',
+              style: LedgerType.caption(Ledger.text2),
             ),
-          const SizedBox(height: 10),
+          ],
+          if (avg4 != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                'Average of the weeks before this one: ${thousandsKg(avg4!)} kg a week',
+                key: const Key('progress.volume.avg'),
+                style: LedgerType.caption(Ledger.text2),
+              ),
+            ),
+          const SizedBox(height: 14),
           SizedBox(
             height: 64,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (var i = 0; i < weeks.length; i++)
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: Container(
-                        height: top <= 0 ? 2 : 2 + 62 * (weeks[i].kgReps / top),
-                        decoration: BoxDecoration(
-                          color: i == weeks.length - 1 ? Lit.ink : Lit.hair,
-                          borderRadius: BorderRadius.circular(3),
+            child: LedgerRise(
+              count: weeks.length,
+              builder: (context, p) => Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (var i = 0; i < weeks.length; i++)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: Container(
+                          height: top <= 0
+                              ? 2
+                              : 2 + 62 * (weeks[i].kgReps / top) * p(i),
+                          decoration: BoxDecoration(
+                            color: i == weeks.length - 1
+                                ? Ledger.text
+                                : Ledger.text3,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                weeks.isEmpty ? '' : weeks.first.label,
-                style: LitType.body(11, Lit.inkQuiet),
+              Flexible(
+                child: Text(
+                  weeks.isEmpty ? '' : weeks.first.label,
+                  style: LedgerType.caption(Ledger.text3),
+                ),
               ),
-              Text('this week', style: LitType.body(11, Lit.inkQuiet)),
+              const SizedBox(width: 8),
+              Text('this week', style: LedgerType.caption(Ledger.text3)),
             ],
           ),
         ],
@@ -602,11 +638,26 @@ String thousandsKg(double kg) {
   return b.toString();
 }
 
+class _HardSetsCard extends StatelessWidget {
+  const _HardSetsCard({required this.muscles});
+  final List<MuscleSets> muscles;
+
+  @override
+  Widget build(BuildContext context) => LedgerCard(
+    child: Column(
+      children: [
+        const _SetsHeader(),
+        for (final m in muscles) ...[const LedgerDivider(), _MuscleRow(m: m)],
+      ],
+    ),
+  );
+}
+
 class _SetsHeader extends StatelessWidget {
   const _SetsHeader();
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 4),
+    padding: const EdgeInsets.only(bottom: 8),
     child: Row(
       children: [
         const Expanded(flex: 3, child: SizedBox()),
@@ -619,7 +670,7 @@ class _SetsHeader extends StatelessWidget {
               child: Text(
                 h,
                 textAlign: TextAlign.right,
-                style: LitType.cap(11, Lit.inkSecondary),
+                style: LedgerType.kicker(Ledger.text3),
               ),
             ),
           ),
@@ -637,18 +688,17 @@ class _MuscleRow extends StatelessWidget {
         '${m.name}, ${m.thisWeek} hard sets this week, '
         '${m.lastWeek} last week',
     excludeSemantics: true,
-    child: Container(
-      constraints: const BoxConstraints(minHeight: 36),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Lit.hair)),
-      ),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
       child: Row(
         children: [
           Expanded(
             flex: 3,
             child: Text(
               m.name,
-              style: LitType.body(14, Lit.ink, FontWeight.w700),
+              style: LedgerType.bodyText().copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           Expanded(
@@ -656,7 +706,7 @@ class _MuscleRow extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerRight,
-              child: Text('${m.thisWeek}', style: LitType.display(24)),
+              child: Text('${m.thisWeek}', style: LedgerType.displayS()),
             ),
           ),
           Expanded(
@@ -666,7 +716,7 @@ class _MuscleRow extends StatelessWidget {
               alignment: Alignment.centerRight,
               child: Text(
                 '${m.lastWeek}',
-                style: LitType.display(24, Lit.inkQuiet),
+                style: LedgerType.displayS(Ledger.text3),
               ),
             ),
           ),
@@ -676,38 +726,68 @@ class _MuscleRow extends StatelessWidget {
   );
 }
 
-class _PbRow extends StatelessWidget {
-  const _PbRow({required this.p});
+class _PbCard extends StatelessWidget {
+  const _PbCard({required this.rows});
+  final List<PbRow> rows;
+
+  @override
+  Widget build(BuildContext context) => LedgerCard(
+    padding: EdgeInsets.zero,
+    child: Column(
+      children: [
+        for (var i = 0; i < rows.length; i++) ...[
+          if (i > 0) const LedgerDivider(),
+          _PbRowView(p: rows[i]),
+        ],
+      ],
+    ),
+  );
+}
+
+class _PbRowView extends StatelessWidget {
+  const _PbRowView({required this.p});
   final PbRow p;
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    decoration: const BoxDecoration(
-      border: Border(top: BorderSide(color: Lit.hair)),
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: LedgerSpace.listRowMin),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: LedgerSpace.cardPad,
+        vertical: 12,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            p.lift,
+            key: Key('progress.pbName.${p.lift}'),
+            style: LedgerType.bodyText().copyWith(fontWeight: FontWeight.w600),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(p.lift, style: LitType.body(14, Lit.ink, FontWeight.w700)),
-              Text(
-                'e1RM ${kgText(p.kg)} kg · ${p.ago}',
-                style: LitType.body(12, Lit.inkSecondary),
+              Expanded(
+                child: Text(
+                  'e1RM ${kgText(p.kg)} kg · ${p.ago}',
+                  style: LedgerType.caption(Ledger.text2),
+                ),
+              ),
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 140),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(p.setText, style: LedgerType.displayS()),
+                ),
               ),
             ],
           ),
-        ),
-        const SizedBox(width: 8),
-        Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerRight,
-            child: Text(p.setText, style: LitType.display(22)),
-          ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
@@ -720,7 +800,7 @@ Future<void> showLiftSheet(
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
-  backgroundColor: Lit.ground,
+  backgroundColor: Ledger.bg,
   showDragHandle: true,
   builder: (_) => LiftSheet(card: card, onConfirm: onConfirm),
 );
@@ -734,6 +814,7 @@ class LiftSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     const cap = 30;
     final shown = card.ignored.take(cap).toList();
+    final side = ledgerSide(context);
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -741,20 +822,20 @@ class LiftSheet extends StatelessWidget {
         ),
         child: ListView(
           key: const Key('progress.sheet'),
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          padding: EdgeInsets.fromLTRB(side, 0, side, 20),
           shrinkWrap: true,
           children: [
-            Text(card.name.toUpperCase(), style: LitType.display(30)),
+            Text(card.name.toUpperCase(), style: LedgerType.title()),
             if (card.gymName != null)
-              Text(card.gymName!, style: LitType.body(13, Lit.inkSecondary)),
-            const SizedBox(height: 6),
+              Text(card.gymName!, style: LedgerType.caption(Ledger.text3)),
+            const SizedBox(height: 8),
             Text(
               card.bestKg == null
                   ? 'No set has counted yet.'
                   : 'Best e1RM ${kgText(card.bestKg!)} kg'
                         '${card.bestDate == null ? '' : ' on ${card.bestDate}'}. '
                         'Epley estimate, 1 to 10 reps; 11-12 reps are rough.',
-              style: LitType.body(14, Lit.ink),
+              style: LedgerType.bodyText(Ledger.text2),
             ),
             if (card.ratio != null && card.bwKg != null)
               Padding(
@@ -764,56 +845,68 @@ class LiftSheet extends StatelessWidget {
                   '${kgText(card.bwKg!)} kg'
                   '${card.bwDate == null ? ' (no date)' : ' (${dateLabel(card.bwDate!)})'}',
                   key: const Key('progress.sheet.bw'),
-                  style: LitType.body(14, Lit.ink, FontWeight.w700),
+                  style: LedgerType.bodyText().copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            const SizedBox(height: 16),
-            Text('LEFT OUT', style: LitType.display(24)),
-            Text(
-              'Sets in the last 90 days that do not count, and why.',
-              style: LitType.body(12, Lit.inkSecondary),
+            const SizedBox(height: 8),
+            const LedgerSection(
+              'LEFT OUT',
+              sub: 'Sets in the last 90 days that do not count, and why.',
             ),
-            const SizedBox(height: 6),
             if (card.ignored.isEmpty)
-              const _Quiet('Every set counted.')
+              const LedgerQuiet('Every set counted.')
             else
-              for (final s in shown)
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  decoration: const BoxDecoration(
-                    border: Border(top: BorderSide(color: Lit.hair)),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+              LedgerCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < shown.length; i++) ...[
+                      if (i > 0) const LedgerDivider(),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: LedgerSpace.cardPad,
+                          vertical: 10,
+                        ),
+                        child: Row(
                           children: [
-                            Text(
-                              '${s.what} · ${s.when}',
-                              style: LitType.body(14, Lit.ink, FontWeight.w700),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${shown[i].what} · ${shown[i].when}',
+                                    style: LedgerType.bodyText().copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  Text(
+                                    shown[i].reason,
+                                    style: LedgerType.caption(Ledger.text2),
+                                  ),
+                                ],
+                              ),
                             ),
-                            Text(
-                              s.reason,
-                              style: LitType.body(12, Lit.inkSecondary),
-                            ),
+                            if (shown[i].canConfirm) ...[
+                              const SizedBox(width: 8),
+                              LedgerButton(
+                                key: Key(
+                                  'progress.sheet.confirm.${shown[i].setId}',
+                                ),
+                                label: 'It is right',
+                                onTap: () => onConfirm(shown[i]),
+                              ),
+                            ],
                           ],
                         ),
                       ),
-                      if (s.canConfirm)
-                        TextButton(
-                          key: Key('progress.sheet.confirm.${s.setId}'),
-                          onPressed: () => onConfirm(s),
-                          child: Text(
-                            'It is right',
-                            style: LitType.body(13, Lit.ink, FontWeight.w800),
-                          ),
-                        ),
                     ],
-                  ),
+                  ],
                 ),
+              ),
             if (card.ignored.length > cap)
-              _Quiet('and ${card.ignored.length - cap} older sets'),
+              LedgerQuiet('and ${card.ignored.length - cap} older sets'),
           ],
         ),
       ),

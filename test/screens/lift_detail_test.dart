@@ -9,6 +9,7 @@ import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/lift_detail_screen.dart';
 import 'package:gym_supreme/screens/progress_model.dart';
 
+import '../golden/ledger_fixture.dart';
 import 'fixtures.dart';
 import 'flaky_port.dart';
 import 'progress_fixtures.dart';
@@ -109,8 +110,49 @@ void main() {
       expect(find.text('WEEKLY VOLUME'), findsOneWidget);
       expect(find.textContaining('× bodyweight'), findsOneWidget);
       expect(find.byKey(const Key('lift.chart')), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('REP MAXES (BEST WEIGHT AT N REPS)'),
+        300,
+      );
       expect(find.text('REP MAXES (BEST WEIGHT AT N REPS)'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('EVERY SESSION'), 300);
       expect(find.text('EVERY SESSION'), findsOneWidget);
+    });
+
+    testWidgets('reduce motion: the trend is final on the first frame', (
+      tester,
+    ) async {
+      ledgerPhone(tester, height: 1900);
+      await tester.pumpWidget(
+        ledgerWrap(
+          LiftDetailScreen(
+            view: detailOf(sixWeeks(), bench),
+            onConfirm: (_) {},
+          ),
+          reduceMotion: true,
+        ),
+      );
+      await tester.pump();
+      final paint = tester.widget<CustomPaint>(
+        find.byKey(const Key('lift.chart.paint')),
+      );
+      expect((paint.painter! as TrendPainter).rise, 1.0);
+    });
+
+    testWidgets('a rough lift says so beside the bodyweight multiple', (
+      tester,
+    ) async {
+      final v = detailOf(
+        [
+          workout('r1', 9, [set(bench, 1, 50, 12), set(bench, 2, 50, 12)]),
+          workout('r2', 2, [set(bench, 1, 55, 12), set(bench, 2, 55, 11)]),
+        ],
+        bench,
+        profile: weighed('2026-11-20'),
+      );
+      await pump(tester, v);
+      expect(find.textContaining('rough · '), findsOneWidget);
+      expect(find.textContaining('× bodyweight'), findsOneWidget);
     });
 
     testWidgets('1M / 3M / ALL cut the chart; a tap picks a point', (
