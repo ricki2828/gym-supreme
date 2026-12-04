@@ -2550,10 +2550,19 @@ class _GymFlowState extends State<GymFlow> {
 
   void _use(eng.Gym g) => _gym = g;
 
+  /// The kit a never-stored gym started with (its preset). Ticks only count
+  /// as unsaved when they differ from this.
+  Set<String> _startKit = {};
+
+  void _start(eng.Gym g) {
+    _use(g);
+    _startKit = {...g.equipmentIds};
+  }
+
   @override
   void initState() {
     super.initState();
-    _use(widget.gym ?? widget.deps.engine.gymFromPreset('condo'));
+    _start(widget.gym ?? widget.deps.engine.gymFromPreset('condo'));
   }
 
   /// Loads with a weight list he can edit (P1-2), by catalog load kind.
@@ -2623,9 +2632,12 @@ class _GymFlowState extends State<GymFlow> {
   }
 
   /// Ticks that a gym switch or add would drop: a never-saved gym counts
-  /// when it has any kit; a saved one when its kit differs from the stored.
-  bool get _hasUnsavedTicks =>
-      _stored == null ? _gym.equipmentIds.isNotEmpty : _hasUnsaved;
+  /// when its kit differs from the preset it started from; a saved one when its kit differs from the stored.
+  bool get _hasUnsavedTicks {
+    if (_stored != null) return _hasUnsaved;
+    final a = _gym.equipmentIds;
+    return a.length != _startKit.length || !a.containsAll(_startKit);
+  }
 
   Future<bool> _askLeave() async {
     final leave = await showDialog<bool>(
@@ -2877,7 +2889,7 @@ class _GymFlowState extends State<GymFlow> {
         if (_hasUnsavedTicks && !await _askLeave()) return;
         if (!mounted) return;
         setState(
-          () => _use(
+          () => _start(
             widget.deps.engine.gymFromPreset(
               'condo',
               name: nextGymName(gyms.map((g) => g.name)),

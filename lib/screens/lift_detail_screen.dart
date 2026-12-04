@@ -129,9 +129,10 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
             _Kpi(
               key: const Key('lift.kpi.volume'),
               label: 'WEEKLY VOLUME',
-              value: v.weekVolumeKg == 0 && v.avg4WeekKg == 0
+              value: v.weekVolumeKg == 0
                   ? '—'
                   : '${_thousands(v.weekVolumeKg)} KG',
+              semanticValue: v.weekVolumeKg == 0 ? 'no volume' : null,
               sub: v.avg4WeekKg == 0
                   ? 'this week'
                   : '4-wk avg ${_thousands(v.avg4WeekKg)}',
@@ -522,15 +523,17 @@ class _Kpi extends StatelessWidget {
     required this.value,
     required this.sub,
     this.valueColour = Ledger.text,
+    this.semanticValue,
   });
   final String label;
   final String value;
+  final String? semanticValue;
   final String sub;
   final Color valueColour;
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
-    label: '$label: $value${sub.isEmpty ? '' : ', $sub'}',
+    label: '$label: ${semanticValue ?? value}${sub.isEmpty ? '' : ', $sub'}',
     excludeSemantics: true,
     child: LedgerCard(
       margin: EdgeInsets.zero,

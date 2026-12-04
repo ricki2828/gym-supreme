@@ -304,6 +304,50 @@ void main() {
     expect(tester.widget<Text>(label).data, ticked, reason: 'ticks kept');
   });
 
+  Future<void> pumpFirstRun(WidgetTester tester) async {
+    ledgerPhone(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GymFlow(deps: deps, firstRun: true, onSaved: saved.add),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('preset gym untouched: add gym does not ask', (tester) async {
+    await pumpFirstRun(tester);
+    await revealGymCard(tester, find.bySemanticsLabel('Add a gym'));
+    await tester.tap(find.bySemanticsLabel('Add a gym'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('gym.guard.keep')), findsNothing);
+  });
+
+  testWidgets('preset gym ticked then unticked: add gym does not ask', (
+    tester,
+  ) async {
+    await pumpFirstRun(tester);
+    final off = catalog.equipment.firstWhere(
+      (e) => !home.equipmentIds.contains(e.id) && e.id != 'bodyweight',
+    );
+    final tile = find.byKey(Key('kit.${off.id}'));
+    await tester.scrollUntilVisible(
+      tile,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(tile);
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    // Ticked and unticked again: back on the preset, so no ask.
+    await revealGymCard(tester, find.bySemanticsLabel('Add a gym'));
+    await tester.tap(find.bySemanticsLabel('Add a gym'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('gym.guard.keep')), findsNothing);
+  });
+
   testWidgets('first run: no rename, no delete', (tester) async {
     phone(tester);
     await tester.pumpWidget(
