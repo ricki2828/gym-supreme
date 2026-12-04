@@ -55,7 +55,11 @@ void main() {
         // Painted width / laid-out width = the FittedBox scale in effect
         // (getRect maps through the paint transforms).
         final shown = t.getRect(para).width / rp.size.width;
-        final effective = style.fontSize! * shown;
+        // Rendered size on screen: the user's text scale applies too. The rule
+        // is never smaller than 13 at 1.0, whatever the phone or text setting.
+        final scaled = MediaQuery.textScalerOf(t.element(para))
+            .scale(style.fontSize!);
+        final effective = scaled * shown;
         expect(
           effective,
           greaterThanOrEqualTo(13),
