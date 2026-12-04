@@ -2025,7 +2025,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       unawaited(v.refresh());
     } else {
-      v.cancel();
+      v.cancel(lifecycle: true);
     }
   }
 

@@ -37,9 +37,12 @@ enum VoiceState {
 enum VoiceNoteKind { logged, skipped, undone, missed, problem }
 
 class VoiceNote {
-  const VoiceNote(this.kind, this.text);
+  const VoiceNote(this.kind, this.text, {this.setId});
   final VoiceNoteKind kind;
   final String text;
+
+  /// The set a logged or skipped note is about: Undo acts only on it.
+  final String? setId;
   bool get undoable =>
       kind == VoiceNoteKind.logged || kind == VoiceNoteKind.skipped;
 }
@@ -119,6 +122,10 @@ class VoiceHold extends ChangeNotifier {
   Timer? _noteTimer;
   bool _disposed = false;
 
+  /// The mic permission dialog is up: it sends inactive / paused, which is
+  /// not the user leaving, so lifecycle cancels are ignored meanwhile.
+  bool _asking = false;
+
   /// Asks Kotlin whether voice can work. Creates no recogniser.
   Future<void> refresh() async {
     try {
@@ -183,13 +190,24 @@ class VoiceHold extends ChangeNotifier {
     _noteTimer?.cancel();
     _tell();
     final bool granted;
+    _asking = true;
     try {
       granted = await link.api.requestMicPermission();
     } on Object {
       if (gen == _gen) _fail(voiceErrorText('client'));
       return;
+    } finally {
+      _asking = false;
     }
     if (gen != _gen) return;
+    final life = WidgetsBinding.instance.lifecycleState;
+    if (life == AppLifecycleState.paused ||
+        life == AppLifecycleState.hidden ||
+        life == AppLifecycleState.detached) {
+      // Really backgrounded while asking: nothing starts.
+      cancel();
+      return;
+    }
     if (!granted) {
       _reset();
       _show(const VoiceNote(VoiceNoteKind.problem, voiceNoMicText), noteFor);
@@ -257,15 +275,16 @@ class VoiceHold extends ChangeNotifier {
     _awaitTimer?.cancel();
     _awaitTimer = Timer(awaitFor, () {
       if (gen != _gen || state != VoiceState.awaiting) return;
-      _reset();
-      _tell();
+      // No final after release: the same missed buzz and banner as words
+      // that could not be read, never a silent drop.
+      _fail(voiceUnheardText(const eng.VoiceUnheard('nothing')));
     });
   }
 
   /// App pause, leaving the screen, a set change, a route change. Resets at
   /// once; any later result is dropped.
-  void cancel() {
-    if (_disposed) return;
+  void cancel({bool lifecycle = false}) {
+    if (_disposed || (lifecycle && _asking)) return;
     final active = state != VoiceState.idle || _setId != null;
     _gen++;
     _reset();
@@ -360,7 +379,11 @@ class VoiceHold extends ChangeNotifier {
         if (_disposed) return;
         unawaited(_buzzLogged());
         _show(
-          const VoiceNote(VoiceNoteKind.skipped, 'Skipped this set'),
+          VoiceNote(
+            VoiceNoteKind.skipped,
+            'Skipped this set',
+            setId: target.setId,
+          ),
           undoFor,
         );
         _tell();
@@ -419,6 +442,7 @@ class VoiceHold extends ChangeNotifier {
       VoiceNote(
         VoiceNoteKind.logged,
         'Logged ${setText(r, shownLoad, target.unit)}',
+        setId: target.setId,
       ),
       undoFor,
     );
@@ -435,7 +459,12 @@ class VoiceHold extends ChangeNotifier {
 
   /// The banner's Undo: the existing undo-last-set path.
   Future<void> undo() async {
+    final id = note?.setId;
     clearNote();
+    // Only the set the banner is about: if another set was logged since,
+    // this Undo is stale and does nothing.
+    final snap = controller.snapshot;
+    if (id != null && snap != null && lastDoneSet(snap)?.setId != id) return;
     await controller.undoLast();
   }
 

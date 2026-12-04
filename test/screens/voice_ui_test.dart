@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -15,6 +16,24 @@ import 'package:supreme_ui/supreme_ui.dart';
 import '../support/fake_voice_api.dart';
 import 'fixtures.dart';
 import 'flaky_port.dart';
+
+/// The real permission dialog sends inactive (and the app may go paused and
+/// back) while it is up; this fake does the same inside the ask.
+class _DialogApi extends FakeVoiceApi {
+  _DialogApi(this.binding);
+  final TestWidgetsFlutterBinding binding;
+
+  @override
+  Future<bool> requestMicPermission() async {
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    return super.requestMicPermission();
+  }
+}
 
 /// V-ui: HOLD TO SAY on the live set screen, through the real LiveFlow, the
 /// real LiveController and engine (MemoryStore) and a FakeVoiceApi.
@@ -258,6 +277,26 @@ void main() {
       await tester.pump();
       expect(find.bySemanticsLabel(voiceSemIdle), findsOneWidget);
       h.dispose();
+      await end(tester);
+    });
+
+    widgets('permission dialog (inactive/paused) does not kill the 1st press', (
+      tester,
+    ) async {
+      api = _DialogApi(tester.binding);
+      await mount(tester);
+      final g = await tester.startGesture(tester.getCenter(button));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+      expect(api.micAsks, 1);
+      expect(api.listening, isTrue, reason: 'the same press reached listening');
+      expect(find.text(voiceLabelListening), findsOneWidget);
+      await g.up();
+      await say(tester, ['${shownReps + 1} at ${kgs(shownLoad)}']);
+      expect(first().state, eng.SetState.done, reason: 'the final logged');
+      expect(first().via, eng.SetVia.voice);
+      await tester.pump(const Duration(seconds: 11));
       await end(tester);
     });
 
@@ -553,6 +592,52 @@ void main() {
       await end(tester);
     });
 
+    widgets('a route over the screen mid-hold: cancel, nothing logged', (
+      tester,
+    ) async {
+      await mount(tester);
+      final g = await tester.startGesture(tester.getCenter(button));
+      await tester.pump();
+      await tester.pump();
+      expect(api.listening, isTrue);
+      final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+      unawaited(
+        nav.push(MaterialPageRoute<void>(builder: (_) => const Scaffold())),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(api.listening, isFalse, reason: 'cancel() reached the recogniser');
+      await g.up();
+      await say(tester, ['${shownReps + 1} at ${kgs(shownLoad)}']);
+      expect(first().state, eng.SetState.pending);
+      expect(api.logged, 0);
+      nav.pop();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      expect(find.text(voiceLabelIdle), findsOneWidget, reason: 'idle again');
+      await tester.pump(const Duration(seconds: 11));
+      await end(tester);
+    });
+
+    widgets(
+      'release, then no final for 6 s: idle, missed buzz, nothing logged',
+      (tester) async {
+        await mount(tester);
+        await holdAndRelease(tester);
+        expect(find.text(voiceLabelIdle), findsOneWidget);
+        await tester.pump(const Duration(seconds: 7));
+        await tester.pump();
+        expect(find.text(voiceLabelIdle), findsOneWidget);
+        expect(api.missed, 1, reason: 'the missed buzz');
+        expect(api.logged, 0);
+        expect(first().state, eng.SetState.pending);
+        await say(tester, ['same']);
+        expect(first().state, eng.SetState.pending, reason: 'a late final');
+        await tester.pump(const Duration(seconds: 11));
+        await end(tester);
+      },
+    );
+
     widgets('no mic permission: banner, nothing listens', (tester) async {
       api.micGranted = false;
       await mount(tester);
@@ -581,6 +666,42 @@ void main() {
   });
 
   group('Undo', () {
+    widgets('a stale Undo (another set logged since) does nothing', (
+      tester,
+    ) async {
+      await mount(tester);
+      await holdAndRelease(tester);
+      await say(tester, ['same']);
+      final firstId = first().setId;
+      expect(first().state, eng.SetState.done);
+      await tester.tap(find.text('SKIP REST'));
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.text('DONE'));
+      await tester.pump();
+      await tester.pump();
+      final second = c.snapshot!.exercises.first.sets
+          .where((x) => x.state == eng.SetState.done)
+          .length;
+      expect(second, 2, reason: 'the next set was logged by DONE');
+      await tester.tap(find.byKey(const Key('voice.undo')));
+      await tester.pump();
+      await tester.pump();
+      final doneNow = c.snapshot!.exercises.first.sets
+          .where((x) => x.state == eng.SetState.done)
+          .length;
+      expect(doneNow, 2, reason: 'nothing undone');
+      expect(
+        c.snapshot!.exercises.first.sets
+            .firstWhere((x) => x.setId == firstId)
+            .state,
+        eng.SetState.done,
+      );
+      expect(find.byKey(const Key('voice.undo')), findsNothing);
+      await tester.pump(const Duration(seconds: 11));
+      await end(tester);
+    });
+
     widgets('within 10 s restores the set; the banner leaves', (tester) async {
       await mount(tester);
       await holdAndRelease(tester);
