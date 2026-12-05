@@ -333,6 +333,7 @@ class LiveScreen extends StatelessWidget {
     this.restPlanner,
     this.zones = false,
     this.onAddTimer,
+    this.voiceButton,
   });
 
   final LiveView view;
@@ -345,6 +346,12 @@ class LiveScreen extends StatelessWidget {
   /// F4 (Features.zones): the set screen as clear one-job zones (top bar,
   /// stage, NEXT strip). False keeps the classic layout.
   final bool zones;
+
+  /// V-ui (Features.voice): builds HOLD TO SAY beside DONE (under it when
+  /// stacked: text scale >= 1.15 or width < 340). `stacked` and the DONE
+  /// height are given. Null hides it (flag off, voice unavailable, a timed
+  /// set, the rest screen).
+  final Widget Function(bool stacked, double height)? voiceButton;
 
   /// Zones: "Add timer" in the menu (the classic layout builds its own
   /// button in [actions]). Null hides it.
@@ -515,6 +522,32 @@ class LiveScreen extends StatelessWidget {
     ),
   );
 
+  /// DONE with HOLD TO SAY beside it (or under it when stacked).
+  Widget _withVoice(BuildContext context, double height, Widget done) {
+    final make = voiceButton;
+    if (make == null) return done;
+    final stacked =
+        MediaQuery.textScalerOf(context).scale(16) / 16 >= 1.15 ||
+        MediaQuery.sizeOf(context).width < 340;
+    if (stacked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [done, const SizedBox(height: 8), make(true, 56)],
+      );
+    }
+    return SizedBox(
+      height: height,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: done),
+          const SizedBox(width: 10),
+          SizedBox(width: 88, child: make(false, height)),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (view.allDone) {
@@ -656,18 +689,22 @@ class LiveScreen extends StatelessWidget {
                     ),
                     ?setExtra,
                     const SizedBox(height: 14),
-                    BigButton(
-                      label: 'DONE',
-                      sub: _doneSub(),
-                      colour: Ledger.heroInk,
-                      ink: Ledger.hero,
-                      subColour: Ledger.hero,
-                      height: 96,
-                      fontSize: 64,
-                      radius: LedgerRadius.button,
-                      onTap: view.coldStart && view.loadG == null
-                          ? null
-                          : onDone,
+                    _withVoice(
+                      context,
+                      96,
+                      BigButton(
+                        label: 'DONE',
+                        sub: _doneSub(),
+                        colour: Ledger.heroInk,
+                        ink: Ledger.hero,
+                        subColour: Ledger.hero,
+                        height: 96,
+                        fontSize: 64,
+                        radius: LedgerRadius.button,
+                        onTap: view.coldStart && view.loadG == null
+                            ? null
+                            : onDone,
+                      ),
                     ),
                   ],
                 ),
@@ -921,18 +958,22 @@ class LiveScreen extends StatelessWidget {
                           ],
                           ?setExtra,
                           SizedBox(height: tight ? 8 : 12),
-                          BigButton(
-                            label: 'DONE',
-                            sub: _doneSub(),
-                            colour: Ledger.heroInk,
-                            ink: Ledger.hero,
-                            subColour: Ledger.hero,
-                            height: tight ? 72 : 96,
-                            fontSize: tight ? 48 : 64,
-                            radius: LedgerRadius.button,
-                            onTap: view.coldStart && view.loadG == null
-                                ? null
-                                : onDone,
+                          _withVoice(
+                            context,
+                            tight ? 72 : 96,
+                            BigButton(
+                              label: 'DONE',
+                              sub: _doneSub(),
+                              colour: Ledger.heroInk,
+                              ink: Ledger.hero,
+                              subColour: Ledger.hero,
+                              height: tight ? 72 : 96,
+                              fontSize: tight ? 48 : 64,
+                              radius: LedgerRadius.button,
+                              onTap: view.coldStart && view.loadG == null
+                                  ? null
+                                  : onDone,
+                            ),
                           ),
                         ],
                       ),
