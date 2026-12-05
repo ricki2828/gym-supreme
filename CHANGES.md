@@ -3,8 +3,25 @@
 Dogfood releases. The version label is `version:` in pubspec.yaml; API and contract changes are in
 packages/gym_engine/API_CHANGES.md and contracts/CHANGES.md.
 
-## Next (unreleased)
+## 0.5.0
 
+Voice logging: say your set instead of tapping.
+
+- Hold the HOLD TO SAY button beside DONE and say the set, e.g. "8 at 24", "8 reps", "24 kilos" or
+  "same". Let go and it logs the set exactly as DONE would (rest starts, next set comes up) and shows
+  "Logged 8 × 24 kg each hand" with Undo. Undo only ever undoes that set.
+- Recognition runs on the phone only (Android 12 and later, with the offline speech pack). Nothing is
+  sent to the cloud; without on-device recognition the button doesn't show.
+- The microphone is asked for the first time you hold the button, never before. After you allow it
+  the app says "Microphone on. Hold to say": hold again to speak.
+- It refuses rather than guesses. A weight that isn't on that lift's own plates, rack or stack ("Say a
+  weight on your plates"), a jump of more than 30% from the shown or last set (two reps either way
+  always count), no weight to go on ("Say the weight first") or words it can't place ("Didn't catch
+  that") give a short buzz and log nothing.
+- With headphones in, it reads the set back ("8 at 24 kilos each hand, logged"). Through the phone
+  speaker or a Bluetooth speaker it stays quiet.
+- Leaving the screen, pausing the app or letting go without being heard cancels; nothing is logged
+  late. With TalkBack, double tap to start and double tap again to log.
 - Good swaps rows add + Queue beside Swap in: it puts the lift at the end of the queue and replaces
   nothing. On phones where two buttons would squeeze the lift name, the buttons sit under it, so
   names and reasons are never cut.
