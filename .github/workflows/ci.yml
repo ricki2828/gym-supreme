@@ -362,6 +362,11 @@ jobs:
           cp $out/app-arm64-v8a-dogfood-release.apk "$out/gym-supreme-dogfood-$sha7-arm64.apk"
           cp $out/app-x86_64-dogfood-release.apk "$out/gym-supreme-dogfood-$sha7-x64.apk"
           files=("$out/app-x86_64-dogfood-release.apk")
+          # The arm64 phone APK in this run's release too, so a pull-request build (e.g. a release PR
+          # that adds a flag through tools/ci_features.sh) can be shipped. Named by the PR head sha.
+          head7="${{ github.event.pull_request.head.sha || github.sha }}"; head7="${head7::7}"
+          cp $out/app-arm64-v8a-dogfood-release.apk "$out/gym-supreme-dogfood-$head7-arm64.apk"
+          files+=("$out/gym-supreme-dogfood-$head7-arm64.apk")
           [ -f prev-x86_64-dogfood.apk ] && files+=(prev-x86_64-dogfood.apk)
           tools/ci_release.sh put "ci-apk-${{ github.run_id }}" "ci apks ${{ github.run_id }}" "Dogfood APKs, run ${{ github.run_id }}, sha ${{ github.sha }}. Deleted after 2 days." "${files[@]}"
           # The fetch step sets publish=false when dogfood-latest is already newer than this build.
