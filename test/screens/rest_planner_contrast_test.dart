@@ -51,6 +51,8 @@ void main() {
         home: LiveScreen(
           view: liveView(
             restLeftS: 75,
+            doneSets: 6,
+            leftSets: 9,
             justDone: 'Dumbbell bench press · set 3 of 3',
           ),
           onReps: (_) {},
@@ -64,13 +66,14 @@ void main() {
           onChangeOrder: () {},
           onPause: () {},
           onFinish: () {},
-          restPlanner: fakePlanner(),
+          restPlanner: fakePlanner(nextExerciseId: 'incline-db'),
         ),
       ),
     );
     // Open the collapsed group so its rows count too.
     final more = find.byKey(const Key('planner.more'));
     await tester.ensureVisible(more);
+    await tester.pumpAndSettle();
     await tester.tap(more);
     await tester.pump();
     final bad = <String>[];

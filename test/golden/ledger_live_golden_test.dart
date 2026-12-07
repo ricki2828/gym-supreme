@@ -185,23 +185,33 @@ void main() {
   variants(
     'ledger_live_rest_planner',
     () => live(
-      liveView(restLeftS: 75, justDone: 'Dumbbell bench press · set 3 of 3'),
-      planner: fakePlanner(),
+      liveView(
+        restLeftS: 75,
+        doneSets: 6,
+        leftSets: 9,
+        justDone: 'Dumbbell bench press · set 3 of 3',
+      ),
+      planner: fakePlanner(nextExerciseId: 'incline-db'),
     ),
-    height: 1100,
-    height13: 1500,
+    height: 1320,
+    height13: 1720,
   );
 
-  // U1/U2: all four groups populated (the Next-card lift is not repeated),
-  // and the same on a Mixed session (no type colour).
+  // U1/U2: all four groups populated (the Next-card lift is highlighted first
+  // in IN YOUR PLAN), and the same on a Mixed session (no type colour).
   variants(
     'ledger_live_rest_groups',
     () => live(
-      liveView(restLeftS: 75, justDone: 'Dumbbell bench press · set 3 of 3'),
+      liveView(
+        restLeftS: 75,
+        doneSets: 6,
+        leftSets: 9,
+        justDone: 'Dumbbell bench press · set 3 of 3',
+      ),
       planner: fakePlanner(nextExerciseId: 'incline-db'),
     ),
-    height: 1100,
-    height13: 1500,
+    height: 1320,
+    height13: 1720,
   );
   // Narrow phone: the row buttons stack under the text.
   testWidgets(
@@ -210,11 +220,16 @@ void main() {
       t,
       'ledger_live_rest_groups_320x640',
       () => live(
-        liveView(restLeftS: 75, justDone: 'Dumbbell bench press · set 3 of 3'),
+        liveView(
+          restLeftS: 75,
+          doneSets: 6,
+          leftSets: 9,
+          justDone: 'Dumbbell bench press · set 3 of 3',
+        ),
         planner: fakePlanner(nextExerciseId: 'incline-db'),
       ),
       width: 320,
-      height: 1400,
+      height: 1580,
     ),
   );
   variants(
@@ -222,13 +237,15 @@ void main() {
     () => live(
       liveView(
         restLeftS: 75,
+        doneSets: 6,
+        leftSets: 9,
         type: null,
         justDone: 'Dumbbell bench press · set 3 of 3',
       ),
       planner: fakePlanner(nextExerciseId: 'incline-db'),
     ),
-    height: 1100,
-    height13: 1500,
+    height: 1320,
+    height13: 1720,
   );
 
   // The zones set screen (Features.zones on).

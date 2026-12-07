@@ -555,8 +555,9 @@ void main() {
           tester.widget<Text>(find.byKey(const Key('rest.up_next_name')));
       expect(name().data, up.name.toUpperCase());
 
-      // The planner lists the plan under "In your plan" (the Next-card lift
-      // is not repeated there): NEXT on the first of them moves it up.
+      // The planner lists the plan in workout order under "In your plan",
+      // with the up-next lift highlighted at the top: NEXT on another lift
+      // moves it up next.
       final x = engine
           .planNextCandidates(
             gymId: s0.gymId,
@@ -572,11 +573,19 @@ void main() {
                 c.group == eng.PlanGroup.inPlan &&
                 c.exerciseId != up.exerciseId,
           );
+      final upBadge = find.byKey(Key('planner.up_next.${up.exerciseId}'));
+      await tester.ensureVisible(upBadge);
+      await tester.pumpAndSettle();
+      expect(upBadge, findsOneWidget);
       final nextBtn = find.byKey(Key('planner.next.${x.exerciseId}'));
       await tester.ensureVisible(nextBtn);
       await tester.pumpAndSettle();
       await tester.tap(nextBtn);
       await tester.pumpAndSettle();
+      expect(
+        find.byKey(Key('planner.up_next.${x.exerciseId}')),
+        findsOneWidget,
+      );
       // ensureVisible scrolled the lazy list down to the row; the up-next
       // card sits above it and is not built while far off screen. Scroll
       // back to the top before reading it.

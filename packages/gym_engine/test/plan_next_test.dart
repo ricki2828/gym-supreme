@@ -519,6 +519,71 @@ void main() {
       expect(c.map((x) => x.exerciseId), contains('odd'));
     });
 
+    test(
+      'inPlan candidates follow exact session workout order and reorders',
+      () {
+        final s0 = session(muscles: const ['chest', 'triceps', 'front-delts']);
+        List<String> plannedIds(SessionSnapshot s) => r.engine
+            .planNextCandidates(
+              gymId: r.g1,
+              session: s,
+              filter: const PlanNextFilter(
+                scope: PlanScope.all,
+                includePlanned: true,
+                limit: 1000,
+              ),
+            )
+            .where((x) => x.group == PlanGroup.inPlan)
+            .map((x) => x.exerciseId)
+            .toList();
+        List<String> pendingInSession(SessionSnapshot s) => [
+          for (final e in s.exercises)
+            if (e.sets.any((q) => q.state == SetState.pending)) e.exerciseId,
+        ];
+
+        expect(s0.exercises.length, greaterThanOrEqualTo(3));
+        expect(plannedIds(s0), pendingInSession(s0));
+
+        // Reorder the last exercise to the front: inPlan order must follow.
+        final s1 = Session.reorder(s0, s0.exercises.length - 1, 0);
+        expect(plannedIds(s1), pendingInSession(s1));
+        expect(plannedIds(s1).first, s0.exercises.last.exerciseId);
+
+        // Finish the first exercise: remaining inPlan lifts stay in sequence.
+        var s2 = s1;
+        for (final set in s1.exercises.first.sets) {
+          s2 = Session.done(s2, set.setId, nowMs: r.now + 60000);
+        }
+        expect(plannedIds(s2), pendingInSession(s2));
+        expect(plannedIds(s2), isNot(contains(s1.exercises.first.exerciseId)));
+
+        // Good swaps are also ordered by the workout sequence of the planned
+        // exercises they replace.
+        final allS1 = r.engine.planNextCandidates(
+          gymId: r.g1,
+          session: s1,
+          filter: const PlanNextFilter(
+            scope: PlanScope.all,
+            includePlanned: true,
+            limit: 1000,
+          ),
+        );
+        final orderMap = {
+          for (var i = 0; i < pendingInSession(s1).length; i++)
+            pendingInSession(s1)[i]: i,
+        };
+        final swapRanks = [
+          for (final c in allS1)
+            if (c.group == PlanGroup.goodSwap && c.todaysMuscle)
+              orderMap[c.replacesExerciseId]!,
+        ];
+        expect(swapRanks, isNotEmpty);
+        for (var i = 1; i < swapRanks.length; i++) {
+          expect(swapRanks[i], greaterThanOrEqualTo(swapRanks[i - 1]));
+        }
+      },
+    );
+
     test('adding a planner item keeps the Session valid end to end', () {
       final s = session();
       final add = r.engine.plannedAdd(gymId: r.g1, exerciseId: d.bench)!;
