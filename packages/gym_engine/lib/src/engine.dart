@@ -1018,10 +1018,12 @@ class GymEngine implements GymApi {
     final workouts = store.workouts();
     final today = session.muscles.toSet();
     final pending = <String>{};
+    final pendingOrder = <String, int>{};
     final logged = <String>{};
     for (final x in session.exercises) {
       if (x.sets.any((q) => q.state == SetState.pending)) {
         pending.add(x.exerciseId);
+        pendingOrder.putIfAbsent(x.exerciseId, () => pendingOrder.length);
       }
       if (x.anyLogged) logged.add(x.exerciseId);
     }
@@ -1060,9 +1062,18 @@ class GymEngine implements GymApi {
     int days(Exercise e) => e.primary
         .map((m) => status[m]?.daysSince ?? 1 << 20)
         .fold(1 << 20, min);
-    // Today's muscles, then rested ones (longest rested first); in each:
-    // lifts he has history on, compounds before isolation, then by name.
+    // Planned lifts still to do come first, in the exact order they will be
+    // done in the workout; then today's muscles, then rested ones (longest
+    // rested first); in each: lifts he has history on, compounds before
+    // isolation, then by name.
     rows.sort((a, b) {
+      final pa = pendingOrder[a.$1.id];
+      final pb = pendingOrder[b.$1.id];
+      if (pa != null || pb != null) {
+        if (pa == null) return 1;
+        if (pb == null) return -1;
+        return pa.compareTo(pb);
+      }
       if (a.$2 != b.$2) return a.$2 ? -1 : 1;
       if (!a.$2) {
         final d = days(b.$1).compareTo(days(a.$1));
@@ -1130,6 +1141,38 @@ class GymEngine implements GymApi {
           replacesName: cls.replacesName,
         ),
       );
+    }
+    // Keep good swaps ordered to match the workout sequence of the planned
+    // exercises they replace (preserving tie-breaking order within each target
+    // and keeping todaysMuscle ordering intact).
+    final swapTargets = <int, int>{};
+    for (var i = 0; i < out.length; i++) {
+      final c = out[i];
+      if (c.group == PlanGroup.goodSwap && c.replacesExerciseId != null) {
+        final rank = pendingOrder[c.replacesExerciseId!];
+        if (rank != null) swapTargets[i] = rank;
+      }
+    }
+    if (swapTargets.length > 1) {
+      for (final todaysFlag in const [true, false]) {
+        final idxs = [
+          for (var i = 0; i < out.length; i++)
+            if (out[i].group == PlanGroup.goodSwap &&
+                out[i].todaysMuscle == todaysFlag)
+              i,
+        ];
+        if (idxs.length <= 1) continue;
+        final ordered = [for (final i in idxs) (i, out[i])]
+          ..sort((a, b) {
+            final ra = swapTargets[a.$1] ?? 1 << 20;
+            final rb = swapTargets[b.$1] ?? 1 << 20;
+            final cmp = ra.compareTo(rb);
+            return cmp != 0 ? cmp : a.$1.compareTo(b.$1);
+          });
+        for (var k = 0; k < idxs.length; k++) {
+          out[idxs[k]] = ordered[k].$2;
+        }
+      }
     }
     return out;
   }

@@ -20,25 +20,35 @@ void main() {
   var later = 0;
   var order = 0;
 
-  Widget host({Widget? planner, int restLeft = 75, bool atEnd = false}) =>
-      MaterialApp(
-        theme: gymTheme(),
-        home: LiveScreen(
-          view: liveView(restLeftS: restLeft, atExerciseEnd: atEnd),
-          onReps: (_) {},
-          onLoad: (_) {},
-          onDone: () {},
-          onRestDelta: (_) {},
-          onSkipRest: () => skipped++,
-          onReorder: (_, _) {},
-          onDoLater: () => later++,
-          onPickNext: (_) {},
-          onChangeOrder: () => order++,
-          onPause: () {},
-          onFinish: () {},
-          restPlanner: planner,
-        ),
-      );
+  Widget host({
+    Widget? planner,
+    int restLeft = 75,
+    bool atEnd = false,
+    int doneSets = 0,
+    int leftSets = 0,
+  }) => MaterialApp(
+    theme: gymTheme(),
+    home: LiveScreen(
+      view: liveView(
+        restLeftS: restLeft,
+        atExerciseEnd: atEnd,
+        doneSets: doneSets,
+        leftSets: leftSets,
+      ),
+      onReps: (_) {},
+      onLoad: (_) {},
+      onDone: () {},
+      onRestDelta: (_) {},
+      onSkipRest: () => skipped++,
+      onReorder: (_, _) {},
+      onDoLater: () => later++,
+      onPickNext: (_) {},
+      onChangeOrder: () => order++,
+      onPause: () {},
+      onFinish: () {},
+      restPlanner: planner,
+    ),
+  );
 
   void screen(WidgetTester t, double w, double h, {double scale = 1.0}) {
     t.view.physicalSize = Size(w, h);
@@ -120,13 +130,19 @@ void main() {
         tester,
       ) async {
         screen(tester, c.$1, c.$2, scale: c.$3);
-        await tester.pumpWidget(host(planner: fakePlanner()));
+        await tester.pumpWidget(
+          host(planner: fakePlanner(), doneSets: 6, leftSets: 9),
+        );
         final finishTop = tester
             .getTopLeft(find.byKey(const Key('live.finish')))
             .dy;
         final skip = tester.getRect(find.text('SKIP REST'));
         expect(skip.top, greaterThanOrEqualTo(0));
         expect(skip.bottom, lessThanOrEqualTo(finishTop));
+        final progress = tester.getRect(
+          find.byKey(const Key('rest.sets_progress')),
+        );
+        expect(progress.bottom, lessThanOrEqualTo(finishTop));
         // The first candidate is a scroll away at the worst case, never
         // hidden behind the Finish bar.
         final nextBtn = find.byKey(const Key('planner.next.incline-db'));
@@ -138,6 +154,29 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    testWidgets('rest hero shows overall workout set progress', (tester) async {
+      phone(tester);
+      final sem = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(
+          host(planner: fakePlanner(), doneSets: 6, leftSets: 9),
+        );
+        expect(find.byKey(const Key('rest.sets_progress')), findsOneWidget);
+        expect(find.text('6 OF 15 SETS DONE'), findsOneWidget);
+        expect(find.text('9 left'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel('6 of 15 sets done, 9 left'),
+          findsOneWidget,
+        );
+
+        // Omitted when no total sets are supplied.
+        await tester.pumpWidget(host(planner: fakePlanner()));
+        expect(find.byKey(const Key('rest.sets_progress')), findsNothing);
+      } finally {
+        sem.dispose();
+      }
+    });
   });
 
   group('planner', () {
@@ -165,17 +204,93 @@ void main() {
       );
     });
 
-    testWidgets('the Next-card lift is not repeated in the groups', (
+    testWidgets('up-next lift sits first in IN YOUR PLAN and is highlighted', (
       tester,
     ) async {
       phone(tester);
+      // Even when cable-fly is second in the raw list, nextExerciseId pins it
+      // to the top of IN YOUR PLAN with an UP NEXT badge and no Next button.
       await tester.pumpWidget(
-        host(planner: fakePlanner(nextExerciseId: 'incline-db')),
+        host(planner: fakePlanner(nextExerciseId: 'cable-fly')),
       );
-      expect(find.byKey(const Key('planner.row.incline-db')), findsNothing);
-      expect(find.text('IN YOUR PLAN · 1'), findsOneWidget);
-      expect(find.byKey(const Key('planner.row.cable-fly')), findsOneWidget);
+      expect(find.text('IN YOUR PLAN · 2'), findsOneWidget);
+      final upRow = find.byKey(const Key('planner.row.cable-fly'));
+      final otherRow = find.byKey(const Key('planner.row.incline-db'));
+      expect(upRow, findsOneWidget);
+      expect(otherRow, findsOneWidget);
+      expect(
+        tester.getTopLeft(upRow).dy,
+        lessThan(tester.getTopLeft(otherRow).dy),
+        reason: 'up-next lift is placed at the top of IN YOUR PLAN',
+      );
+      expect(
+        find.byKey(const Key('planner.up_next.cable-fly')),
+        findsOneWidget,
+      );
+      expect(find.text('UP NEXT'), findsOneWidget);
+      expect(find.byKey(const Key('planner.next.cable-fly')), findsNothing);
+      expect(find.byKey(const Key('planner.queue.cable-fly')), findsNothing);
+      expect(find.byKey(const Key('planner.next.incline-db')), findsOneWidget);
+      expect(
+        find.descendant(of: otherRow, matching: find.text('2')),
+        findsOneWidget,
+      );
     });
+
+    testWidgets(
+      'good swaps are grouped by target exercise in IN YOUR PLAN order',
+      (tester) async {
+        phone(tester);
+        // plannerRows has incline-db first and cable-fly second in IN YOUR
+        // PLAN, while the raw swaps list has cable-fly's swap before
+        // incline-db's swap. GOOD SWAPS must group and reorder to match IN
+        // YOUR PLAN.
+        await tester.pumpWidget(
+          host(planner: fakePlanner(nextExerciseId: 'incline-db')),
+        );
+        final forIncline = find.byKey(const Key('planner.swap_for.incline-db'));
+        final forCable = find.byKey(const Key('planner.swap_for.cable-fly'));
+        final machineRow = find.byKey(const Key('planner.row.machine-press'));
+        final pushupRow = find.byKey(const Key('planner.row.pushup-w'));
+        expect(forIncline, findsOneWidget);
+        expect(forCable, findsOneWidget);
+        expect(
+          find.descendant(
+            of: forIncline,
+            matching: find.text('SWAP FOR · UP NEXT'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: forIncline,
+            matching: find.text('Incline dumbbell press'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: forCable, matching: find.text('SWAP FOR')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: forCable, matching: find.text('Cable fly')),
+          findsOneWidget,
+        );
+        // Order: header(incline) < machine-press < header(cable) < pushup-w.
+        expect(
+          tester.getTopLeft(forIncline).dy,
+          lessThan(tester.getTopLeft(machineRow).dy),
+        );
+        expect(
+          tester.getTopLeft(machineRow).dy,
+          lessThan(tester.getTopLeft(forCable).dy),
+        );
+        expect(
+          tester.getTopLeft(forCable).dy,
+          lessThan(tester.getTopLeft(pushupRow).dy),
+        );
+      },
+    );
 
     testWidgets('Just done: the check is an Icon, never the character', (
       tester,

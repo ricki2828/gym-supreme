@@ -2527,6 +2527,10 @@ class _RestScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (view.doneSets + view.leftSets > 0) ...[
+                    const SizedBox(height: 12),
+                    _RestSetsProgress(done: view.doneSets, left: view.leftSets),
+                  ],
                 ],
               ),
             ),
@@ -2723,6 +2727,10 @@ class _RestScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (view.doneSets + view.leftSets > 0) ...[
+                    const SizedBox(height: 10),
+                    _RestSetsProgress(done: view.doneSets, left: view.leftSets),
+                  ],
                   if (view.justDone != null) ...[
                     const SizedBox(height: 8),
                     // The check is an Icon, not the character: the Ledger
@@ -2777,6 +2785,70 @@ class _RestScreen extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Overall workout set progress on the rest hero tile ("6 OF 15 SETS DONE",
+/// remaining count, and a slim progress bar).
+class _RestSetsProgress extends StatelessWidget {
+  const _RestSetsProgress({required this.done, required this.left});
+  final int done;
+  final int left;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = done + left;
+    final frac = total == 0 ? 0.0 : (done / total).clamp(0.0, 1.0);
+    final semantic = left > 0
+        ? '$done of $total sets done, $left left'
+        : '$done of $total sets done';
+    return Semantics(
+      container: true,
+      label: semantic,
+      excludeSemantics: true,
+      child: Column(
+        key: const Key('rest.sets_progress'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '$done OF $total SETS DONE',
+                    style: _cap(13, Ledger.heroInk),
+                  ),
+                ),
+              ),
+              if (left > 0) ...[
+                const SizedBox(width: 8),
+                Text(
+                  '$left left',
+                  style: _body(13, Ledger.heroInkMuted, FontWeight.w700),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 5),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: Container(
+              height: 6,
+              width: double.infinity,
+              color: Ledger.heroInk.withValues(alpha: 0.18),
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: frac,
+                heightFactor: 1,
+                child: const ColoredBox(color: Ledger.heroInk),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
