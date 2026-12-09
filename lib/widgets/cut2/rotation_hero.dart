@@ -127,7 +127,7 @@ class RotationHeroCard extends StatelessWidget {
                               ? null
                               : Border(
                                   top: BorderSide(
-                                    color: Lit.onColour.withValues(alpha: 0.15),
+                                    color: ink.withValues(alpha: 0.15),
                                   ),
                                 ),
                         ),
@@ -138,7 +138,7 @@ class RotationHeroCard extends StatelessWidget {
                                 plan.items[i].name,
                                 style: LitType.body(
                                   15,
-                                  Lit.onColour,
+                                  ink,
                                   FontWeight.w800,
                                 ),
                               ),
@@ -150,7 +150,7 @@ class RotationHeroCard extends StatelessWidget {
                                 alignment: Alignment.centerRight,
                                 child: Text(
                                   prescription(plan.items[i]).toUpperCase(),
-                                  style: LitType.display(18, Lit.onColour),
+                                  style: LitType.display(18, ink),
                                 ),
                               ),
                             ),
@@ -186,7 +186,7 @@ class RotationHeroCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           border: Border(
                             top: BorderSide(
-                              color: Lit.onColour.withValues(alpha: 0.15),
+                              color: ink.withValues(alpha: 0.15),
                             ),
                           ),
                         ),
@@ -205,7 +205,7 @@ class RotationHeroCard extends StatelessWidget {
                                 '+ Add exercise',
                                 style: LitType.body(
                                   15,
-                                  Lit.onColour,
+                                  ink,
                                   FontWeight.w800,
                                 ),
                               ),
