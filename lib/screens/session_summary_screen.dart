@@ -7,7 +7,7 @@ import 'post_workout_screen.dart' show PbView;
 import 'session_summary_view.dart';
 import 'view_models.dart';
 
-/// Dark palette for the summary (mock_summary.png). One accent per metric.
+/// Palette for the summary (now on the light Ledger tokens). One accent per metric.
 abstract final class _Dark {
   static const ground = Ledger.bg;
   static const card = Ledger.card;
@@ -16,8 +16,8 @@ abstract final class _Dark {
   static const muted = Ledger.text2;
   static const line = Ledger.text3;
   static const unlit = Ledger.card2;
-  static const rest = Color(0xFF9BCBFF);
-  static const topSet = Color(0xFFB6F5A1);
+  static const rest = Ledger.pull;
+  static const topSet = Ledger.success;
   static const other = Ledger.text3;
 }
 
@@ -111,7 +111,11 @@ class SessionSummaryScreen extends StatelessWidget {
                             ),
                             child: Text(
                               '${view.weeklyStreak} WK STREAK',
-                              style: LitType.body(12, colour, FontWeight.w800),
+                              style: LitType.body(
+                                12,
+                                Ledger.text,
+                                FontWeight.w800,
+                              ),
                             ),
                           ),
                         ),
@@ -180,7 +184,7 @@ class SessionSummaryScreen extends StatelessWidget {
                       key: const Key('summary.done'),
                       label: history ? 'BACK' : 'DONE',
                       colour: Ledger.text,
-                      ink: Lit.onColour,
+                      ink: Ledger.bg,
                       height: 60,
                       fontSize: 36,
                       radius: 18,
@@ -576,7 +580,7 @@ class _PbCard extends StatelessWidget {
       child: _InsightRow(
         label: 'PERSONAL BESTS',
         icon: Icons.star_rounded,
-        accent: Lit.pb,
+        accent: Lit.pbText,
         lines: lines,
         numeral: '${pbs.length}',
       ),

@@ -18,9 +18,9 @@ enum WorkoutType {
   final String label;
   final Color colour;
 
-  /// Text colour on this type's fill: dark ink on all five (Engine is now
-  /// #B866FF, light enough for it).
-  Color get onColour => Lit.onColour;
+  /// Text colour on this type's fill: white or black, whichever contrasts
+  /// more (the light type colours are mid-tone).
+  Color get onColour => Ledger.labelOn(colour);
 }
 
 /// One picker row: a group of muscles shown together (b2-picker, M1).

@@ -262,7 +262,7 @@ class _WeightListScreenState extends State<WeightListScreen> {
               child: BigButton(
                 label: 'SAVE · ${sorted.length}',
                 colour: Lit.ink,
-                ink: Lit.onColour,
+                ink: Ledger.bg,
                 height: 60,
                 fontSize: 32,
                 onTap: sorted.isEmpty
@@ -389,7 +389,7 @@ class _PlatePairsScreenState extends State<PlatePairsScreen> {
               child: BigButton(
                 label: total == 0 ? 'SAVE · STANDARD' : 'SAVE · $total PAIRS',
                 colour: Lit.ink,
-                ink: Lit.onColour,
+                ink: Ledger.bg,
                 height: 60,
                 fontSize: 32,
                 onTap: () => Navigator.of(context).pop(_list),

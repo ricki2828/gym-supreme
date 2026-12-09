@@ -223,7 +223,7 @@ class DiagnosticsPanel extends StatelessWidget {
               child: BigButton(
                 label: 'JSON',
                 colour: Lit.ink,
-                ink: Lit.onColour,
+                ink: Ledger.bg,
                 onTap: onExportJson,
                 semanticLabel: 'Export everything as JSON',
               ),
@@ -233,7 +233,7 @@ class DiagnosticsPanel extends StatelessWidget {
               child: BigButton(
                 label: 'CSV',
                 colour: Lit.ink,
-                ink: Lit.onColour,
+                ink: Ledger.bg,
                 onTap: onExportCsv,
                 semanticLabel: 'Export sets as CSV',
               ),

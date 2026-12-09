@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import 'app/db_probe.dart';
@@ -17,6 +18,17 @@ import 'screens/voice_hold.dart' show VoiceLink;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Light theme (spec v2 section 7): dark system-bar icons on the bg colour,
+  // including screens with no AppBar.
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Ledger.bg,
+      statusBarIconBrightness: Brightness.dark,
+      statusBarBrightness: Brightness.light,
+      systemNavigationBarColor: Ledger.bg,
+      systemNavigationBarIconBrightness: Brightness.dark,
+    ),
+  );
   // ignore: avoid_print
   print(probeSqlite());
   // ignore: avoid_print

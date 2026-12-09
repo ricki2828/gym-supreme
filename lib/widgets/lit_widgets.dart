@@ -142,14 +142,23 @@ class BigButton extends StatelessWidget {
 
 /// "Condo gym ▾".
 class GymChip extends StatelessWidget {
-  const GymChip({super.key, required this.name, this.onTap, this.dark = false});
+  const GymChip({
+    super.key,
+    required this.name,
+    this.onTap,
+    this.dark = false,
+    this.ink,
+  });
   final String name;
   final VoidCallback? onTap;
   final bool dark;
+
+  /// Overrides the label and border colour (a hero whose ink is not onColour).
+  final Color? ink;
   @override
   Widget build(BuildContext context) {
     // dark: on a dark surface (light text); otherwise on a pastel tile.
-    final fg = dark ? Lit.ink : Lit.onColour;
+    final fg = ink ?? (dark ? Lit.ink : Lit.onColour);
     return Semantics(
       button: onTap != null,
       label: onTap == null ? 'Gym: $name' : 'Gym: $name. Change gym',
@@ -169,7 +178,7 @@ class GymChip extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(
-                  color: dark ? Ledger.text3 : Lit.onColour,
+                  color: ink ?? (dark ? Ledger.text3 : Lit.onColour),
                   width: 1.5,
                 ),
               ),

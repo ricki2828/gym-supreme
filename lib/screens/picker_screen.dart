@@ -73,7 +73,7 @@ class PickerScreen extends StatelessWidget {
       days.values.where((d) => d.resting).length * 4 >= days.length * 3;
 
   Color get _pickColour => plan?.type?.colour ?? Lit.ink;
-  Color get _onPick => plan?.type?.onColour ?? Lit.onColour;
+  Color get _onPick => plan?.type?.onColour ?? Lit.onInk;
 
   MuscleGroup? _groupOf(String muscleId) {
     for (final g in MuscleGroup.picker) {
@@ -616,7 +616,7 @@ class _MinutesChips extends StatelessWidget {
               ),
               child: Text(
                 '$m MIN',
-                style: LitType.display(20, m == value ? Lit.onColour : Lit.ink),
+                style: LitType.display(20, m == value ? Lit.onInk : Lit.ink),
               ),
             ),
           ),

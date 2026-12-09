@@ -21,7 +21,7 @@ Color ledgerTypeColour(WorkoutType t) => switch (t) {
 double ledgerSide(BuildContext context) =>
     LedgerSpace.screenSide(MediaQuery.sizeOf(context).width);
 
-/// Card: `card` fill, 20 px radius, no outline, no shadow. With [onTap] the
+/// Card: `card` fill, 20 px radius, no outline, `shadowCard`. With [onTap] the
 /// whole card is one target.
 class LedgerCard extends StatelessWidget {
   const LedgerCard({
@@ -41,18 +41,24 @@ class LedgerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: margin,
-    child: Material(
-      color: color,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
+    child: DecoratedBox(
+      decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(LedgerRadius.card),
+        boxShadow: Ledger.shadowCard,
       ),
-      child: onTap == null
-          ? Padding(padding: padding, child: child)
-          : InkWell(
-              onTap: onTap,
-              child: Padding(padding: padding, child: child),
-            ),
+      child: Material(
+        color: color,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(LedgerRadius.card),
+        ),
+        child: onTap == null
+            ? Padding(padding: padding, child: child)
+            : InkWell(
+                onTap: onTap,
+                child: Padding(padding: padding, child: child),
+              ),
+      ),
     ),
   );
 }
@@ -66,24 +72,30 @@ class LedgerHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: LedgerSpace.cardGap),
-    child: Material(
-      color: Ledger.hero,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
+    child: DecoratedBox(
+      decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(LedgerRadius.hero),
+        boxShadow: Ledger.shadowCard,
       ),
-      child: onTap == null
-          ? Padding(
-              padding: const EdgeInsets.all(LedgerSpace.heroPad),
-              child: child,
-            )
-          : InkWell(
-              onTap: onTap,
-              child: Padding(
+      child: Material(
+        color: Ledger.hero,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(LedgerRadius.hero),
+        ),
+        child: onTap == null
+            ? Padding(
                 padding: const EdgeInsets.all(LedgerSpace.heroPad),
                 child: child,
+              )
+            : InkWell(
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.all(LedgerSpace.heroPad),
+                  child: child,
+                ),
               ),
-            ),
+      ),
     ),
   );
 }

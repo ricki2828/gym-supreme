@@ -298,7 +298,7 @@ class GymSetupScreen extends StatelessWidget {
                     ? 'SAVE · BODYWEIGHT ONLY'
                     : 'SAVE · $count ON THE FLOOR',
                 colour: Lit.ink,
-                ink: Lit.onColour,
+                ink: Ledger.bg,
                 height: 64,
                 fontSize: 34,
                 onTap: onSave,
@@ -363,7 +363,7 @@ class _GymCards extends StatelessWidget {
 
   Widget _card(GymView g, bool on) {
     final n = on ? kitCount : g.kit.where((k) => k != 'bodyweight').length;
-    final fg = on ? Lit.onColour : Lit.ink;
+    final fg = on ? Lit.onInk : Lit.ink;
     return Semantics(
       button: true,
       selected: on,
@@ -398,7 +398,7 @@ class _GymCards extends StatelessWidget {
                   '$n bits of kit',
                   style: LitType.body(
                     14,
-                    on ? Lit.onColour.withValues(alpha: 0.7) : Lit.inkSecondary,
+                    on ? Lit.onInk.withValues(alpha: 0.7) : Lit.inkSecondary,
                   ),
                 ),
               ],
@@ -484,16 +484,14 @@ class _KitPill extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (on) ...[
-                    const Icon(Icons.check, size: 18, color: Lit.onColour),
+                    const Icon(Icons.check, size: 18, color: Lit.onInk),
                     const SizedBox(width: 6),
                   ],
                   Text(
                     label,
                     style: LitType.body(
                       17,
-                      on
-                          ? Lit.onColour
-                          : (outline ? Lit.ink : Lit.inkSecondary),
+                      on ? Lit.onInk : (outline ? Lit.ink : Lit.inkSecondary),
                       FontWeight.w700,
                     ),
                   ),
