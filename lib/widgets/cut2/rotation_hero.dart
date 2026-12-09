@@ -114,7 +114,11 @@ class RotationHeroCard extends StatelessWidget {
                 key: const Key('today.hero.lifts'),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  color: Ledger.text.withValues(alpha: 0.45),
+                  // A well that is the opposite of the label ink: light under dark ink,
+                  // dark under white ink, so rows keep the hero's contrast.
+                  color: ink == Ledger.onZoneLight
+                      ? Ledger.text.withValues(alpha: 0.35)
+                      : Ledger.card.withValues(alpha: 0.45),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(
