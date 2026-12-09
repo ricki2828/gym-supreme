@@ -111,7 +111,11 @@ class SessionSummaryScreen extends StatelessWidget {
                             ),
                             child: Text(
                               '${view.weeklyStreak} WK STREAK',
-                              style: LitType.body(12, Ledger.text, FontWeight.w800),
+                              style: LitType.body(
+                                12,
+                                Ledger.text,
+                                FontWeight.w800,
+                              ),
                             ),
                           ),
                         ),

@@ -60,7 +60,13 @@ abstract final class Ledger {
     Color(0xFFE86A1C),
     Color(0xFFD6283B),
   ];
-  static const List<Color> zoneLabel = [onZoneLight, text, text, text, onZoneLight];
+  static const List<Color> zoneLabel = [
+    onZoneLight,
+    text,
+    text,
+    text,
+    onZoneLight,
+  ];
 }
 
 abstract final class LedgerRadius {

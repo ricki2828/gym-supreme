@@ -140,11 +140,7 @@ class RotationHeroCard extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 plan.items[i].name,
-                                style: LitType.body(
-                                  15,
-                                  ink,
-                                  FontWeight.w800,
-                                ),
+                                style: LitType.body(15, ink, FontWeight.w800),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -191,9 +187,7 @@ class RotationHeroCard extends StatelessWidget {
                       Container(
                         decoration: BoxDecoration(
                           border: Border(
-                            top: BorderSide(
-                              color: ink.withValues(alpha: 0.15),
-                            ),
+                            top: BorderSide(color: ink.withValues(alpha: 0.15)),
                           ),
                         ),
                         child: InkWell(
@@ -209,11 +203,7 @@ class RotationHeroCard extends StatelessWidget {
                               alignment: Alignment.centerLeft,
                               child: Text(
                                 '+ Add exercise',
-                                style: LitType.body(
-                                  15,
-                                  ink,
-                                  FontWeight.w800,
-                                ),
+                                style: LitType.body(15, ink, FontWeight.w800),
                               ),
                             ),
                           ),
@@ -506,10 +496,7 @@ class _MinutesChips extends StatelessWidget {
           ),
         Padding(
           padding: const EdgeInsets.only(left: 4, right: 10),
-          child: Text(
-            'min',
-            style: LitType.body(14, ink, FontWeight.w800),
-          ),
+          child: Text('min', style: LitType.body(14, ink, FontWeight.w800)),
         ),
       ],
     ),

@@ -491,9 +491,7 @@ class _KitPill extends StatelessWidget {
                     label,
                     style: LitType.body(
                       17,
-                      on
-                          ? Lit.onInk
-                          : (outline ? Lit.ink : Lit.inkSecondary),
+                      on ? Lit.onInk : (outline ? Lit.ink : Lit.inkSecondary),
                       FontWeight.w700,
                     ),
                   ),
