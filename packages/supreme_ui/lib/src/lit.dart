@@ -26,6 +26,9 @@ abstract final class Lit {
   /// Dark ink for text and icons on pastel / hero surfaces.
   static const Color onColour = Color(0xFF121417);
 
+  /// Label on a [ink] fill (selected pills, mixed-session fallbacks).
+  static const Color onInk = Ledger.bg;
+
   // Session types. Selection takes the type's colour; a mixed pick uses ink.
   static const Color push = Ledger.push;
 

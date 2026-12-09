@@ -84,7 +84,7 @@ class PostWorkoutScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final type = view.type;
     final colour = type?.colour ?? Lit.ink;
-    final onColour = type?.onColour ?? Lit.onColour;
+    final onColour = type?.onColour ?? Lit.onInk;
     final title = '${type?.label ?? 'Session'}, done'.toUpperCase();
     final lit = view.musclesLit.length;
     final delta = view.volumeDeltaPct;
@@ -275,8 +275,8 @@ class _LitCard extends StatelessWidget {
               const SizedBox(height: 8),
               Center(
                 child: BodyMap(
-                  fills: {for (final m in musclesLit) m: Lit.onColour},
-                  unlit: Ledger.text.withValues(alpha: 0.5),
+                  fills: {for (final m in musclesLit) m: ink},
+                  unlit: ink.withValues(alpha: 0.35),
                   outline: Colors.transparent,
                   width: 260,
                 ),

@@ -106,7 +106,7 @@ class _HistorySearchScreenState extends State<HistorySearchScreen> {
               label,
               style: LitType.body(
                 13,
-                on ? Lit.onColour : Lit.ink,
+                on ? Lit.onInk : Lit.ink,
                 FontWeight.w800,
               ),
             ),
