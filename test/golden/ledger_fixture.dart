@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
-/// Ledger golden surface (spec section 5): 360 logical px wide, dark, at
+/// Ledger golden surface (spec section 5): 360 logical px wide, light, at
 /// dpr 2 (physical 720 wide). [height] is 800 by default; a long scrolling
 /// screen passes a taller one so every section is built and in the picture.
 /// Resets itself when the test ends.

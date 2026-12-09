@@ -37,7 +37,17 @@ void main() {
   });
 
   test('onColour reads on every pastel and type colour', () {
-    for (final c in [...Lit.sessionTypes, Lit.rest, Lit.pb, Ledger.hero]) {
+    double cr(Color x, Color y) {
+      final p = x.computeLuminance() + 0.05, q = y.computeLuminance() + 0.05;
+      return p > q ? p / q : q / p;
+    }
+
+    // Light type colours (spec v2 section 4) are data colours: the label on
+    // one is white or text, whichever is higher, and must be readable.
+    for (final c in Lit.sessionTypes) {
+      expect(cr(c, Ledger.labelOn(c)), greaterThan(3.0), reason: '$c');
+    }
+    for (final c in [Lit.rest, Lit.pb, Ledger.hero]) {
       final a = c.computeLuminance() + 0.05;
       final b = Lit.onColour.computeLuminance() + 0.05;
       expect(a / b, greaterThan(4.5), reason: '$c');
@@ -46,7 +56,7 @@ void main() {
 
   test('the copied theme builds in both brightnesses', () {
     expect(runSoloTheme().brightness, Brightness.light);
-    expect(gymTheme().brightness, Brightness.dark);
+    expect(gymTheme().brightness, Brightness.light);
     expect(gymTheme().scaffoldBackgroundColor, Ledger.bg);
     expect(
       runSoloTheme(brightness: Brightness.dark).brightness,

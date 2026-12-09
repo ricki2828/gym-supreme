@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'ledger.dart';
 import 'theme.dart';
 
-/// LIT: Gym Supreme's colour names. The neutrals now map to the Ledger dark
+/// LIT: Gym Supreme's colour names. The neutrals map to the Ledger light
 /// tokens (ground = canvas, ink = primary text, and so on) so every existing
-/// call site goes dark at once. Five session type colours; cyan is earned:
+/// call site follows the theme. Five session type colours; cyan is earned:
 /// personal bests only, never a session type.
 ///
 /// Text or icons ON a pastel or type-colour surface use [onColour], never
-/// [ink] (which is now near-white).
+/// [ink] (which is now near-black on light, so use the label helper for dark type colours).
 abstract final class Lit {
   // Ground and ink
   static const Color ground = Ledger.bg;
@@ -22,17 +23,17 @@ abstract final class Lit {
   static const Color card = Ledger.card;
   static const Color card2 = Ledger.card2;
 
-  /// Dark ink for text and icons on pastel / type-colour / hero surfaces.
+  /// Dark ink for text and icons on pastel / hero surfaces.
   static const Color onColour = Color(0xFF121417);
 
   // Session types. Selection takes the type's colour; a mixed pick uses ink.
-  static const Color push = Color(0xFFFF6EC7);
+  static const Color push = Ledger.push;
 
   /// Mid blue, moved off ice blue: ice sat too close to PB cyan (plan 18).
-  static const Color pull = Color(0xFF6FA0FF);
-  static const Color legs = Color(0xFF8CFF5C);
-  static const Color engine = Color(0xFFB866FF);
-  static const Color core = Color(0xFFFFB78F);
+  static const Color pull = Ledger.pull;
+  static const Color legs = Ledger.legs;
+  static const Color engine = Ledger.engine;
+  static const Color core = Ledger.core;
 
   /// Rest screen: sand, deliberately none of the type colours or PB cyan, so
   /// a Pull day's rest no longer reads as the Pull set screen it follows.
@@ -42,14 +43,18 @@ abstract final class Lit {
   static const Color pb = Color(0xFF19E6FF);
   static const Color pbInk = Color(0xFF06252B);
 
+  /// PB cyan as TEXT or an icon on a white card: the fill cyan is 1.4:1
+  /// there, this is the light-ground accent (#007E93, 4.6:1).
+  static const Color pbText = Color(0xFF007E93);
+
   static const List<Color> sessionTypes = [push, pull, legs, engine, core];
 }
 
-/// Gym Supreme's app theme: the Run Supreme dark theme re-pointed at the
+/// Gym Supreme's app theme: the Run Supreme light theme re-pointed at the
 /// Ledger surfaces. Scaffold, bars, sheets, dialogs, snackbars, fields,
-/// switches and chips all come from Ledger tokens so nothing renders light.
+/// switches and chips all come from Ledger tokens.
 ThemeData gymTheme() {
-  final base = runSoloTheme(brightness: Brightness.dark);
+  final base = runSoloTheme(brightness: Brightness.light);
   final scheme = base.colorScheme.copyWith(
     primary: Ledger.text,
     onPrimary: Ledger.bg,
@@ -78,6 +83,14 @@ ThemeData gymTheme() {
     appBarTheme: base.appBarTheme.copyWith(
       backgroundColor: Ledger.bg,
       foregroundColor: Ledger.text,
+      systemOverlayStyle: const SystemUiOverlayStyle(
+        statusBarColor: Ledger.bg,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+        systemNavigationBarColor: Ledger.bg,
+        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarDividerColor: Ledger.bg,
+      ),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Ledger.card,
@@ -134,7 +147,7 @@ ThemeData gymTheme() {
     ),
     textSelectionTheme: const TextSelectionThemeData(
       cursorColor: Ledger.text,
-      selectionColor: Color(0x55B4BAC7),
+      selectionColor: Color(0x554A4F5C),
       selectionHandleColor: Ledger.text,
     ),
     switchTheme: SwitchThemeData(

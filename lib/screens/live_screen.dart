@@ -2366,7 +2366,7 @@ class _SetRail extends StatelessWidget {
   Widget _tile(int number, SetTile t) {
     final (Color fill, Color border, Color text) = switch (t) {
       SetTile.done => (Ledger.card2, Ledger.card2, Ledger.text),
-      SetTile.current => (accent, accent, Ledger.typeLabel),
+      SetTile.current => (accent, accent, Ledger.labelOn(accent)),
       SetTile.pending => (Colors.transparent, Ledger.text3, Ledger.text2),
       SetTile.skipped => (Colors.transparent, Ledger.divider, Ledger.text3),
     };

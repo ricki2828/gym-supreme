@@ -15,7 +15,7 @@ class BodyMap extends StatelessWidget {
     this.resting = const {},
     this.noKit = const {},
     this.width = 176,
-    this.unlit = Colors.white,
+    this.unlit = Ledger.card2,
     this.outline = Lit.ink,
     this.onTapMuscle,
     this.semanticLabel,
@@ -220,7 +220,7 @@ class _BodyPainter extends CustomPainter {
   final Color outline;
 
   static const Color _baseGrey = Ledger.divider;
-  static const Color _hatchGround = Color(0xFFD6FFC2);
+  static const Color _hatchGround = Color(0xFFC2E8AE);
 
   @override
   void paint(Canvas canvas, Size size) {

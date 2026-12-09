@@ -1,26 +1,25 @@
 import 'package:flutter/animation.dart';
 import 'package:flutter/painting.dart';
 
-/// Ledger: the shared dark direction for Run, Health and Gym Supreme.
-/// Source of truth: docs/design/ledger-spec.md (section 6 token table,
-/// version 1). Change the spec first, then this file. Contrast ratios for
+/// Ledger: the shared light direction for Run, Health and Gym Supreme.
+/// Source of truth: docs/design/ledger-spec.md (v2 light, sections 1-4). Change the spec first, then this file. Contrast ratios for
 /// every pair are in the spec; nothing here may be used off those pairs.
 abstract final class Ledger {
   // Surfaces
-  static const Color bg = Color(0xFF0D0F13);
-  static const Color card = Color(0xFF161921);
-  static const Color card2 = Color(0xFF1E222D);
-  static const Color divider = Color(0xFF2A2F3B);
+  static const Color bg = Color(0xFFF6F5F1);
+  static const Color card = Color(0xFFFFFFFF);
+  static const Color card2 = Color(0xFFECEDF1);
+  static const Color divider = Color(0xFFE1E3E8);
 
   // Text (AA on bg, card and card2)
-  static const Color text = Color(0xFFF3F5F8);
-  static const Color text2 = Color(0xFFB4BAC7);
-  static const Color text3 = Color(0xFF8C93A4);
+  static const Color text = Color(0xFF14161B);
+  static const Color text2 = Color(0xFF4A4F5C);
+  static const Color text3 = Color(0xFF626878);
 
   // Status
-  static const Color success = Color(0xFF5CE092);
-  static const Color warning = Color(0xFFD9A21B);
-  static const Color error = Color(0xFFFF6B6B);
+  static const Color success = Color(0xFF1B7A44);
+  static const Color warning = Color(0xFF8A6100);
+  static const Color error = Color(0xFFC42B2B);
   static const Color onZoneLight = Color(0xFFFFFFFF);
 
   // Gym hero: one pastel tile per screen, ink on it, never text on bg.
@@ -30,23 +29,37 @@ abstract final class Ledger {
 
   /// Workout-type colours: DATA ONLY (chips, chart marks, body-map fills,
   /// legend dots). Never a screen or card background. Labels on them use
-  /// [typeLabel]. Engine is #B866FF on dark (the light app's #6D3FE0 fails).
-  static const Color push = Color(0xFFFF6EC7);
-  static const Color pull = Color(0xFF6FA0FF);
-  static const Color legs = Color(0xFF8CFF5C);
-  static const Color core = Color(0xFFFFB78F);
-  static const Color engine = Color(0xFFB866FF);
-  static const Color typeLabel = Color(0xFF0D0F13);
+  /// [typeLabel]. Light set from spec v2 section 4: a 10 px dot on a card2 chip; bars and body-map use the hex.
+  static const Color push = Color(0xFFD6329A);
+  static const Color pull = Color(0xFF2F6BDB);
+  static const Color legs = Color(0xFF2E8F1F);
+  static const Color core = Color(0xFFD9702E);
+  static const Color engine = Color(0xFF7A35CC);
+  static const Color typeLabel = Color(0xFF14161B);
+
+  /// Text colour on a data colour: white or `text`, whichever contrasts more.
+  static Color labelOn(Color c) {
+    double l(Color x) => x.computeLuminance();
+    final onWhite = 1.05 / (l(c) + 0.05);
+    final onText = (l(c) + 0.05) / (l(text) + 0.05);
+    return onWhite >= onText ? onZoneLight : text;
+  }
+
+  /// Card and hero shadow (spec v2 section 1): white on bg is only 1.09:1.
+  static const List<BoxShadow> shadowCard = [
+    BoxShadow(color: Color(0x1414161B), blurRadius: 3, offset: Offset(0, 1)),
+    BoxShadow(color: Color(0x0A14161B), blurRadius: 16, offset: Offset(0, 6)),
+  ];
 
   /// Zone ramp Z1-Z5, data only. [zoneLabel] gives the text colour on each.
   static const List<Color> zones = [
     Color(0xFF2F6DB5),
     Color(0xFF2E9E5B),
-    Color(0xFFD9A21B),
+    Color(0xFFBE8500),
     Color(0xFFE86A1C),
     Color(0xFFD6283B),
   ];
-  static const List<Color> zoneLabel = [onZoneLight, bg, bg, bg, onZoneLight];
+  static const List<Color> zoneLabel = [onZoneLight, text, text, text, onZoneLight];
 }
 
 abstract final class LedgerRadius {
