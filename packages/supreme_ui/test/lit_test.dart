@@ -45,7 +45,7 @@ void main() {
     // Light type colours (spec v2 section 4) are data colours: the label on
     // one is white or text, whichever is higher, and must be readable.
     for (final c in Lit.sessionTypes) {
-      expect(cr(c, Ledger.labelOn(c)), greaterThan(3.0), reason: '$c');
+      expect(cr(c, Ledger.labelOn(c)), greaterThan(4.5), reason: '$c');
     }
     for (final c in [Lit.rest, Lit.pb, Ledger.hero]) {
       final a = c.computeLuminance() + 0.05;

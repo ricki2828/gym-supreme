@@ -37,12 +37,13 @@ abstract final class Ledger {
   static const Color engine = Color(0xFF7A35CC);
   static const Color typeLabel = Color(0xFF14161B);
 
-  /// Text colour on a data colour: white or `text`, whichever contrasts more.
+  /// Text colour on a data colour: white or black, whichever contrasts more
+  /// (Push and Legs only reach 4.5:1 with one of the two; `text` misses).
   static Color labelOn(Color c) {
-    double l(Color x) => x.computeLuminance();
-    final onWhite = 1.05 / (l(c) + 0.05);
-    final onText = (l(c) + 0.05) / (l(text) + 0.05);
-    return onWhite >= onText ? onZoneLight : text;
+    final l = c.computeLuminance();
+    final onWhite = 1.05 / (l + 0.05);
+    final onBlack = (l + 0.05) / 0.05;
+    return onWhite >= onBlack ? onZoneLight : const Color(0xFF000000);
   }
 
   /// Card and hero shadow (spec v2 section 1): white on bg is only 1.09:1.
