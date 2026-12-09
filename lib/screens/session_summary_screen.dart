@@ -180,7 +180,7 @@ class SessionSummaryScreen extends StatelessWidget {
                       key: const Key('summary.done'),
                       label: history ? 'BACK' : 'DONE',
                       colour: Ledger.text,
-                      ink: Lit.onColour,
+                      ink: Ledger.bg,
                       height: 60,
                       fontSize: 36,
                       radius: 18,

@@ -748,7 +748,7 @@ class _TodayState extends State<_Today> {
             BigButton(
               label: 'LIGHT SOMETHING UP',
               colour: Lit.ink,
-              ink: Lit.onColour,
+              ink: Ledger.bg,
               height: 72,
               fontSize: 36,
               radius: 20,
@@ -1719,7 +1719,7 @@ class _RotationHeroState extends State<RotationHero> {
   Widget _fallback() => BigButton(
     label: 'LIGHT SOMETHING UP',
     colour: Lit.ink,
-    ink: Lit.onColour,
+    ink: Ledger.bg,
     height: 72,
     fontSize: 36,
     radius: 20,

@@ -298,7 +298,7 @@ class GymSetupScreen extends StatelessWidget {
                     ? 'SAVE · BODYWEIGHT ONLY'
                     : 'SAVE · $count ON THE FLOOR',
                 colour: Lit.ink,
-                ink: Lit.onColour,
+                ink: Ledger.bg,
                 height: 64,
                 fontSize: 34,
                 onTap: onSave,

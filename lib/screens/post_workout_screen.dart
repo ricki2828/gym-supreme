@@ -214,7 +214,7 @@ class PostWorkoutScreen extends StatelessWidget {
                     child: BigButton(
                       label: 'DONE',
                       colour: Lit.ink,
-                      ink: Lit.onColour,
+                      ink: Ledger.bg,
                       height: 60,
                       fontSize: 36,
                       radius: 18,

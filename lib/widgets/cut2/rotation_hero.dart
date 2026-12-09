@@ -266,7 +266,7 @@ class RotationHeroCard extends StatelessWidget {
                 key: const Key('today.hero.start'),
                 label: 'START ${title.toUpperCase()}',
                 colour: Lit.onColour,
-                ink: Ledger.text,
+                ink: Ledger.bg,
                 height: 80,
                 fontSize: 44,
                 radius: 24,
@@ -475,7 +475,7 @@ class _MinutesChips extends StatelessWidget {
                   '$m',
                   style: LitType.body(
                     14,
-                    selected == m ? Ledger.text : Lit.onColour,
+                    selected == m ? Ledger.bg : Lit.onColour,
                     FontWeight.w800,
                   ),
                 ),
