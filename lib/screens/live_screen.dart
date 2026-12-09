@@ -315,6 +315,7 @@ class LiveScreen extends StatelessWidget {
     this.onSkipSet,
     this.onRestDelta,
     this.onRestPlanDelta,
+    this.onRestPlanSet,
     this.onSkipRest,
     this.onReorder,
     this.onDoLater,
@@ -384,6 +385,10 @@ class LiveScreen extends StatelessWidget {
   /// ±15 s on the rest planned for after this set (the set screen's THEN
   /// REST card); there is no running rest to move yet.
   final ValueChanged<int>? onRestPlanDelta;
+
+  /// F12: a preset (seconds) for the planned rest. TODO(F4 zones): the zones
+  /// layout has no preset row yet.
+  final ValueChanged<int>? onRestPlanSet;
   final VoidCallback? onSkipRest;
 
   /// Indexes within [LiveView.queue] (the current exercise is index 0).
@@ -710,7 +715,11 @@ class LiveScreen extends StatelessWidget {
                 ),
               ),
             if (!blockUi)
-              _RestPanel(seconds: view.restS, onDelta: onRestPlanDelta),
+              _RestPanel(
+                seconds: view.restS,
+                onDelta: onRestPlanDelta,
+                onPreset: onRestPlanSet,
+              ),
             if (view.atExerciseEnd && onPickNext != null)
               _WhatsNext(view: view, ink: ink, onPick: onPickNext),
             if (view.queue.length > 1 &&
@@ -2244,30 +2253,107 @@ String _trimNum(double v) => v == v.roundToDouble()
           .replaceFirst(RegExp(r'\.$'), '');
 
 class _RestPanel extends StatelessWidget {
-  const _RestPanel({required this.seconds, this.onDelta});
+  const _RestPanel({required this.seconds, this.onDelta, this.onPreset});
   final int seconds;
   final ValueChanged<int>? onDelta;
+  final ValueChanged<int>? onPreset;
   @override
   Widget build(BuildContext context) => LedgerCard(
     padding: const EdgeInsets.fromLTRB(18, 10, 12, 10),
-    child: Row(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text('THEN REST ${clock(seconds)}', style: _num(30)),
+        Row(
+          children: [
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text('THEN REST ${clock(seconds)}', style: _num(30)),
+              ),
+            ),
+            _Pill(
+              '\u221215',
+              Ledger.text,
+              onDelta == null ? null : () => onDelta!(-15),
+            ),
+            const SizedBox(width: 6),
+            _Pill(
+              '+15',
+              Ledger.text,
+              onDelta == null ? null : () => onDelta!(15),
+            ),
+          ],
+        ),
+        if (onPreset != null) ...[
+          const SizedBox(height: 8),
+          _PresetRow(
+            keyPrefix: 'rest.plan.preset',
+            current: seconds,
+            ink: Ledger.text,
+            onPick: onPreset!,
           ),
-        ),
-        _Pill(
-          '\u221215',
-          Ledger.text,
-          onDelta == null ? null : () => onDelta!(-15),
-        ),
-        const SizedBox(width: 6),
-        _Pill('+15', Ledger.text, onDelta == null ? null : () => onDelta!(15)),
+        ],
       ],
     ),
+  );
+}
+
+/// F12: 1:00 / 1:30 / 2:00 / 3:00 chips. [current] is filled.
+class _PresetRow extends StatelessWidget {
+  const _PresetRow({
+    required this.keyPrefix,
+    required this.ink,
+    required this.onPick,
+    this.current,
+    this.onHero = false,
+  });
+  static const presets = [60, 90, 120, 180];
+  final String keyPrefix;
+  final int? current;
+  final Color ink;
+  final bool onHero;
+  final ValueChanged<int> onPick;
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (final p in presets)
+        Semantics(
+          button: true,
+          selected: current == p,
+          label: 'Rest ${clock(p)}',
+          excludeSemantics: true,
+          onTap: () => onPick(p),
+          child: Material(
+            key: Key('$keyPrefix.$p'),
+            color: current == p
+                ? (onHero ? Ledger.heroInk : Ledger.text)
+                : (onHero
+                      ? Ledger.heroInk.withValues(alpha: 0.12)
+                      : Ledger.card2),
+            borderRadius: BorderRadius.circular(LedgerRadius.button),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => onPick(p),
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 52, minHeight: 48),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  clock(p),
+                  style: _body(
+                    15,
+                    current == p ? (onHero ? Ledger.hero : Colors.white) : ink,
+                    FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+    ],
   );
 }
 
@@ -2527,6 +2613,15 @@ class _RestScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (onRestDelta != null) ...[
+                    const SizedBox(height: 10),
+                    _PresetRow(
+                      keyPrefix: 'rest.preset',
+                      ink: Ledger.heroInk,
+                      onHero: true,
+                      onPick: (p) => onRestDelta!(p - left),
+                    ),
+                  ],
                   if (view.doneSets + view.leftSets > 0) ...[
                     const SizedBox(height: 12),
                     _RestSetsProgress(done: view.doneSets, left: view.leftSets),
@@ -2720,6 +2815,15 @@ class _RestScreen extends StatelessWidget {
                                 ),
                               ],
                             ),
+                            if (onRestDelta != null) ...[
+                              const SizedBox(height: 8),
+                              _PresetRow(
+                                keyPrefix: 'rest.preset',
+                                ink: Ledger.heroInk,
+                                onHero: true,
+                                onPick: (p) => onRestDelta!(p - left),
+                              ),
+                            ],
                             const SizedBox(height: 8),
                             _skip(choose: false, fontSize: 24, height: 52),
                           ],
