@@ -97,7 +97,7 @@ class RotationHeroCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(child: Text(dayLine, style: LitType.cap(12, ink))),
-                  GymChip(name: gymName, onTap: onGymTap),
+                  GymChip(name: gymName, onTap: onGymTap, ink: ink),
                 ],
               ),
               Text(
@@ -163,6 +163,7 @@ class RotationHeroCard extends StatelessWidget {
                                 key: Key(
                                   'today.hero.swap.${plan.items[i].exerciseId}',
                                 ),
+                                ink: ink,
                                 icon: Icons.swap_horiz,
                                 semantic: 'Swap ${plan.items[i].name}',
                                 onTap: () =>
@@ -173,6 +174,7 @@ class RotationHeroCard extends StatelessWidget {
                                 key: Key(
                                   'today.hero.remove.${plan.items[i].exerciseId}',
                                 ),
+                                ink: ink,
                                 icon: Icons.close,
                                 semantic: 'Remove ${plan.items[i].name}',
                                 // A plan keeps at least one lift.
@@ -290,9 +292,14 @@ class RotationHeroCard extends StatelessWidget {
                         label: editing ? 'Done shaping' : 'Swap a lift',
                         onTap: onToggleEdit!,
                         onPastel: true,
+                        ink: ink,
                       ),
                     if (onMinutes != null)
-                      _MinutesChips(selected: minutes, onPick: onMinutes!),
+                      _MinutesChips(
+                        selected: minutes,
+                        onPick: onMinutes!,
+                        ink: ink,
+                      ),
                   ],
                 ),
               ],
@@ -364,12 +371,16 @@ class HeroPill extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.onPastel = false,
+    this.ink,
   });
   final String label;
   final VoidCallback onTap;
 
   /// On a pastel tile (dark ink) rather than on the dark canvas.
   final bool onPastel;
+
+  /// Overrides the pastel ink (the hero's own label colour).
+  final Color? ink;
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
@@ -385,7 +396,7 @@ class HeroPill extends StatelessWidget {
         decoration: ShapeDecoration(
           shape: StadiumBorder(
             side: BorderSide(
-              color: onPastel ? Lit.onColour : Lit.ink,
+              color: ink ?? (onPastel ? Lit.onColour : Lit.ink),
               width: 1.5,
             ),
           ),
@@ -397,7 +408,7 @@ class HeroPill extends StatelessWidget {
             label,
             style: LitType.body(
               14,
-              onPastel ? Lit.onColour : Lit.ink,
+              ink ?? (onPastel ? Lit.onColour : Lit.ink),
               FontWeight.w800,
             ),
           ),
@@ -414,7 +425,9 @@ class _RowIcon extends StatelessWidget {
     required this.icon,
     required this.semantic,
     required this.onTap,
+    required this.ink,
   });
+  final Color ink;
   final IconData icon;
   final String semantic;
   final VoidCallback? onTap;
@@ -434,9 +447,7 @@ class _RowIcon extends StatelessWidget {
         child: Icon(
           icon,
           size: 22,
-          color: onTap == null
-              ? Lit.onColour.withValues(alpha: 0.3)
-              : Lit.onColour,
+          color: onTap == null ? ink.withValues(alpha: 0.3) : ink,
         ),
       ),
     ),
@@ -445,14 +456,19 @@ class _RowIcon extends StatelessWidget {
 
 /// "30 · 45 · 60 min": three tappable segments, the chosen one filled.
 class _MinutesChips extends StatelessWidget {
-  const _MinutesChips({required this.selected, required this.onPick});
+  const _MinutesChips({
+    required this.selected,
+    required this.onPick,
+    required this.ink,
+  });
+  final Color ink;
   final int? selected;
   final ValueChanged<int> onPick;
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 4),
     decoration: ShapeDecoration(
-      shape: StadiumBorder(side: BorderSide(color: Lit.onColour, width: 1.5)),
+      shape: StadiumBorder(side: BorderSide(color: ink, width: 1.5)),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -472,14 +488,16 @@ class _MinutesChips extends StatelessWidget {
                 constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                 alignment: Alignment.center,
                 decoration: ShapeDecoration(
-                  color: selected == m ? Lit.onColour : Colors.transparent,
+                  color: selected == m ? ink : Colors.transparent,
                   shape: const StadiumBorder(),
                 ),
                 child: Text(
                   '$m',
                   style: LitType.body(
                     14,
-                    selected == m ? Ledger.bg : Lit.onColour,
+                    selected == m
+                        ? (ink == Ledger.onZoneLight ? Lit.onColour : Ledger.bg)
+                        : ink,
                     FontWeight.w800,
                   ),
                 ),
@@ -490,7 +508,7 @@ class _MinutesChips extends StatelessWidget {
           padding: const EdgeInsets.only(left: 4, right: 10),
           child: Text(
             'min',
-            style: LitType.body(14, Lit.onColour, FontWeight.w800),
+            style: LitType.body(14, ink, FontWeight.w800),
           ),
         ),
       ],

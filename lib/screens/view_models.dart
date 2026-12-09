@@ -18,7 +18,7 @@ enum WorkoutType {
   final String label;
   final Color colour;
 
-  /// Text colour on this type's fill: white or text, whichever contrasts
+  /// Text colour on this type's fill: white or black, whichever contrasts
   /// more (the light type colours are mid-tone).
   Color get onColour => Ledger.labelOn(colour);
 }
