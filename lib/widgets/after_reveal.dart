@@ -122,8 +122,9 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
     }
     final position = Scrollable.maybeOf(context)?.position;
     if (_position != position) {
-      _position?.removeListener(_check);
-      _position = position?..addListener(_check);
+      _position?.removeListener(_checkAfterLayout);
+      // The listener runs before layout, so look once the frame has moved.
+      _position = position?..addListener(_checkAfterLayout);
     }
     // Nothing starts under the push transition or under a sheet or dialog.
     final route = ModalRoute.of(context);
@@ -186,7 +187,7 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   @override
   void dispose() {
     _skip?.removeListener(_finish);
-    _position?.removeListener(_check);
+    _position?.removeListener(_checkAfterLayout);
     _route?.removeStatusListener(_routeStatus);
     _c.dispose();
     super.dispose();
@@ -228,6 +229,8 @@ class StackIn extends StatelessWidget {
       final e = LedgerMotion.curve.transform(t);
       return Opacity(
         opacity: e,
+        // Not yet seen is still there for a screen reader.
+        alwaysIncludeSemantics: true,
         child: Transform.translate(
           offset: Offset(0, 10 * (1 - e)),
           child: child,
@@ -246,11 +249,15 @@ class CountUp extends StatelessWidget {
     this.suffix = '',
     required this.style,
     this.alignment = Alignment.centerLeft,
+    this.maxLines,
   });
   final int value;
   final String suffix;
   final TextStyle style;
   final Alignment alignment;
+
+  /// Null wraps, as plain text would.
+  final int? maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -260,14 +267,17 @@ class CountUp extends StatelessWidget {
       duration: const Duration(milliseconds: 900),
       seen: 32,
       builder: (context, t) {
-        if (t >= 1) return Text(end, style: style, maxLines: 1);
+        if (t >= 1) return Text(end, style: style, maxLines: maxLines);
         final now = (value * Curves.easeOutCubic.transform(t)).round();
         return Semantics(
           label: end,
           excludeSemantics: true,
           child: Stack(
             children: [
-              Opacity(opacity: 0, child: Text(end, style: style, maxLines: 1)),
+              Opacity(
+                opacity: 0,
+                child: Text(end, style: style, maxLines: maxLines),
+              ),
               Positioned.fill(
                 child: Align(
                   alignment: alignment,
