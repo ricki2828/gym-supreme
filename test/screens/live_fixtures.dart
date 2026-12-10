@@ -10,6 +10,8 @@ LiveView liveView({
   int? targetLoadG = 22000,
   int targetReps = 10,
   int? restLeftS,
+  int? restTotalS,
+  List<int>? platesG,
   bool allDone = false,
   double volumeKg = 0,
   LoadUnit unit = LoadUnit.kgEach,
@@ -62,6 +64,10 @@ LiveView liveView({
   atExerciseEnd: atExerciseEnd,
   elapsedS: 12 * 60 + 40,
   restLeftS: restLeftS,
+  restTotalS:
+      restTotalS ??
+      (restLeftS == null ? null : (restLeftS > restS ? restLeftS : restS)),
+  platesG: platesG,
   allDone: allDone,
   doneSets: doneSets,
   volumeKg: volumeKg,
