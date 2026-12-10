@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
@@ -11,11 +13,13 @@ import 'live_fixtures.dart';
 /// The dumbbell weight slider beside - / +, and the DONE chalk burst.
 void main() {
   final loads = <int>[];
+  final picks = <int>[];
   var done = 0;
   const slider = Key('live.load_slider');
   const burst = Key('live.done_burst');
   setUp(() {
     loads.clear();
+    picks.clear();
     done = 0;
   });
 
@@ -58,6 +62,11 @@ void main() {
                 current = liveView(loadG: g);
               });
             },
+            onSlideLoad: (g, id) async {
+              picks.add(g);
+              if (apply == true) set(() => current = liveView(loadG: g));
+              if (apply == false) set(() {});
+            },
             onPause: () {},
             onFinish: () {},
             onDone: () {
@@ -72,11 +81,11 @@ void main() {
   }
 
   /// The middle of the thumb for stop [i] of [n] (the track is inset by the
-  /// 28 dp touch overlay).
+  /// 37 dp half-width of the thumb).
   Offset thumb(WidgetTester t, int i, int n) {
     expect(find.byKey(slider), findsOneWidget);
     final r = t.getRect(find.byKey(slider));
-    return Offset(r.left + 28 + (r.width - 56) * i / (n - 1), r.center.dy);
+    return Offset(r.left + 37 + (r.width - 74) * i / (n - 1), r.center.dy);
   }
 
   Slider widgetOf(WidgetTester t) => t.widget<Slider>(find.byKey(slider));
@@ -124,19 +133,19 @@ void main() {
     });
   }
 
-  testWidgets('a drag logs once, on release, in stepper steps', (t) async {
+  testWidgets('a drag sends one weight, on release', (t) async {
     await show(t, liveView());
     final g = await t.startGesture(thumb(t, 10, 12));
     await g.moveBy(const Offset(-20, 0));
     await g.moveBy(const Offset(-600, 0));
     await t.pump();
-    expect(loads, isEmpty);
+    expect(picks, isEmpty);
     await g.up();
     await t.pumpAndSettle();
-    expect(loads, [-10]);
+    expect(picks, [2000]);
   });
 
-  testWidgets('from a typed weight off the list, steps count as + does', (
+  testWidgets('from a typed weight off the list, a drag picks a stop', (
     t,
   ) async {
     await show(t, liveView(loadG: 21000));
@@ -145,8 +154,7 @@ void main() {
     await g.moveBy(const Offset(600, 0));
     await g.up();
     await t.pumpAndSettle();
-    // 21 -> 22 -> 24.
-    expect(loads, [2]);
+    expect(picks, [24000]);
   });
 
   testWidgets('the thumb follows the drag, then the stepper', (t) async {
@@ -169,8 +177,96 @@ void main() {
     await g.moveBy(const Offset(-600, 0));
     await g.up();
     await t.pumpAndSettle();
-    expect(loads, [-10]);
+    expect(picks, [2000]);
     expect(widgetOf(t).value, 10);
+  });
+
+  /// A phone whose writes are still queued: the view never moves, the clock
+  /// rebuilds it, and everything asked for lands in order at the end.
+  Future<int> queued(WidgetTester t, List<int> drags) async {
+    final list = [for (var g = 2000; g <= 30000; g += 2000) g];
+    final ops = <int Function(int)>[];
+    late StateSetter tick;
+    t.view.physicalSize = const Size(412, 915);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: gymTheme(),
+        home: StatefulBuilder(
+          builder: (context, set) {
+            tick = set;
+            return LiveScreen(
+              zones: true,
+              view: liveView(loadStepsG: list),
+              onReps: (_) {},
+              onLoad: (d) => ops.add((g) => list[list.indexOf(g) + d]),
+              onSlideLoad: (g, id) {
+                ops.add((_) => g);
+                return Completer<void>().future;
+              },
+            );
+          },
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.bySemanticsLabel('More kilograms'));
+    var at = 10;
+    for (final to in drags) {
+      tick(() {});
+      await t.pump();
+      final r = t.getRect(find.byKey(slider));
+      final stop = (r.width - 74) / 14;
+      final g = await t.startGesture(thumb(t, at, 15));
+      final way = to > at ? 1.0 : -1.0;
+      await g.moveBy(Offset(20 * way, 0));
+      await g.moveBy(Offset((to - at) * stop, 0));
+      await g.up();
+      await t.pumpAndSettle();
+      at = to;
+    }
+    return ops.fold<int>(22000, (g, op) => op(g));
+  }
+
+  testWidgets('+ still queued, then a drag to 26: 26 is logged', (t) async {
+    expect(await queued(t, [12]), 26000);
+  });
+
+  testWidgets('a drag out and back before it lands: 22', (t) async {
+    expect(await queued(t, [12, 10]), 22000);
+  });
+
+  testWidgets('a refused Done has no burst', (t) async {
+    t.view.physicalSize = const Size(412, 915);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: gymTheme(),
+        home: LiveScreen(
+          zones: true,
+          view: liveView(),
+          onDone: () => Future.value(false),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('DONE'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 60));
+    expect(find.byKey(burst), findsNothing);
+    await t.pumpAndSettle();
+  });
+
+  testWidgets('the thumb is a 40 dp dumbbell with a 48 dp grab', (t) async {
+    await show(t, liveView());
+    final theme = SliderTheme.of(t.element(find.byKey(slider)));
+    final art = theme.thumbShape!.getPreferredSize(true, true);
+    expect(art.height, greaterThanOrEqualTo(40));
+    expect(art.width, greaterThanOrEqualTo(70));
+    final grab = theme.overlayShape!.getPreferredSize(true, true);
+    expect(grab.height, greaterThanOrEqualTo(48));
   });
 
   testWidgets('a typed weight off the list is read as typed', (t) async {
@@ -210,7 +306,7 @@ void main() {
     await show(t, liveView(), zones: false, w: 412, h: 760);
     await t.tapAt(thumb(t, 2, 12));
     await t.pumpAndSettle();
-    expect(loads, isEmpty);
+    expect(picks, isEmpty);
     final top = t.getTopLeft(find.byKey(slider)).dy;
     final g = await t.startGesture(thumb(t, 10, 12));
     await t.pump(const Duration(milliseconds: 150));
@@ -218,7 +314,7 @@ void main() {
     await g.moveBy(const Offset(0, -80));
     await g.up();
     await t.pumpAndSettle();
-    expect(loads, isEmpty);
+    expect(picks, isEmpty);
     expect(t.getTopLeft(find.byKey(slider)).dy, lessThan(top));
   });
 

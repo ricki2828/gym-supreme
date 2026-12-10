@@ -319,6 +319,7 @@ class LiveScreen extends StatelessWidget {
     this.onTypeReps,
     this.onTypeLoad,
     this.onDone,
+    this.onSlideLoad,
     this.onSkipSet,
     this.onRestDelta,
     this.onRestPlanDelta,
@@ -382,7 +383,12 @@ class LiveScreen extends StatelessWidget {
 
   /// A typed load in grams (any value, on the gym's list or not).
   final void Function(int grams, String? setId)? onTypeLoad;
-  final VoidCallback? onDone;
+
+  /// May answer a Future<bool>: false when the log was refused (no burst).
+  final Object? Function()? onDone;
+
+  /// The slider's weight for the set [setId], in grams.
+  final Future<void> Function(int grams, String? setId)? onSlideLoad;
   final VoidCallback? onSkipSet;
 
   /// ±15 s on the planned or running rest.

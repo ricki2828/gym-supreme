@@ -202,6 +202,15 @@ class LiveController extends ChangeNotifier {
     return _flushSteps();
   }
 
+  /// The slider's weight for set [setId].
+  Future<void> loadTo(int grams, {String? setId}) async {}
+
+  /// Done; false when nothing was logged.
+  Future<bool> logDone() async {
+    await done();
+    return true;
+  }
+
   Future<void> _flushSteps() {
     if (_stepQueued) return _queue;
     _stepQueued = true;

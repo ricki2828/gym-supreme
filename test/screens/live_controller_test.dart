@@ -1223,4 +1223,33 @@ void main() {
       expect(c.snapshot!.exercises[cur.current!.exercise].sets.length, n + 1);
     });
   });
+
+  test('a slid load lands after queued taps and is not typed', () async {
+    await startPush();
+    await c.load(1);
+    final id = c.snapshot!.currentSet!.setId;
+    final tap = c.load(1);
+    await c.loadTo(24000, setId: id);
+    await tap;
+    expect(c.snapshot!.currentSet!.targetLoadG, 24000);
+    expect(c.snapshot!.currentSet!.entry, isNot(eng.SetEntry.typed));
+  });
+
+  test('a slid load for a set already logged changes nothing', () async {
+    await startPush();
+    await c.load(1);
+    final id = c.snapshot!.currentSet!.setId;
+    await c.done();
+    final next = c.snapshot!.currentSet!.targetLoadG;
+    await c.loadTo(2000, setId: id);
+    expect(c.snapshot!.currentSet!.targetLoadG, next);
+  });
+
+  test('logDone says whether the set was logged', () async {
+    await startPush();
+    await c.load(1);
+    port.failNext['submitSnapshot'] = StateError('no');
+    expect(await c.logDone(), isFalse);
+    expect(await c.logDone(), isTrue);
+  });
 }
