@@ -208,7 +208,6 @@ LiveView? liveViewOf(
     lastTime: lastTimeLine(lastTime?.call(ex.exerciseId), unit),
     startingWeightG: startingWeight?.call(ex.exerciseId),
     loadStepsG: steps?.loadsG ?? const [],
-    loadStepsG: steps?.loadsG ?? const [],
     canLoadUp: steps != null && steps.next(load) != null,
     canLoadDown: steps != null && steps.prev(load) != null,
     restS: ex.restS,
