@@ -177,11 +177,13 @@ class BodySection extends StatelessWidget {
                       verdict!.headline.toUpperCase(),
                       style: LedgerType.title(),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      verdict!.detail,
-                      style: LedgerType.bodyText(Ledger.text2),
-                    ),
+                    if (verdict!.detail.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        verdict!.detail,
+                        style: LedgerType.bodyText(Ledger.text2),
+                      ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 14),

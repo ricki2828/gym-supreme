@@ -639,12 +639,10 @@ class _TodayState extends State<_Today> {
 
   /// Today without the rotation hero: what is rested.
   Widget _readiness() {
-    final st = deps.store;
-    final r = readinessOf(
+    final r = _readinessAt(
+      deps,
+      gym.id,
       deps.engine.muscleStatus(gymId: gym.id),
-      upcoming: Features.rotation && st != null
-          ? c2.loadRotation(st).upcoming
-          : const [],
     );
     return SupremeHeroCard(
       key: const Key('today.readiness'),
@@ -817,6 +815,30 @@ class _TodayState extends State<_Today> {
       ),
     );
   }
+}
+
+/// The verdict Today and Progress share, limited to what the hero can offer:
+/// the rotation's order and the types this gym has lifts for.
+Readiness _readinessAt(
+  GymDeps deps,
+  String gymId,
+  Map<String, eng.MuscleStatus> status,
+) {
+  final st = deps.store;
+  final upcoming = Features.rotation && st != null
+      ? c2.loadRotation(st).upcoming
+      : const <String>[];
+  final gym = deps.engine.gyms().where((g) => g.id == gymId).firstOrNull;
+  return readinessOf(
+    status,
+    upcoming: upcoming,
+    plannable: gym == null
+        ? null
+        : {
+            for (final id in const ['push', 'pull', 'legs', 'core'])
+              if (_heroPlan(deps, gym, id) != null) id,
+          },
+  );
 }
 
 /// Today's "Last workout" card: the newest session in one line, a tap
@@ -1334,15 +1356,10 @@ class _ProgressTabState extends State<ProgressTab> {
       return null;
     }
 
-    final store = d.store;
     return BodySection(
       muscles: bodyMusclesOf(d.catalog.muscles, status, lastTypeOf: home),
-      verdict: readinessOf(
-        status,
-        upcoming: Features.rotation && store != null
-            ? c2.loadRotation(store).upcoming
-            : const [],
-      ),
+      // Nothing to judge before the first workout.
+      verdict: (_view?.isEmpty ?? true) ? null : _readinessAt(d, gymId, status),
       collapseList: true,
       // The consistency section has the streak when the dashboard is on.
       showStreak: !Features.liftPage,
@@ -1713,10 +1730,9 @@ class _RotationHeroState extends State<RotationHero> {
     final rested = warn != null || typeResting(status, shown)
         ? null
         : daysSinceType(status, shown);
+    final ago = rested == null ? null : restedAgo(rested);
     return RotationHeroCard(
-      readyLine: rested == null
-          ? null
-          : 'Rested: last trained $rested days ago.',
+      readyLine: ago == null ? null : 'Rested: last trained $ago.',
       warning: warn == null
           ? null
           : suggest == null

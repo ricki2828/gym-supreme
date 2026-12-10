@@ -976,20 +976,37 @@ bool typeResting(Map<String, eng.MuscleStatus> status, String typeId) =>
       (m) => status[m]?.resting ?? false,
     );
 
-/// With a rotation ([upcoming], next first) this follows Today's warning: the
-/// next type, else the first one after it with nothing resting. Without one,
-/// the longest rested of Push, Pull and Legs.
+/// "today", "yesterday", "5 days ago"; null under a day for a muscle that
+/// is not resting, which only a date ahead of the clock gives.
+String? restedAgo(int days) => switch (days) {
+  < 1 => null,
+  1 => 'yesterday',
+  _ => '$days days ago',
+};
+
+/// What Today would offer. With a rotation ([upcoming], next first) it follows
+/// the hero's warning: the next type, else the first one after it with nothing
+/// resting. Engine has no muscles and is named when it is next. [plannable]
+/// (null = all) are the types this gym has lifts for. Without a rotation, the
+/// longest rested of Push, Pull and Legs.
 Readiness readinessOf(
   Map<String, eng.MuscleStatus> status, {
   List<String> upcoming = const [],
   Set<String>? plannable,
 }) {
-  var ids = [
-    for (final id in upcoming)
-      if (eng.workoutType(id)?.muscles.isNotEmpty ?? false) id,
+  if (upcoming.firstOrNull == 'engine') {
+    return const Readiness('Ready for Engine', 'Next in your rotation.');
+  }
+  final rotating = upcoming.isNotEmpty;
+  final ids = [
+    for (final id in rotating ? upcoming : const ['push', 'pull', 'legs'])
+      if ((eng.workoutType(id)?.muscles.isNotEmpty ?? false) &&
+          (plannable?.contains(id) ?? true))
+        id,
   ];
-  final rotating = ids.isNotEmpty;
-  if (!rotating) ids = const ['push', 'pull', 'legs'];
+  if (ids.isEmpty) {
+    return const Readiness('Pick muscles', 'No lifts here for your rotation.');
+  }
   String? pick;
   for (final id in ids) {
     if (typeResting(status, id)) continue;
@@ -1008,14 +1025,15 @@ Readiness readinessOf(
     );
   }
   final days = daysSinceType(status, pick);
+  final ago = days == null ? null : restedAgo(days);
+  final next = upcoming.firstOrNull;
   return Readiness(
     'Ready for ${eng.workoutType(pick)!.name}',
     [
-      days == null
-          ? 'Nothing logged for these muscles yet.'
-          : 'Last trained $days days ago.',
-      if (rotating && pick != ids.first && typeResting(status, ids.first))
-        '${eng.workoutType(ids.first)!.name} is still resting.',
+      if (days == null) 'No hard sets yet.',
+      if (ago != null) 'Last trained $ago.',
+      if (next != null && pick != next && typeResting(status, next))
+        '${eng.workoutType(next)!.name} is still resting.',
     ].join(' '),
   );
 }
