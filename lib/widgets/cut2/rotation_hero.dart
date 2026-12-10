@@ -32,7 +32,11 @@ class RotationHeroCard extends StatelessWidget {
     this.onAddItem,
     this.warning,
     this.onWarningAccept,
+    this.readyLine,
   });
+
+  /// "Rested: last trained 5 days ago." under the muscle line.
+  final String? readyLine;
 
   /// F9, shaping before Start. [onMinutes] set: the 30 / 45 / 60 min chips
   /// ([minutes] is the selected one). [onToggleEdit] set: the "Swap a lift"

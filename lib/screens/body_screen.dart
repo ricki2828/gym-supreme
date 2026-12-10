@@ -3,6 +3,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 
 import '../widgets/body_map.dart';
 import '../widgets/ledger/ledger_widgets.dart';
+import 'progress_model.dart' show Readiness;
 import 'view_models.dart';
 
 /// One muscle on the Body tab.
@@ -81,7 +82,15 @@ class BodySection extends StatelessWidget {
     required this.muscles,
     this.weeklyStreak = 0,
     this.showStreak = true,
+    this.verdict,
+    this.collapseList = false,
   });
+
+  /// Progress: the line above the map saying what to train.
+  final Readiness? verdict;
+
+  /// Progress: the per-muscle days list sits behind a tap.
+  final bool collapseList;
   final List<BodyMuscle> muscles;
   final int weeklyStreak;
   final bool showStreak;

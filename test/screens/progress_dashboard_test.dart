@@ -158,6 +158,13 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    Future<void> openSets(WidgetTester tester) async {
+      final sets = find.byKey(const Key('progress.sets'));
+      await reveal(tester, sets);
+      await tester.tap(sets);
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('dashboard on: consistency, 4-week average, groups', (
       tester,
     ) async {
@@ -168,6 +175,7 @@ void main() {
       expect(find.text('CONSISTENCY'), findsOneWidget);
       expect(find.byKey(const Key('progress.streak')), findsOneWidget);
       expect(find.byKey(const Key('progress.month')), findsOneWidget);
+      await openSets(tester);
       await reveal(tester, find.byKey(const Key('progress.group.Push')));
       expect(find.text('WEEKLY SETS BY MUSCLE'), findsOneWidget);
       expect(find.text('HARD SETS'), findsNothing);
@@ -175,7 +183,8 @@ void main() {
 
     testWidgets('dashboard off: the old list, nothing new', (tester) async {
       await pump(tester, view(sixWeeks()), dashboard: false);
-      await reveal(tester, find.text('HARD SETS'));
+      await openSets(tester);
+      await reveal(tester, find.text('LAST WK'));
       expect(find.text('CONSISTENCY'), findsNothing);
       expect(find.byKey(const Key('progress.volume.avg')), findsNothing);
     });
@@ -207,6 +216,7 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         await reveal(tester, find.byKey(const Key('progress.heatmap')));
+        await openSets(tester);
         await reveal(tester, find.byKey(const Key('progress.group.Core')));
         expect(tester.takeException(), isNull);
       });

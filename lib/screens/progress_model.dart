@@ -951,6 +951,21 @@ Future<ProgressView> buildProgressInline(ProgressInput i) async =>
 
 // ---- the lift page (F5) --------------------------------------------------
 
+// ---- readiness -----------------------------------------------------------
+
+/// What to train next, in two lines.
+class Readiness {
+  const Readiness(this.headline, this.detail);
+  final String headline;
+  final String detail;
+}
+
+/// Stub: see test/screens/readiness_test.dart.
+Readiness readinessOf(
+  Map<String, eng.MuscleStatus> status, {
+  List<String> upcoming = const [],
+}) => const Readiness('', '');
+
 /// One workout's best point on the e1RM chart.
 class LiftPoint {
   const LiftPoint({

@@ -137,6 +137,7 @@ void main() {
     onPickMuscles: () {},
     onGymTap: () {},
     onRotation: () {},
+    readyLine: 'Rested: last trained 5 days ago.',
   );
 
   testWidgets(

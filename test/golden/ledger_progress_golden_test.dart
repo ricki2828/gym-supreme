@@ -124,6 +124,34 @@ void main() {
     ),
   );
 
+  // The tab as it is in his build: body map and verdict first, dashboard on.
+  ProgressScreen tab(ProgressView v) => ProgressScreen(
+    view: v,
+    onOpenProfile: () {},
+    onOpenLift: (_) {},
+    onConfirm: (_) {},
+    showDashboard: true,
+    bodySection: const BodySection(
+      muscles: bodyMuscles,
+      verdict: Readiness('Ready for Push', 'Last trained 5 days ago.'),
+      collapseList: true,
+      showStreak: false,
+    ),
+  );
+  testWidgets(
+    'tab with body map',
+    (t) => shot(
+      t,
+      'ledger_progress_tab_body',
+      () => tab(view(typedWeeks(), profile: weighed('2026-11-20'))),
+      height: 1900,
+    ),
+  );
+  testWidgets(
+    'new user',
+    (t) => shot(t, 'ledger_progress_new_user', () => tab(view(const []))),
+  );
+
   // States the old goldens covered, at default.
   testWidgets(
     'no profile',
