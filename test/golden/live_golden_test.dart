@@ -79,10 +79,27 @@ void main() {
         targetLoadG: 62500,
         loadStepsG: [for (var g = 20000; g <= 300000; g += 2500) g],
         plateLine: 'Per side 20 + 1.25',
+        platesG: [20000, 1250],
       ),
     ),
   );
   testWidgets('rest', (t) => shot(t, 'rest', liveView(restLeftS: 75)));
+  testWidgets(
+    'rest, last seconds, on a bar',
+    (t) => shot(
+      t,
+      'rest_plates',
+      liveView(
+        name: 'Barbell bench press',
+        unit: LoadUnit.kg,
+        loadG: 112500,
+        targetLoadG: 112500,
+        restLeftS: 4,
+        plateLine: 'Per side 25 + 20 + 1.25',
+        platesG: [25000, 20000, 1250],
+      ),
+    ),
+  );
   // X1: rest used to be the Pull blue, so on a Pull day it looked like the
   // set screen it follows.
   testWidgets(
