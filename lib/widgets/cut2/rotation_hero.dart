@@ -127,9 +127,14 @@ class RotationHeroCard extends StatelessWidget {
                   GymChip(name: gymName, onTap: onGymTap, ink: ink),
                 ],
               ),
-              Text(
-                '${title.toUpperCase()} DAY',
-                style: LitType.display(64, ink),
+              // One line: a wrapped headline pushes START off the screen.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '${title.toUpperCase()} DAY',
+                  style: LitType.display(64, ink),
+                ),
               ),
               Text(
                 '$muscleLine  ·  $n ${n == 1 ? 'lift' : 'lifts'} · '
