@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../widgets/after_reveal.dart';
 import '../widgets/body_map.dart';
 import '../widgets/lit_widgets.dart';
 import 'post_workout_screen.dart' show PbView;
@@ -80,121 +81,158 @@ class SessionSummaryScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: _Dark.ground,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          header,
-                          style: LitType.cap(12, _Dark.muted),
+      body: AfterReveal(
+        enabled: !history,
+        child: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            header,
+                            style: LitType.cap(12, _Dark.muted),
+                          ),
                         ),
-                      ),
-                      if (view.weeklyStreak > 0)
-                        Semantics(
-                          label: '${view.weeklyStreak} week streak',
-                          excludeSemantics: true,
-                          child: Container(
-                            margin: const EdgeInsets.only(left: 8),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              border: Border.all(color: colour),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              '${view.weeklyStreak} WK STREAK',
-                              style: LitType.body(
-                                12,
-                                Ledger.text,
-                                FontWeight.w800,
+                        if (view.weeklyStreak > 0)
+                          Semantics(
+                            label: '${view.weeklyStreak} week streak',
+                            excludeSemantics: true,
+                            child: Container(
+                              margin: const EdgeInsets.only(left: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                border: Border.all(color: colour),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                '${view.weeklyStreak} WK STREAK',
+                                style: LitType.body(
+                                  12,
+                                  Ledger.text,
+                                  FontWeight.w800,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(title, style: LitType.display(46, colour)),
-                  if (history) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      '$date ${d.year}',
-                      style: LitType.cap(13, _Dark.muted),
+                      ],
                     ),
-                  ],
-                  const SizedBox(height: 12),
-                  _Verdict(text: view.verdict, emphasis: view.verdictEmphasis),
-                  const SizedBox(height: 14),
-                  _StatsCard(view: view, delta: delta),
-                  ?ghostTotal,
-                  const SizedBox(height: 12),
-                  _EmphasisCard(view: view, colour: colour),
-                  const SizedBox(height: 22),
-                  Text('KEY INSIGHTS', style: LitType.cap(11, _Dark.muted)),
-                  const SizedBox(height: 10),
-                  _RestCard(rest: view.rest),
-                  const SizedBox(height: 10),
-                  _PbCard(pbs: view.pbs),
-                  const SizedBox(height: 10),
-                  _TopSetCard(
-                    topSet: view.topSet,
-                    liftName: view.topSetLiftName,
-                    missing: view.topSetMissing,
-                  ),
-                  const SizedBox(height: 10),
-                  _TrendsCard(view: view),
-                  const SizedBox(height: 16),
-                  _WeekChips(weekTypes: view.weekTypes),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Row(
-                children: [
-                  if (onShare != null) ...[
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: onShare,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(60),
-                          side: const BorderSide(color: _Dark.muted, width: 2),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                        ),
-                        child: Text(
-                          'Share',
-                          style: LitType.body(17, _Dark.text, FontWeight.w700),
-                        ),
+                    const SizedBox(height: 6),
+                    Text(title, style: LitType.display(46, colour)),
+                    if (history) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        '$date ${d.year}',
+                        style: LitType.cap(13, _Dark.muted),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    _Verdict(
+                      text: view.verdict,
+                      emphasis: view.verdictEmphasis,
+                    ),
+                    const SizedBox(height: 14),
+                    StackIn(
+                      id: 'stats',
+                      child: _StatsCard(view: view, delta: delta),
+                    ),
+                    ?ghostTotal,
+                    const SizedBox(height: 12),
+                    StackIn(
+                      id: 'emphasis',
+                      delay: const Duration(milliseconds: 60),
+                      child: _EmphasisCard(view: view, colour: colour),
+                    ),
+                    const SizedBox(height: 22),
+                    Text('KEY INSIGHTS', style: LitType.cap(11, _Dark.muted)),
+                    const SizedBox(height: 10),
+                    StackIn(
+                      id: 'rest',
+                      child: _RestCard(rest: view.rest),
+                    ),
+                    const SizedBox(height: 10),
+                    StackIn(
+                      id: 'pbs',
+                      child: view.pbs.isEmpty
+                          ? _PbCard(pbs: view.pbs)
+                          : BestRing(child: _PbCard(pbs: view.pbs)),
+                    ),
+                    const SizedBox(height: 10),
+                    StackIn(
+                      id: 'topSet',
+                      child: _TopSetCard(
+                        topSet: view.topSet,
+                        liftName: view.topSetLiftName,
+                        missing: view.topSetMissing,
                       ),
                     ),
-                    const SizedBox(width: 12),
-                  ],
-                  Expanded(
-                    child: BigButton(
-                      key: const Key('summary.done'),
-                      label: history ? 'BACK' : 'DONE',
-                      colour: Ledger.text,
-                      ink: Ledger.bg,
-                      height: 60,
-                      fontSize: 36,
-                      radius: 18,
-                      onTap: onDone,
+                    const SizedBox(height: 10),
+                    StackIn(
+                      id: 'trends',
+                      child: _TrendsCard(view: view),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 16),
+                    StackIn(
+                      id: 'week',
+                      child: _WeekChips(weekTypes: view.weekTypes),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Row(
+                  children: [
+                    if (onShare != null) ...[
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: onShare,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(60),
+                            side: const BorderSide(
+                              color: _Dark.muted,
+                              width: 2,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                          ),
+                          child: Text(
+                            'Share',
+                            style: LitType.body(
+                              17,
+                              _Dark.text,
+                              FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: BigButton(
+                        key: const Key('summary.done'),
+                        label: history ? 'BACK' : 'DONE',
+                        colour: Ledger.text,
+                        ink: Ledger.bg,
+                        height: 60,
+                        fontSize: 36,
+                        radius: 18,
+                        onTap: onDone,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -290,6 +328,7 @@ class _StatsCard extends StatelessWidget {
             child: _Stat(
               label: 'VOLUME',
               value: hasVolume ? thousands(view.volumeKg.round()) : '—',
+              count: hasVolume ? view.volumeKg.round() : null,
               note: note,
             ),
           ),
@@ -309,10 +348,14 @@ class _Stat extends StatelessWidget {
     required this.label,
     required this.value,
     this.note,
+    this.count,
     this.end = false,
   });
   final String label;
   final String value;
+
+  /// Set on the total weight: [value] counts up to it.
+  final int? count;
   final String? note;
   final bool end;
 
@@ -333,11 +376,9 @@ class _Stat extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: align,
-          child: Text(
-            value,
-            style: LitType.display(38, _Dark.text),
-            maxLines: 1,
-          ),
+          child: count == null
+              ? Text(value, style: LitType.display(38, _Dark.text), maxLines: 1)
+              : CountUp(value: count!, style: LitType.display(38, _Dark.text)),
         ),
         if (note != null)
           Text(
@@ -384,11 +425,15 @@ class _EmphasisCard extends StatelessWidget {
           Text(heading, style: LitType.display(30, _Dark.text)),
           const SizedBox(height: 12),
           Center(
-            child: BodyMap(
+            child: LightUp(
               fills: fills,
               unlit: _Dark.unlit,
-              outline: _Dark.line,
-              width: 250,
+              builder: (lit) => BodyMap(
+                fills: lit,
+                unlit: _Dark.unlit,
+                outline: _Dark.line,
+                width: 250,
+              ),
             ),
           ),
           const SizedBox(height: 4),
@@ -413,12 +458,16 @@ class _EmphasisCard extends StatelessWidget {
               style: LitType.cap(11, _Dark.muted),
             ),
             const SizedBox(height: 8),
-            for (final s in rows) ...[
-              _ShareRow(
-                share: s,
-                colour: s.isOther
-                    ? _Dark.other
-                    : colour.withValues(alpha: _shareAlpha(s.pct, top)),
+            for (final (i, s) in rows.indexed) ...[
+              StackIn(
+                id: 'share$i',
+                delay: Duration(milliseconds: 60 * i),
+                child: _ShareRow(
+                  share: s,
+                  colour: s.isOther
+                      ? _Dark.other
+                      : colour.withValues(alpha: _shareAlpha(s.pct, top)),
+                ),
               ),
               const SizedBox(height: 8),
             ],
