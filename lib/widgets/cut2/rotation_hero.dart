@@ -113,6 +113,12 @@ class RotationHeroCard extends StatelessWidget {
                 '${plan.minutes} min',
                 style: LitType.body(15, ink, FontWeight.w700),
               ),
+              if (readyLine != null)
+                Text(
+                  readyLine!,
+                  key: const Key('today.hero.ready'),
+                  style: LitType.body(15, ink, FontWeight.w800),
+                ),
               const SizedBox(height: 12),
               Container(
                 key: const Key('today.hero.lifts'),
@@ -343,12 +349,6 @@ class RotationHeroCard extends StatelessWidget {
                       onTap: onRotation!,
                     ),
                 ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Picking muscles is the exception. The rotation moves on '
-                'when you finish.',
-                style: LitType.body(13, Lit.inkSecondary),
               ),
             ],
           ),

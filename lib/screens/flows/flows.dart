@@ -631,6 +631,28 @@ class _TodayState extends State<_Today> {
   VoidCallback? get onOpenNotificationSettings =>
       widget.onOpenNotificationSettings;
 
+  /// Today without the rotation hero: what is rested.
+  Widget _readiness() {
+    final st = deps.store;
+    final r = readinessOf(
+      deps.engine.muscleStatus(gymId: gym.id),
+      upcoming: Features.rotation && st != null
+          ? c2.loadRotation(st).upcoming
+          : const [],
+    );
+    return LedgerCard(
+      key: const Key('today.readiness'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(r.headline.toUpperCase(), style: LedgerType.displayS()),
+          const SizedBox(height: 4),
+          Text(r.detail, style: LedgerType.bodyText(Ledger.text2)),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final newest = deps.engine.history(limit: 1);
@@ -742,6 +764,7 @@ class _TodayState extends State<_Today> {
             ),
             const SizedBox(height: 16),
           ],
+          if (hero == null && p == null && last != null) _readiness(),
           if (hero != null)
             hero
           else
@@ -1299,8 +1322,18 @@ class _ProgressTabState extends State<ProgressTab> {
       return null;
     }
 
+    final store = d.store;
     return BodySection(
       muscles: bodyMusclesOf(d.catalog.muscles, status, lastTypeOf: home),
+      verdict: readinessOf(
+        status,
+        upcoming: Features.rotation && store != null
+            ? c2.loadRotation(store).upcoming
+            : const [],
+      ),
+      collapseList: true,
+      // The consistency section has the streak when the dashboard is on.
+      showStreak: !Features.liftPage,
       // One streak rule, shared with the Progress consistency section.
       weeklyStreak: bodyStreakOf(
         d.store?.workouts() ?? const [],
@@ -1663,7 +1696,15 @@ class _RotationHeroState extends State<RotationHero> {
     final suggest = warn?.suggestId == null
         ? null
         : eng.workoutType(warn!.suggestId!)?.name;
+    // Say the rest only when nothing in this type is resting.
+    final status = _engine.muscleStatus(gymId: widget.gym.id);
+    final rested = warn != null || typeResting(status, shown)
+        ? null
+        : daysSinceType(status, shown);
     return RotationHeroCard(
+      readyLine: rested == null
+          ? null
+          : 'Rested: last trained $rested days ago.',
       warning: warn == null
           ? null
           : suggest == null

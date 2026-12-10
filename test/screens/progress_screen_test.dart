@@ -342,7 +342,7 @@ void main() {
     tester,
   ) async {
     await pumpScreen(tester, view(sixWeeks(), legacyG: 85000));
-    expect(find.text('ADD A DATED WEIGH-IN'), findsOneWidget);
+    expect(find.textContaining('bodyweight has no date'), findsOneWidget);
   });
 
   group('Progress tab over the engine', () {
@@ -526,6 +526,12 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('progress.noProfile')), findsNothing);
+      // The lifts sit under the body map.
+      await tester.scrollUntilVisible(
+        find.textContaining('× bodyweight').first,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.textContaining('× bodyweight'), findsWidgets);
     });
 

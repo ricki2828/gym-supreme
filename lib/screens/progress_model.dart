@@ -960,11 +960,64 @@ class Readiness {
   final String detail;
 }
 
-/// Stub: see test/screens/readiness_test.dart.
+/// Whole days since any of [typeId]'s muscles was trained; null = never.
+int? daysSinceType(Map<String, eng.MuscleStatus> status, String typeId) {
+  int? best;
+  for (final m in eng.workoutType(typeId)?.muscles ?? const <String>[]) {
+    final d = status[m]?.daysSince;
+    if (d != null && (best == null || d < best)) best = d;
+  }
+  return best;
+}
+
+/// True when any of [typeId]'s muscles is resting (the engine's 48 h rule).
+bool typeResting(Map<String, eng.MuscleStatus> status, String typeId) =>
+    (eng.workoutType(typeId)?.muscles ?? const <String>[]).any(
+      (m) => status[m]?.resting ?? false,
+    );
+
+/// With a rotation ([upcoming], next first) this follows Today's warning: the
+/// next type, else the first one after it with nothing resting. Without one,
+/// the longest rested of Push, Pull and Legs.
 Readiness readinessOf(
   Map<String, eng.MuscleStatus> status, {
   List<String> upcoming = const [],
-}) => const Readiness('', '');
+}) {
+  var ids = [
+    for (final id in upcoming)
+      if (eng.workoutType(id)?.muscles.isNotEmpty ?? false) id,
+  ];
+  final rotating = ids.isNotEmpty;
+  if (!rotating) ids = const ['push', 'pull', 'legs'];
+  String? pick;
+  for (final id in ids) {
+    if (typeResting(status, id)) continue;
+    if (pick == null) {
+      pick = id;
+    } else if (!rotating &&
+        (daysSinceType(status, id) ?? 1 << 30) >
+            (daysSinceType(status, pick) ?? 1 << 30)) {
+      pick = id;
+    }
+  }
+  if (pick == null) {
+    return const Readiness(
+      'Rest day',
+      'Each workout has a muscle trained in the last 48 h.',
+    );
+  }
+  final days = daysSinceType(status, pick);
+  return Readiness(
+    'Ready for ${eng.workoutType(pick)!.name}',
+    [
+      days == null
+          ? 'Nothing logged for these muscles yet.'
+          : 'Last trained $days days ago.',
+      if (rotating && pick != ids.first && typeResting(status, ids.first))
+        '${eng.workoutType(ids.first)!.name} is still resting.',
+    ].join(' '),
+  );
+}
 
 /// One workout's best point on the e1RM chart.
 class LiftPoint {

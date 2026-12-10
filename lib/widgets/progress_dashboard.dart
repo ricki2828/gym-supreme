@@ -195,11 +195,7 @@ class MuscleSetsSection extends StatelessWidget {
     children: [
       const LedgerSection(
         'WEEKLY SETS BY MUSCLE',
-        sub:
-            'Hard sets: this week, and the average of up to 4 weeks before. '
-            'Target $weeklySetTarget a week for the big muscles; a dot marks '
-            'one that is under. A set counts in full for every muscle it '
-            'works, secondary ones too.',
+        sub: 'Dot: averaging under $weeklySetTarget a week',
       ),
       for (final g in groups)
         LedgerCard(
