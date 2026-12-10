@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../widgets/dumbbell_slider.dart';
 import '../widgets/ledger/ledger_widgets.dart';
 import '../widgets/lit_widgets.dart';
 import 'view_models.dart';
@@ -616,6 +617,8 @@ class LiveScreen extends StatelessWidget {
         ? 'First time here. Pick a starting weight; '
               'the app remembers it.'
         : (view.lastTime ?? 'No history at this gym yet.');
+    final slider = blockUi ? null : _loadSlider();
+    final beside = _sliderBesideStepper(context);
     return Scaffold(
       backgroundColor: Ledger.bg,
       bottomNavigationBar: _finishBar(context),
@@ -686,6 +689,7 @@ class LiveScreen extends StatelessWidget {
                           style: _body(16, Ledger.heroInk, FontWeight.w800),
                         ),
                       ],
+                      if (beside) ?slider,
                     ],
                     const SizedBox(height: 10),
                     Text(
@@ -697,20 +701,21 @@ class LiveScreen extends StatelessWidget {
                     _withVoice(
                       context,
                       96,
-                      BigButton(
-                        label: 'DONE',
-                        sub: _doneSub(),
-                        colour: Ledger.heroInk,
-                        ink: Ledger.hero,
-                        subColour: Ledger.hero,
-                        height: 96,
-                        fontSize: 64,
-                        radius: LedgerRadius.button,
-                        onTap: view.coldStart && view.loadG == null
-                            ? null
-                            : onDone,
+                      Builder(
+                        builder: (button) => BigButton(
+                          label: 'DONE',
+                          sub: _doneSub(),
+                          colour: Ledger.heroInk,
+                          ink: Ledger.hero,
+                          subColour: Ledger.hero,
+                          height: 96,
+                          fontSize: 64,
+                          radius: LedgerRadius.button,
+                          onTap: _doneTap(button),
+                        ),
                       ),
                     ),
+                    if (!beside) ?slider,
                   ],
                 ),
               ),
@@ -834,6 +839,41 @@ class LiveScreen extends StatelessWidget {
           },
   );
 
+  /// The dumbbell slider for the current set, wherever the weight stepper is;
+  /// null with fewer than two weights to slide between.
+  Widget? _loadSlider() {
+    final loaded = view.unit == LoadUnit.kg || view.unit == LoadUnit.kgEach;
+    if (!loaded || onLoad == null || view.loadStepsG.length < 2) return null;
+    final each = view.unit == LoadUnit.kgEach ? ' each hand' : '';
+    return LoadSlider(
+      // A new set starts a new slider: a drag never carries over.
+      key: ValueKey('slider ${view.setId} ${view.exerciseName}'),
+      loadsG: view.loadStepsG,
+      loadG: view.loadG,
+      label: (g) => '${kg(g)} kg',
+      spoken: (g) => '${kg(g)} kilograms$each',
+      onSteps: onLoad,
+    );
+  }
+
+  /// A tall phone has room for the slider under the stepper. On a short one
+  /// or with big text it goes under DONE, so DONE stays where it was.
+  static bool _sliderBesideStepper(BuildContext context) =>
+      MediaQuery.sizeOf(context).height -
+              MediaQuery.paddingOf(context).vertical >=
+          740 &&
+      MediaQuery.textScalerOf(context).scale(10) <= 11.5;
+
+  /// DONE, then the chalk burst: the set is logged before anything is drawn.
+  VoidCallback? _doneTap(BuildContext button) {
+    final done = onDone;
+    if (done == null || (view.coldStart && view.loadG == null)) return null;
+    return () {
+      done();
+      showDoneBurst(button);
+    };
+  }
+
   // ---- F4: the set screen in zones -----------------------------------------
 
   Future<void> _discardFromMenu(BuildContext context) async {
@@ -861,6 +901,8 @@ class LiveScreen extends StatelessWidget {
     final tight =
         MediaQuery.sizeOf(context).height < 620 &&
         MediaQuery.textScalerOf(context).scale(10) > 11.5;
+    final slider = blockUi ? null : _loadSlider();
+    final beside = _sliderBesideStepper(context);
     final nameSize = view.exerciseName.length > 18
         ? (tight ? 28.0 : 32.0)
         : (tight ? 34.0 : 44.0);
@@ -960,26 +1002,28 @@ class LiveScreen extends StatelessWidget {
                                   FontWeight.w800,
                                 ),
                               ),
+                            if (beside) ?slider,
                           ],
                           ?setExtra,
                           SizedBox(height: tight ? 8 : 12),
                           _withVoice(
                             context,
                             tight ? 72 : 96,
-                            BigButton(
-                              label: 'DONE',
-                              sub: _doneSub(),
-                              colour: Ledger.heroInk,
-                              ink: Ledger.hero,
-                              subColour: Ledger.hero,
-                              height: tight ? 72 : 96,
-                              fontSize: tight ? 48 : 64,
-                              radius: LedgerRadius.button,
-                              onTap: view.coldStart && view.loadG == null
-                                  ? null
-                                  : onDone,
+                            Builder(
+                              builder: (button) => BigButton(
+                                label: 'DONE',
+                                sub: _doneSub(),
+                                colour: Ledger.heroInk,
+                                ink: Ledger.hero,
+                                subColour: Ledger.hero,
+                                height: tight ? 72 : 96,
+                                fontSize: tight ? 48 : 64,
+                                radius: LedgerRadius.button,
+                                onTap: _doneTap(button),
+                              ),
                             ),
                           ),
+                          if (!beside) ?slider,
                         ],
                       ),
                     ),

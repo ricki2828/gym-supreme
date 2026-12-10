@@ -8,6 +8,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 import '../screens/fixtures.dart';
 import '../screens/live_fixtures.dart';
 import '../screens/planner_fixtures.dart';
+import '../support/dumbbell_art.dart';
 
 /// Live logging goldens against b-live.png (condo kit: dumbbells, no plate
 /// line; plate math is phase 2).
@@ -50,6 +51,7 @@ void main() {
         ),
       ),
     );
+    await loadDumbbell(tester);
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(LiveScreen),

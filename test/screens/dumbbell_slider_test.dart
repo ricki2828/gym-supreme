@@ -60,11 +60,11 @@ void main() {
   }
 
   /// The middle of the thumb for stop [i] of [n] (the track is inset by the
-  /// 24 dp touch overlay).
+  /// 28 dp touch overlay).
   Offset thumb(WidgetTester t, int i, int n) {
     expect(find.byKey(slider), findsOneWidget);
     final r = t.getRect(find.byKey(slider));
-    return Offset(r.left + 24 + (r.width - 48) * i / (n - 1), r.center.dy);
+    return Offset(r.left + 28 + (r.width - 56) * i / (n - 1), r.center.dy);
   }
 
   Slider widgetOf(WidgetTester t) => t.widget<Slider>(find.byKey(slider));
@@ -115,7 +115,7 @@ void main() {
   testWidgets('a drag logs once, on release, in stepper steps', (t) async {
     await show(t, liveView());
     final g = await t.startGesture(thumb(t, 10, 12));
-    await g.moveBy(const Offset(-40, 0));
+    await g.moveBy(const Offset(-20, 0));
     await g.moveBy(const Offset(-600, 0));
     await t.pump();
     expect(loads, isEmpty);
@@ -129,7 +129,7 @@ void main() {
   ) async {
     await show(t, liveView(loadG: 21000));
     final g = await t.startGesture(thumb(t, 9, 12));
-    await g.moveBy(const Offset(40, 0));
+    await g.moveBy(const Offset(20, 0));
     await g.moveBy(const Offset(600, 0));
     await g.up();
     await t.pumpAndSettle();
@@ -162,7 +162,7 @@ void main() {
           SliderTheme.of(t.element(find.byKey(slider))).thumbShape!
               as DumbbellThumbShape;
       final g = await t.startGesture(thumb(t, 10, 12));
-      await g.moveBy(const Offset(-40, 0));
+      await g.moveBy(const Offset(-20, 0));
       await g.moveBy(const Offset(-40, 0));
       await t.pump();
       await t.pump(const Duration(milliseconds: 150));

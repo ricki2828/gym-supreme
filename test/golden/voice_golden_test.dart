@@ -5,6 +5,7 @@ import 'package:gym_supreme/screens/voice_hold.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/live_fixtures.dart';
+import '../support/dumbbell_art.dart';
 import 'ledger_fixture.dart';
 
 /// V-ui goldens: the set screen with HOLD TO SAY (default, 1.3x, reduce
@@ -54,6 +55,7 @@ void main() {
   }) async {
     ledgerPhone(tester, textScale: textScale, height: height, width: width);
     await tester.pumpWidget(ledgerWrap(home, reduceMotion: reduce));
+    await loadDumbbell(tester);
     await tester.pump(const Duration(milliseconds: 50));
     expect(tester.takeException(), isNull);
     await expectLater(
