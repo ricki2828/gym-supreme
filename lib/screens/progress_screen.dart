@@ -70,9 +70,11 @@ class ProgressScreen extends StatelessWidget {
         child: Text(
           'Strength is an estimated one-rep max (Epley) from sets of 1 to 10 '
           'reps in the last 90 days; 11-12 reps are marked rough.\n\n'
-          'Volume is kg × reps.\n\n'
+          'Volume is kg × reps. Recent average and AVG cover up to 4 weeks '
+          'before this one.\n\n'
           'A hard set counts in full for every muscle it works, secondary '
-          'ones too.\n\n'
+          'ones too. The weekly target of $weeklySetTarget is for the big muscles '
+          'only.\n\n'
           'A streak week has 2 or more sessions.\n\n'
           'A muscle is resting for 48 hours after it is trained hard.',
           style: LedgerType.bodyText(Ledger.text2),

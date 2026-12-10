@@ -10,6 +10,7 @@ import 'package:gym_supreme/screens/history_screen.dart';
 import 'package:gym_supreme/screens/lift_detail_screen.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/progress_model.dart';
+import 'package:gym_supreme/widgets/disclosure.dart';
 import 'package:gym_supreme/screens/picker_screen.dart';
 import 'package:gym_supreme/screens/post_workout_screen.dart';
 import 'package:gym_supreme/screens/starting_weights_screen.dart';
@@ -138,6 +139,15 @@ void main() {
           onGymTap: noop,
           onRotation: noop,
         ),
+      ),
+    ),
+    // A collapsed detail row (Progress: sets by muscle, every muscle).
+    'disclosure': const Scaffold(
+      body: Disclosure(
+        rowKey: Key('d'),
+        title: 'Sets by muscle',
+        summary: 'This week',
+        child: SizedBox(),
       ),
     ),
     // F5: the lift page (range chips, show more, left-out toggle).

@@ -148,7 +148,7 @@ void main() {
       t,
       'ledger_progress_tab_body',
       () => tab(view(typedWeeks(), profile: weighed('2026-11-20'))),
-      height: 1900,
+      height: 2400,
     ),
   );
   testWidgets(

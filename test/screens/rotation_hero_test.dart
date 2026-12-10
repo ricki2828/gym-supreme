@@ -15,6 +15,7 @@ import 'package:gym_supreme/widgets/cut2/rotation_hero.dart';
 
 import 'fixtures.dart';
 import 'flaky_port.dart';
+import 'progress_fixtures.dart' as pf;
 
 /// F1: Today leads with the rotation's next workout. The flow tests need
 /// `--dart-define=GS_FEATURES=all` (CI runs the suite both ways); the card
@@ -132,6 +133,38 @@ void main() {
         expect(find.text(i.name), findsWidgets);
       }
       expect(find.text('LIGHT SOMETHING UP'), findsNothing);
+    }, skip: skip);
+
+    /// A finished push workout [ago] before now.
+    void pushed(Duration ago) {
+      final at = now - ago.inMilliseconds;
+      store.upsertWorkout(
+        eng.WorkoutRecord(
+          uuid: 'p',
+          gymId: engine.gyms().single.id,
+          typeId: 'push',
+          startedAtMs: at - 3600000,
+          endedAtMs: at,
+          tzOffsetMin: 480,
+          sets: [
+            for (var i = 1; i <= 3; i++)
+              pf.set('barbell-bench-press-medium-grip', i, 40, 8),
+          ],
+        ),
+      );
+    }
+
+    testWidgets('a rested type says when it was last trained', (tester) async {
+      pushed(const Duration(days: 5));
+      await pumpRoot(tester);
+      expect(find.text('Rested: last trained 5 days ago.'), findsOneWidget);
+    }, skip: skip);
+
+    testWidgets('a resting type: the warning, no ready line', (tester) async {
+      pushed(const Duration(hours: 20));
+      await pumpRoot(tester);
+      expect(find.byKey(const Key('today.hero.warning')), findsOneWidget);
+      expect(find.byKey(const Key('today.hero.ready')), findsNothing);
     }, skip: skip);
 
     testWidgets('START goes straight to the live screen', (tester) async {
