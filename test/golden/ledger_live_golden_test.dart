@@ -519,8 +519,8 @@ void main() {
 
   // Typed (Push) classic set screen with the ADD TIMER action in frame.
   for (final (suffix, scale, height) in [
-    ('default', 1.0, 1400.0),
-    ('1_3x', 1.3, 1700.0),
+    ('default', 1.0, 1500.0),
+    ('1_3x', 1.3, 1800.0),
   ]) {
     testWidgets(
       'ledger_live_set_add_timer $suffix',
