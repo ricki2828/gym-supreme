@@ -32,6 +32,13 @@ void main() {
     } else {
       await tester.pumpAndSettle();
     }
+    // Asset art decodes outside fake time; without this it is a blank box.
+    await tester.runAsync(() async {
+      for (final e in find.byType(Image).evaluate()) {
+        await precacheImage((e.widget as Image).image, e);
+      }
+    });
+    if (!reduce) await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await expectLater(
       find.byWidget(home),
@@ -164,6 +171,7 @@ void main() {
         ],
         detail: 'Nothing logged for these muscles yet.',
       ),
+      height: 1000,
     ),
   );
 
