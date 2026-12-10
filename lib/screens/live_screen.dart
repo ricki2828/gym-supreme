@@ -385,7 +385,7 @@ class LiveScreen extends StatelessWidget {
   final void Function(int grams, String? setId)? onTypeLoad;
 
   /// May answer a `Future<bool>`: false when the log was refused (no burst).
-  final Object? Function()? onDone;
+  final FutureOr<void> Function()? onDone;
 
   /// The slider's weight for the set [setId], in grams.
   final Future<void> Function(int grams, String? setId)? onSlideLoad;
@@ -880,7 +880,7 @@ class LiveScreen extends StatelessWidget {
     return () {
       // Measured before the log swaps the screen; shown once it is accepted.
       final burst = doneBurst(button);
-      final logged = done();
+      final FutureOr<void> logged = done();
       HapticFeedback.mediumImpact();
       if (logged is Future<bool>) {
         logged.then((ok) {
