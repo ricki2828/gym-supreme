@@ -168,7 +168,12 @@ class LiveView {
     this.volumeKg = 0,
     this.leftSets = 0,
     this.plateLine,
+    this.loadStepsG = const [],
   });
+
+  /// The gym's loads for this lift in grams, ascending: what - / + walk, and
+  /// the stops of the dumbbell slider. Empty: no slider.
+  final List<int> loadStepsG;
 
   /// Per-side plates for the current barbell load ("Per side 20 + 1.25"), or
   /// null: not a barbell lift, or plate math is off (0.3 P1).

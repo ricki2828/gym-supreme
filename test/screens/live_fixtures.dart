@@ -27,7 +27,10 @@ LiveView liveView({
   int restS = 90,
   String? justDone,
   List<PlanItem>? queue,
+  List<int>? loadStepsG,
 }) => LiveView(
+  // The condo dumbbells, 2 to 24 kg by 2.
+  loadStepsG: loadStepsG ?? [for (var g = 2000; g <= 24000; g += 2000) g],
   timerBlock: timerBlock,
   plateLine: plateLine,
   startingWeightG: startingWeightG,
