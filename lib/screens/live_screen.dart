@@ -384,7 +384,7 @@ class LiveScreen extends StatelessWidget {
   /// A typed load in grams (any value, on the gym's list or not).
   final void Function(int grams, String? setId)? onTypeLoad;
 
-  /// May answer a Future<bool>: false when the log was refused (no burst).
+  /// May answer a `Future<bool>`: false when the log was refused (no burst).
   final Object? Function()? onDone;
 
   /// The slider's weight for the set [setId], in grams.
@@ -850,7 +850,9 @@ class LiveScreen extends StatelessWidget {
   /// null with fewer than two weights to slide between.
   Widget? _loadSlider() {
     final loaded = view.unit == LoadUnit.kg || view.unit == LoadUnit.kgEach;
-    if (!loaded || onLoad == null || view.loadStepsG.length < 2) return null;
+    final slide = onSlideLoad;
+    if (!loaded || onLoad == null || slide == null) return null;
+    if (view.loadStepsG.length < 2) return null;
     final each = view.unit == LoadUnit.kgEach ? ' each hand' : '';
     return LoadSlider(
       // A new set starts a new slider: a drag never carries over.
@@ -859,7 +861,7 @@ class LiveScreen extends StatelessWidget {
       loadG: view.loadG,
       label: (g) => '${kg(g)} kg',
       spoken: (g) => '${kg(g)} kilograms$each',
-      onSteps: onLoad,
+      onPick: (g) => slide(g, view.setId),
     );
   }
 
@@ -876,9 +878,17 @@ class LiveScreen extends StatelessWidget {
     final done = onDone;
     if (done == null || (view.coldStart && view.loadG == null)) return null;
     return () {
-      done();
+      // Measured before the log swaps the screen; shown once it is accepted.
+      final burst = doneBurst(button);
+      final logged = done();
       HapticFeedback.mediumImpact();
-      showDoneBurst(button);
+      if (logged is Future<bool>) {
+        logged.then((ok) {
+          if (ok) burst?.call();
+        });
+      } else {
+        burst?.call();
+      }
     };
   }
 

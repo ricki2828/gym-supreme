@@ -16,9 +16,8 @@ const dumbbellThumbAsset = 'assets/delight/thumb_dumbbell.webp';
 /// Four 160 px frames side by side.
 const dumbbellWobbleAsset = 'assets/delight/sprite_dumbbell_wobble.webp';
 
-/// A slider over the gym's own weights, one stop each. It writes nothing of
-/// its own: on release it asks for the same number of steps that many taps of
-/// - or + would take. Only a drag that starts on the thumb moves it, so a tap
+/// A slider over the gym's own weights, one stop each: the list - and + walk.
+/// On release it asks for the weight under the thumb. Only a drag that starts on the thumb moves it, so a tap
 /// or a scroll across the track does nothing.
 class LoadSlider extends StatefulWidget {
   const LoadSlider({
@@ -27,7 +26,7 @@ class LoadSlider extends StatefulWidget {
     required this.loadG,
     required this.label,
     required this.spoken,
-    this.onSteps,
+    this.onPick,
   });
 
   /// Ascending, two or more.
@@ -40,7 +39,9 @@ class LoadSlider extends StatefulWidget {
   /// "22 kg" over the thumb, and what a screen reader says.
   final String Function(int grams) label;
   final String Function(int grams) spoken;
-  final ValueChanged<int>? onSteps;
+
+  /// Completes once the weight has landed or been refused.
+  final Future<void> Function(int grams)? onPick;
 
   @override
   State<LoadSlider> createState() => _LoadSliderState();
@@ -54,8 +55,9 @@ class _LoadSliderState extends State<LoadSlider>
   /// The stop under the thumb while it is held.
   double? _drag;
 
-  /// Asked for and not yet in [LoadSlider.loadG].
+  /// Asked for and still on its way; the view may be behind it.
   int? _sent;
+  int _asks = 0;
 
   ImageStream? _stream;
   ImageInfo? _image;
@@ -79,13 +81,6 @@ class _LoadSliderState extends State<LoadSlider>
   }
 
   @override
-  void didUpdateWidget(LoadSlider old) {
-    super.didUpdateWidget(old);
-    // A fresh view is the truth, also when a step was dropped.
-    _sent = null;
-  }
-
-  @override
   void dispose() {
     _stream?.removeListener(_listener);
     _image?.dispose();
@@ -97,27 +92,15 @@ class _LoadSliderState extends State<LoadSlider>
   int _stopOf(int? g) =>
       g == null ? 0 : max(0, widget.loadsG.lastIndexWhere((l) => l <= g));
 
-  void _commit(int stop) {
+  Future<void> _commit(int stop) async {
     final from = _sent ?? widget.loadG;
-    if (from == null || stop == _stopOf(from)) return;
-    final to = widget.loadsG[stop];
-    // Counted the way + and - walk the list, so a typed weight between two
-    // stops lands where the taps would.
-    final steps = to > from
-        ? widget.loadsG.where((l) => l > from && l <= to).length
-        : -widget.loadsG.where((l) => l >= to && l < from).length;
-    if (steps == 0) return;
-    _sent = to;
-    widget.onSteps?.call(steps);
-  }
-
-  /// What the thumb on [stop] stands for: the logged weight itself when it
-  /// rests there, which a typed value may put between two stops.
-  int _gramsAt(int stop) {
-    final now = _sent ?? widget.loadG;
-    return _drag == null && now != null && stop == _stopOf(now)
-        ? now
-        : widget.loadsG[stop];
+    final pick = widget.onPick;
+    if (from == null || pick == null || stop == _stopOf(from)) return;
+    _sent = widget.loadsG[stop];
+    final ask = ++_asks;
+    await pick(widget.loadsG[stop]);
+    // The view is the truth again, whether it took the weight or not.
+    if (mounted && ask == _asks) setState(() => _sent = null);
   }
 
   void _settle() {
@@ -136,7 +119,7 @@ class _LoadSliderState extends State<LoadSlider>
       0.0,
       last.toDouble(),
     );
-    final live = widget.onSteps != null && widget.loadG != null;
+    final live = widget.onPick != null && widget.loadG != null;
     final still = MediaQuery.disableAnimationsOf(context);
     final slider = Slider(
       key: const Key('live.load_slider'),
@@ -196,7 +179,7 @@ class _LoadSliderState extends State<LoadSlider>
                   image: _image?.image,
                   tilt: _tilt.value,
                 ),
-                overlayShape: const RoundSliderOverlayShape(overlayRadius: 28),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 32),
                 overlayColor: Ledger.heroInk.withValues(alpha: 0.08),
                 valueIndicatorColor: Ledger.heroInk,
                 valueIndicatorTextStyle: LedgerType.displayXL(Ledger.hero)
@@ -217,11 +200,12 @@ class DumbbellThumbShape extends SliderComponentShape {
   final ui.Image? image;
   final double tilt;
 
-  static const _side = 52.0;
+  /// The dumbbell inside its 160 px square, which is mostly margin.
+  static const _art = Rect.fromLTRB(10, 40, 150, 119);
+  static const _size = Size(74, 42);
 
   @override
-  Size getPreferredSize(bool isEnabled, bool isDiscrete) =>
-      const Size(_side, _side);
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) => _size;
 
   @override
   void paint(
@@ -250,8 +234,12 @@ class DumbbellThumbShape extends SliderComponentShape {
       ..rotate(tilt);
     canvas.drawImageRect(
       art,
-      Rect.fromLTWH(0, 0, art.width.toDouble(), art.height.toDouble()),
-      Rect.fromCenter(center: Offset.zero, width: _side, height: _side),
+      _art,
+      Rect.fromCenter(
+        center: Offset.zero,
+        width: _size.width,
+        height: _size.height,
+      ),
       Paint()
         ..filterQuality = FilterQuality.medium
         ..color = Colors.black.withValues(
@@ -262,30 +250,34 @@ class DumbbellThumbShape extends SliderComponentShape {
   }
 }
 
-/// A short chalk burst and dumbbell stamp over the button under [context].
-/// It sits in the overlay, so it plays on when DONE swaps the screen for the
-/// rest timer, and it takes no touches. Nothing with reduce motion.
-void showDoneBurst(BuildContext context) {
-  if (MediaQuery.disableAnimationsOf(context)) return;
+/// A short chalk burst and dumbbell stamp over the button under [context],
+/// measured now and shown when the returned callback is called. It sits in the
+/// overlay, so it plays on when DONE swaps the screen for the rest timer, and
+/// it takes no touches. Null with reduce motion.
+VoidCallback? doneBurst(BuildContext context) {
+  if (MediaQuery.disableAnimationsOf(context)) return null;
   final overlay = Overlay.maybeOf(context);
   final box = context.findRenderObject();
-  if (overlay == null || box is! RenderBox || !box.hasSize) return;
+  if (overlay == null || box is! RenderBox || !box.hasSize) return null;
   final rect =
       box.localToGlobal(
         Offset.zero,
         ancestor: overlay.context.findRenderObject(),
       ) &
       box.size;
-  late final OverlayEntry entry;
-  entry = OverlayEntry(
-    builder: (_) => _DoneBurst(
-      rect: rect,
-      onEnd: () => entry
-        ..remove()
-        ..dispose(),
-    ),
-  );
-  overlay.insert(entry);
+  return () {
+    if (!overlay.mounted) return;
+    late final OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (_) => _DoneBurst(
+        rect: rect,
+        onEnd: () => entry
+          ..remove()
+          ..dispose(),
+      ),
+    );
+    overlay.insert(entry);
+  };
 }
 
 class _DoneBurst extends StatefulWidget {

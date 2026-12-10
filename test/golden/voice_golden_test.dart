@@ -25,6 +25,7 @@ void main() {
           view: view ?? liveView(),
           onReps: (_) {},
           onLoad: (_) {},
+          onSlideLoad: (_, _) async {},
           onDone: () {},
           onSkipRest: () {},
           onPause: () {},

@@ -2156,13 +2156,15 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
 
   /// DONE on a timer set: start an armed block, else log it (AMRAP asks for
   /// rounds). Any other set: a plain Done.
-  Future<void> _onDone() async {
+  Future<bool> _onDone() async {
     final block = c.currentTimer;
-    if (block == null) return c.done();
+    if (block == null) return c.logDone();
     if (!c.timerRunning && c.timerElapsedMs(c.nowMs()) == 0) {
-      return c.startTimer();
+      await c.startTimer();
+    } else {
+      await _finishTimer(block);
     }
-    return _finishTimer(block);
+    return false;
   }
 
   Future<void> _addTimer() async {
@@ -2365,6 +2367,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
                   onTypeReps: (v, id) => c.setReps(v, setId: id),
                   onTypeLoad: (g, id) => c.setLoad(g, setId: id),
                   onDone: _onDone,
+                  onSlideLoad: (g, id) => c.loadTo(g, setId: id),
                   onSkipSet: c.skipSet,
                   onRestDelta: c.restDelta,
                   onRestPlanDelta: c.restPlanDelta,

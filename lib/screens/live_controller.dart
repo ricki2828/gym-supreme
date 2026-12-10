@@ -180,48 +180,61 @@ class LiveController extends ChangeNotifier {
   // Held +/- (8 a second) add up here while one submit is in flight, so a
   // long hold writes a few journal lines, not one per tick, and the steps
   // never run on after he lets go (review of #36, P2).
-  int _pendingReps = 0;
-  int _pendingLoad = 0;
-  bool _stepQueued = false;
+  /// The step job queued and not yet run; later taps add to it.
+  _Steps? _batch;
 
   /// A step job is queued and not yet run (tests: it must never stick).
   @visibleForTesting
-  bool get stepQueued => _stepQueued;
+  bool get stepQueued => _batch != null;
 
-  Future<void> reps(int delta) {
-    _pendingReps += delta;
-    return _flushSteps();
-  }
+  Future<void> reps(int delta) => _step(reps: delta);
 
   /// Steps along the gym's real weight list (plan 5.6). A lift with no weight
   /// yet (first time here) starts partway up the list, not at the lightest:
   /// mid-list for dumbbells (about 12 kg, not a dozen taps from 2 kg; P1-1),
   /// a third of the way for machine stacks (about 35 kg, not 50).
-  Future<void> load(int delta) {
-    _pendingLoad += delta;
-    return _flushSteps();
-  }
+  Future<void> load(int delta) => _step(load: delta);
 
-  /// The slider's weight for set [setId].
-  Future<void> loadTo(int grams, {String? setId}) async {}
-
-  /// Done; false when nothing was logged.
-  Future<bool> logDone() async {
-    await done();
-    return true;
-  }
-
-  Future<void> _flushSteps() {
-    if (_stepQueued) return _queue;
-    _stepQueued = true;
+  /// The slider's weight, in grams, for the set it was dragged on: a weight
+  /// rather than a count of steps, so taps still queued can't shift it. Does
+  /// nothing once another set is current. Not `typed`, like - / +.
+  Future<void> loadTo(int grams, {String? setId}) {
+    // Taps from here on land after this, not in an earlier batch.
+    _batch = null;
     return _enqueue(() async {
-      // Reset first, whatever happens below (no current set, finished...),
-      // so the steppers can never stay dead (review of #36 fixes).
-      _stepQueued = false;
-      final dr = _pendingReps;
-      final dl = _pendingLoad;
-      _pendingReps = 0;
-      _pendingLoad = 0;
+      final s = _s;
+      if (s == null || s.finished) return;
+      final set = s.currentSet;
+      if (set == null || (setId != null && set.setId != setId)) return;
+      if (grams == set.targetLoadG) return;
+      await _submit(eng.Session.retarget(s, set.setId, loadG: grams));
+    });
+  }
+
+  /// Done; false when nothing was logged (refused, or a lock-screen tap won).
+  Future<bool> logDone() async {
+    final rev = _s?.rev;
+    await done();
+    return lastError == null && !_caughtUp && _s?.rev != rev;
+  }
+
+  Future<void> _step({int reps = 0, int load = 0}) {
+    final waiting = _batch;
+    if (waiting != null) {
+      waiting
+        ..reps += reps
+        ..load += load;
+      return _queue;
+    }
+    final batch = _batch = _Steps()
+      ..reps = reps
+      ..load = load;
+    return _enqueue(() async {
+      // Let go of it first, whatever happens below (no current set,
+      // finished...), so the steppers can never stay dead (#36 review).
+      if (identical(_batch, batch)) _batch = null;
+      final dr = batch.reps;
+      final dl = batch.load;
       final s = _s;
       if (s == null || s.finished) return;
       final set = s.currentSet;
@@ -1249,4 +1262,10 @@ eng.SnapshotSet? lastDoneSet(eng.SessionSnapshot s) {
     }
   }
   return best;
+}
+
+/// +/- taps not yet submitted.
+class _Steps {
+  int reps = 0;
+  int load = 0;
 }

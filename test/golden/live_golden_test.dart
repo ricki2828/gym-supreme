@@ -30,6 +30,7 @@ void main() {
           view: v,
           onReps: (_) {},
           onLoad: (_) {},
+          onSlideLoad: (_, _) async {},
           onDone: () {},
           onRestDelta: (_) {},
           onSkipRest: () {},
