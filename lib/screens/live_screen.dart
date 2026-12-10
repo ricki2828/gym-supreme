@@ -158,6 +158,8 @@ class LiveView {
     this.canLoadUp = true,
     this.canLoadDown = true,
     this.restLeftS,
+    this.restTotalS,
+    this.platesG,
     this.paused = false,
     this.allDone = false,
     this.timerBlock = false,
@@ -230,6 +232,14 @@ class LiveView {
 
   /// Seconds left in the running rest; null = not resting.
   final int? restLeftS;
+
+  /// The running rest's whole length, seconds (±15 moves it): what the
+  /// draining bar is a share of. Null when not resting.
+  final int? restTotalS;
+
+  /// The plates [plateLine] names, one side, heaviest first (empty = bare
+  /// bar). Null when there is no exact load to draw.
+  final List<int>? platesG;
   final int elapsedS;
   final bool paused;
 
