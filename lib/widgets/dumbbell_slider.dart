@@ -17,8 +17,8 @@ const dumbbellThumbAsset = 'assets/delight/thumb_dumbbell.webp';
 const dumbbellWobbleAsset = 'assets/delight/sprite_dumbbell_wobble.webp';
 
 /// A slider over the gym's own weights, one stop each: the list - and + walk.
-/// On release it asks for the weight under the thumb. Only a drag that starts on the thumb moves it, so a tap
-/// or a scroll across the track does nothing.
+/// On release it asks for the weight under the thumb. Only a drag that starts
+/// on the thumb moves it, so a tap or a scroll across the track does nothing.
 class LoadSlider extends StatefulWidget {
   const LoadSlider({
     super.key,
@@ -91,6 +91,15 @@ class _LoadSliderState extends State<LoadSlider>
   /// The heaviest stop not over [g]; the first for none.
   int _stopOf(int? g) =>
       g == null ? 0 : max(0, widget.loadsG.lastIndexWhere((l) => l <= g));
+
+  /// What the thumb on [stop] stands for: the logged weight itself when it
+  /// rests there, which a typed value may put between two stops.
+  int _gramsAt(int stop) {
+    final now = _sent ?? widget.loadG;
+    return _drag == null && now != null && stop == _stopOf(now)
+        ? now
+        : widget.loadsG[stop];
+  }
 
   Future<void> _commit(int stop) async {
     final from = _sent ?? widget.loadG;
