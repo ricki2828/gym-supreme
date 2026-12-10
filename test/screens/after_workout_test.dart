@@ -1,0 +1,161 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/screens/post_workout_screen.dart';
+import 'package:gym_supreme/screens/session_summary_screen.dart';
+import 'package:gym_supreme/screens/session_summary_view.dart';
+import 'package:gym_supreme/widgets/body_map.dart';
+import 'package:supreme_ui/supreme_ui.dart';
+
+import 'fixtures.dart';
+import 'session_summary_fixtures.dart';
+import 'summary_fixtures.dart';
+
+/// The after-workout animation: count-up, stack-in, muscles lighting in turn,
+/// one ring and one haptic for a new best.
+void main() {
+  final counting = find.byKey(const Key('after.count'));
+
+  /// Haptic calls made from now on.
+  List<Object?> haptics(WidgetTester tester) {
+    final calls = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          calls.add(call.arguments);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    return calls;
+  }
+
+  Widget app(Widget home, {bool reduceMotion = false}) => MaterialApp(
+    theme: gymTheme(),
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
+      child: child!,
+    ),
+    home: home,
+  );
+
+  /// Tall enough that every card is on screen at once.
+  void tall(WidgetTester tester) {
+    phone(tester);
+    tester.view.physicalSize = const Size(1081.5, 8000);
+  }
+
+  /// First frame, then [ms] into the animation.
+  Future<void> into(WidgetTester tester, int ms) async {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(Duration(milliseconds: ms));
+  }
+
+  Widget summary([SessionSummaryView? v]) =>
+      SessionSummaryScreen(view: v ?? fullSummary, onDone: () {});
+
+  Widget post() => PostWorkoutScreen(view: pushDone, onDone: () {});
+
+  for (final (name, screen) in [('summary', summary), ('post', post)]) {
+    group(name, () {
+      testWidgets('weight counts up once, then rests', (tester) async {
+        tall(tester);
+        await tester.pumpWidget(app(screen()));
+        await into(tester, 300);
+        expect(counting, findsOneWidget);
+        final mid = tester.widget<Text>(counting).data!;
+        expect(mid, isNot(startsWith('7,220')));
+        await tester.pumpAndSettle();
+        expect(counting, findsNothing);
+        expect(find.textContaining('7,220'), findsOneWidget);
+        // A rebuild does not replay it.
+        await tester.pumpWidget(app(screen()));
+        await into(tester, 300);
+        expect(counting, findsNothing);
+      });
+
+      testWidgets('one haptic for a new best, once', (tester) async {
+        tall(tester);
+        final calls = haptics(tester);
+        await tester.pumpWidget(app(screen()));
+        await tester.pumpAndSettle();
+        expect(calls, hasLength(1));
+        await tester.pumpWidget(app(screen()));
+        await tester.pumpAndSettle();
+        expect(calls, hasLength(1));
+      });
+
+      testWidgets('reduce motion: final at once, no haptic', (tester) async {
+        tall(tester);
+        final calls = haptics(tester);
+        await tester.pumpWidget(app(screen(), reduceMotion: true));
+        await tester.pump();
+        expect(counting, findsNothing);
+        expect(tester.hasRunningAnimations, isFalse);
+        await tester.pumpAndSettle();
+        expect(calls, isEmpty);
+      });
+
+      testWidgets('a tap skips to the final state', (tester) async {
+        tall(tester);
+        final calls = haptics(tester);
+        await tester.pumpWidget(app(screen()));
+        await into(tester, 100);
+        expect(counting, findsOneWidget);
+        await tester.tap(find.byType(BodyMap));
+        await tester.pump();
+        expect(counting, findsNothing);
+        await tester.pumpAndSettle();
+        expect(calls, isEmpty);
+      });
+    });
+  }
+
+  testWidgets('muscles light one after another', (tester) async {
+    tall(tester);
+    await tester.pumpWidget(app(post()));
+    await into(tester, 360);
+    double alpha(String id) =>
+        tester.widget<BodyMap>(find.byType(BodyMap)).fills[id]!.a;
+    expect(alpha('chest'), greaterThan(alpha('triceps')));
+    await tester.pumpAndSettle();
+    expect(alpha('chest'), alpha('triceps'));
+  });
+
+  testWidgets('content below the fold waits until it is seen', (tester) async {
+    phone(tester);
+    final calls = haptics(tester);
+    await tester.pumpWidget(app(summary()));
+    await tester.pumpAndSettle();
+    expect(calls, isEmpty, reason: 'the best is not on screen yet');
+    await tester.scrollUntilVisible(find.text('PERSONAL BESTS'), 200);
+    await tester.drag(find.byType(ListView), const Offset(0, -150));
+    await tester.pumpAndSettle();
+    expect(calls, hasLength(1));
+    // Away and back: no replay.
+    await tester.drag(find.byType(ListView), const Offset(0, 3000));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(calls, hasLength(1));
+  });
+
+  testWidgets('opened from History: nothing animates', (tester) async {
+    tall(tester);
+    final calls = haptics(tester);
+    await tester.pumpWidget(app(summary(historySummary)));
+    await tester.pump();
+    expect(counting, findsNothing);
+    expect(tester.hasRunningAnimations, isFalse);
+    await tester.pumpAndSettle();
+    expect(calls, isEmpty);
+  });
+}
