@@ -1,6 +1,6 @@
 # Third-party material
 
-- Fonts in `assets/fonts`: Saira Extra Condensed and Schibsted Grotesk, SIL Open Font License 1.1.
+- Fonts in `assets/fonts`: Barlow Condensed, Plus Jakarta Sans and JetBrains Mono, SIL Open Font License 1.1.
   Licence texts: `assets/fonts/OFL-*.txt`.
 - Exercise data (lane C): `yuhonas/free-exercise-db`, https://github.com/yuhonas/free-exercise-db, Unlicense (public domain).
   Only data fields are used (names, muscles, force, mechanic, level), trimmed copy at `tools/data/free-exercise-db.trim.json`.

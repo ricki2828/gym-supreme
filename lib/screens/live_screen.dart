@@ -11,7 +11,7 @@ import '../widgets/lit_widgets.dart';
 import 'view_models.dart';
 
 /// Ledger text for the live screens (spec section 2): display numerals are
-/// Saira with tabular figures; body and kickers are Schibsted with no tnum.
+/// Barlow with tabular figures; body and kickers are Jakarta with no tnum.
 TextStyle _num(double size, [Color colour = Ledger.text]) =>
     LedgerType.displayXL(colour).copyWith(fontSize: size);
 

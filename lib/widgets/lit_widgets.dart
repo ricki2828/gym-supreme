@@ -4,7 +4,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/view_models.dart';
 
-/// LIT type helpers: Saira Extra Condensed caps for display, Schibsted for
+/// LIT type helpers: Barlow Condensed caps for display, Plus Jakarta Sans for
 /// text. Sizes are the mockups' CSS px (412-wide frame), used as dp.
 abstract final class LitType {
   static TextStyle display(double size, [Color colour = Lit.ink]) => TextStyle(
