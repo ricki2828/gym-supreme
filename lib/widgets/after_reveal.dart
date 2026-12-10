@@ -305,7 +305,7 @@ class LightUp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = _fade + _step * math.max(0, fills.length - 1);
+    final total = _fade + (fills.isEmpty ? 0 : _step * (fills.length - 1));
     return Reveal(
       id: 'muscles',
       delay: const Duration(milliseconds: 250),
