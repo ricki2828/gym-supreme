@@ -378,7 +378,11 @@ class _Stat extends StatelessWidget {
           alignment: align,
           child: count == null
               ? Text(value, style: LitType.display(38, _Dark.text), maxLines: 1)
-              : CountUp(value: count!, style: LitType.display(38, _Dark.text)),
+              : CountUp(
+                  value: count!,
+                  style: LitType.display(38, _Dark.text),
+                  maxLines: 1,
+                ),
         ),
         if (note != null)
           Text(
