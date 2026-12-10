@@ -8,6 +8,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 import '../screens/fixtures.dart';
 import '../screens/live_fixtures.dart';
 import '../screens/planner_fixtures.dart';
+import '../support/dumbbell_art.dart';
 
 /// Live logging goldens against b-live.png (condo kit: dumbbells, no plate
 /// line; plate math is phase 2).
@@ -29,6 +30,7 @@ void main() {
           view: v,
           onReps: (_) {},
           onLoad: (_) {},
+          onSlideLoad: (_, _) async {},
           onDone: () {},
           onRestDelta: (_) {},
           onSkipRest: () {},
@@ -50,6 +52,7 @@ void main() {
         ),
       ),
     );
+    await loadDumbbell(tester);
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(LiveScreen),
@@ -74,6 +77,7 @@ void main() {
         name: 'Barbell bench press',
         loadG: 62500,
         targetLoadG: 62500,
+        loadStepsG: [for (var g = 20000; g <= 300000; g += 2500) g],
         plateLine: 'Per side 20 + 1.25',
       ),
     ),

@@ -11,6 +11,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/live_fixtures.dart';
 import '../screens/planner_fixtures.dart';
+import '../support/dumbbell_art.dart';
 import 'ledger_fixture.dart';
 
 /// Ledger goldens for the live set family (spec section 5): 360 wide, dark,
@@ -31,6 +32,7 @@ void main() {
     ledgerPhone(tester, textScale: textScale, height: height, width: width);
     final home = build();
     await tester.pumpWidget(ledgerWrap(home, reduceMotion: reduce));
+    await loadDumbbell(tester);
     // A running TimerPanel ticks forever: pump a frame, don't settle.
     if (reduce) {
       // Reduce motion: one frame is the final state; nothing to settle.
@@ -96,6 +98,7 @@ void main() {
     view: v,
     onReps: (_) {},
     onLoad: (_) {},
+    onSlideLoad: (_, _) async {},
     onDone: () {},
     onRestDelta: (_) {},
     onSkipRest: () {},
@@ -141,6 +144,36 @@ void main() {
     height: 1100,
     height13: 1400,
   );
+
+  // 360x640: the slider goes under DONE, which stays where it was.
+  testWidgets(
+    'ledger_live_zones 360x640',
+    (t) => shot(
+      t,
+      'ledger_live_zones_360x640',
+      () => live(liveView(canSwap: true, undoLabel: undo), zones: true),
+      height: 640,
+    ),
+  );
+
+  // The chalk burst half way through. It lives in the overlay, so the shot is
+  // of the whole app.
+  testWidgets('ledger_live_zones done burst', (tester) async {
+    ledgerPhone(tester);
+    await tester.pumpWidget(
+      ledgerWrap(live(liveView(canSwap: true), zones: true)),
+    );
+    await loadDumbbell(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('DONE'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/ledger_live_zones_done_burst.png'),
+    );
+    await tester.pumpAndSettle();
+  });
 
   // D1: a dumbbell set says whose weight it is (EACH HAND + the total).
   testWidgets(
@@ -506,8 +539,8 @@ void main() {
 
   // Typed (Push) classic set screen with the ADD TIMER action in frame.
   for (final (suffix, scale, height) in [
-    ('default', 1.0, 1400.0),
-    ('1_3x', 1.3, 1700.0),
+    ('default', 1.0, 1500.0),
+    ('1_3x', 1.3, 1800.0),
   ]) {
     testWidgets(
       'ledger_live_set_add_timer $suffix',

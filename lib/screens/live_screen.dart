@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../widgets/dumbbell_slider.dart';
 import '../widgets/ledger/ledger_widgets.dart';
 import '../widgets/lit_widgets.dart';
 import 'view_models.dart';
@@ -168,7 +170,12 @@ class LiveView {
     this.volumeKg = 0,
     this.leftSets = 0,
     this.plateLine,
+    this.loadStepsG = const [],
   });
+
+  /// The gym's loads for this lift in grams, ascending: what - / + walk, and
+  /// the stops of the dumbbell slider. Empty: no slider.
+  final List<int> loadStepsG;
 
   /// Per-side plates for the current barbell load ("Per side 20 + 1.25"), or
   /// null: not a barbell lift, or plate math is off (0.3 P1).
@@ -312,6 +319,7 @@ class LiveScreen extends StatelessWidget {
     this.onTypeReps,
     this.onTypeLoad,
     this.onDone,
+    this.onSlideLoad,
     this.onSkipSet,
     this.onRestDelta,
     this.onRestPlanDelta,
@@ -375,7 +383,12 @@ class LiveScreen extends StatelessWidget {
 
   /// A typed load in grams (any value, on the gym's list or not).
   final void Function(int grams, String? setId)? onTypeLoad;
-  final VoidCallback? onDone;
+
+  /// May answer a `Future<bool>`: false when the log was refused (no burst).
+  final FutureOr<void> Function()? onDone;
+
+  /// The slider's weight for the set [setId], in grams.
+  final Future<void> Function(int grams, String? setId)? onSlideLoad;
   final VoidCallback? onSkipSet;
 
   /// ±15 s on the planned or running rest.
@@ -611,6 +624,8 @@ class LiveScreen extends StatelessWidget {
         ? 'First time here. Pick a starting weight; '
               'the app remembers it.'
         : (view.lastTime ?? 'No history at this gym yet.');
+    final slider = blockUi ? null : _loadSlider();
+    final beside = _sliderBesideStepper(context);
     return Scaffold(
       backgroundColor: Ledger.bg,
       bottomNavigationBar: _finishBar(context),
@@ -681,6 +696,7 @@ class LiveScreen extends StatelessWidget {
                           style: _body(16, Ledger.heroInk, FontWeight.w800),
                         ),
                       ],
+                      if (beside) ?slider,
                     ],
                     const SizedBox(height: 10),
                     Text(
@@ -692,20 +708,21 @@ class LiveScreen extends StatelessWidget {
                     _withVoice(
                       context,
                       96,
-                      BigButton(
-                        label: 'DONE',
-                        sub: _doneSub(),
-                        colour: Ledger.heroInk,
-                        ink: Ledger.hero,
-                        subColour: Ledger.hero,
-                        height: 96,
-                        fontSize: 64,
-                        radius: LedgerRadius.button,
-                        onTap: view.coldStart && view.loadG == null
-                            ? null
-                            : onDone,
+                      Builder(
+                        builder: (button) => BigButton(
+                          label: 'DONE',
+                          sub: _doneSub(),
+                          colour: Ledger.heroInk,
+                          ink: Ledger.hero,
+                          subColour: Ledger.hero,
+                          height: 96,
+                          fontSize: 64,
+                          radius: LedgerRadius.button,
+                          onTap: _doneTap(button),
+                        ),
                       ),
                     ),
+                    if (!beside) ?slider,
                   ],
                 ),
               ),
@@ -829,6 +846,52 @@ class LiveScreen extends StatelessWidget {
           },
   );
 
+  /// The dumbbell slider for the current set, wherever the weight stepper is;
+  /// null with fewer than two weights to slide between.
+  Widget? _loadSlider() {
+    final loaded = view.unit == LoadUnit.kg || view.unit == LoadUnit.kgEach;
+    final slide = onSlideLoad;
+    if (!loaded || onLoad == null || slide == null) return null;
+    if (view.loadStepsG.length < 2) return null;
+    final each = view.unit == LoadUnit.kgEach ? ' each hand' : '';
+    return LoadSlider(
+      // A new set starts a new slider: a drag never carries over.
+      key: ValueKey('slider ${view.setId} ${view.exerciseName}'),
+      loadsG: view.loadStepsG,
+      loadG: view.loadG,
+      label: (g) => '${kg(g)} kg',
+      spoken: (g) => '${kg(g)} kilograms$each',
+      onPick: (g) => slide(g, view.setId),
+    );
+  }
+
+  /// A tall phone has room for the slider under the stepper. On a short one
+  /// or with big text it goes under DONE, so DONE stays where it was.
+  static bool _sliderBesideStepper(BuildContext context) =>
+      MediaQuery.sizeOf(context).height -
+              MediaQuery.paddingOf(context).vertical >=
+          740 &&
+      MediaQuery.textScalerOf(context).scale(10) <= 11.5;
+
+  /// DONE, then the chalk burst: the set is logged before anything is drawn.
+  VoidCallback? _doneTap(BuildContext button) {
+    final done = onDone;
+    if (done == null || (view.coldStart && view.loadG == null)) return null;
+    return () {
+      // Measured before the log swaps the screen; shown once it is accepted.
+      final burst = doneBurst(button);
+      final FutureOr<void> logged = done();
+      HapticFeedback.mediumImpact();
+      if (logged is Future<bool>) {
+        logged.then((ok) {
+          if (ok) burst?.call();
+        });
+      } else {
+        burst?.call();
+      }
+    };
+  }
+
   // ---- F4: the set screen in zones -----------------------------------------
 
   Future<void> _discardFromMenu(BuildContext context) async {
@@ -856,6 +919,8 @@ class LiveScreen extends StatelessWidget {
     final tight =
         MediaQuery.sizeOf(context).height < 620 &&
         MediaQuery.textScalerOf(context).scale(10) > 11.5;
+    final slider = blockUi ? null : _loadSlider();
+    final beside = _sliderBesideStepper(context);
     final nameSize = view.exerciseName.length > 18
         ? (tight ? 28.0 : 32.0)
         : (tight ? 34.0 : 44.0);
@@ -955,26 +1020,28 @@ class LiveScreen extends StatelessWidget {
                                   FontWeight.w800,
                                 ),
                               ),
+                            if (beside) ?slider,
                           ],
                           ?setExtra,
                           SizedBox(height: tight ? 8 : 12),
                           _withVoice(
                             context,
                             tight ? 72 : 96,
-                            BigButton(
-                              label: 'DONE',
-                              sub: _doneSub(),
-                              colour: Ledger.heroInk,
-                              ink: Ledger.hero,
-                              subColour: Ledger.hero,
-                              height: tight ? 72 : 96,
-                              fontSize: tight ? 48 : 64,
-                              radius: LedgerRadius.button,
-                              onTap: view.coldStart && view.loadG == null
-                                  ? null
-                                  : onDone,
+                            Builder(
+                              builder: (button) => BigButton(
+                                label: 'DONE',
+                                sub: _doneSub(),
+                                colour: Ledger.heroInk,
+                                ink: Ledger.hero,
+                                subColour: Ledger.hero,
+                                height: tight ? 72 : 96,
+                                fontSize: tight ? 48 : 64,
+                                radius: LedgerRadius.button,
+                                onTap: _doneTap(button),
+                              ),
                             ),
                           ),
+                          if (!beside) ?slider,
                         ],
                       ),
                     ),
