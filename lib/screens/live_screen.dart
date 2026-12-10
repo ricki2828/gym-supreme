@@ -8,6 +8,8 @@ import 'package:supreme_ui/supreme_ui.dart';
 import '../widgets/dumbbell_slider.dart';
 import '../widgets/ledger/ledger_widgets.dart';
 import '../widgets/lit_widgets.dart';
+import '../widgets/plate_sleeve.dart';
+import '../widgets/rest_drain.dart';
 import 'view_models.dart';
 
 /// Ledger text for the live screens (spec section 2): display numerals are
@@ -162,6 +164,8 @@ class LiveView {
     this.canLoadUp = true,
     this.canLoadDown = true,
     this.restLeftS,
+    this.restTotalS,
+    this.platesG,
     this.paused = false,
     this.allDone = false,
     this.timerBlock = false,
@@ -234,6 +238,14 @@ class LiveView {
 
   /// Seconds left in the running rest; null = not resting.
   final int? restLeftS;
+
+  /// The running rest's whole length, seconds (±15 moves it): what the
+  /// draining bar is a share of. Null when not resting.
+  final int? restTotalS;
+
+  /// The plates [plateLine] names, one side, heaviest first (empty = bare
+  /// bar). Null when there is no exact load to draw.
+  final List<int>? platesG;
   final int elapsedS;
   final bool paused;
 
@@ -694,9 +706,10 @@ class LiveScreen extends StatelessWidget {
                       ],
                       if (view.plateLine != null) ...[
                         const SizedBox(height: 6),
-                        Text(
-                          view.plateLine!,
-                          key: const Key('live.plates'),
+                        PlateLine(
+                          text: view.plateLine!,
+                          platesG: view.platesG,
+                          textKey: const Key('live.plates'),
                           style: _body(16, Ledger.heroInk, FontWeight.w800),
                         ),
                       ],
@@ -1015,9 +1028,10 @@ class LiveScreen extends StatelessWidget {
                               ),
                             ],
                             if (view.plateLine != null)
-                              Text(
-                                view.plateLine!,
-                                key: const Key('live.plates'),
+                              PlateLine(
+                                text: view.plateLine!,
+                                platesG: view.platesG,
+                                textKey: const Key('live.plates'),
                                 style: _body(
                                   15,
                                   Ledger.heroInk,
@@ -2526,6 +2540,25 @@ class _RestScreen extends StatelessWidget {
     onTap: onSkipRest,
   );
 
+  /// The draining bar sits in the clock's descender space, so it adds no
+  /// height: SKIP REST and the rows below stay where they were.
+  Widget _drainUnder(Widget clockText) => Stack(
+    children: [
+      SizedBox(width: double.infinity, child: clockText),
+      if (view.restTotalS case final total?)
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: RestDrain(
+            left: view.restLeftS!,
+            total: total,
+            ink: Ledger.heroInk,
+          ),
+        ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final left = view.restLeftS!;
@@ -2559,16 +2592,21 @@ class _RestScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  Semantics(
-                    liveRegion: true,
-                    label: restAnnounce(left),
-                    excludeSemantics: true,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        clock(left),
-                        style: _num(128, Ledger.heroInk),
+                  _drainUnder(
+                    Semantics(
+                      liveRegion: true,
+                      label: restAnnounce(left),
+                      excludeSemantics: true,
+                      child: RestKick(
+                        total: view.restTotalS,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            clock(left),
+                            style: _num(128, Ledger.heroInk),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -2636,9 +2674,10 @@ class _RestScreen extends StatelessWidget {
             if (view.plateLine != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  view.plateLine!,
-                  key: const Key('rest.plates'),
+                child: PlateLine(
+                  text: view.plateLine!,
+                  platesG: view.platesG,
+                  textKey: const Key('rest.plates'),
                   style: _body(18, Ledger.text, FontWeight.w800),
                 ),
               ),
@@ -2750,16 +2789,24 @@ class _RestScreen extends StatelessWidget {
                               'REST · ${clock(view.elapsedS)}',
                               style: _clock(13, Ledger.heroInkMuted),
                             ),
-                            Semantics(
-                              liveRegion: true,
-                              label: restAnnounce(left),
-                              excludeSemantics: true,
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  clock(left),
-                                  style: _num(small ? 72 : 96, Ledger.heroInk),
+                            _drainUnder(
+                              Semantics(
+                                liveRegion: true,
+                                label: restAnnounce(left),
+                                excludeSemantics: true,
+                                child: RestKick(
+                                  total: view.restTotalS,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      clock(left),
+                                      style: _num(
+                                        small ? 72 : 96,
+                                        Ledger.heroInk,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -3071,9 +3118,10 @@ class _UpNextCardState extends State<_UpNextCard> {
               style: _body(13, Ledger.text2, FontWeight.w600),
             ),
           if (v.plateLine != null)
-            Text(
-              v.plateLine!,
-              key: const Key('rest.plates'),
+            PlateLine(
+              text: v.plateLine!,
+              platesG: v.platesG,
+              textKey: const Key('rest.plates'),
               style: _body(14, ink, FontWeight.w800),
             ),
           if (buttons.isNotEmpty) ...[

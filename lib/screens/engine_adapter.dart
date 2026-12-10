@@ -101,6 +101,7 @@ LiveView? liveViewOf(
   eng.LastTime? Function(String exerciseId)? lastTime,
   int? Function(String exerciseId)? startingWeight,
   String? Function(String exerciseId, int loadG)? plateLine,
+  List<int>? Function(String exerciseId, int loadG)? plates,
 }) {
   final type = workoutTypeOf(s.typeId);
   final pausedNow = s.state == eng.SessionState.paused && s.pausedAtMs != null
@@ -218,6 +219,7 @@ LiveView? liveViewOf(
     restLeftS: restLeftMs == null || restLeftMs <= 0
         ? null
         : (restLeftMs / 1000).ceil(),
+    restTotalS: rest == null ? null : (rest.durationMs / 1000).ceil(),
     elapsedS: elapsedS < 0 ? 0 : elapsedS,
     paused: s.state == eng.SessionState.paused,
     // Only a cut-2 timer block carries a block; a plank (timed) does not.
@@ -230,6 +232,7 @@ LiveView? liveViewOf(
     setId: set.setId,
     blockTitle: c2.TimerSession.blockOf(s, set.setId)?.title,
     plateLine: load == null ? null : plateLine?.call(ex.exerciseId, load),
+    platesG: load == null ? null : plates?.call(ex.exerciseId, load),
   );
 }
 

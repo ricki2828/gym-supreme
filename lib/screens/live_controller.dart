@@ -998,7 +998,14 @@ class LiveController extends ChangeNotifier {
         () => engine.lastTime(gymId: s.gymId, exerciseId: exerciseId),
       ),
       plateLine: plateMath
-          ? (exerciseId, loadG) => _plateLine(s.gymId, exerciseId, loadG)
+          ? (exerciseId, loadG) {
+              final r = _plates(s.gymId, exerciseId, loadG);
+              return r == null ? null : c2.plateText(r);
+            }
+          : null,
+      plates: plateMath
+          ? (exerciseId, loadG) =>
+                _plates(s.gymId, exerciseId, loadG)?.exact?.perSideG
           : null,
       startingWeight: (exerciseId) => _start.putIfAbsent(
         exerciseId,
@@ -1016,18 +1023,16 @@ class LiveController extends ChangeNotifier {
 
   /// Per gym, lift and load: the view rebuilds every second and the plate
   /// search is not free.
-  final Map<String, String?> _plateText = {};
+  final Map<String, c2.PlateResult?> _loadings = {};
 
-  String? _plateLine(String gymId, String exerciseId, int loadG) =>
-      _plateText.putIfAbsent('$gymId/$exerciseId/$loadG', () {
+  c2.PlateResult? _plates(String gymId, String exerciseId, int loadG) =>
+      _loadings.putIfAbsent('$gymId/$exerciseId/$loadG', () {
         final bar = _bars.putIfAbsent(
           '$gymId/$exerciseId',
           () => engine.barSetup(gymId: gymId, exerciseId: exerciseId),
         );
         if (bar == null) return null;
-        return c2.plateText(
-          c2.loadBar(loadG, barG: bar.barG, pairs: bar.pairs),
-        );
+        return c2.loadBar(loadG, barG: bar.barG, pairs: bar.pairs);
       });
 
   eng.LoadSteps? _stepsFor(eng.SessionSnapshot s) {
