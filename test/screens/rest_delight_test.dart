@@ -15,10 +15,12 @@ import 'planner_fixtures.dart';
 void main() {
   var skipped = 0;
   setUp(() => skipped = 0);
+  // One instance: a fresh ThemeData per pump would animate the theme itself.
+  final theme = gymTheme();
 
   Widget host(LiveView view, {bool planner = false, bool still = false}) =>
       MaterialApp(
-        theme: gymTheme(),
+        theme: theme,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(disableAnimations: still),
           child: child!,
