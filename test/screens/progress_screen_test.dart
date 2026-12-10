@@ -528,7 +528,7 @@ void main() {
       expect(find.byKey(const Key('progress.noProfile')), findsNothing);
       // The lifts sit under the body map.
       await tester.scrollUntilVisible(
-        find.textContaining('× bodyweight').first,
+        find.byKey(Key('progress.lift.$bench')),
         300,
         scrollable: find.byType(Scrollable).first,
       );

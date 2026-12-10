@@ -125,15 +125,19 @@ void main() {
   );
 
   // The tab as it is in his build: body map and verdict first, dashboard on.
-  ProgressScreen tab(ProgressView v) => ProgressScreen(
+  ProgressScreen tab(
+    ProgressView v, {
+    List<BodyMuscle> muscles = bodyMuscles,
+    String detail = 'Last trained 5 days ago.',
+  }) => ProgressScreen(
     view: v,
     onOpenProfile: () {},
     onOpenLift: (_) {},
     onConfirm: (_) {},
     showDashboard: true,
-    bodySection: const BodySection(
-      muscles: bodyMuscles,
-      verdict: Readiness('Ready for Push', 'Last trained 5 days ago.'),
+    bodySection: BodySection(
+      muscles: muscles,
+      verdict: Readiness('Ready for Push', detail),
       collapseList: true,
       showStreak: false,
     ),
@@ -149,7 +153,18 @@ void main() {
   );
   testWidgets(
     'new user',
-    (t) => shot(t, 'ledger_progress_new_user', () => tab(view(const []))),
+    (t) => shot(
+      t,
+      'ledger_progress_new_user',
+      () => tab(
+        view(const []),
+        muscles: [
+          for (final m in bodyMuscles)
+            BodyMuscle(id: m.id, name: m.name, days: null, resting: false),
+        ],
+        detail: 'Nothing logged for these muscles yet.',
+      ),
+    ),
   );
 
   // States the old goldens covered, at default.
