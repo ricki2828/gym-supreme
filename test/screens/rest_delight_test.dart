@@ -1,6 +1,7 @@
 // The rest bar, its final-5 s pulse, the ±15 digit kick (M04) and the drawn
 // plates under "Per side ..." (M05).
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
@@ -180,6 +181,45 @@ void main() {
       // The same plates in a new list (every 1 s rebuild): nothing moves.
       await show(tester, barbell([20000, 1250]));
       expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('a held stepper: no buzz or slide per repeat', (tester) async {
+      var ticks = 0;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'HapticFeedback.vibrate') ticks++;
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await show(tester, barbell([20000]));
+      await show(tester, barbell([20000, 1250]));
+      expect(ticks, 1);
+      for (final g in [
+        [20000, 2500],
+        [20000, 5000],
+        [20000, 10000],
+      ]) {
+        await tester.pump(const Duration(milliseconds: 120));
+        await show(tester, barbell(g));
+        await tester.pump();
+        expect(plates(tester).platesG, g);
+        expect(plates(tester).t, 1);
+        expect(ticks, 1);
+      }
+      // Released: the next single change clanks again.
+      await tester.pump(const Duration(milliseconds: 400));
+      await show(tester, barbell([20000]));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(plates(tester).t, inExclusiveRange(0, 1));
+      expect(ticks, 2);
+      await tester.pumpAndSettle();
     });
 
     testWidgets('reduce motion: seated at once', (tester) async {
