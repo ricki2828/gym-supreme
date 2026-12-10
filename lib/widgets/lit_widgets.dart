@@ -390,7 +390,10 @@ class PlanList extends StatelessWidget {
                   maxWidth: MediaQuery.sizeOf(context).width * 0.4,
                 ),
                 child: Text(
-                  prescription(p).toUpperCase(),
+                  // "EACH HAND" wraps as one phrase, never a lone "HAND".
+                  prescription(p)
+                      .toUpperCase()
+                      .replaceAll('EACH HAND', 'EACH\u00a0HAND'),
                   textAlign: TextAlign.end,
                   style: LitType.display(20, fg),
                 ),

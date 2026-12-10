@@ -84,7 +84,7 @@ void main() {
       ),
     );
     expect(find.text('5 LIFTS · 45 MIN'), findsOneWidget);
-    expect(find.text('3 × 10 · 22 KG EACH HAND'), findsOneWidget);
+    expect(find.text('3 × 10 · 22 KG EACH\u00a0HAND'), findsOneWidget);
     await tester.tap(find.text('START PUSH'));
     expect(started, isTrue);
   });
