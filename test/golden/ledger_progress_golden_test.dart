@@ -135,7 +135,7 @@ void main() {
   ProgressScreen tab(
     ProgressView v, {
     List<BodyMuscle> muscles = bodyMuscles,
-    String detail = 'Last trained 5 days ago.',
+    bool verdict = true,
   }) => ProgressScreen(
     view: v,
     onOpenProfile: () {},
@@ -144,7 +144,9 @@ void main() {
     showDashboard: true,
     bodySection: BodySection(
       muscles: muscles,
-      verdict: Readiness('Ready for Push', detail),
+      verdict: verdict
+          ? const Readiness('Ready for Push', 'Last trained 5 days ago.')
+          : null,
       collapseList: true,
       showStreak: false,
     ),
@@ -169,7 +171,7 @@ void main() {
           for (final m in bodyMuscles)
             BodyMuscle(id: m.id, name: m.name, days: null, resting: false),
         ],
-        detail: 'Nothing logged for these muscles yet.',
+        verdict: false,
       ),
       height: 1000,
     ),
