@@ -155,6 +155,25 @@ void main() {
     ),
   );
 
+  // The chalk burst half way through. It lives in the overlay, so the shot is
+  // of the whole app.
+  testWidgets('ledger_live_zones done burst', (tester) async {
+    ledgerPhone(tester);
+    await tester.pumpWidget(
+      ledgerWrap(live(liveView(canSwap: true), zones: true)),
+    );
+    await loadDumbbell(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('DONE'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/ledger_live_zones_done_burst.png'),
+    );
+    await tester.pumpAndSettle();
+  });
+
   // D1: a dumbbell set says whose weight it is (EACH HAND + the total).
   testWidgets(
     'ledger_live_set_each_hand default',

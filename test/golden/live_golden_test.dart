@@ -76,6 +76,7 @@ void main() {
         name: 'Barbell bench press',
         loadG: 62500,
         targetLoadG: 62500,
+        loadStepsG: [for (var g = 20000; g <= 300000; g += 2500) g],
         plateLine: 'Per side 20 + 1.25',
       ),
     ),

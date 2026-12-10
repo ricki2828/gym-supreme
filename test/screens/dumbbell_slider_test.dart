@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/widgets/dumbbell_slider.dart';
+import 'package:gym_supreme/widgets/lit_widgets.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import 'live_fixtures.dart';
@@ -26,6 +27,8 @@ void main() {
     double h = 915,
     bool reduce = false,
     LiveView? afterDone,
+    // What the app does with a step: move the load, or (false) drop it.
+    bool? apply,
   }) async {
     t.view.physicalSize = Size(w, h);
     t.view.devicePixelRatio = 1;
@@ -45,7 +48,16 @@ void main() {
             zones: zones,
             view: current,
             onReps: (_) {},
-            onLoad: loads.add,
+            onLoad: (d) {
+              loads.add(d);
+              if (apply == null) return;
+              set(() {
+                if (!apply) return;
+                final list = current.loadStepsG;
+                final g = list[list.indexOf(current.loadG!) + d];
+                current = liveView(loadG: g);
+              });
+            },
             onPause: () {},
             onFinish: () {},
             onDone: () {
@@ -135,6 +147,61 @@ void main() {
     await t.pumpAndSettle();
     // 21 -> 22 -> 24.
     expect(loads, [2]);
+  });
+
+  testWidgets('the thumb follows the drag, then the stepper', (t) async {
+    await show(t, liveView(), apply: true);
+    final g = await t.startGesture(thumb(t, 10, 12));
+    await g.moveBy(const Offset(-20, 0));
+    await g.moveBy(const Offset(-600, 0));
+    await g.up();
+    await t.pumpAndSettle();
+    expect(widgetOf(t).value, 0);
+    await t.tap(find.bySemanticsLabel('More kilograms'));
+    await t.pumpAndSettle();
+    expect(widgetOf(t).value, 1);
+  });
+
+  testWidgets('a dropped step puts the thumb back', (t) async {
+    await show(t, liveView(), apply: false);
+    final g = await t.startGesture(thumb(t, 10, 12));
+    await g.moveBy(const Offset(-20, 0));
+    await g.moveBy(const Offset(-600, 0));
+    await g.up();
+    await t.pumpAndSettle();
+    expect(loads, [-10]);
+    expect(widgetOf(t).value, 10);
+  });
+
+  testWidgets('a typed weight off the list is read as typed', (t) async {
+    await show(t, liveView(loadG: 21000));
+    expect(
+      widgetOf(t).semanticFormatterCallback!(widgetOf(t).value),
+      '21 kilograms each hand',
+    );
+  });
+
+  for (final h in [640.0, 740.0]) {
+    testWidgets('zones at 360x${h.toInt()}: DONE is wholly on screen', (
+      t,
+    ) async {
+      await show(t, liveView(), w: 360, h: h);
+      expect(
+        t.getRect(find.byType(BigButton).first).bottom,
+        lessThanOrEqualTo(t.getTopLeft(find.text('NEXT')).dy),
+      );
+    });
+  }
+
+  testWidgets('classic at 360x640: where DONE sits without the slider', (
+    t,
+  ) async {
+    await show(t, liveView(loadStepsG: const []), zones: false, w: 360, h: 640);
+    debugPrint(
+      'BASELINE classic 360x640: DONE bottom '
+      '${t.getRect(find.byType(BigButton).first).bottom}, Finish top '
+      '${t.getRect(find.byKey(const Key('live.finish'))).top}',
+    );
   });
 
   testWidgets('a tap on the track and a scroll over it change nothing', (

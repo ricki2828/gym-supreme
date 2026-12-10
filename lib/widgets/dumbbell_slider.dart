@@ -2,10 +2,14 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 /// The dumbbell weight slider beside the - / + stepper, and the chalk burst
 /// after DONE.
+
+/// The chalk-burst lime of the approved design.
+const _lime = Color(0xFFC6F442);
 
 const dumbbellThumbAsset = 'assets/delight/thumb_dumbbell.webp';
 
@@ -77,7 +81,8 @@ class _LoadSliderState extends State<LoadSlider>
   @override
   void didUpdateWidget(LoadSlider old) {
     super.didUpdateWidget(old);
-    if (old.loadG != widget.loadG) _sent = null;
+    // A fresh view is the truth, also when a step was dropped.
+    _sent = null;
   }
 
   @override
@@ -106,6 +111,15 @@ class _LoadSliderState extends State<LoadSlider>
     widget.onSteps?.call(steps);
   }
 
+  /// What the thumb on [stop] stands for: the logged weight itself when it
+  /// rests there, which a typed value may put between two stops.
+  int _gramsAt(int stop) {
+    final now = _sent ?? widget.loadG;
+    return _drag == null && now != null && stop == _stopOf(now)
+        ? now
+        : widget.loadsG[stop];
+  }
+
   void _settle() {
     if (_tilt.value == 0) return;
     _tilt.animateTo(
@@ -129,10 +143,15 @@ class _LoadSliderState extends State<LoadSlider>
       value: stop,
       max: last.toDouble(),
       divisions: last,
-      label: widget.label(widget.loadsG[stop.round()]),
-      semanticFormatterCallback: (v) => widget.spoken(widget.loadsG[v.round()]),
+      label: widget.label(_gramsAt(stop.round())),
+      semanticFormatterCallback: (v) => widget.spoken(_gramsAt(v.round())),
       allowedInteraction: SliderInteraction.slideThumb,
-      onChanged: live ? (v) => setState(() => _drag = v) : null,
+      onChanged: live
+          ? (v) {
+              if (v.round() != stop.round()) HapticFeedback.selectionClick();
+              setState(() => _drag = v);
+            }
+          : null,
       onChangeStart: (v) => _drag = v,
       onChangeEnd: (v) {
         _commit(v.round());
@@ -160,16 +179,19 @@ class _LoadSliderState extends State<LoadSlider>
             animation: _tilt,
             builder: (context, _) => SliderTheme(
               data: SliderTheme.of(context).copyWith(
-                trackHeight: 8,
-                activeTrackColor: Ledger.heroInk,
-                inactiveTrackColor: Ledger.heroInk.withValues(alpha: 0.18),
-                disabledActiveTrackColor: Ledger.heroInk.withValues(
-                  alpha: 0.18,
+                trackHeight: 12,
+                activeTrackColor: Ledger.push,
+                inactiveTrackColor: Ledger.push.withValues(alpha: 0.22),
+                disabledActiveTrackColor: Ledger.push.withValues(alpha: 0.22),
+                disabledInactiveTrackColor: Ledger.push.withValues(alpha: 0.22),
+                // Chalk notches, one a stop (left off when they would crowd).
+                tickMarkShape: const RoundSliderTickMarkShape(
+                  tickMarkRadius: 1.5,
                 ),
-                disabledInactiveTrackColor: Ledger.heroInk.withValues(
-                  alpha: 0.18,
-                ),
-                tickMarkShape: SliderTickMarkShape.noTickMark,
+                activeTickMarkColor: Colors.white,
+                inactiveTickMarkColor: Colors.white,
+                disabledActiveTickMarkColor: Colors.white,
+                disabledInactiveTickMarkColor: Colors.white,
                 thumbShape: DumbbellThumbShape(
                   image: _image?.image,
                   tilt: _tilt.value,
@@ -354,8 +376,8 @@ class _ChalkPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final out = Curves.easeOutCubic.transform(t);
     final c = size.center(Offset.zero);
-    for (var i = 0; i < 14; i++) {
-      final a = i * 2 * pi / 14;
+    for (var i = 0; i < 8; i++) {
+      final a = i * 2 * pi / 8 + pi / 8;
       final from = Offset(
         cos(a) * button.width * 0.42,
         sin(a) * button.height * 0.45,
@@ -363,9 +385,9 @@ class _ChalkPainter extends CustomPainter {
       final to = from + Offset(cos(a), sin(a)) * (i.isEven ? 40 : 26) * out;
       canvas.drawCircle(
         c + to,
-        (i.isEven ? 5.5 : 3.5) * (1 - t * 0.7),
+        (i.isEven ? 6.5 : 4.5) * (1 - t * 0.7),
         Paint()
-          ..color = (i % 3 == 0 ? Ledger.heroInk : Colors.white).withValues(
+          ..color = (i.isEven ? _lime : Colors.white).withValues(
             alpha: (1 - t).clamp(0.0, 1.0),
           ),
       );

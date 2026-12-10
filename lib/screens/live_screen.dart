@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../widgets/dumbbell_slider.dart';
@@ -870,6 +871,7 @@ class LiveScreen extends StatelessWidget {
     if (done == null || (view.coldStart && view.loadG == null)) return null;
     return () {
       done();
+      HapticFeedback.mediumImpact();
       showDoneBurst(button);
     };
   }
