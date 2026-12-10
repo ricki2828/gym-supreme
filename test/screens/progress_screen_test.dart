@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:gym_supreme/screens/body_screen.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/progress_model.dart';
 import 'package:gym_supreme/screens/progress_screen.dart';
@@ -479,6 +480,15 @@ void main() {
     testWidgets('the body map and its verdict lead the tab', (tester) async {
       await openTab(tester);
       expect(find.byKey(const Key('body.verdict')), findsOneWidget);
+    });
+
+    testWidgets('a new user gets the map, no verdict', (tester) async {
+      for (final w in typoWorkouts()) {
+        store.deleteWorkout(w.uuid, progressNow);
+      }
+      await openTab(tester);
+      expect(find.byType(BodySection), findsOneWidget);
+      expect(find.byKey(const Key('body.verdict')), findsNothing);
     });
 
     testWidgets('confirm saves the set id and refreshes', (tester) async {

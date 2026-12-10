@@ -982,6 +982,7 @@ bool typeResting(Map<String, eng.MuscleStatus> status, String typeId) =>
 Readiness readinessOf(
   Map<String, eng.MuscleStatus> status, {
   List<String> upcoming = const [],
+  Set<String>? plannable,
 }) {
   var ids = [
     for (final id in upcoming)

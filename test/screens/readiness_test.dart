@@ -51,7 +51,43 @@ void main() {
     test('never trained: no rested-days claim', () {
       final r = readinessOf(status(), upcoming: ['push', 'pull', 'legs']);
       expect(r.headline, 'Ready for Push');
-      expect(r.detail, 'Nothing logged for these muscles yet.');
+      expect(r.detail, 'No hard sets yet.');
+    });
+
+    test('Engine next: says Engine, like Today', () {
+      final r = readinessOf(
+        status(push: 5, pull: 5, legs: 5),
+        upcoming: ['engine', 'push', 'pull'],
+        plannable: {'push', 'pull'},
+      );
+      expect(r.headline, 'Ready for Engine');
+      expect(r.detail, 'Next in your rotation.');
+    });
+
+    test('a type this gym has no lifts for is not offered', () {
+      final r = readinessOf(
+        status(push: 5, pull: 4, legs: 9),
+        upcoming: ['push', 'pull', 'legs'],
+        plannable: {'pull', 'legs'},
+      );
+      expect(r.headline, 'Ready for Pull');
+    });
+
+    test('a date ahead of the clock makes no days claim', () {
+      final s = status(push: 5);
+      final ahead = {
+        for (final e in s.entries)
+          e.key: eng.MuscleStatus(
+            muscleId: e.key,
+            lastTrainedAtMs: 1,
+            daysSince: 0,
+            resting: false,
+            uncoveredAtGym: false,
+          ),
+      };
+      final r = readinessOf(ahead, upcoming: ['push']);
+      expect(r.headline, 'Ready for Push');
+      expect(r.detail, '');
     });
 
     test('everything resting: rest day', () {
