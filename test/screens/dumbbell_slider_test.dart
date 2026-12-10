@@ -238,17 +238,15 @@ void main() {
   });
 
   testWidgets('a refused Done has no burst', (t) async {
+    // Typed, as the app's own handler is.
+    Future<bool> refused() async => false;
     t.view.physicalSize = const Size(412, 915);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.pumpWidget(
       MaterialApp(
         theme: gymTheme(),
-        home: LiveScreen(
-          zones: true,
-          view: liveView(),
-          onDone: () => Future.value(false),
-        ),
+        home: LiveScreen(zones: true, view: liveView(), onDone: refused),
       ),
     );
     await t.pumpAndSettle();
