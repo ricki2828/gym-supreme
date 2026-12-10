@@ -148,6 +148,50 @@ void main() {
     expect(calls, hasLength(1));
   });
 
+  testWidgets('one jump of the list is enough to start a card', (tester) async {
+    // Where the best sits, so the screen can be cut to just above it.
+    tall(tester);
+    await tester.pumpWidget(app(summary(), reduceMotion: true));
+    final top = tester.getTopLeft(find.text('PERSONAL BESTS')).dy;
+    await tester.pumpWidget(const SizedBox());
+    tester.view.physicalSize = Size(1081.5, (top + 36) * 2.625);
+    final calls = haptics(tester);
+    await tester.pumpWidget(app(summary()));
+    await tester.pumpAndSettle();
+    expect(calls, isEmpty);
+    tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position
+        .jumpTo(150);
+    await tester.pumpAndSettle();
+    expect(calls, hasLength(1));
+  });
+
+  testWidgets('waits out the push transition and a dialog on top', (
+    tester,
+  ) async {
+    tall(tester);
+    final calls = haptics(tester);
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(theme: gymTheme(), navigatorKey: nav, home: const SizedBox()),
+    );
+    nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => summary()));
+    await into(tester, 100);
+    expect(tester.widget<Text>(counting).data, '0');
+    showDialog<void>(
+      context: nav.currentContext!,
+      builder: (_) => const Dialog(child: Text('over')),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(counting).data, '0');
+    expect(calls, isEmpty);
+    nav.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(counting, findsNothing);
+    expect(calls, hasLength(1));
+  });
+
   testWidgets('opened from History: nothing animates', (tester) async {
     tall(tester);
     final calls = haptics(tester);
