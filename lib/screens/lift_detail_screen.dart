@@ -325,7 +325,8 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                           : '$n rep max: ${kgText(kg)} kilograms',
                       excludeSemantics: true,
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        // Wide figures need the gap: "77.577.5" reads as one.
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
                         child: Column(
                           children: [
                             Text(
