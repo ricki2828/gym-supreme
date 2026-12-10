@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../theme/supreme_theme.dart';
+import '../theme/supreme_widgets.dart';
 import '../widgets/disclosure.dart';
 import '../widgets/ledger/ledger_widgets.dart';
 import '../widgets/progress_dashboard.dart';
@@ -86,93 +88,95 @@ class ProgressScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bw = view.bodyweight;
-    final side = ledgerSide(context);
-    return Scaffold(
-      backgroundColor: Ledger.bg,
-      body: SafeArea(
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(side, 20, side, 24),
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(child: Text('PROGRESS', style: LedgerType.title())),
-                const SizedBox(width: 12),
-                LedgerButton(
-                  key: const Key('progress.profile'),
-                  label: 'Profile',
+    const side = SupremeShapes.gutter;
+    return SupremeSurface(
+      child: Scaffold(
+        backgroundColor: SupremeColors.bgPaper,
+        body: SafeArea(
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(side, 20, side, 24),
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(child: Text('PROGRESS', style: LedgerType.title())),
+                  const SizedBox(width: 12),
+                  LedgerButton(
+                    key: const Key('progress.profile'),
+                    label: 'Profile',
+                    onTap: onOpenProfile,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              if (bw != null && bw.stale)
+                _StaleBodyweight(
+                  text:
+                      'Bodyweight from ${dateLabel(bw.date!, today: view.today)}. '
+                      'Tap to update.',
                   onTap: onOpenProfile,
+                ),
+              // A number waiting for his OK is a to-do: it stays above the map.
+              for (final f in view.flagged.take(3))
+                _FlagRow(
+                  lift: f.$1,
+                  set: f.$2,
+                  onConfirm: onConfirm,
+                  onEdit: onEditFlag,
+                  onIgnore: onIgnoreFlag,
+                ),
+              if (view.flagged.length > 3)
+                LedgerQuiet('+${view.flagged.length - 3} more to check'),
+              ?bodySection,
+              if (view.isEmpty)
+                const _Empty()
+              else ...[
+                const LedgerSection('STRENGTH', sub: 'Best e1RM, last 90 days'),
+                if (view.cards.isEmpty)
+                  const LedgerQuiet('Nothing to estimate yet.')
+                else
+                  _StrengthCard(cards: view.cards, onOpenLift: onOpenLift),
+                if (view.profile.isEmpty || bw == null || bw.date == null)
+                  _ProfileNudge(
+                    onTap: onOpenProfile,
+                    undated: bw != null && bw.date == null,
+                  ),
+                const LedgerSection('WEEKLY VOLUME'),
+                _VolumeChart(
+                  weeks: view.weeks,
+                  avg4: showDashboard ? view.avg4WeekVolume : null,
+                ),
+                if (showDashboard && view.consistency != null)
+                  ConsistencySection(data: view.consistency!),
+                const SizedBox(height: LedgerSpace.cardGap),
+                Disclosure(
+                  rowKey: const Key('progress.sets'),
+                  title: 'Sets by muscle',
+                  summary: _setsSummary(),
+                  child: showDashboard
+                      ? MuscleSetsSection(groups: view.muscleGroups)
+                      : view.muscles.isEmpty
+                      ? const LedgerQuiet('No hard sets this week or last.')
+                      : _HardSetsCard(muscles: view.muscles),
+                ),
+                const LedgerSection(
+                  'PERSONAL BESTS',
+                  sub: 'Current best per lift',
+                ),
+                if (view.pbs.isEmpty)
+                  const LedgerQuiet(
+                    'Your first best shows up after a counted set.',
+                  )
+                else
+                  _PbCard(rows: view.pbs),
+                LedgerButton(
+                  key: const Key('progress.how'),
+                  label: 'How this is worked out',
+                  onTap: () => _showHow(context),
                 ),
               ],
-            ),
-            const SizedBox(height: 16),
-            if (bw != null && bw.stale)
-              _StaleBodyweight(
-                text:
-                    'Bodyweight from ${dateLabel(bw.date!, today: view.today)}. '
-                    'Tap to update.',
-                onTap: onOpenProfile,
-              ),
-            // A number waiting for his OK is a to-do: it stays above the map.
-            for (final f in view.flagged.take(3))
-              _FlagRow(
-                lift: f.$1,
-                set: f.$2,
-                onConfirm: onConfirm,
-                onEdit: onEditFlag,
-                onIgnore: onIgnoreFlag,
-              ),
-            if (view.flagged.length > 3)
-              LedgerQuiet('+${view.flagged.length - 3} more to check'),
-            ?bodySection,
-            if (view.isEmpty)
-              const _Empty()
-            else ...[
-              const LedgerSection('STRENGTH', sub: 'Best e1RM, last 90 days'),
-              if (view.cards.isEmpty)
-                const LedgerQuiet('Nothing to estimate yet.')
-              else
-                _StrengthCard(cards: view.cards, onOpenLift: onOpenLift),
-              if (view.profile.isEmpty || bw == null || bw.date == null)
-                _ProfileNudge(
-                  onTap: onOpenProfile,
-                  undated: bw != null && bw.date == null,
-                ),
-              const LedgerSection('WEEKLY VOLUME'),
-              _VolumeChart(
-                weeks: view.weeks,
-                avg4: showDashboard ? view.avg4WeekVolume : null,
-              ),
-              if (showDashboard && view.consistency != null)
-                ConsistencySection(data: view.consistency!),
-              const SizedBox(height: LedgerSpace.cardGap),
-              Disclosure(
-                rowKey: const Key('progress.sets'),
-                title: 'Sets by muscle',
-                summary: _setsSummary(),
-                child: showDashboard
-                    ? MuscleSetsSection(groups: view.muscleGroups)
-                    : view.muscles.isEmpty
-                    ? const LedgerQuiet('No hard sets this week or last.')
-                    : _HardSetsCard(muscles: view.muscles),
-              ),
-              const LedgerSection(
-                'PERSONAL BESTS',
-                sub: 'Current best per lift',
-              ),
-              if (view.pbs.isEmpty)
-                const LedgerQuiet(
-                  'Your first best shows up after a counted set.',
-                )
-              else
-                _PbCard(rows: view.pbs),
-              LedgerButton(
-                key: const Key('progress.how'),
-                label: 'How this is worked out',
-                onTap: () => _showHow(context),
-              ),
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -223,6 +227,8 @@ class _Empty extends StatelessWidget {
       key: const Key('progress.empty'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const SupremeSpotArt(SupremeArt.gymMascot),
+        const SizedBox(height: 8),
         Text('NOTHING TO SHOW YET', style: LedgerType.title()),
         const SizedBox(height: 8),
         Text(

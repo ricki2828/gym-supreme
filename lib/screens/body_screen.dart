@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../theme/supreme_widgets.dart';
 import '../widgets/body_map.dart';
 import '../widgets/disclosure.dart';
 import '../widgets/ledger/ledger_widgets.dart';
@@ -96,6 +97,11 @@ class BodySection extends StatelessWidget {
   final int weeklyStreak;
   final bool showStreak;
 
+  /// The map is the screen's hero when it carries the verdict.
+  Widget _frame(Widget child) => verdict == null
+      ? LedgerCard(child: child)
+      : SupremeHeroCard(child: child);
+
   Widget _list() => LedgerCard(
     padding: const EdgeInsets.symmetric(horizontal: LedgerSpace.cardPad),
     child: Column(
@@ -158,8 +164,8 @@ class BodySection extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: LedgerSpace.cardGap),
             child: LedgerTag('$weeklyStreak WK STREAK', color: Ledger.success),
           ),
-        LedgerCard(
-          child: Column(
+        _frame(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (verdict != null) ...[

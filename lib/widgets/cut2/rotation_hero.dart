@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../../screens/view_models.dart';
+import '../../theme/supreme_theme.dart';
 import '../lit_widgets.dart';
 
 /// Today's rotation hero (F1): the next workout type in its flood colour,
@@ -82,25 +83,47 @@ class RotationHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = type.colour;
-    final ink = type.onColour;
+    final accent = switch (type) {
+      WorkoutType.push => SupremeColors.push,
+      WorkoutType.pull => SupremeColors.pull,
+      WorkoutType.legs => SupremeColors.legs,
+      WorkoutType.engine => SupremeColors.engine,
+      WorkoutType.core => type.colour,
+    };
+    const ink = SupremeColors.ink900;
     final n = plan.items.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
           key: const Key('today.hero'),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(SupremeShapes.cardPad),
           decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(28),
+            color: SupremeColors.wash(accent),
+            borderRadius: BorderRadius.circular(SupremeShapes.rLg),
+            border: Border.all(color: accent.withValues(alpha: 0.18)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Expanded(child: Text(dayLine, style: LitType.cap(12, ink))),
+                  // The split's colour: the tint alone is faint.
+                  Container(
+                    width: 10,
+                    height: 10,
+                    margin: const EdgeInsets.only(right: 8),
+                    decoration: BoxDecoration(
+                      color: accent,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      dayLine,
+                      style: LitType.cap(12, SupremeColors.ink600),
+                    ),
+                  ),
                   GymChip(name: gymName, onTap: onGymTap, ink: ink),
                 ],
               ),
@@ -124,12 +147,8 @@ class RotationHeroCard extends StatelessWidget {
                 key: const Key('today.hero.lifts'),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  // A well that is the opposite of the label ink: light under dark ink,
-                  // dark under white ink, so rows keep the hero's contrast.
-                  color: ink == Ledger.onZoneLight
-                      ? Ledger.text.withValues(alpha: 0.35)
-                      : Ledger.card.withValues(alpha: 0.45),
-                  borderRadius: BorderRadius.circular(16),
+                  color: SupremeColors.bgCard,
+                  borderRadius: BorderRadius.circular(SupremeShapes.rMd),
                 ),
                 child: Column(
                   children: [
@@ -140,9 +159,7 @@ class RotationHeroCard extends StatelessWidget {
                           border: i == 0
                               ? null
                               : Border(
-                                  top: BorderSide(
-                                    color: ink.withValues(alpha: 0.15),
-                                  ),
+                                  top: BorderSide(color: SupremeColors.line200),
                                 ),
                         ),
                         child: Row(
@@ -197,7 +214,7 @@ class RotationHeroCard extends StatelessWidget {
                       Container(
                         decoration: BoxDecoration(
                           border: Border(
-                            top: BorderSide(color: ink.withValues(alpha: 0.15)),
+                            top: BorderSide(color: SupremeColors.line200),
                           ),
                         ),
                         child: InkWell(
@@ -248,8 +265,12 @@ class RotationHeroCard extends StatelessWidget {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        border: Border.all(color: ink, width: 1.5),
-                        borderRadius: BorderRadius.circular(12),
+                        color: SupremeColors.bgCard,
+                        border: Border.all(
+                          color: SupremeColors.warn,
+                          width: 1.5,
+                        ),
+                        borderRadius: BorderRadius.circular(SupremeShapes.rSm),
                       ),
                       child: Row(
                         children: [
@@ -271,11 +292,11 @@ class RotationHeroCard extends StatelessWidget {
               BigButton(
                 key: const Key('today.hero.start'),
                 label: 'START ${title.toUpperCase()}',
-                colour: Lit.onColour,
-                ink: Ledger.bg,
+                colour: SupremeColors.ink900,
+                ink: SupremeColors.bgCard,
                 height: 80,
                 fontSize: 44,
-                radius: 24,
+                radius: 40,
                 onTap: onStart,
               ),
               if (onToggleEdit != null || onMinutes != null) ...[
@@ -309,9 +330,11 @@ class RotationHeroCard extends StatelessWidget {
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(16),
+          width: double.infinity,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Lit.ink, width: 1.5),
+            color: SupremeColors.bgCard,
+            borderRadius: BorderRadius.circular(SupremeShapes.rMd),
+            border: Border.all(color: SupremeColors.line200),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -390,7 +413,7 @@ class HeroPill extends StatelessWidget {
         decoration: ShapeDecoration(
           shape: StadiumBorder(
             side: BorderSide(
-              color: ink ?? (onPastel ? Lit.onColour : Lit.ink),
+              color: ink ?? (onPastel ? Lit.onColour : SupremeColors.line200),
               width: 1.5,
             ),
           ),
