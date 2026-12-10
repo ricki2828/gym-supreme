@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 /// The "Per side ..." words with the plates they name drawn beside them.
@@ -55,12 +56,21 @@ class _PlateSleeveState extends State<PlateSleeve>
   /// Plates, from the collar out, that were already on before this change.
   int _kept = 0;
 
+  /// Frame time of the last plate change: a held stepper repeats faster than
+  /// the slide, so those changes just show.
+  Duration? _changed;
+
+  static const Duration _held = Duration(milliseconds: 250);
+
   @override
   void didUpdateWidget(PlateSleeve old) {
     super.didUpdateWidget(old);
     final now = widget.platesG;
     if (listEquals(old.platesG, now)) return;
-    if (now == null) {
+    final at = SchedulerBinding.instance.currentFrameTimeStamp;
+    final repeat = _changed != null && at - _changed! < _held;
+    _changed = at;
+    if (now == null || repeat) {
       _on.value = 1;
       return;
     }
