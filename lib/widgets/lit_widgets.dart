@@ -30,14 +30,19 @@ abstract final class LitType {
   );
 
   /// Small caps label ("LIFT 1 OF 5 · SET 3 OF 4").
-  static TextStyle cap(double size, [Color colour = Lit.ink]) => TextStyle(
-    fontFamily: RunSoloType.ui,
-    fontSize: size,
-    fontWeight: FontWeight.w700,
-    letterSpacing: size * 0.08,
-    height: 1.2,
-    color: colour,
-  );
+  /// The mono label face shared with Run (spec v2.1 section 10), never under
+  /// 12 sp: smaller, its thin strokes fail the pixel contrast check.
+  static TextStyle cap(double size, [Color colour = Lit.ink]) {
+    final used = size < 12 ? 12.0 : size;
+    return TextStyle(
+      fontFamily: 'JetBrains Mono',
+      fontSize: used,
+      fontWeight: FontWeight.w500,
+      letterSpacing: used * 0.06,
+      height: 1.2,
+      color: colour,
+    );
+  }
 }
 
 /// The ink sheet at the foot of the picker (rounded top).
