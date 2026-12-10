@@ -94,6 +94,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     if (tab != 'Today') await openTab(tester, tab);
+    // Asset art decodes outside fake time; without this it is a blank box.
+    await tester.runAsync(() async {
+      for (final e in find.byType(Image).evaluate()) {
+        await precacheImage((e.widget as Image).image, e);
+      }
+    });
+    if (!reduce) await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await expectLater(
       find.byType(MaterialApp),
@@ -121,6 +128,30 @@ void main() {
     );
   }
 
+  // A new install: nothing logged, so the mascot and the starting weights.
+  testWidgets('Today cold', (t) async {
+    final store = eng.MemoryStore();
+    final engine = eng.GymEngine(
+      catalog: progressCatalog,
+      store: store,
+      nowMs: () => progressNow,
+      tzOffsetMin: () => 0,
+      random: Random(5),
+    );
+    engine.saveGym(engine.gymFromPreset('condo'));
+    deps = GymDeps(
+      engine: engine,
+      port: FlakyPort(),
+      catalog: progressCatalog,
+      appVersion: 'test',
+      nowMs: () => progressNow,
+      tzOffsetMin: () => 0,
+      store: store,
+      notifications: _Notifications(),
+    );
+    await shot(t, 'Today', 'ledger_tab_today_cold');
+  });
+
   // Ricki's build has rotation on, so his Today leads with the hero. The flag
   // is compile-time (goldens are drawn flags-off), so the hero card is
   // injected, as the today_hero_* goldens do.
@@ -137,6 +168,7 @@ void main() {
     onPickMuscles: () {},
     onGymTap: () {},
     onRotation: () {},
+    readyLine: 'Rested: last trained 5 days ago.',
   );
 
   testWidgets(

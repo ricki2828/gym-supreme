@@ -32,6 +32,13 @@ void main() {
     } else {
       await tester.pumpAndSettle();
     }
+    // Asset art decodes outside fake time; without this it is a blank box.
+    await tester.runAsync(() async {
+      for (final e in find.byType(Image).evaluate()) {
+        await precacheImage((e.widget as Image).image, e);
+      }
+    });
+    if (!reduce) await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await expectLater(
       find.byWidget(home),
@@ -121,6 +128,52 @@ void main() {
       () => progress(view(typoWorkouts(), profile: weighed('2026-11-20'))),
       textScale: 1.3,
       height: 1900,
+    ),
+  );
+
+  // The tab as it is in his build: body map and verdict first, dashboard on.
+  ProgressScreen tab(
+    ProgressView v, {
+    List<BodyMuscle> muscles = bodyMuscles,
+    bool verdict = true,
+  }) => ProgressScreen(
+    view: v,
+    onOpenProfile: () {},
+    onOpenLift: (_) {},
+    onConfirm: (_) {},
+    showDashboard: true,
+    bodySection: BodySection(
+      muscles: muscles,
+      verdict: verdict
+          ? const Readiness('Ready for Push', 'Last trained 5 days ago.')
+          : null,
+      collapseList: true,
+      showStreak: false,
+    ),
+  );
+  testWidgets(
+    'tab with body map',
+    (t) => shot(
+      t,
+      'ledger_progress_tab_body',
+      () => tab(view(typedWeeks(), profile: weighed('2026-11-20'))),
+      height: 2400,
+    ),
+  );
+  testWidgets(
+    'new user',
+    (t) => shot(
+      t,
+      'ledger_progress_new_user',
+      () => tab(
+        view(const []),
+        muscles: [
+          for (final m in bodyMuscles)
+            BodyMuscle(id: m.id, name: m.name, days: null, resting: false),
+        ],
+        verdict: false,
+      ),
+      height: 1000,
     ),
   );
 

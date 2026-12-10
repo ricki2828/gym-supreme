@@ -224,6 +224,7 @@ void main() {
   testWidgets('Lift page: Progress > lift (2 taps)', (tester) async {
     await pumpRoot(tester);
     await openTab(tester, 'Progress');
+    await revealKey(tester, 'progress.lift.$bench');
     await tapKey(tester, 'progress.lift.$bench');
     expect(
       find.byKey(Key(Features.liftPage ? 'lift.page' : 'progress.sheet')),

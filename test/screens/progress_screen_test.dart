@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:gym_supreme/screens/body_screen.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/progress_model.dart';
 import 'package:gym_supreme/screens/progress_screen.dart';
@@ -82,12 +83,12 @@ void main() {
     expect(find.textContaining('needs a heavier set'), findsOneWidget);
   });
 
-  testWidgets('first data note, cold start line, no trend yet', (tester) async {
+  testWidgets('first data: cold start line, no filler notes', (tester) async {
     await pumpScreen(tester, firstData());
-    expect(find.byKey(const Key('progress.firstData')), findsOneWidget);
+    expect(find.byKey(const Key('progress.firstData')), findsNothing);
     expect(find.textContaining('First session at Hotel gym'), findsOneWidget);
     expect(find.text('No counted set yet'), findsOneWidget);
-    expect(find.textContaining('Trend shows after a second'), findsWidgets);
+    expect(find.textContaining('Trend shows after a second'), findsNothing);
   });
 
   /// Every lift-name Text is maxLines 2 + ellipsis, and the long bench name
@@ -142,56 +143,24 @@ void main() {
     expectNamesWrapNotEllipsize(tester);
   });
 
-  group('topLift (the hero)', () {
-    LiftCard card(String k, double? kg, {bool rough = false}) =>
-        LiftCard(key: k, name: k, bestKg: kg, rough: rough);
+  testWidgets('no second hero: the strength list is the lift summary', (
+    tester,
+  ) async {
+    await pumpScreen(tester, view(sixWeeks()));
+    expect(find.byKey(const Key('progress.hero')), findsNothing);
+    expect(find.byKey(Key('progress.lift.$bench')), findsOneWidget);
+  });
 
-    test('a solid lift beats a heavier rough one', () {
-      final top = ProgressScreen.topLift([
-        card('rough-heavy', 120, rough: true),
-        card('solid', 100),
-      ]);
-      expect(top!.key, 'solid');
-    });
-
-    test('the heaviest solid lift wins among solids', () {
-      final top = ProgressScreen.topLift([
-        card('a', 80),
-        card('b', 110),
-        card('c', 95),
-      ]);
-      expect(top!.key, 'b');
-    });
-
-    test('only rough lifts: the heaviest rough one', () {
-      final top = ProgressScreen.topLift([
-        card('a', 60, rough: true),
-        card('b', 70, rough: true),
-      ]);
-      expect(top!.key, 'b');
-    });
-
-    test('a single lift, nothing counted, and no lifts', () {
-      expect(ProgressScreen.topLift([card('only', 50)])!.key, 'only');
-      expect(ProgressScreen.topLift([card('none', null)]), isNull);
-      expect(ProgressScreen.topLift(const []), isNull);
-    });
-
-    testWidgets('the hero names the best\'s date', (tester) async {
-      await pumpScreen(
-        tester,
-        view(sixWeeks(), profile: weighed('2026-11-20')),
-      );
-      final v = view(sixWeeks(), profile: weighed('2026-11-20'));
-      final top = ProgressScreen.topLift(v.cards)!;
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('progress.hero')),
-          matching: find.textContaining('e1RM ${top.bestDate}'),
-        ),
-        findsOneWidget,
-      );
-    });
+  testWidgets('muscle sets and the working-out sit behind a tap', (
+    tester,
+  ) async {
+    await pumpScreen(tester, view(sixWeeks()));
+    expect(find.text('THIS WK'), findsNothing);
+    final how = find.byKey(const Key('progress.how'));
+    await tester.scrollUntilVisible(how, 300);
+    await tester.tap(how);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Epley'), findsOneWidget);
   });
 
   group('rise on load', () {
@@ -303,6 +272,14 @@ void main() {
 
   testWidgets('U28 weekly-sets headers do not collide at 1.3x', (tester) async {
     await pumpScreen(tester, view(sixWeeks()), textScale: 1.3);
+    final sets = find.byKey(const Key('progress.sets'));
+    await tester.scrollUntilVisible(
+      sets,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(sets);
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('THIS WK'),
       200,
@@ -366,7 +343,7 @@ void main() {
     tester,
   ) async {
     await pumpScreen(tester, view(sixWeeks(), legacyG: 85000));
-    expect(find.text('ADD A DATED WEIGH-IN'), findsOneWidget);
+    expect(find.textContaining('bodyweight has no date'), findsOneWidget);
   });
 
   group('Progress tab over the engine', () {
@@ -500,6 +477,20 @@ void main() {
       expect(find.byKey(const Key('progress.error')), findsOneWidget);
     });
 
+    testWidgets('the body map and its verdict lead the tab', (tester) async {
+      await openTab(tester);
+      expect(find.byKey(const Key('body.verdict')), findsOneWidget);
+    });
+
+    testWidgets('a new user gets the map, no verdict', (tester) async {
+      for (final w in typoWorkouts()) {
+        store.deleteWorkout(w.uuid, progressNow);
+      }
+      await openTab(tester);
+      expect(find.byType(BodySection), findsOneWidget);
+      expect(find.byKey(const Key('body.verdict')), findsNothing);
+    });
+
     testWidgets('confirm saves the set id and refreshes', (tester) async {
       await openTab(tester);
       expect(find.text('Confirm big number?'), findsOneWidget);
@@ -527,7 +518,6 @@ void main() {
       tester,
     ) async {
       await openTab(tester);
-      expect(find.byKey(const Key('progress.noProfile')), findsOneWidget);
       await tester.tap(find.byKey(const Key('progress.profile')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('profile.year')), '1990');
@@ -546,6 +536,12 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('progress.noProfile')), findsNothing);
+      // The lifts sit under the body map.
+      await tester.scrollUntilVisible(
+        find.byKey(Key('progress.lift.$bench')),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.textContaining('× bodyweight'), findsWidgets);
     });
 

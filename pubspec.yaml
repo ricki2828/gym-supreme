@@ -36,6 +36,7 @@ flutter:
   assets:
     - assets/delight/thumb_dumbbell.webp
     - assets/delight/sprite_dumbbell_wobble.webp
+    - assets/art/gym_mascot_flex.webp
     - assets/exercises.json
     - assets/exercises_taxonomy.json
     - assets/fonts/OFL-SairaExtraCondensed.txt

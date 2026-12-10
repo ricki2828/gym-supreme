@@ -9,6 +9,9 @@ import '../../app/feature_flags.dart';
 import '../../app/health_sync.dart';
 import '../../app/health_weight.dart';
 import '../../app/workout_port.dart';
+import '../../theme/supreme_icon.dart';
+import '../../theme/supreme_theme.dart';
+import '../../theme/supreme_widgets.dart';
 import '../../widgets/cut2/amrap_entry.dart';
 import '../../widgets/cut2/ghost_lines.dart';
 import '../../widgets/cut2/live_extras.dart';
@@ -487,15 +490,15 @@ class _GymRootState extends State<GymRoot> {
       ),
     ];
     return Scaffold(
-      backgroundColor: Ledger.bg,
+      backgroundColor: SupremeColors.bgPaper,
       body: KeyedSubtree(key: ValueKey(_tab), child: tabs[_tab]),
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: Ledger.divider)),
+          border: Border(top: BorderSide(color: SupremeColors.line200)),
         ),
         child: NavigationBarTheme(
           data: NavigationBarThemeData(
-            backgroundColor: Ledger.bg,
+            backgroundColor: SupremeColors.bgCard,
             surfaceTintColor: Colors.transparent,
             indicatorColor: Colors.transparent,
             // Same size; the selected one is heavier as well as brighter.
@@ -507,8 +510,8 @@ class _GymRootState extends State<GymRoot> {
             iconTheme: WidgetStateProperty.resolveWith(
               (states) => IconThemeData(
                 color: states.contains(WidgetState.selected)
-                    ? Ledger.text
-                    : Ledger.text3,
+                    ? SupremeColors.gym
+                    : SupremeColors.ink600,
               ),
             ),
           ),
@@ -516,17 +519,20 @@ class _GymRootState extends State<GymRoot> {
             selectedIndex: _tab,
             onDestinationSelected: (i) => setState(() => _tab = i),
             destinations: const [
-              NavigationDestination(icon: Icon(Icons.today), label: 'Today'),
               NavigationDestination(
-                icon: Icon(Icons.history),
+                icon: SupremeIcon(SupremeGlyph.home),
+                label: 'Today',
+              ),
+              NavigationDestination(
+                icon: SupremeIcon(SupremeGlyph.history),
                 label: 'History',
               ),
               NavigationDestination(
-                icon: Icon(Icons.show_chart),
+                icon: SupremeIcon(SupremeGlyph.progress),
                 label: 'Progress',
               ),
               NavigationDestination(
-                icon: Icon(Icons.settings),
+                icon: SupremeIcon(SupremeGlyph.settings),
                 label: 'Settings',
               ),
             ],
@@ -631,6 +637,26 @@ class _TodayState extends State<_Today> {
   VoidCallback? get onOpenNotificationSettings =>
       widget.onOpenNotificationSettings;
 
+  /// Today without the rotation hero: what is rested.
+  Widget _readiness() {
+    final r = _readinessAt(
+      deps,
+      gym.id,
+      deps.engine.muscleStatus(gymId: gym.id),
+    );
+    return SupremeHeroCard(
+      key: const Key('today.readiness'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(r.headline.toUpperCase(), style: LedgerType.displayS()),
+          const SizedBox(height: 4),
+          Text(r.detail, style: LedgerType.bodyText(Ledger.text2)),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final newest = deps.engine.history(limit: 1);
@@ -653,135 +679,166 @@ class _TodayState extends State<_Today> {
                       historyEpoch: widget.historyEpoch,
                     )
                   : null);
-    final side = ledgerSide(context);
-    return SafeArea(
-      child: ListView(
-        key: ValueKey('today-list-${widget.scrollEpoch}'),
-        padding: EdgeInsets.fromLTRB(side, 20, side, 20),
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text('GYM SUPREME', style: LedgerType.title())),
-              if (hero == null)
-                GymChip(
-                  name: gym.name,
-                  onTap: deps.engine.gyms().length > 1 ? onSwitchGym : null,
-                  dark: true,
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          if (notificationsOff) ...[
-            Container(
-              key: const Key('today.notifications_off'),
-              padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
-              decoration: BoxDecoration(
-                color: Lit.card2,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      // t5v: the alert uses Vibrator + ToneGenerator directly,
-                      // not the channel; untested with notifications denied.
-                      'Notifications are off, so the rest timer won\'t show '
-                      'on the lock screen. You should still get the buzz '
-                      'and tone.',
-                      style: LitType.body(14, Lit.ink, FontWeight.w600),
-                    ),
+    const side = SupremeShapes.gutter;
+    return SupremeSurface(
+      child: SafeArea(
+        child: ListView(
+          key: ValueKey('today-list-${widget.scrollEpoch}'),
+          padding: const EdgeInsets.fromLTRB(side, 20, side, 20),
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text('GYM SUPREME', style: LedgerType.title())),
+                if (hero == null)
+                  GymChip(
+                    name: gym.name,
+                    onTap: deps.engine.gyms().length > 1 ? onSwitchGym : null,
+                    dark: true,
                   ),
-                  if (onOpenNotificationSettings != null)
-                    TextButton(
-                      onPressed: onOpenNotificationSettings,
-                      style: TextButton.styleFrom(
-                        foregroundColor: Lit.ink,
-                        minimumSize: const Size(48, 48),
-                      ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (notificationsOff) ...[
+              Container(
+                key: const Key('today.notifications_off'),
+                padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+                decoration: BoxDecoration(
+                  color: Lit.card2,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
                       child: Text(
-                        'Turn on',
-                        style: LitType.body(15, Lit.ink, FontWeight.w800)
-                            .copyWith(
-                              decoration: TextDecoration.underline,
-                              decorationColor: Lit.ink,
-                            ),
+                        // t5v: the alert uses Vibrator + ToneGenerator directly,
+                        // not the channel; untested with notifications denied.
+                        'Notifications are off, so the rest timer won\'t show '
+                        'on the lock screen. You should still get the buzz '
+                        'and tone.',
+                        style: LitType.body(14, Lit.ink, FontWeight.w600),
                       ),
                     ),
-                ],
+                    if (onOpenNotificationSettings != null)
+                      TextButton(
+                        onPressed: onOpenNotificationSettings,
+                        style: TextButton.styleFrom(
+                          foregroundColor: Lit.ink,
+                          minimumSize: const Size(48, 48),
+                        ),
+                        child: Text(
+                          'Turn on',
+                          style: LitType.body(15, Lit.ink, FontWeight.w800)
+                              .copyWith(
+                                decoration: TextDecoration.underline,
+                                decorationColor: Lit.ink,
+                              ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-          ],
-          if (recoveryError != null) ...[
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Lit.card2,
-                borderRadius: BorderRadius.circular(12),
+              const SizedBox(height: 16),
+            ],
+            if (recoveryError != null) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Lit.card2,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  'A workout in progress could not be restored '
+                  '(${_reason(recoveryError!)}). It is kept on the phone; '
+                  'export from Diagnostics to keep a copy.',
+                  style: LitType.body(14, Lit.ink, FontWeight.w600),
+                ),
               ),
-              child: Text(
-                'A workout in progress could not be restored '
-                '(${_reason(recoveryError!)}). It is kept on the phone; '
-                'export from Diagnostics to keep a copy.',
-                style: LitType.body(14, Lit.ink, FontWeight.w600),
+              const SizedBox(height: 16),
+            ],
+            if (p != null && pv != null) ...[
+              ResumeCard(
+                type: workoutTypeOf(p.typeId),
+                lift: pv.lift,
+                lifts: pv.lifts,
+                set: pv.set,
+                finishedUnsaved: p.finished,
+                pausedWhen: _when(p.pausedAtMs ?? p.startedAtMs, deps.nowMs()),
+                onResume: onResume,
+                // A finished journal is saved by Resume, not thrown away.
+                onDiscard: p.finished ? null : onDiscard,
               ),
-            ),
-            const SizedBox(height: 16),
+              const SizedBox(height: 16),
+            ],
+            if (hero == null && p == null && last != null) _readiness(),
+            if (hero != null)
+              hero
+            else
+              BigButton(
+                label: 'LIGHT SOMETHING UP',
+                colour: SupremeColors.ink900,
+                ink: SupremeColors.bgCard,
+                height: 72,
+                fontSize: 36,
+                radius: 36,
+                onTap: p == null ? onStart : null,
+                semanticLabel: p == null
+                    ? 'Pick muscles and start a session'
+                    : 'Finish or resume the paused session first',
+              ),
+            const SizedBox(height: 12),
+            if (last != null)
+              _LastWorkoutCard(row: last, onTap: widget.onOpenHistory)
+            else ...[
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: SupremeSpotArt(SupremeArt.gymMascot),
+              ),
+              const LedgerQuiet(
+                'Nothing logged yet. Your first session shows up here when '
+                'you finish it.',
+              ),
+              // 0.3 S1: no history to start from, so offer starting weights.
+              LedgerButton(
+                key: const Key('today.starting_weights'),
+                onTap: () async {
+                  await openStartingWeights(context, deps, gym.id);
+                  onHistoryChanged?.call();
+                },
+                label: deps.engine.startingWeights().isEmpty
+                    ? 'Set starting weights'
+                    : 'Starting weights: '
+                          '${deps.engine.startingWeights().length} set',
+              ),
+            ],
           ],
-          if (p != null && pv != null) ...[
-            ResumeCard(
-              type: workoutTypeOf(p.typeId),
-              lift: pv.lift,
-              lifts: pv.lifts,
-              set: pv.set,
-              finishedUnsaved: p.finished,
-              pausedWhen: _when(p.pausedAtMs ?? p.startedAtMs, deps.nowMs()),
-              onResume: onResume,
-              // A finished journal is saved by Resume, not thrown away.
-              onDiscard: p.finished ? null : onDiscard,
-            ),
-            const SizedBox(height: 16),
-          ],
-          if (hero != null)
-            hero
-          else
-            BigButton(
-              label: 'LIGHT SOMETHING UP',
-              colour: Lit.ink,
-              ink: Ledger.bg,
-              height: 72,
-              fontSize: 36,
-              radius: 20,
-              onTap: p == null ? onStart : null,
-              semanticLabel: p == null
-                  ? 'Pick muscles and start a session'
-                  : 'Finish or resume the paused session first',
-            ),
-          const SizedBox(height: 12),
-          if (last != null)
-            _LastWorkoutCard(row: last, onTap: widget.onOpenHistory)
-          else ...[
-            const LedgerQuiet(
-              'Nothing logged yet. Your first session shows up here when '
-              'you finish it.',
-            ),
-            // 0.3 S1: no history to start from, so offer starting weights.
-            LedgerButton(
-              key: const Key('today.starting_weights'),
-              onTap: () async {
-                await openStartingWeights(context, deps, gym.id);
-                onHistoryChanged?.call();
-              },
-              label: deps.engine.startingWeights().isEmpty
-                  ? 'Set starting weights'
-                  : 'Starting weights: '
-                        '${deps.engine.startingWeights().length} set',
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }
+}
+
+/// The verdict Today and Progress share, limited to what the hero can offer:
+/// the rotation's order and the types this gym has lifts for.
+Readiness _readinessAt(
+  GymDeps deps,
+  String gymId,
+  Map<String, eng.MuscleStatus> status,
+) {
+  final st = deps.store;
+  final upcoming = Features.rotation && st != null
+      ? c2.loadRotation(st).upcoming
+      : const <String>[];
+  final gym = deps.engine.gyms().where((g) => g.id == gymId).firstOrNull;
+  return readinessOf(
+    status,
+    upcoming: upcoming,
+    plannable: gym == null
+        ? null
+        : {
+            for (final id in const ['push', 'pull', 'legs', 'core'])
+              if (_heroPlan(deps, gym, id) != null) id,
+          },
+  );
 }
 
 /// Today's "Last workout" card: the newest session in one line, a tap
@@ -1301,6 +1358,11 @@ class _ProgressTabState extends State<ProgressTab> {
 
     return BodySection(
       muscles: bodyMusclesOf(d.catalog.muscles, status, lastTypeOf: home),
+      // Nothing to judge before the first workout.
+      verdict: (_view?.isEmpty ?? true) ? null : _readinessAt(d, gymId, status),
+      collapseList: true,
+      // The consistency section has the streak when the dashboard is on.
+      showStreak: !Features.liftPage,
       // One streak rule, shared with the Progress consistency section.
       weeklyStreak: bodyStreakOf(
         d.store?.workouts() ?? const [],
@@ -1663,7 +1725,14 @@ class _RotationHeroState extends State<RotationHero> {
     final suggest = warn?.suggestId == null
         ? null
         : eng.workoutType(warn!.suggestId!)?.name;
+    // Say the rest only when nothing in this type is resting.
+    final status = _engine.muscleStatus(gymId: widget.gym.id);
+    final rested = warn != null || typeResting(status, shown)
+        ? null
+        : daysSinceType(status, shown);
+    final ago = rested == null ? null : restedAgo(rested);
     return RotationHeroCard(
+      readyLine: ago == null ? null : 'Rested: last trained $ago.',
       warning: warn == null
           ? null
           : suggest == null
