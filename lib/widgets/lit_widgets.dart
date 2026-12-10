@@ -384,9 +384,16 @@ class PlanList extends StatelessWidget {
                 handle,
               Expanded(child: text),
               const SizedBox(width: 8),
-              Text(
-                prescription(p).toUpperCase(),
-                style: LitType.display(22, fg),
+              // Capped so a long load wraps instead of squeezing the name.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+                ),
+                child: Text(
+                  prescription(p).toUpperCase(),
+                  textAlign: TextAlign.end,
+                  style: LitType.display(20, fg),
+                ),
               ),
             ],
           ),

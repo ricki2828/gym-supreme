@@ -442,7 +442,7 @@ class _PairRow extends StatelessWidget {
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           ),
           SizedBox(
-            width: 36,
+            width: 44,
             child: Text(
               '$pairs',
               key: Key('plates.count.$size'),
