@@ -2223,7 +2223,8 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
     if (_leaving) return;
     final block = await Navigator.of(context).push(
       MaterialPageRoute<c2.TimerBlock>(
-        builder: (_) => const TimerPickerScreen(),
+        // Opened from the workout, so it keeps the workout's theme.
+        builder: (_) => const LiveTheme(child: TimerPickerScreen()),
       ),
     );
     if (block != null && mounted && !_leaving) await c.addTimer(block);
