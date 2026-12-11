@@ -61,6 +61,22 @@ ThemeData gymAppTheme() {
       titleTextStyle: LedgerType.bodyL(ink)
           .copyWith(fontSize: 20, fontWeight: FontWeight.w700),
     ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: card,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: Colors.transparent,
+      // Same size; the selected one is heavier as well as brighter.
+      labelTextStyle: WidgetStateProperty.resolveWith((s) {
+        final on = s.contains(WidgetState.selected);
+        return LedgerType.caption(on ? Ledger.text : Ledger.text3)
+            .copyWith(fontWeight: on ? FontWeight.w700 : FontWeight.w600);
+      }),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (s) => IconThemeData(
+          color: s.contains(WidgetState.selected) ? accent : quiet,
+        ),
+      ),
+    ),
     cardTheme: base.cardTheme.copyWith(
       color: card,
       elevation: 0,

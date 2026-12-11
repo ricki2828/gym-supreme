@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/body_screen.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/progress_model.dart';
@@ -444,7 +445,7 @@ void main() {
       tester,
     ) async {
       progressRunner = (_) => Future.error(StateError('boom'));
-      await openTab(tester, theme: gymTheme());
+      await openTab(tester, theme: gymAppTheme());
       expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('progress.retry')), findsOneWidget);
       expect(

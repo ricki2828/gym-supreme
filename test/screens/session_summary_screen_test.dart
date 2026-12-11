@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/session_summary_screen.dart';
 import 'package:gym_supreme/screens/session_summary_view.dart';
 import 'package:gym_supreme/screens/view_models.dart' show WorkoutType;
-import 'package:supreme_ui/supreme_ui.dart';
 
 import 'fixtures.dart';
 import 'session_summary_fixtures.dart';
@@ -19,7 +19,7 @@ Future<void> pump(
   tester.view.physicalSize = const Size(1081.5, 8000);
   await tester.pumpWidget(
     MaterialApp(
-      theme: gymTheme(),
+      theme: gymAppTheme(),
       home: SessionSummaryScreen(view: view, onDone: onDone),
     ),
   );
@@ -181,7 +181,7 @@ void main() {
     t.view.physicalSize = const Size(1081.5, 8000);
     await t.pumpWidget(
       MaterialApp(
-        theme: gymTheme(),
+        theme: gymAppTheme(),
         home: SessionSummaryScreen(
           view: fullSummary,
           onDone: () {},
@@ -211,7 +211,7 @@ void main() {
       t.view.physicalSize = const Size(1081.5, 8000);
       await t.pumpWidget(
         MaterialApp(
-          theme: gymTheme(),
+          theme: gymAppTheme(),
           home: SessionSummaryScreen(view: v, onDone: () {}, onShare: () {}),
         ),
       );

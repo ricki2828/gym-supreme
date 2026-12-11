@@ -499,47 +499,27 @@ class _GymRootState extends State<GymRoot> {
         decoration: const BoxDecoration(
           border: Border(top: BorderSide(color: SupremeColors.line200)),
         ),
-        child: NavigationBarTheme(
-          data: NavigationBarThemeData(
-            backgroundColor: SupremeColors.bgCard,
-            surfaceTintColor: Colors.transparent,
-            indicatorColor: Colors.transparent,
-            // Same size; the selected one is heavier as well as brighter.
-            labelTextStyle: WidgetStateProperty.resolveWith((states) {
-              final on = states.contains(WidgetState.selected);
-              return LedgerType.caption(on ? Ledger.text : Ledger.text3)
-                  .copyWith(fontWeight: on ? FontWeight.w700 : FontWeight.w600);
-            }),
-            iconTheme: WidgetStateProperty.resolveWith(
-              (states) => IconThemeData(
-                color: states.contains(WidgetState.selected)
-                    ? SupremeColors.gym
-                    : SupremeColors.ink600,
-              ),
+        child: NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: (i) => setState(() => _tab = i),
+          destinations: const [
+            NavigationDestination(
+              icon: SupremeIcon(SupremeGlyph.home),
+              label: 'Today',
             ),
-          ),
-          child: NavigationBar(
-            selectedIndex: _tab,
-            onDestinationSelected: (i) => setState(() => _tab = i),
-            destinations: const [
-              NavigationDestination(
-                icon: SupremeIcon(SupremeGlyph.home),
-                label: 'Today',
-              ),
-              NavigationDestination(
-                icon: SupremeIcon(SupremeGlyph.history),
-                label: 'History',
-              ),
-              NavigationDestination(
-                icon: SupremeIcon(SupremeGlyph.progress),
-                label: 'Progress',
-              ),
-              NavigationDestination(
-                icon: SupremeIcon(SupremeGlyph.settings),
-                label: 'Settings',
-              ),
-            ],
-          ),
+            NavigationDestination(
+              icon: SupremeIcon(SupremeGlyph.history),
+              label: 'History',
+            ),
+            NavigationDestination(
+              icon: SupremeIcon(SupremeGlyph.progress),
+              label: 'Progress',
+            ),
+            NavigationDestination(
+              icon: SupremeIcon(SupremeGlyph.settings),
+              label: 'Settings',
+            ),
+          ],
         ),
       ),
     );
