@@ -98,48 +98,61 @@ class SessionSummaryScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            children: [
-                              // The split's colour: the tint alone is faint.
-                              Container(
-                                width: 10,
-                                height: 10,
-                                margin: const EdgeInsets.only(right: 8),
-                                decoration: BoxDecoration(
-                                  color: colour,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              Expanded(
-                                child: Text(
-                                  header,
-                                  style: LitType.cap(12, _Tone.muted),
-                                ),
-                              ),
-                              if (view.weeklyStreak > 0)
-                                Semantics(
-                                  label: '${view.weeklyStreak} week streak',
-                                  excludeSemantics: true,
-                                  child: Container(
-                                    margin: const EdgeInsets.only(left: 8),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 5,
+                          // The chip drops to its own line before the header is
+                          // squeezed (large text).
+                          SizedBox(
+                            width: double.infinity,
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 6,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    // The split's colour: the tint alone is faint.
+                                    Container(
+                                      width: 10,
+                                      height: 10,
+                                      margin: const EdgeInsets.only(right: 8),
+                                      decoration: BoxDecoration(
+                                        color: colour,
+                                        shape: BoxShape.circle,
+                                      ),
                                     ),
-                                    decoration: supremeCard(
-                                      radius: SupremeShapes.rPill,
+                                    Flexible(
+                                      child: Text(
+                                        header,
+                                        style: LitType.cap(12, _Tone.muted),
+                                      ),
                                     ),
-                                    child: Text(
-                                      '${view.weeklyStreak} WK STREAK',
-                                      style: LitType.body(
-                                        12,
-                                        _Tone.text,
-                                        FontWeight.w800,
+                                  ],
+                                ),
+                                if (view.weeklyStreak > 0)
+                                  Semantics(
+                                    label: '${view.weeklyStreak} week streak',
+                                    excludeSemantics: true,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 5,
+                                      ),
+                                      decoration: supremeCard(
+                                        radius: SupremeShapes.rPill,
+                                      ),
+                                      child: Text(
+                                        '${view.weeklyStreak} WK STREAK',
+                                        style: LitType.body(
+                                          12,
+                                          _Tone.text,
+                                          FontWeight.w800,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
                           const SizedBox(height: 6),
                           Text(title, style: LitType.display(46, _Tone.text)),
