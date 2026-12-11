@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
-import 'package:supreme_ui/supreme_ui.dart';
 
 import '../widgets/lit_widgets.dart';
 import 'history_screen.dart';
