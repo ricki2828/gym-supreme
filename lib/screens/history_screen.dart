@@ -262,17 +262,15 @@ class ResumeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colour = type?.colour ?? Lit.hair;
-    final ink = type?.onColour ?? Lit.ink;
+    final accent = supremeAccent(type);
+    const ink = SupremeColors.ink900;
     final name = (type?.label ?? 'Session').toUpperCase();
     return Semantics(
       container: true,
-      child: Container(
+      child: SupremeHeroCard(
+        accent: accent,
+        margin: EdgeInsets.zero,
         padding: const EdgeInsets.fromLTRB(20, 16, 14, 16),
-        decoration: BoxDecoration(
-          color: colour,
-          borderRadius: BorderRadius.circular(28),
-        ),
         child: Row(
           children: [
             Expanded(
@@ -310,8 +308,8 @@ class ResumeCard extends StatelessWidget {
             const SizedBox(width: 10),
             BigButton(
               label: 'Resume',
-              colour: Lit.onColour,
-              ink: Ledger.bg,
+              colour: SupremeColors.ink900,
+              ink: SupremeColors.bgCard,
               width: 120,
               height: 56,
               fontSize: 26,

@@ -638,6 +638,11 @@ class _LiftBlock extends StatelessWidget {
 
   Widget _row(int i) {
     final s = lift.sets[i];
+    final setStyled = _set(s).toUpperCase();
+    final setStyle = LitType.display(
+      24,
+      s.skipped ? SupremeColors.ink600 : SupremeColors.ink900,
+    );
     final row = Row(
       children: [
         SizedBox(
@@ -648,18 +653,15 @@ class _LiftBlock extends StatelessWidget {
           ),
         ),
         Expanded(
-          // One line: a long set shrinks a little instead of wrapping.
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              _set(s).toUpperCase(),
-              style: LitType.display(
-                24,
-                s.skipped ? SupremeColors.ink600 : SupremeColors.ink900,
-              ),
-            ),
-          ),
+          // One line: a long set shrinks a little rather than wrap. At a large
+          // text size it wraps instead, so the size he chose is kept.
+          child: MediaQuery.textScalerOf(context).scale(1) > 1
+              ? Text(setStyled, style: setStyle)
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(setStyled, style: setStyle),
+                ),
         ),
         if (onTapSet != null)
           const Icon(

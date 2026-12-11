@@ -137,7 +137,8 @@ class _LiftTile extends StatelessWidget {
     final note = row.hasHistory ? 'Logged already: your history is used' : null;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.only(left: 16, right: 4),
+      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.only(right: 4),
       decoration: supremeCard(),
       child: Material(
         type: MaterialType.transparency,
@@ -156,7 +157,7 @@ class _LiftTile extends StatelessWidget {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 56),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 0, 8),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.center,
