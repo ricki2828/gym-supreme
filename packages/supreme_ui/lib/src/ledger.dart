@@ -104,11 +104,11 @@ abstract final class LedgerMotion {
 /// Type scale (spec section 2). Sizes are logical px; line height is given
 /// in px in the spec and converted to a ratio here. Uppercase styles
 /// (title, kicker, button) need the caller to upper-case the string.
-/// Tabular figures on display styles only (spec section 2): Schibsted's
-/// tnum widens , . : in prose.
+/// Tabular figures on display styles only (spec section 2): prose keeps
+/// proportional figures.
 abstract final class LedgerType {
-  static const String display = 'Saira Extra Condensed';
-  static const String body = 'Schibsted Grotesk';
+  static const String display = 'Barlow Condensed';
+  static const String body = 'Plus Jakarta Sans';
   static const List<FontFeature> _tnum = [FontFeature.tabularFigures()];
 
   static TextStyle _s(

@@ -13,7 +13,7 @@ import '../widgets/rest_drain.dart';
 import 'view_models.dart';
 
 /// Ledger text for the live screens (spec section 2): display numerals are
-/// Saira with tabular figures; body and kickers are Schibsted with no tnum.
+/// Barlow with tabular figures; body and kickers are Jakarta with no tnum.
 TextStyle _num(double size, [Color colour = Ledger.text]) =>
     LedgerType.displayXL(colour).copyWith(fontSize: size);
 
@@ -27,6 +27,10 @@ TextStyle _body(
 
 TextStyle _cap(double size, [Color colour = Ledger.text3]) =>
     LedgerType.kicker(colour).copyWith(fontSize: size);
+
+/// [_cap] for a running clock: equal-width digits so it does not jitter.
+TextStyle _clock(double size, [Color colour = Ledger.text3]) =>
+    _cap(size, colour).copyWith(fontFeatures: RunSoloType.tabular);
 
 /// The gym hero tile: blush, 24 px radius. One per live screen. [pad] is 22
 /// (spec) except where a short phone needs the room back.
@@ -1226,7 +1230,7 @@ class _TopBar extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             clock(view.elapsedS),
-            style: _cap(13, Ledger.text2),
+            style: _clock(13, Ledger.text2),
             semanticsLabel: '${view.elapsedS ~/ 60} minutes in',
           ),
           if (onOpenLog != null) ...[
@@ -1594,7 +1598,7 @@ class _Header extends StatelessWidget {
       const SizedBox(width: 10),
       Text(
         clock(view.elapsedS),
-        style: _cap(14, ink),
+        style: _clock(14, ink),
         semanticsLabel: '${view.elapsedS ~/ 60} minutes in',
       ),
       if (onOpenLog != null) ...[
@@ -2340,6 +2344,7 @@ class _RestPanel extends StatelessWidget {
             child: Text('THEN REST ${clock(seconds)}', style: _num(30)),
           ),
         ),
+        const SizedBox(width: 8),
         _Pill(
           '\u221215',
           Ledger.text,
@@ -2538,13 +2543,15 @@ class _RestScreen extends StatelessWidget {
   /// The draining bar sits in the clock's descender space, so it adds no
   /// height: SKIP REST and the rows below stay where they were.
   Widget _drainUnder(Widget clockText) => Stack(
+    // Barlow's figures sit low in their line: the bar hangs 3 dp under it.
+    clipBehavior: Clip.none,
     children: [
       SizedBox(width: double.infinity, child: clockText),
       if (view.restTotalS case final total?)
         Positioned(
           left: 0,
           right: 0,
-          bottom: 0,
+          bottom: -3,
           child: RestDrain(
             left: view.restLeftS!,
             total: total,
@@ -2583,7 +2590,7 @@ class _RestScreen extends StatelessWidget {
                       ),
                       Text(
                         clock(view.elapsedS),
-                        style: _cap(13, Ledger.heroInkMuted),
+                        style: _clock(13, Ledger.heroInkMuted),
                       ),
                     ],
                   ),
@@ -2782,7 +2789,7 @@ class _RestScreen extends StatelessWidget {
                           children: [
                             Text(
                               'REST · ${clock(view.elapsedS)}',
-                              style: _cap(13, Ledger.heroInkMuted),
+                              style: _clock(13, Ledger.heroInkMuted),
                             ),
                             _drainUnder(
                               Semantics(
@@ -3159,7 +3166,7 @@ class _AllDone extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(clock(view.elapsedS), style: _cap(14)),
+                    Text(clock(view.elapsedS), style: _clock(14)),
                     const Spacer(),
                     _Hero(
                       child: Column(

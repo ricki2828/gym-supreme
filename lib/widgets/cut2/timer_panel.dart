@@ -156,6 +156,7 @@ class _TimerPanelState extends State<TimerPanel>
             child: Text(
               started ? timerRoundText(b, st) : b.title,
               style: LedgerType.bodyText(Ledger.text2)
+                  .copyWith(fontFeatures: RunSoloType.tabular)
                   .copyWith(fontWeight: FontWeight.w600),
             ),
           ),

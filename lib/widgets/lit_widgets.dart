@@ -4,7 +4,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/view_models.dart';
 
-/// LIT type helpers: Saira Extra Condensed caps for display, Schibsted for
+/// LIT type helpers: Barlow Condensed caps for display, Plus Jakarta Sans for
 /// text. Sizes are the mockups' CSS px (412-wide frame), used as dp.
 abstract final class LitType {
   static TextStyle display(double size, [Color colour = Lit.ink]) => TextStyle(
@@ -384,9 +384,19 @@ class PlanList extends StatelessWidget {
                 handle,
               Expanded(child: text),
               const SizedBox(width: 8),
-              Text(
-                prescription(p).toUpperCase(),
-                style: LitType.display(22, fg),
+              // Capped so a long load wraps instead of squeezing the name.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+                ),
+                child: Text(
+                  // "EACH HAND" wraps as one phrase, never a lone "HAND".
+                  prescription(p)
+                      .toUpperCase()
+                      .replaceAll('EACH HAND', 'EACH\u00a0HAND'),
+                  textAlign: TextAlign.end,
+                  style: LitType.display(20, fg),
+                ),
               ),
             ],
           ),
