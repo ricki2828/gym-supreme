@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/view_models.dart';
+import '../theme/supreme_theme.dart';
 
 /// LIT type helpers: Barlow Condensed caps for display, Plus Jakarta Sans for
 /// text. Sizes are the mockups' CSS px (412-wide frame), used as dp.
@@ -45,7 +46,7 @@ abstract final class LitType {
   }
 }
 
-/// The ink sheet at the foot of the picker (rounded top).
+/// The sheet at the foot of the picker (rounded top).
 class DarkSheet extends StatelessWidget {
   const DarkSheet({super.key, required this.child});
   final Widget child;
@@ -60,7 +61,9 @@ class DarkSheet extends StatelessWidget {
     ),
     decoration: const BoxDecoration(
       color: Ledger.card,
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(SupremeShapes.rLg),
+      ),
     ),
     child: child,
   );
