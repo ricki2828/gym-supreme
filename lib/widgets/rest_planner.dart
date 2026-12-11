@@ -790,7 +790,7 @@ class _RestPlannerState extends State<RestPlanner> {
                                   13,
                                   muted
                                       ? SupremeColors.ink600
-                                      : SupremeColors.ink600,
+                                      : SupremeColors.ink700,
                                 ),
                               ),
                             ],
@@ -834,7 +834,7 @@ class _RestPlannerState extends State<RestPlanner> {
                               13,
                               muted
                                   ? SupremeColors.ink600
-                                  : SupremeColors.ink600,
+                                  : SupremeColors.ink700,
                             ),
                           ),
                         ],

@@ -180,6 +180,10 @@ ThemeData gymLiveTheme() {
   const line = SupremeColors.line200;
   final base = gymTheme();
   final app = gymAppTheme();
+  InputBorder edge(InputBorder? of, Color colour, [double width = 1]) =>
+      of!.copyWith(
+        borderSide: BorderSide(color: colour, width: width),
+      );
 
   return base.copyWith(
     extensions: [...base.extensions.values, SupremeTheme.gym],
@@ -226,7 +230,15 @@ ThemeData gymLiveTheme() {
       ),
       actionTextColor: card,
     ),
-    inputDecorationTheme: app.inputDecorationTheme,
+    // The entry boxes keep their size and corners; colours only.
+    inputDecorationTheme: base.inputDecorationTheme.copyWith(
+      fillColor: card,
+      hintStyle: base.inputDecorationTheme.hintStyle?.copyWith(color: quiet),
+      labelStyle: base.inputDecorationTheme.labelStyle?.copyWith(color: quiet),
+      border: edge(base.inputDecorationTheme.border, line),
+      enabledBorder: edge(base.inputDecorationTheme.enabledBorder, line),
+      focusedBorder: edge(base.inputDecorationTheme.focusedBorder, ink, 1.5),
+    ),
     textButtonTheme: app.textButtonTheme,
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(

@@ -9,6 +9,10 @@ abstract final class SupremeColors {
   static const Color bgStone = Color(0xFFECEAE2);
   static const Color ink900 = Color(0xFF111317);
   static const Color ink600 = Color(0xFF5C626E);
+
+  /// Between the two inks: a live row's second line, so a muted row still
+  /// reads greyer than a live one.
+  static const Color ink700 = Color(0xFF4A4F5C);
   static const Color line200 = Color(0xFFE2DFD6);
   static const Color glintLime = Color(0xFFC6F442);
   static const Color ok = Color(0xFF179A5A);

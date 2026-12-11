@@ -2488,7 +2488,7 @@ class _SetRail extends StatelessWidget {
       SetTile.pending => (
         Colors.transparent,
         SupremeColors.ink600,
-        SupremeColors.ink600,
+        SupremeColors.ink700,
       ),
       SetTile.skipped => (
         Colors.transparent,

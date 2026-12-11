@@ -586,7 +586,7 @@ class VoiceButton extends StatelessWidget {
 }
 
 /// The result banner under the live screen: "Logged ..." with Undo for 10 s,
-/// or why nothing was logged. Ledger card, text on it in SupremeColors.ink900.
+/// or why nothing was logged. a card with ink text.
 class VoiceBanner extends StatelessWidget {
   const VoiceBanner({super.key, this.note, this.partial, this.onUndo});
 
