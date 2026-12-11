@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:gym_engine/cut2.dart';
 import 'package:gym_engine/gym_engine.dart' show workoutType;
-import 'package:supreme_ui/supreme_ui.dart';
 
 import '../../widgets/lit_widgets.dart';
+import '../../theme/supreme_theme.dart';
 
 /// Edit the rotation (R5 option a, N1): drag to reorder, tap a row to make
 /// it next, skip the next one. Every change goes out through [onChanged];
@@ -39,12 +39,8 @@ class RotationScreen extends StatelessWidget {
           id,
     ];
     return Scaffold(
-      backgroundColor: Lit.ground,
-      appBar: AppBar(
-        backgroundColor: Lit.ground,
-        elevation: 0,
-        title: Text('ROTATION', style: LitType.display(28)),
-      ),
+      backgroundColor: SupremeColors.bgPaper,
+      appBar: AppBar(title: Text('ROTATION', style: LitType.display(28))),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -52,7 +48,7 @@ class RotationScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
             child: Text(
               'Drag to change the order. Tap one to do it next. Add or remove types below.',
-              style: LitType.body(15, Lit.inkSecondary, FontWeight.w600),
+              style: LitType.body(15, SupremeColors.ink600, FontWeight.w600),
             ),
           ),
           Expanded(
@@ -71,48 +67,55 @@ class RotationScreen extends StatelessWidget {
                   button: !isNext,
                   selected: isNext,
                   label: isNext ? '$name, next' : '$name. Make it next',
-                  child: ListTile(
-                    minTileHeight: 56,
-                    leading: CircleAvatar(
-                      radius: 10,
-                      backgroundColor: colours[id] ?? Lit.ink,
-                    ),
-                    title: Text(
-                      name,
-                      style: LitType.body(
-                        18,
-                        Lit.ink,
-                        isNext ? FontWeight.w800 : FontWeight.w500,
+                  child: Card(
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      minTileHeight: 56,
+                      leading: CircleAvatar(
+                        radius: 10,
+                        backgroundColor: colours[id] ?? SupremeColors.ink900,
                       ),
-                    ),
-                    subtitle: isNext
-                        ? Text('NEXT', style: LitType.cap(12, Lit.ink))
-                        : null,
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (r.order.length > 1)
-                          IconButton(
-                            key: Key('rotation.remove.$id'),
-                            tooltip: 'Remove $name',
-                            constraints: const BoxConstraints(
-                              minWidth: 48,
-                              minHeight: 48,
-                            ),
-                            icon: const Icon(Icons.close),
-                            onPressed: () => onChanged(r.remove(id)),
-                          ),
-                        ReorderableDragStartListener(
-                          index: i,
-                          child: const SizedBox(
-                            width: 48,
-                            height: 48,
-                            child: Icon(Icons.drag_handle),
-                          ),
+                      title: Text(
+                        name,
+                        style: LitType.body(
+                          18,
+                          SupremeColors.ink900,
+                          isNext ? FontWeight.w800 : FontWeight.w500,
                         ),
-                      ],
+                      ),
+                      subtitle: isNext
+                          ? Text(
+                              'NEXT',
+                              style: LitType.cap(12, SupremeColors.ink900),
+                            )
+                          : null,
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (r.order.length > 1)
+                            IconButton(
+                              key: Key('rotation.remove.$id'),
+                              tooltip: 'Remove $name',
+                              constraints: const BoxConstraints(
+                                minWidth: 48,
+                                minHeight: 48,
+                              ),
+                              icon: const Icon(Icons.close),
+                              onPressed: () => onChanged(r.remove(id)),
+                            ),
+                          ReorderableDragStartListener(
+                            index: i,
+                            child: const SizedBox(
+                              width: 48,
+                              height: 48,
+                              child: Icon(Icons.drag_handle),
+                            ),
+                          ),
+                        ],
+                      ),
+                      onTap: isNext ? null : () => onChanged(r.pointAt(id)),
                     ),
-                    onTap: isNext ? null : () => onChanged(r.pointAt(id)),
                   ),
                 );
               },
@@ -144,8 +147,9 @@ class RotationScreen extends StatelessWidget {
             child: BigButton(
               label:
                   'SKIP ${(names[r.nextId] ?? r.nextId ?? '').toUpperCase()}',
-              colour: Lit.ink.withValues(alpha: 0.12),
-              ink: Lit.ink,
+              colour: SupremeColors.bgStone,
+              ink: SupremeColors.ink900,
+              radius: SupremeShapes.rPill,
               fontSize: 24,
               onTap: r.order.length < 2 ? null : () => onChanged(r.skip()),
               semanticLabel: r.nextId == null

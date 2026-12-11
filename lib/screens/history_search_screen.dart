@@ -5,6 +5,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 import '../widgets/lit_widgets.dart';
 import 'history_screen.dart';
 import 'view_models.dart';
+import '../theme/supreme_theme.dart';
 
 /// F19: all finished workouts, searchable by exercise name, filtered by type,
 /// gym and date range, paged. Reached from "See all" on Today.
@@ -97,16 +98,18 @@ class _HistorySearchScreenState extends State<HistorySearchScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: ShapeDecoration(
-              color: on ? Lit.ink : Colors.transparent,
+              color: on ? SupremeColors.ink900 : SupremeColors.bgCard,
               shape: StadiumBorder(
-                side: BorderSide(color: Lit.ink, width: 1.5),
+                side: BorderSide(
+                  color: on ? SupremeColors.ink900 : SupremeColors.line200,
+                ),
               ),
             ),
             child: Text(
               label,
               style: LitType.body(
                 13,
-                on ? Lit.onInk : Lit.ink,
+                on ? SupremeColors.bgCard : SupremeColors.ink900,
                 FontWeight.w800,
               ),
             ),
@@ -126,10 +129,10 @@ class _HistorySearchScreenState extends State<HistorySearchScreen> {
     final hasMore = fetched.length > _shown;
     final rows = fetched.take(_shown).toList();
     return Scaffold(
-      backgroundColor: Lit.ground,
+      backgroundColor: SupremeColors.bgPaper,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
           children: [
             Row(
               children: [
@@ -164,11 +167,6 @@ class _HistorySearchScreenState extends State<HistorySearchScreen> {
                         onPressed: () => _change(_text.clear),
                       ),
                 filled: true,
-                fillColor: Lit.card,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(color: Lit.ink, width: 1.5),
-                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -233,13 +231,14 @@ class _HistorySearchScreenState extends State<HistorySearchScreen> {
                       : 'No workout matches. Clear a filter or change the '
                             'search.',
                   key: const Key('history.empty'),
-                  style: LitType.body(15, Lit.inkSecondary),
+                  style: LitType.body(15, SupremeColors.ink600),
                 ),
               )
             else
               for (final r in rows)
                 HistoryRowTile(
                   row: r,
+                  carded: true,
                   onOpen: widget.onOpen == null
                       ? null
                       : (uuid) async {
@@ -255,7 +254,11 @@ class _HistorySearchScreenState extends State<HistorySearchScreen> {
                   style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                   child: Text(
                     'Load more',
-                    style: LitType.body(15, Lit.ink, FontWeight.w800),
+                    style: LitType.body(
+                      15,
+                      SupremeColors.ink900,
+                      FontWeight.w800,
+                    ),
                   ),
                 ),
               ),

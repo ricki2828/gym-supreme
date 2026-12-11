@@ -3,12 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/theme/supreme_icon.dart';
 import 'package:gym_supreme/theme/supreme_theme.dart';
 import 'package:gym_supreme/theme/supreme_widgets.dart';
+import 'package:supreme_ui/supreme_ui.dart' show Ledger;
 
 void main() {
   test('washes: the system tints, else a pale accent', () {
     expect(SupremeColors.wash(SupremeColors.gym), SupremeColors.gymSoft);
-    expect(SupremeColors.wash(SupremeColors.pull), SupremeColors.pullSoft);
-    final legs = SupremeColors.wash(SupremeColors.legs);
+    expect(SupremeColors.wash(Ledger.pull), SupremeColors.pullSoft);
+    final legs = SupremeColors.wash(Ledger.legs);
     expect(legs.computeLuminance(), greaterThan(0.75));
   });
 

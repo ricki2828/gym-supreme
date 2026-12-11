@@ -5,6 +5,8 @@ import '../widgets/lit_widgets.dart';
 import 'history_screen.dart' show shortDate;
 import 'live_screen.dart' show askNumber;
 import 'view_models.dart';
+import '../theme/supreme_theme.dart';
+import '../theme/supreme_widgets.dart';
 
 class DetailSet {
   const DetailSet({
@@ -78,7 +80,7 @@ class WorkoutDetailView {
   int get storedSetCount => lifts.fold(0, (a, l) => a + l.sets.length);
 }
 
-const _danger = Ledger.error;
+const _danger = SupremeColors.err;
 
 /// "Delete this workout?" True when he confirms. Shared by the detail screen
 /// and the long-press on a history row.
@@ -179,7 +181,11 @@ class WorkoutDetailScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                 child: Text(
                   _setText(s, lift.unit),
-                  style: LitType.body(15, Lit.inkSecondary, FontWeight.w600),
+                  style: LitType.body(
+                    15,
+                    SupremeColors.ink600,
+                    FontWeight.w600,
+                  ),
                 ),
               ),
               if (canValues)
@@ -297,30 +303,18 @@ class WorkoutDetailScreen extends StatelessWidget {
     final type = view.type;
     final label = (type?.label ?? 'Mixed').toUpperCase();
     return Scaffold(
-      backgroundColor: Lit.ground,
+      backgroundColor: SupremeColors.bgPaper,
       appBar: AppBar(
-        backgroundColor: type?.colour ?? Lit.ground,
-        foregroundColor: type?.onColour ?? Lit.ink,
-        title: Text(
-          label,
-          style: LitType.display(32, type?.onColour ?? Lit.ink),
-        ),
+        title: Text(label, style: LitType.display(32)),
         actions: [
           if (onSummary != null)
             TextButton(
               key: const Key('detail.summary'),
               onPressed: onSummary,
-              style: TextButton.styleFrom(
-                foregroundColor: type?.onColour ?? Lit.ink,
-                minimumSize: const Size(48, 48),
-              ),
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
               child: Text(
                 'Summary',
-                style: LitType.body(
-                  16,
-                  type?.onColour ?? Lit.ink,
-                  FontWeight.w800,
-                ),
+                style: LitType.body(16, SupremeColors.ink900, FontWeight.w800),
               ),
             ),
           if (onDelete != null)
@@ -341,30 +335,41 @@ class WorkoutDetailScreen extends StatelessWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          Text(
-            '${shortDate(view.startedAt)} · ${view.gymName}'
-            '${view.edited ? ' · edited' : ''}',
-            style: LitType.body(16, Lit.inkSecondary, FontWeight.w600),
+          SupremeHeroCard(
+            accent: supremeAccent(type),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${shortDate(view.startedAt)} · ${view.gymName}'
+                  '${view.edited ? ' · edited' : ''}',
+                  style: LitType.body(
+                    16,
+                    SupremeColors.ink600,
+                    FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 28,
+                  runSpacing: 8,
+                  children: [
+                    _Stat('${thousands(view.volumeKg.round())} KG', 'volume'),
+                    _Stat('${view.setCount}', 'sets'),
+                    _Stat(clock(view.durationS), 'time'),
+                  ],
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 28,
-            runSpacing: 8,
-            children: [
-              _Stat('${thousands(view.volumeKg.round())} KG', 'volume'),
-              _Stat('${view.setCount}', 'sets'),
-              _Stat(clock(view.durationS), 'time'),
-            ],
-          ),
-          const SizedBox(height: 18),
           if (halveLines != null && halveLines!.isNotEmpty)
             _HalveCard(lines: halveLines!, onHalve: onHalve, onKeep: onKeep),
           if (view.lifts.isEmpty)
             Text(
               'No sets were logged in this workout.',
-              style: LitType.body(15, Lit.inkSecondary),
+              style: LitType.body(15, SupremeColors.ink600),
             ),
           for (final l in view.lifts)
             _LiftBlock(
@@ -395,23 +400,22 @@ class _HalveCard extends StatelessWidget {
             key: key,
             onTap: onTap,
             customBorder: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(LedgerRadius.button),
+              borderRadius: BorderRadius.circular(SupremeShapes.rPill),
             ),
             child: Container(
               constraints: const BoxConstraints(minHeight: 56),
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 8),
               decoration: ShapeDecoration(
-                color: primary ? Ledger.text : Ledger.card2,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(LedgerRadius.button),
-                ),
+                color: primary ? SupremeColors.ink900 : SupremeColors.bgStone,
+                shape: const StadiumBorder(),
               ),
               child: Text(
                 label,
                 textAlign: TextAlign.center,
-                style: LedgerType.bodyText(primary ? Ledger.bg : Ledger.text)
-                    .copyWith(fontSize: 15, fontWeight: FontWeight.w800),
+                style: LedgerType.bodyText(
+                  primary ? SupremeColors.bgCard : SupremeColors.ink900,
+                ).copyWith(fontSize: 15, fontWeight: FontWeight.w800),
               ),
             ),
           ),
@@ -420,16 +424,17 @@ class _HalveCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final body = LedgerType.bodyText(Ledger.text).copyWith(height: 1.35);
+    final body = LedgerType.bodyText(SupremeColors.ink900)
+        .copyWith(height: 1.35);
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Container(
         key: const Key('halve.card'),
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
         decoration: BoxDecoration(
-          color: Ledger.card,
-          borderRadius: BorderRadius.circular(LedgerRadius.card),
-          border: Border.all(color: Ledger.warning, width: 2),
+          color: SupremeColors.bgCard,
+          borderRadius: BorderRadius.circular(SupremeShapes.rMd),
+          border: Border.all(color: SupremeColors.warn, width: 2),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -453,7 +458,9 @@ class _HalveCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   border: i == 0
                       ? null
-                      : const Border(top: BorderSide(color: Ledger.divider)),
+                      : const Border(
+                          top: BorderSide(color: SupremeColors.line200),
+                        ),
                 ),
                 child: Semantics(
                   container: true,
@@ -489,7 +496,7 @@ class _HalveCard extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: body.copyWith(
                                     fontSize: 13,
-                                    color: Ledger.text2,
+                                    color: SupremeColors.ink600,
                                   ),
                                 ),
                               ],
@@ -511,7 +518,7 @@ class _HalveCard extends StatelessWidget {
                                     child: Icon(
                                       Icons.arrow_forward_rounded,
                                       size: 16,
-                                      color: Ledger.text,
+                                      color: SupremeColors.ink900,
                                     ),
                                   ),
                                   const SizedBox(width: 4),
@@ -549,7 +556,7 @@ class _HalveCard extends StatelessWidget {
                                 child: Icon(
                                   Icons.arrow_forward_rounded,
                                   size: 16,
-                                  color: Ledger.text,
+                                  color: SupremeColors.ink900,
                                 ),
                               ),
                               const SizedBox(width: 4),
@@ -592,7 +599,7 @@ class _HalveCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               'Or one set at a time: tap any set below to edit it.',
-              style: body.copyWith(fontSize: 13, color: Ledger.text2),
+              style: body.copyWith(fontSize: 13, color: SupremeColors.ink600),
             ),
           ],
         ),
@@ -610,7 +617,7 @@ class _Stat extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(value, style: LitType.display(36)),
-      Text(label, style: LitType.body(14, Lit.inkSecondary)),
+      Text(label, style: LitType.body(14, SupremeColors.ink600)),
     ],
   );
 }
@@ -637,17 +644,24 @@ class _LiftBlock extends StatelessWidget {
           width: 28,
           child: Text(
             '${i + 1}',
-            style: LitType.body(14, Lit.inkQuiet, FontWeight.w700),
+            style: LitType.body(14, SupremeColors.ink600, FontWeight.w700),
           ),
         ),
         Expanded(
           child: Text(
             _set(s).toUpperCase(),
-            style: LitType.display(24, s.skipped ? Lit.inkQuiet : Lit.ink),
+            style: LitType.display(
+              24,
+              s.skipped ? SupremeColors.ink600 : SupremeColors.ink900,
+            ),
           ),
         ),
         if (onTapSet != null)
-          const Icon(Icons.edit_outlined, size: 18, color: Lit.inkQuiet),
+          const Icon(
+            Icons.edit_outlined,
+            size: 18,
+            color: SupremeColors.ink600,
+          ),
       ],
     );
     final tap = onTapSet;
@@ -676,17 +690,24 @@ class _LiftBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final block = Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Lit.hair)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(lift.name, style: LitType.body(17, Lit.ink, FontWeight.w800)),
-          const SizedBox(height: 6),
-          for (var i = 0; i < lift.sets.length; i++) _row(i),
-        ],
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: SupremeShapes.cardGap),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: supremeCard(),
+      // Set rows are InkWells: they need a Material above the card's fill.
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              lift.name,
+              style: LitType.body(17, SupremeColors.ink900, FontWeight.w800),
+            ),
+            const SizedBox(height: 6),
+            for (var i = 0; i < lift.sets.length; i++) _row(i),
+          ],
+        ),
       ),
     );
     // Read-only: one label per lift. Editable: each set row is its own button.

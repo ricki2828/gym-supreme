@@ -1596,7 +1596,8 @@ class _RotationHeroState extends State<RotationHero> {
                   padding: EdgeInsets.all(20),
                   child: Text('Nothing else here fits.'),
                 ),
-              for (final o in opts)
+              for (final o in opts) ...[
+                const Divider(height: 1),
                 ListTile(
                   key: Key('plan.pick.${o.exerciseId}'),
                   minTileHeight: 56,
@@ -1610,6 +1611,7 @@ class _RotationHeroState extends State<RotationHero> {
                   ),
                   onTap: () => Navigator.of(ctx).pop(o),
                 ),
+              ],
             ],
           ),
         ),
@@ -1792,7 +1794,6 @@ Future<String?> showGymSwitcher(
   String currentId,
 ) => showModalBottomSheet<String>(
   context: context,
-  backgroundColor: Lit.card,
   builder: (ctx) => SafeArea(
     child: SingleChildScrollView(
       child: Column(
