@@ -3,13 +3,13 @@ import 'package:flutter/material.dart';
 import '../screens/view_models.dart';
 import 'supreme_theme.dart';
 
-/// A session type's accent. Core has none in the system and keeps its own; a
-/// mixed or untyped session is ink.
+/// A session type's accent. Engine and Core keep their data colours: the
+/// system's Engine orange is too close to Core. A mixed session is ink.
 Color supremeAccent(WorkoutType? type) => switch (type) {
   WorkoutType.push => SupremeColors.push,
   WorkoutType.pull => SupremeColors.pull,
   WorkoutType.legs => SupremeColors.legs,
-  WorkoutType.engine => SupremeColors.engine,
+  WorkoutType.engine => WorkoutType.engine.colour,
   WorkoutType.core => WorkoutType.core.colour,
   null => SupremeColors.ink900,
 };

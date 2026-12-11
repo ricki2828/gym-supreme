@@ -418,7 +418,7 @@ class _TypeChip extends StatelessWidget {
       alignment: Alignment.center,
       decoration: on
           ? BoxDecoration(
-              color: supremeAccent(type),
+              color: type.colour,
               borderRadius: BorderRadius.circular(SupremeShapes.rSm),
             )
           : null,
@@ -431,7 +431,7 @@ class _TypeChip extends StatelessWidget {
           type.label,
           style: LitType.body(
             15,
-            on ? Ledger.labelOn(supremeAccent(type)) : Lit.inkQuiet,
+            on ? type.onColour : Lit.inkQuiet,
             FontWeight.w700,
           ),
         ),

@@ -799,7 +799,7 @@ class _WeekChips extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: weekTypes.contains(t)
                     ? BoxDecoration(
-                        color: supremeAccent(t),
+                        color: t.colour,
                         borderRadius: BorderRadius.circular(SupremeShapes.rSm),
                       )
                     : null,
@@ -815,9 +815,7 @@ class _WeekChips extends StatelessWidget {
                     t.label,
                     style: LitType.body(
                       13,
-                      weekTypes.contains(t)
-                          ? Ledger.labelOn(supremeAccent(t))
-                          : _Tone.muted,
+                      weekTypes.contains(t) ? t.onColour : _Tone.muted,
                       FontWeight.w700,
                     ),
                   ),
