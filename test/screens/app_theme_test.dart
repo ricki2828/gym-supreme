@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/theme/supreme_theme.dart';
-import 'package:supreme_ui/supreme_ui.dart';
+import 'package:supreme_ui/supreme_ui.dart' show LedgerRadius;
 
 void main() {
   test('pushed screens inherit the Supreme system', () {
@@ -15,7 +15,9 @@ void main() {
     expect(t.filledButtonTheme.style!.shape!.resolve({}), isA<StadiumBorder>());
   });
 
-  testWidgets('the live theme is the old one, sheets included', (tester) async {
+  testWidgets('the live theme is in the system, sheets included', (
+    tester,
+  ) async {
     late BuildContext inside;
     await tester.pumpWidget(
       MaterialApp(
@@ -30,12 +32,20 @@ void main() {
         ),
       ),
     );
-    void expectOld(BuildContext c) {
-      expect(SupremeTheme.maybeOf(c), isNull);
-      expect(Theme.of(c).scaffoldBackgroundColor, Ledger.bg);
+    void expectLive(BuildContext c) {
+      final t = Theme.of(c);
+      expect(SupremeTheme.maybeOf(c), isNotNull);
+      expect(t.scaffoldBackgroundColor, SupremeColors.bgPaper);
+      // Colour and shape change; the sizes a thumb knows do not.
+      final filled = t.filledButtonTheme.style!;
+      expect(filled.minimumSize!.resolve({}), const Size.fromHeight(64));
+      expect(filled.shape!.resolve({}), isA<StadiumBorder>());
+      expect(t.listTileTheme.minTileHeight, isNull);
+      final box = t.inputDecorationTheme.border! as OutlineInputBorder;
+      expect(box.borderRadius, BorderRadius.circular(LedgerRadius.button));
     }
 
-    expectOld(inside);
+    expectLive(inside);
     late BuildContext sheet;
     showModalBottomSheet<void>(
       context: inside,
@@ -45,6 +55,6 @@ void main() {
       },
     );
     await tester.pumpAndSettle();
-    expectOld(sheet);
+    expectLive(sheet);
   });
 }

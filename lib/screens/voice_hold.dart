@@ -7,6 +7,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 import '../platform/platform_api.g.dart';
 import 'live_controller.dart';
 import 'view_models.dart' show LoadUnit, setText;
+import '../theme/supreme_theme.dart';
 
 /// Kotlin's VoiceApi and its event stream, as one thing the app hands the
 /// live screen. A factory builds it (see GymDeps.voiceLink): with the
@@ -538,8 +539,8 @@ class VoiceButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = listening ? Ledger.heroInk : Ledger.hero;
-    final bg = listening ? Ledger.hero : Ledger.heroInk;
+    final fg = listening ? SupremeColors.ink900 : SupremeColors.gymSoft;
+    final bg = listening ? SupremeColors.gymSoft : SupremeColors.ink900;
     final label = listening ? voiceLabelListening : voiceLabelIdle;
     final words = Text(
       label,
@@ -563,8 +564,11 @@ class VoiceButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: BorderRadius.circular(LedgerRadius.button),
-            border: Border.all(color: Ledger.heroInk, width: listening ? 4 : 0),
+            borderRadius: BorderRadius.circular(SupremeShapes.rMd),
+            border: Border.all(
+              color: SupremeColors.ink900,
+              width: listening ? 4 : 0,
+            ),
           ),
           child: stacked
               ? Row(
@@ -582,7 +586,7 @@ class VoiceButton extends StatelessWidget {
 }
 
 /// The result banner under the live screen: "Logged ..." with Undo for 10 s,
-/// or why nothing was logged. Ledger card, text on it in Ledger.text.
+/// or why nothing was logged. a card with ink text.
 class VoiceBanner extends StatelessWidget {
   const VoiceBanner({super.key, this.note, this.partial, this.onUndo});
 
@@ -604,8 +608,8 @@ class VoiceBanner extends StatelessWidget {
       minimum: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: Material(
         key: const Key('voice.banner'),
-        color: Ledger.card,
-        borderRadius: BorderRadius.circular(LedgerRadius.button),
+        color: SupremeColors.bgCard,
+        borderRadius: BorderRadius.circular(SupremeShapes.rMd),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
           child: Row(
@@ -614,7 +618,7 @@ class VoiceBanner extends StatelessWidget {
                 child: Text(
                   text,
                   style: LedgerType.bodyText(
-                    n == null ? Ledger.text2 : Ledger.text,
+                    n == null ? SupremeColors.ink600 : SupremeColors.ink900,
                   ).copyWith(fontSize: 15, fontWeight: FontWeight.w600),
                 ),
               ),
@@ -624,7 +628,7 @@ class VoiceBanner extends StatelessWidget {
                   onPressed: onUndo,
                   style: TextButton.styleFrom(
                     minimumSize: const Size(64, 48),
-                    foregroundColor: Ledger.text,
+                    foregroundColor: SupremeColors.ink900,
                   ),
                   child: const Text('Undo'),
                 ),

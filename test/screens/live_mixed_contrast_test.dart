@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/supreme_theme.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_engine/cut2.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/widgets/cut2/ghost_lines.dart';
 import 'package:gym_supreme/widgets/cut2/live_extras.dart';
-import 'package:supreme_ui/supreme_ui.dart';
 
 import 'fixtures.dart';
 import 'live_fixtures.dart';
@@ -40,7 +41,7 @@ Color _backgroundBehind(Element e) {
     }
     return true;
   });
-  var bg = Lit.ground;
+  var bg = SupremeColors.bgPaper;
   for (final c in fills.reversed) {
     bg = Color.alphaBlend(c, bg);
   }
@@ -143,7 +144,7 @@ Future<void> _pump(
   t.view.physicalSize = const Size(1081.5, 2401.875 * 3);
   await t.pumpWidget(
     MaterialApp(
-      theme: gymTheme(),
+      theme: gymLiveTheme(),
       home: LiveScreen(
         view: liveView(type: type, canSwap: true, timerBlock: timerBlock),
         setExtra: extra,

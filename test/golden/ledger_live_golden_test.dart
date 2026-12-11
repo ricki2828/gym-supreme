@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/supreme_theme.dart';
 import 'package:gym_engine/cut2.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
@@ -342,7 +343,7 @@ void main() {
   );
 
   Widget onCanvas(Widget sheet) => Scaffold(
-    backgroundColor: Ledger.bg,
+    backgroundColor: SupremeColors.bgPaper,
     body: Stack(
       children: [
         Positioned(
@@ -350,7 +351,7 @@ void main() {
           right: 0,
           bottom: 0,
           child: Material(
-            color: Ledger.card,
+            color: SupremeColors.bgCard,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             child: sheet,
           ),
@@ -406,7 +407,7 @@ void main() {
       ),
     );
     return Scaffold(
-      backgroundColor: Ledger.bg,
+      backgroundColor: SupremeColors.bgPaper,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),

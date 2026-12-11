@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/supreme_theme.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/widgets/session_log_sheet.dart';
 import 'package:gym_supreme/screens/view_models.dart';
-import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/fixtures.dart';
 import '../screens/live_fixtures.dart';
@@ -249,7 +249,7 @@ void main() {
   Future<void> logShot(WidgetTester tester, String name, Widget sheet) async {
     phone(tester);
     final home = Scaffold(
-      backgroundColor: Ledger.bg,
+      backgroundColor: SupremeColors.bgPaper,
       body: Stack(
         children: [
           Positioned(
@@ -257,7 +257,7 @@ void main() {
             right: 0,
             bottom: 0,
             child: Material(
-              color: Lit.card,
+              color: SupremeColors.bgCard,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(28),
               ),
@@ -350,7 +350,7 @@ void main() {
       t,
       'live_session_log_edit',
       Container(
-        color: Lit.card,
+        color: SupremeColors.bgCard,
         child: EditSetSheet(
           group: logView.groups.first,
           set: logView.groups.first.sets[2],

@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/screens/live_controller.dart' show PlanResult;
 import 'package:gym_supreme/screens/live_screen.dart';
-import 'package:supreme_ui/supreme_ui.dart';
 
 import 'fixtures.dart';
 import 'live_fixtures.dart';
@@ -27,7 +27,7 @@ void main() {
     int doneSets = 0,
     int leftSets = 0,
   }) => MaterialApp(
-    theme: gymTheme(),
+    theme: gymLiveTheme(),
     home: LiveScreen(
       view: liveView(
         restLeftS: restLeft,
@@ -298,7 +298,7 @@ void main() {
       phone(tester);
       await tester.pumpWidget(
         MaterialApp(
-          theme: gymTheme(),
+          theme: gymLiveTheme(),
           home: LiveScreen(
             view: liveView(
               restLeftS: 75,

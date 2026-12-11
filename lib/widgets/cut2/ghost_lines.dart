@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:gym_engine/cut2.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../../theme/supreme_theme.dart';
+
 /// Ghost line under the current set, inside the gym hero tile
 /// (LiveScreen.setExtra, R6): `ink` on the hero, never on the canvas.
 /// Renders nothing when there is no ghost (first session at this gym).
@@ -22,7 +24,7 @@ class GhostSetLine extends StatelessWidget {
       GhostVerdict.behind => Icons.arrow_drop_down,
       _ => null,
     };
-    const ink = Ledger.heroInk;
+    const ink = SupremeColors.ink900;
     // Alpha 0.92 (a11y #109): the hero ink, barely dimmed.
     final colour = ink.withValues(alpha: 0.92);
     return Semantics(
@@ -57,7 +59,7 @@ class GhostTotalLine extends StatelessWidget {
   const GhostTotalLine({
     super.key,
     required this.total,
-    this.ink = Ledger.text,
+    this.ink = SupremeColors.ink900,
   });
 
   final SessionGhostTotal? total;
