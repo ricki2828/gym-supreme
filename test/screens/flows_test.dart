@@ -96,9 +96,26 @@ void main() {
       await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
       await tester.pumpAndSettle();
       await tapText(tester, 'START PUSH');
-      await tapText(tester, 'ADD TIMER');
+      // The zones layout keeps "Add timer" in the header menu.
+      if (Features.zones) {
+        await tester.tap(find.byKey(const Key('live.menu')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('menu.timer')));
+        await tester.pumpAndSettle();
+      } else {
+        await tapText(tester, 'ADD TIMER');
+      }
       final picker = tester.element(find.byType(TimerPickerScreen));
       expect(SupremeTheme.maybeOf(picker), isNull);
+      // Leave the workout so its clock is stopped before the test ends.
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      if (!Features.zones) {
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byKey(const Key('live.pause')));
+      await tester.pumpAndSettle();
     },
   );
 
