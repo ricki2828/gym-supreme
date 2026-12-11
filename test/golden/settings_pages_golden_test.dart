@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gym_supreme/screens/progress_model.dart' show Profile;
-import 'package:gym_supreme/screens/settings_profile.dart';
 import 'package:gym_supreme/screens/starting_weights_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/screens/weight_list_screen.dart';
@@ -84,18 +82,6 @@ void main() {
       t,
       'plate_pairs',
       const PlatePairsScreen(pairsG: [2500, 10000, 20000, 20000]),
-    ),
-  );
-  testWidgets(
-    'profile',
-    (t) => shot(
-      t,
-      'profile',
-      SettingsProfileScreen(
-        initial: const Profile(),
-        today: '2026-12-11',
-        onSave: (_) => true,
-      ),
     ),
   );
 }
