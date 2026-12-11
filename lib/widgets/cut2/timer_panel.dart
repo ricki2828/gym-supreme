@@ -5,6 +5,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 
 import '../ledger/ledger_widgets.dart';
 import '../lit_widgets.dart' show BigButton;
+import '../../theme/supreme_theme.dart';
 
 /// The running timer block on the live screen (R4). Display only: the cues
 /// sound from WorkoutService. The countdown is derived on every frame from
@@ -118,7 +119,9 @@ class _TimerPanelState extends State<TimerPanel>
                 width: 10,
                 height: 10,
                 decoration: BoxDecoration(
-                  color: widget.running && !done ? widget.accent : Ledger.text3,
+                  color: widget.running && !done
+                      ? widget.accent
+                      : SupremeColors.ink600,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -126,7 +129,7 @@ class _TimerPanelState extends State<TimerPanel>
               Expanded(
                 child: Text(
                   timerPhaseText(b, st),
-                  style: LedgerType.kicker(Ledger.text3),
+                  style: LedgerType.kicker(SupremeColors.ink600),
                 ),
               ),
             ],
@@ -142,7 +145,8 @@ class _TimerPanelState extends State<TimerPanel>
               alignment: Alignment.centerLeft,
               child: Text(
                 big,
-                style: LedgerType.displayXL(Ledger.text).copyWith(fontSize: 72),
+                style: LedgerType.displayXL(SupremeColors.ink900)
+                    .copyWith(fontSize: 72),
               ),
             ),
           ),
@@ -155,7 +159,7 @@ class _TimerPanelState extends State<TimerPanel>
             excludeSemantics: true,
             child: Text(
               started ? timerRoundText(b, st) : b.title,
-              style: LedgerType.bodyText(Ledger.text2)
+              style: LedgerType.bodyText(SupremeColors.ink600)
                   .copyWith(fontFeatures: RunSoloType.tabular)
                   .copyWith(fontWeight: FontWeight.w600),
             ),
@@ -164,9 +168,9 @@ class _TimerPanelState extends State<TimerPanel>
           if (!started)
             BigButton(
               label: 'START',
-              colour: Ledger.text,
-              ink: Ledger.bg,
-              radius: LedgerRadius.button,
+              colour: SupremeColors.ink900,
+              ink: SupremeColors.bgPaper,
+              radius: SupremeShapes.rPill,
               onTap: widget.onStart,
               semanticLabel: 'Start ${b.title}',
             )
@@ -178,10 +182,10 @@ class _TimerPanelState extends State<TimerPanel>
                   Expanded(
                     child: BigButton(
                       label: 'ROUND',
-                      colour: Ledger.text,
-                      ink: Ledger.bg,
+                      colour: SupremeColors.ink900,
+                      ink: SupremeColors.bgPaper,
                       fontSize: 24,
-                      radius: LedgerRadius.button,
+                      radius: SupremeShapes.rPill,
                       onTap: widget.onRound,
                       semanticLabel: 'Round done',
                     ),
@@ -191,10 +195,10 @@ class _TimerPanelState extends State<TimerPanel>
                 Expanded(
                   child: BigButton(
                     label: done ? 'LOG IT' : 'STOP',
-                    colour: done ? Ledger.text : Ledger.card2,
-                    ink: done ? Ledger.bg : Ledger.text,
+                    colour: done ? SupremeColors.ink900 : SupremeColors.bgStone,
+                    ink: done ? SupremeColors.bgPaper : SupremeColors.ink900,
                     fontSize: 24,
-                    radius: LedgerRadius.button,
+                    radius: SupremeShapes.rPill,
                     onTap: widget.onFinish,
                     semanticLabel: done ? 'Log this block' : 'Stop the block',
                   ),

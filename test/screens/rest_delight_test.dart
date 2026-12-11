@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/widgets/plate_sleeve.dart';
@@ -17,7 +18,7 @@ void main() {
   var skipped = 0;
   setUp(() => skipped = 0);
   // One instance: a fresh ThemeData per pump would animate the theme itself.
-  final theme = gymTheme();
+  final theme = gymLiveTheme();
 
   Widget host(LiveView view, {bool planner = false, bool still = false}) =>
       MaterialApp(

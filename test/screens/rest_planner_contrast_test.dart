@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/supreme_theme.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
@@ -31,7 +33,7 @@ Color _backgroundBehind(Element e) {
     }
     return true;
   });
-  var bg = Ledger.bg;
+  var bg = SupremeColors.bgPaper;
   for (final c in fills.reversed) {
     bg = Color.alphaBlend(c, bg);
   }
@@ -47,7 +49,7 @@ void main() {
     phone(tester);
     await tester.pumpWidget(
       MaterialApp(
-        theme: gymTheme(),
+        theme: gymLiveTheme(),
         home: LiveScreen(
           view: liveView(
             restLeftS: 75,
@@ -104,11 +106,24 @@ void main() {
   });
 
   test('group accents on the card and its circle', () {
-    for (final accent in [Ledger.success, Ledger.warning, Ledger.text2]) {
-      expect(_contrast(accent, Ledger.card), greaterThanOrEqualTo(4.5));
-      expect(_contrast(accent, Ledger.card2), greaterThanOrEqualTo(4.5));
+    for (final accent in [
+      SupremeColors.okText,
+      Ledger.warning,
+      SupremeColors.ink600,
+    ]) {
+      expect(
+        _contrast(accent, SupremeColors.bgCard),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        _contrast(accent, SupremeColors.bgStone),
+        greaterThanOrEqualTo(4.5),
+      );
     }
     // The greyed Not-today reason.
-    expect(_contrast(Ledger.text3, Ledger.card), greaterThanOrEqualTo(4.5));
+    expect(
+      _contrast(SupremeColors.ink600, SupremeColors.bgCard),
+      greaterThanOrEqualTo(4.5),
+    );
   });
 }

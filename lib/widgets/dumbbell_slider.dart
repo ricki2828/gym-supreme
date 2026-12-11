@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../theme/supreme_theme.dart';
+
 /// The dumbbell weight slider beside the - / + stepper, and the chalk burst
 /// after DONE.
 
@@ -189,10 +191,11 @@ class _LoadSliderState extends State<LoadSlider>
                   tilt: _tilt.value,
                 ),
                 overlayShape: const RoundSliderOverlayShape(overlayRadius: 32),
-                overlayColor: Ledger.heroInk.withValues(alpha: 0.08),
-                valueIndicatorColor: Ledger.heroInk,
-                valueIndicatorTextStyle: LedgerType.displayXL(Ledger.hero)
-                    .copyWith(fontSize: 22),
+                overlayColor: SupremeColors.ink900.withValues(alpha: 0.08),
+                valueIndicatorColor: SupremeColors.ink900,
+                valueIndicatorTextStyle: LedgerType.displayXL(
+                  SupremeColors.gymSoft,
+                ).copyWith(fontSize: 22),
               ),
               child: slider,
             ),
@@ -234,7 +237,7 @@ class DumbbellThumbShape extends SliderComponentShape {
     final canvas = context.canvas;
     final art = image;
     if (art == null) {
-      canvas.drawCircle(center, 14, Paint()..color = Ledger.heroInk);
+      canvas.drawCircle(center, 14, Paint()..color = SupremeColors.ink900);
       return;
     }
     canvas

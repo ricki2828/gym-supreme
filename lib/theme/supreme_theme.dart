@@ -12,6 +12,9 @@ abstract final class SupremeColors {
   static const Color line200 = Color(0xFFE2DFD6);
   static const Color glintLime = Color(0xFFC6F442);
   static const Color ok = Color(0xFF179A5A);
+
+  /// [ok] dark enough for small text on [bgStone] (4.5:1).
+  static const Color okText = Color(0xFF176C3C);
   static const Color warn = Color(0xFFE59A1E);
   static const Color err = Color(0xFFDC3545);
 

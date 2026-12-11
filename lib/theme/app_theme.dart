@@ -5,7 +5,7 @@ import 'supreme_theme.dart';
 
 /// The app's theme: the Supreme design system at app level, so pushed screens,
 /// sheets and dialogs inherit it. Built on [gymTheme] for fonts and anything
-/// the system does not set. The live workout is outside it ([LiveTheme]).
+/// the system does not set. The live workout has its own ([gymLiveTheme]).
 ThemeData gymAppTheme() {
   const paper = SupremeColors.bgPaper;
   const card = SupremeColors.bgCard;
@@ -168,13 +168,91 @@ ThemeData gymAppTheme() {
   );
 }
 
-/// The live workout keeps its own theme until it is redesigned. Wrap the
-/// route, not the screen: its sheets and dialogs are opened with a context
-/// above the screen and capture the theme from there.
+/// The live workout in the Supreme system. Colour and shape only: it is built
+/// on [gymTheme], so every size (the 64 dp filled button, list rows, type)
+/// stays as it was for a glance mid-set.
+ThemeData gymLiveTheme() {
+  const paper = SupremeColors.bgPaper;
+  const card = SupremeColors.bgCard;
+  const stone = SupremeColors.bgStone;
+  const ink = SupremeColors.ink900;
+  const quiet = SupremeColors.ink600;
+  const line = SupremeColors.line200;
+  final base = gymTheme();
+  final app = gymAppTheme();
+
+  return base.copyWith(
+    extensions: [...base.extensions.values, SupremeTheme.gym],
+    colorScheme: base.colorScheme.copyWith(
+      primary: ink,
+      onPrimary: card,
+      secondary: quiet,
+      secondaryContainer: ink,
+      onSecondaryContainer: card,
+      surface: paper,
+      onSurface: ink,
+      onSurfaceVariant: quiet,
+      surfaceContainerLowest: paper,
+      surfaceContainerLow: card,
+      surfaceContainer: card,
+      surfaceContainerHigh: stone,
+      surfaceContainerHighest: stone,
+      outline: quiet,
+      outlineVariant: line,
+    ),
+    scaffoldBackgroundColor: paper,
+    canvasColor: paper,
+    dividerColor: line,
+    dividerTheme: const DividerThemeData(color: line),
+    dialogTheme: app.dialogTheme.copyWith(
+      titleTextStyle: base.dialogTheme.titleTextStyle?.copyWith(color: ink),
+      contentTextStyle: base.dialogTheme.contentTextStyle?.copyWith(
+        color: quiet,
+      ),
+    ),
+    bottomSheetTheme: app.bottomSheetTheme,
+    popupMenuTheme: base.popupMenuTheme.copyWith(
+      color: card,
+      textStyle: base.popupMenuTheme.textStyle?.copyWith(color: ink),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(SupremeShapes.rSm),
+        side: const BorderSide(color: line),
+      ),
+    ),
+    snackBarTheme: base.snackBarTheme.copyWith(
+      backgroundColor: ink,
+      contentTextStyle: base.snackBarTheme.contentTextStyle?.copyWith(
+        color: card,
+      ),
+      actionTextColor: card,
+    ),
+    inputDecorationTheme: app.inputDecorationTheme,
+    textButtonTheme: app.textButtonTheme,
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: ink,
+        side: const BorderSide(color: line, width: 1.5),
+        shape: const StadiumBorder(),
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: base.filledButtonTheme.style!.copyWith(
+        backgroundColor: const WidgetStatePropertyAll(ink),
+        foregroundColor: const WidgetStatePropertyAll(card),
+        shape: const WidgetStatePropertyAll(StadiumBorder()),
+      ),
+    ),
+  );
+}
+
+/// The live workout's theme. Wrap the route, not the screen: its sheets and
+/// dialogs are opened with a context above the screen and capture the theme
+/// from there.
 class LiveTheme extends StatelessWidget {
   const LiveTheme({super.key, required this.child});
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Theme(data: gymTheme(), child: child);
+  Widget build(BuildContext context) =>
+      Theme(data: gymLiveTheme(), child: child);
 }

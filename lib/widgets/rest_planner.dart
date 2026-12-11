@@ -5,10 +5,11 @@ import 'package:supreme_ui/supreme_ui.dart';
 import '../screens/live_controller.dart' show PlanResult;
 import '../screens/view_models.dart' show kg;
 import 'ledger/ledger_widgets.dart' show LedgerCard;
+import '../theme/supreme_theme.dart';
 
 TextStyle _body(
   double size, [
-  Color colour = Ledger.text,
+  Color colour = SupremeColors.ink900,
   FontWeight weight = FontWeight.w400,
 ]) =>
     LedgerType.bodyText(colour)
@@ -202,7 +203,7 @@ class _RestPlannerState extends State<RestPlanner> {
   );
 
   Widget _chip(String label, bool on, VoidCallback onTap, {Key? key}) {
-    const ink = Ledger.text;
+    const ink = SupremeColors.ink900;
     return Semantics(
       button: true,
       selected: on,
@@ -213,21 +214,21 @@ class _RestPlannerState extends State<RestPlanner> {
         key: key,
         onTap: onTap,
         customBorder: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(LedgerRadius.button),
+          borderRadius: BorderRadius.circular(SupremeShapes.rPill),
         ),
         child: Container(
           constraints: const BoxConstraints(minHeight: 48),
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: ShapeDecoration(
-            color: on ? ink : Ledger.card2,
+            color: on ? ink : SupremeColors.bgStone,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(LedgerRadius.button),
+              borderRadius: BorderRadius.circular(SupremeShapes.rPill),
             ),
           ),
           child: Text(
             label,
-            style: _body(15, on ? Ledger.bg : ink, FontWeight.w700),
+            style: _body(15, on ? SupremeColors.bgPaper : ink, FontWeight.w700),
           ),
         ),
       ),
@@ -280,7 +281,7 @@ class _RestPlannerState extends State<RestPlanner> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('EVERYTHING ELSE', style: LedgerType.kicker(Ledger.text3)),
+        Text('EVERYTHING ELSE', style: LedgerType.kicker(SupremeColors.ink600)),
         const SizedBox(height: 8),
         _strip([
           _chip(
@@ -303,7 +304,7 @@ class _RestPlannerState extends State<RestPlanner> {
             child: Text(
               'Nothing free matches. Try All kit.',
               key: const Key('planner.empty'),
-              style: _body(15, Ledger.text, FontWeight.w600),
+              style: _body(15, SupremeColors.ink900, FontWeight.w600),
             ),
           ),
         if (plan.isNotEmpty)
@@ -311,7 +312,7 @@ class _RestPlannerState extends State<RestPlanner> {
             key: 'plan',
             icon: Icons.check_rounded,
             label: 'IN YOUR PLAN',
-            accent: Ledger.text2,
+            accent: SupremeColors.ink600,
             rows: plan,
             orderedPlan: true,
           ),
@@ -426,14 +427,14 @@ class _RestPlannerState extends State<RestPlanner> {
                   child: Icon(
                     Icons.swap_horiz_rounded,
                     size: 16,
-                    color: Ledger.success,
+                    color: SupremeColors.okText,
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'GOOD SWAPS · ${swaps.length}',
-                    style: _cap(Ledger.success),
+                    style: _cap(SupremeColors.okText),
                   ),
                 ),
               ],
@@ -457,7 +458,7 @@ class _RestPlannerState extends State<RestPlanner> {
               _row(
                 buckets[targetOrder[g]]![i],
                 icon: Icons.swap_horiz_rounded,
-                accent: Ledger.success,
+                accent: SupremeColors.okText,
                 first: i == 0,
               ),
           ],
@@ -477,8 +478,8 @@ class _RestPlannerState extends State<RestPlanner> {
     margin: EdgeInsets.only(top: firstGroup ? 0 : 8, bottom: 2),
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     decoration: BoxDecoration(
-      color: Ledger.card2,
-      borderRadius: BorderRadius.circular(LedgerRadius.chip),
+      color: SupremeColors.bgStone,
+      borderRadius: BorderRadius.circular(SupremeShapes.rSm),
     ),
     child: Row(
       children: [
@@ -487,7 +488,7 @@ class _RestPlannerState extends State<RestPlanner> {
           height: 24,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: isUpNext ? Ledger.text : Ledger.card,
+            color: isUpNext ? SupremeColors.ink900 : SupremeColors.bgCard,
             shape: BoxShape.circle,
           ),
           child: isUpNext
@@ -495,21 +496,21 @@ class _RestPlannerState extends State<RestPlanner> {
                   child: Icon(
                     Icons.play_arrow_rounded,
                     size: 15,
-                    color: Ledger.bg,
+                    color: SupremeColors.bgPaper,
                   ),
                 )
               : planOrder != null
               ? ExcludeSemantics(
                   child: Text(
                     '$planOrder',
-                    style: _body(12, Ledger.text, FontWeight.w800),
+                    style: _body(12, SupremeColors.ink900, FontWeight.w800),
                   ),
                 )
               : const ExcludeSemantics(
                   child: Icon(
                     Icons.swap_horiz_rounded,
                     size: 14,
-                    color: Ledger.success,
+                    color: SupremeColors.okText,
                   ),
                 ),
         ),
@@ -520,13 +521,13 @@ class _RestPlannerState extends State<RestPlanner> {
             children: [
               Text(
                 isUpNext ? 'SWAP FOR · UP NEXT' : 'SWAP FOR',
-                style: LedgerType.kicker(Ledger.success),
+                style: LedgerType.kicker(SupremeColors.okText),
               ),
               Text(
                 targetName,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: _body(14, Ledger.text, FontWeight.w800),
+                style: _body(14, SupremeColors.ink900, FontWeight.w800),
               ),
             ],
           ),
@@ -564,21 +565,21 @@ class _RestPlannerState extends State<RestPlanner> {
                       child: Icon(
                         Icons.more_horiz_rounded,
                         size: 18,
-                        color: Ledger.text2,
+                        color: SupremeColors.ink600,
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         '$n more ${n == 1 ? 'lift' : 'lifts'}',
-                        style: _body(15, Ledger.text, FontWeight.w700),
+                        style: _body(15, SupremeColors.ink900, FontWeight.w700),
                       ),
                     ),
                     Icon(
                       _moreOpen
                           ? Icons.expand_less_rounded
                           : Icons.expand_more_rounded,
-                      color: Ledger.text2,
+                      color: SupremeColors.ink600,
                     ),
                   ],
                 ),
@@ -590,7 +591,7 @@ class _RestPlannerState extends State<RestPlanner> {
               _row(
                 more[i],
                 icon: Icons.more_horiz_rounded,
-                accent: Ledger.text2,
+                accent: SupremeColors.ink600,
                 first: false,
               ),
         ],
@@ -627,12 +628,15 @@ class _RestPlannerState extends State<RestPlanner> {
             key: Key('planner.up_next.${c.exerciseId}'),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: ShapeDecoration(
-              color: Ledger.text,
+              color: SupremeColors.ink900,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(LedgerRadius.chip),
+                borderRadius: BorderRadius.circular(SupremeShapes.rSm),
               ),
             ),
-            child: Text('UP NEXT', style: LedgerType.kicker(Ledger.bg)),
+            child: Text(
+              'UP NEXT',
+              style: LedgerType.kicker(SupremeColors.bgPaper),
+            ),
           )
         : switch (c.group) {
             eng.PlanGroup.goodSwap when c.replacesExerciseId != null => Row(
@@ -696,18 +700,22 @@ class _RestPlannerState extends State<RestPlanner> {
       height: 36,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: upNext ? Ledger.text : Ledger.card2,
+        color: upNext ? SupremeColors.ink900 : SupremeColors.bgStone,
         shape: BoxShape.circle,
       ),
       child: upNext
           ? const ExcludeSemantics(
-              child: Icon(Icons.play_arrow_rounded, size: 20, color: Ledger.bg),
+              child: Icon(
+                Icons.play_arrow_rounded,
+                size: 20,
+                color: SupremeColors.bgPaper,
+              ),
             )
           : planOrder != null
           ? ExcludeSemantics(
               child: Text(
                 '$planOrder',
-                style: _body(14, Ledger.text, FontWeight.w800),
+                style: _body(14, SupremeColors.ink900, FontWeight.w800),
               ),
             )
           : ExcludeSemantics(child: Icon(icon, size: 18, color: accent)),
@@ -732,13 +740,13 @@ class _RestPlannerState extends State<RestPlanner> {
           : const EdgeInsets.symmetric(vertical: 8),
       decoration: upNext
           ? BoxDecoration(
-              color: Ledger.card2,
-              borderRadius: BorderRadius.circular(LedgerRadius.button),
+              color: SupremeColors.bgStone,
+              borderRadius: BorderRadius.circular(SupremeShapes.rSm),
             )
           : BoxDecoration(
               border: first
                   ? null
-                  : const Border(top: BorderSide(color: Ledger.divider)),
+                  : const Border(top: BorderSide(color: SupremeColors.line200)),
             ),
       child: LayoutBuilder(
         builder: (context, box) {
@@ -764,7 +772,9 @@ class _RestPlannerState extends State<RestPlanner> {
                                 overflow: TextOverflow.ellipsis,
                                 style: _body(
                                   16,
-                                  muted ? Ledger.text2 : Ledger.text,
+                                  muted
+                                      ? SupremeColors.ink600
+                                      : SupremeColors.ink900,
                                   FontWeight.w800,
                                 ),
                               ),
@@ -778,7 +788,9 @@ class _RestPlannerState extends State<RestPlanner> {
                                     : TextOverflow.ellipsis,
                                 style: _body(
                                   13,
-                                  muted ? Ledger.text3 : Ledger.text2,
+                                  muted
+                                      ? SupremeColors.ink600
+                                      : SupremeColors.ink600,
                                 ),
                               ),
                             ],
@@ -804,7 +816,9 @@ class _RestPlannerState extends State<RestPlanner> {
                             overflow: TextOverflow.ellipsis,
                             style: _body(
                               16,
-                              muted ? Ledger.text2 : Ledger.text,
+                              muted
+                                  ? SupremeColors.ink600
+                                  : SupremeColors.ink900,
                               FontWeight.w800,
                             ),
                           ),
@@ -818,7 +832,9 @@ class _RestPlannerState extends State<RestPlanner> {
                                 : TextOverflow.ellipsis,
                             style: _body(
                               13,
-                              muted ? Ledger.text3 : Ledger.text2,
+                              muted
+                                  ? SupremeColors.ink600
+                                  : SupremeColors.ink600,
                             ),
                           ),
                         ],
@@ -848,7 +864,7 @@ class _RestPlannerState extends State<RestPlanner> {
     required VoidCallback? onTap,
     required Key key,
   }) {
-    final ink = muted ? Ledger.text2 : Ledger.text;
+    final ink = muted ? SupremeColors.ink600 : SupremeColors.ink900;
     return Semantics(
       button: true,
       enabled: onTap != null,
@@ -859,16 +875,16 @@ class _RestPlannerState extends State<RestPlanner> {
         key: key,
         onTap: onTap,
         customBorder: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(LedgerRadius.button),
+          borderRadius: BorderRadius.circular(SupremeShapes.rPill),
         ),
         child: Container(
           constraints: const BoxConstraints(minHeight: 48, minWidth: 64),
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: ShapeDecoration(
-            color: filled ? ink : Ledger.card2,
+            color: filled ? ink : SupremeColors.bgStone,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(LedgerRadius.button),
+              borderRadius: BorderRadius.circular(SupremeShapes.rPill),
             ),
           ),
           child: Text(label, style: _body(14, ink, FontWeight.w800)),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
@@ -25,7 +26,7 @@ void main() {
         addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
         await t.pumpWidget(
           MaterialApp(
-            theme: gymTheme(),
+            theme: gymLiveTheme(),
             home: LiveScreen(
               view: liveView(canSwap: true),
               onReps: (_) {},

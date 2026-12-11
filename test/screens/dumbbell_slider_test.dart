@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/widgets/dumbbell_slider.dart';
@@ -42,7 +43,7 @@ void main() {
     await t.pumpWidget(const SizedBox());
     await t.pumpWidget(
       MaterialApp(
-        theme: gymTheme(),
+        theme: gymLiveTheme(),
         builder: (context, c) => MediaQuery(
           data: MediaQuery.of(context).copyWith(disableAnimations: reduce),
           child: c!,
@@ -192,7 +193,7 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(
       MaterialApp(
-        theme: gymTheme(),
+        theme: gymLiveTheme(),
         home: StatefulBuilder(
           builder: (context, set) {
             tick = set;
@@ -245,7 +246,7 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(
       MaterialApp(
-        theme: gymTheme(),
+        theme: gymLiveTheme(),
         home: LiveScreen(zones: true, view: liveView(), onDone: refused),
       ),
     );

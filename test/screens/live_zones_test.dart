@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/widgets/lit_widgets.dart';
 import 'package:supreme_ui/supreme_ui.dart';
@@ -28,7 +29,7 @@ void main() {
     VoidCallback? onLog,
     int? logCount,
   }) => MaterialApp(
-    theme: gymTheme(),
+    theme: gymLiveTheme(),
     home: StatefulBuilder(
       builder: (context, set) {
         rebuild = () => set(() {});
