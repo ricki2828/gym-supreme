@@ -153,4 +153,28 @@ void main() {
     expect(c, SupremeColors.bgPaper);
     expect(find.byType(SupremeHeroCard), findsOneWidget);
   });
+
+  test('workout-type colours stay clearly apart', () {
+    double apart(Color a, Color b) {
+      final r = a.r - b.r, g = a.g - b.g, bl = a.b - b.b;
+      return sqrt(r * r + g * g + bl * bl) * 255;
+    }
+
+    // Chips, dots and the heatmap use the first; heroes use the second.
+    final sets = <String, Color Function(WorkoutType)>{
+      'data': (t) => t.colour,
+      'accent': supremeAccent,
+    };
+    for (final set in sets.entries) {
+      for (final a in WorkoutType.values) {
+        for (final b in WorkoutType.values.skip(a.index + 1)) {
+          expect(
+            apart(set.value(a), set.value(b)),
+            greaterThan(60),
+            reason: '${set.key}: ${a.name} and ${b.name}',
+          );
+        }
+      }
+    }
+  });
 }
