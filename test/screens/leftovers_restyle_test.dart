@@ -88,5 +88,7 @@ void main() {
     final ink = find.byKey(const Key('start.row.a'));
     final card = find.ancestor(of: ink, matching: find.byType(Container)).first;
     expect(t.getRect(ink).left - t.getRect(card).left, lessThanOrEqualTo(1));
+    // No clear button on this row: the tap area reaches the right edge too.
+    expect(t.getRect(card).right - t.getRect(ink).right, lessThanOrEqualTo(1));
   });
 }

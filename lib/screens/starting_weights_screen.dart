@@ -138,7 +138,7 @@ class _LiftTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       clipBehavior: Clip.antiAlias,
-      padding: const EdgeInsets.only(right: 4),
+      padding: EdgeInsets.only(right: onClear == null ? 0 : 4),
       decoration: supremeCard(),
       child: Material(
         type: MaterialType.transparency,

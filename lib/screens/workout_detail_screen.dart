@@ -654,12 +654,15 @@ class _LiftBlock extends StatelessWidget {
         ),
         Expanded(
           // One line: a long set shrinks a little rather than wrap. At a large
-          // text size it wraps instead, so the size he chose is kept.
-          child: MediaQuery.textScalerOf(context).scale(1) > 1
-              ? Text(
-                  // "EACH HAND" wraps as a pair, never one word alone.
-                  setStyled.replaceAll('EACH HAND', 'EACH\u00a0HAND'),
-                  style: setStyle,
+          // text size (over 1.15x, as on Health) it wraps instead, so the size he chose is kept.
+          child: MediaQuery.textScalerOf(context).scale(1) > 1.15
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Text(
+                    // "EACH HAND" wraps as a pair, never one word alone.
+                    setStyled.replaceAll('EACH HAND', 'EACH\u00a0HAND'),
+                    style: setStyle,
+                  ),
                 )
               : FittedBox(
                   fit: BoxFit.scaleDown,
