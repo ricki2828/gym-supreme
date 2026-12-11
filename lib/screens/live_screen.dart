@@ -2543,13 +2543,15 @@ class _RestScreen extends StatelessWidget {
   /// The draining bar sits in the clock's descender space, so it adds no
   /// height: SKIP REST and the rows below stay where they were.
   Widget _drainUnder(Widget clockText) => Stack(
+    // Barlow's figures sit low in their line: the bar hangs 3 dp under it.
+    clipBehavior: Clip.none,
     children: [
       SizedBox(width: double.infinity, child: clockText),
       if (view.restTotalS case final total?)
         Positioned(
           left: 0,
           right: 0,
-          bottom: 0,
+          bottom: -3,
           child: RestDrain(
             left: view.restLeftS!,
             total: total,
