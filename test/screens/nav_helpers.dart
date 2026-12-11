@@ -64,10 +64,8 @@ Future<void> revealGymCard(WidgetTester tester, Finder card) async {
   }
   await tester.ensureVisible(heading);
   await tester.pumpAndSettle();
-  // Built is not on screen: the row builds a card past its edge.
   if (card.evaluate().isNotEmpty) {
-    await tester.ensureVisible(card);
-    await tester.pumpAndSettle();
+    await _onScreen(tester, card);
     return;
   }
   final horizontal = find.byWidgetPredicate(
@@ -98,4 +96,11 @@ Future<void> revealGymCard(WidgetTester tester, Finder card) async {
     reason: 'the gym cards row is built under the heading',
   );
   await tester.scrollUntilVisible(card, 100, scrollable: row.first);
+  await _onScreen(tester, card);
+}
+
+/// Built is not on screen: the row builds a card past its edge.
+Future<void> _onScreen(WidgetTester tester, Finder card) async {
+  await tester.ensureVisible(card);
+  await tester.pumpAndSettle();
 }
