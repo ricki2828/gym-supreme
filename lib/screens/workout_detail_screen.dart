@@ -648,11 +648,16 @@ class _LiftBlock extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: Text(
-            _set(s).toUpperCase(),
-            style: LitType.display(
-              24,
-              s.skipped ? SupremeColors.ink600 : SupremeColors.ink900,
+          // One line: a long set shrinks a little instead of wrapping.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              _set(s).toUpperCase(),
+              style: LitType.display(
+                24,
+                s.skipped ? SupremeColors.ink600 : SupremeColors.ink900,
+              ),
             ),
           ),
         ),
@@ -692,7 +697,7 @@ class _LiftBlock extends StatelessWidget {
     final block = Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: SupremeShapes.cardGap),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: const EdgeInsets.all(12),
       decoration: supremeCard(),
       // Set rows are InkWells: they need a Material above the card's fill.
       child: Material(
