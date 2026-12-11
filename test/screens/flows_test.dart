@@ -12,6 +12,7 @@ import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/picker_screen.dart';
 import 'package:gym_supreme/screens/workout_detail_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
 
 import 'fixtures.dart';
 import 'flaky_port.dart';
@@ -95,6 +96,14 @@ void main() {
 
     // Item 4: live logging, cold start → pick a weight → Done.
     expect(find.byType(LiveScreen), findsOneWidget);
+    // The live workout is outside the app theme.
+    expect(
+      find.ancestor(
+        of: find.byType(LiveFlow),
+        matching: find.byType(LiveTheme),
+      ),
+      findsOneWidget,
+    );
     expect(port.rev, 0);
     expect(find.text('Set a weight first'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('More kilograms'));
