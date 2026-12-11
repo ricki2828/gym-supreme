@@ -6,13 +6,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/app/feature_flags.dart';
+import 'package:gym_supreme/screens/cut2/timer_picker_screen.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/history_screen.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/picker_screen.dart';
-import 'package:gym_supreme/screens/workout_detail_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
+import 'package:gym_supreme/screens/workout_detail_screen.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
+import 'package:gym_supreme/theme/supreme_theme.dart';
 
 import 'fixtures.dart';
 import 'flaky_port.dart';
@@ -75,6 +77,30 @@ void main() {
     await tester.tap(f.first);
     await tester.pumpAndSettle();
   }
+
+  testWidgets(
+    'the timer picker opened mid-workout keeps the live theme',
+    // ADD TIMER exists only in the GS_FEATURES=all run.
+    skip: !Features.timers,
+    (tester) async {
+      phone(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: gymAppTheme(),
+          home: GymRoot(deps: deps),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tapText(tester, 'SAVE · 5 ON THE FLOOR');
+      await tapText(tester, kPickEntry);
+      await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
+      await tester.pumpAndSettle();
+      await tapText(tester, 'START PUSH');
+      await tapText(tester, 'ADD TIMER');
+      final picker = tester.element(find.byType(TimerPickerScreen));
+      expect(SupremeTheme.maybeOf(picker), isNull);
+    },
+  );
 
   testWidgets('first run → pick → log a set → finish → history', (
     tester,
