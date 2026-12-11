@@ -7,6 +7,7 @@ import 'package:gym_supreme/screens/workout_detail_screen.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/theme/supreme_theme.dart';
 
+import 'fixtures.dart';
 import 'summary_fixtures.dart';
 
 void main() {
@@ -15,18 +16,10 @@ void main() {
     Widget home, {
     double scale = 1,
   }) async {
-    phone(tester);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: gymAppTheme(),
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(scale)),
-          child: child!,
-        ),
-        home: home,
-      ),
-    );
+    phone(tester, textScale: scale);
+    // A small phone, where long lines run out of room.
+    tester.view.physicalSize = const Size(945, 2100);
+    await tester.pumpWidget(MaterialApp(theme: gymAppTheme(), home: home));
     await tester.pumpAndSettle();
   }
 

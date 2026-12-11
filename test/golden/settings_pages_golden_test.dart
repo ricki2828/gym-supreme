@@ -6,7 +6,7 @@ import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/screens/weight_list_screen.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
 
-import '../screens/summary_fixtures.dart';
+import '../screens/fixtures.dart';
 
 /// Goldens for the settings sub-pages, which had none. Synthetic loads only.
 void main() {
@@ -16,16 +16,11 @@ void main() {
     Widget home, {
     double scale = 1,
   }) async {
-    phone(tester);
+    phone(tester, textScale: scale);
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: gymAppTheme(),
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(scale)),
-          child: child!,
-        ),
         home: home,
       ),
     );
