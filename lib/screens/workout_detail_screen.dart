@@ -636,7 +636,7 @@ class _LiftBlock extends StatelessWidget {
 
   String _set(DetailSet s) => _setText(s, lift.unit);
 
-  Widget _row(int i) {
+  Widget _row(BuildContext context, int i) {
     final s = lift.sets[i];
     final setStyled = _set(s).toUpperCase();
     final setStyle = LitType.display(
@@ -712,7 +712,7 @@ class _LiftBlock extends StatelessWidget {
               style: LitType.body(17, SupremeColors.ink900, FontWeight.w800),
             ),
             const SizedBox(height: 6),
-            for (var i = 0; i < lift.sets.length; i++) _row(i),
+            for (var i = 0; i < lift.sets.length; i++) _row(context, i),
           ],
         ),
       ),
