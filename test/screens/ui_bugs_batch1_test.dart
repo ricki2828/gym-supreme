@@ -5,13 +5,13 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/app/workout_port.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/history_screen.dart';
 import 'package:gym_supreme/screens/import_flow.dart';
 import 'package:gym_supreme/screens/progress_model.dart';
 import 'package:gym_supreme/screens/settings_profile.dart';
-import 'package:supreme_ui/supreme_ui.dart';
 
 import '../golden/ledger_fixture.dart';
 import 'fixtures.dart';
@@ -26,7 +26,7 @@ void main() {
   final now = DateTime.utc(2026, 11, 24, 1).millisecondsSinceEpoch;
 
   // The real app theme, as main.dart builds it.
-  ThemeData appTheme() => gymTheme();
+  ThemeData appTheme() => gymAppTheme();
 
   late eng.MemoryStore store;
   late eng.GymEngine engine;

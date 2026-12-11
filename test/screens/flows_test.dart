@@ -6,12 +6,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/app/feature_flags.dart';
+import 'package:gym_supreme/screens/cut2/timer_picker_screen.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/history_screen.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/picker_screen.dart';
-import 'package:gym_supreme/screens/workout_detail_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
+import 'package:gym_supreme/screens/workout_detail_screen.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
+import 'package:gym_supreme/theme/supreme_theme.dart';
 
 import 'fixtures.dart';
 import 'flaky_port.dart';
@@ -75,6 +78,47 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets(
+    'the timer picker opened mid-workout keeps the live theme',
+    // ADD TIMER exists only in the GS_FEATURES=all run.
+    skip: !Features.timers,
+    (tester) async {
+      phone(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: gymAppTheme(),
+          home: GymRoot(deps: deps),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tapText(tester, 'SAVE · 5 ON THE FLOOR');
+      await tapText(tester, kPickEntry);
+      await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
+      await tester.pumpAndSettle();
+      await tapText(tester, 'START PUSH');
+      // The zones layout keeps "Add timer" in the header menu.
+      if (Features.zones) {
+        await tester.tap(find.byKey(const Key('live.menu')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('menu.timer')));
+        await tester.pumpAndSettle();
+      } else {
+        await tapText(tester, 'ADD TIMER');
+      }
+      final picker = tester.element(find.byType(TimerPickerScreen));
+      expect(SupremeTheme.maybeOf(picker), isNull);
+      // Leave the workout so its clock is stopped before the test ends.
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      if (!Features.zones) {
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byKey(const Key('live.pause')));
+      await tester.pumpAndSettle();
+    },
+  );
+
   testWidgets('first run → pick → log a set → finish → history', (
     tester,
   ) async {
@@ -95,6 +139,14 @@ void main() {
 
     // Item 4: live logging, cold start → pick a weight → Done.
     expect(find.byType(LiveScreen), findsOneWidget);
+    // The live workout is outside the app theme.
+    expect(
+      find.ancestor(
+        of: find.byType(LiveFlow),
+        matching: find.byType(LiveTheme),
+      ),
+      findsOneWidget,
+    );
     expect(port.rev, 0);
     expect(find.text('Set a weight first'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('More kilograms'));

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/gym_setup_screen.dart';
 import 'package:gym_supreme/screens/weight_list_screen.dart';
-import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/fixtures.dart';
 import '../screens/gym_setup_fixtures.dart';
@@ -14,7 +14,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: gymTheme(),
+        theme: gymAppTheme(),
         home: GymSetupScreen(
           onSave: () {}, // the app always passes it
           gyms: const [condo],
@@ -39,7 +39,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: gymTheme(),
+        theme: gymAppTheme(),
         home: GymSetupScreen(
           onSave: () {}, // the app always passes it
           gyms: const [condo],

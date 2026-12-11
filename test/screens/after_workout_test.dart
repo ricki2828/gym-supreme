@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/post_workout_screen.dart';
 import 'package:gym_supreme/screens/session_summary_screen.dart';
 import 'package:gym_supreme/screens/session_summary_view.dart';
 import 'package:gym_supreme/widgets/body_map.dart';
-import 'package:supreme_ui/supreme_ui.dart';
 
 import 'fixtures.dart';
 import 'session_summary_fixtures.dart';
@@ -38,7 +38,7 @@ void main() {
   }
 
   Widget app(Widget home, {bool reduceMotion = false}) => MaterialApp(
-    theme: gymTheme(),
+    theme: gymAppTheme(),
     builder: (context, child) => MediaQuery(
       data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
       child: child!,
@@ -174,7 +174,11 @@ void main() {
     final calls = haptics(tester);
     final nav = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
-      MaterialApp(theme: gymTheme(), navigatorKey: nav, home: const SizedBox()),
+      MaterialApp(
+        theme: gymAppTheme(),
+        navigatorKey: nav,
+        home: const SizedBox(),
+      ),
     );
     nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => summary()));
     await into(tester, 100);

@@ -9,6 +9,7 @@ import '../../app/feature_flags.dart';
 import '../../app/health_sync.dart';
 import '../../app/health_weight.dart';
 import '../../app/workout_port.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/supreme_icon.dart';
 import '../../theme/supreme_theme.dart';
 import '../../theme/supreme_widgets.dart';
@@ -395,10 +396,12 @@ class _GymRootState extends State<GymRoot> {
   Future<void> _runLive(LiveController c) async {
     final uuid = await Navigator.of(context).push<String>(
       MaterialPageRoute(
-        builder: (_) => LiveFlow(
-          controller: c,
-          catalog: widget.deps.catalog,
-          voice: voiceLinkFor(widget.deps),
+        builder: (_) => LiveTheme(
+          child: LiveFlow(
+            controller: c,
+            catalog: widget.deps.catalog,
+            voice: voiceLinkFor(widget.deps),
+          ),
         ),
       ),
     );
@@ -496,47 +499,27 @@ class _GymRootState extends State<GymRoot> {
         decoration: const BoxDecoration(
           border: Border(top: BorderSide(color: SupremeColors.line200)),
         ),
-        child: NavigationBarTheme(
-          data: NavigationBarThemeData(
-            backgroundColor: SupremeColors.bgCard,
-            surfaceTintColor: Colors.transparent,
-            indicatorColor: Colors.transparent,
-            // Same size; the selected one is heavier as well as brighter.
-            labelTextStyle: WidgetStateProperty.resolveWith((states) {
-              final on = states.contains(WidgetState.selected);
-              return LedgerType.caption(on ? Ledger.text : Ledger.text3)
-                  .copyWith(fontWeight: on ? FontWeight.w700 : FontWeight.w600);
-            }),
-            iconTheme: WidgetStateProperty.resolveWith(
-              (states) => IconThemeData(
-                color: states.contains(WidgetState.selected)
-                    ? SupremeColors.gym
-                    : SupremeColors.ink600,
-              ),
+        child: NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: (i) => setState(() => _tab = i),
+          destinations: const [
+            NavigationDestination(
+              icon: SupremeIcon(SupremeGlyph.home),
+              label: 'Today',
             ),
-          ),
-          child: NavigationBar(
-            selectedIndex: _tab,
-            onDestinationSelected: (i) => setState(() => _tab = i),
-            destinations: const [
-              NavigationDestination(
-                icon: SupremeIcon(SupremeGlyph.home),
-                label: 'Today',
-              ),
-              NavigationDestination(
-                icon: SupremeIcon(SupremeGlyph.history),
-                label: 'History',
-              ),
-              NavigationDestination(
-                icon: SupremeIcon(SupremeGlyph.progress),
-                label: 'Progress',
-              ),
-              NavigationDestination(
-                icon: SupremeIcon(SupremeGlyph.settings),
-                label: 'Settings',
-              ),
-            ],
-          ),
+            NavigationDestination(
+              icon: SupremeIcon(SupremeGlyph.history),
+              label: 'History',
+            ),
+            NavigationDestination(
+              icon: SupremeIcon(SupremeGlyph.progress),
+              label: 'Progress',
+            ),
+            NavigationDestination(
+              icon: SupremeIcon(SupremeGlyph.settings),
+              label: 'Settings',
+            ),
+          ],
         ),
       ),
     );
@@ -2240,7 +2223,8 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
     if (_leaving) return;
     final block = await Navigator.of(context).push(
       MaterialPageRoute<c2.TimerBlock>(
-        builder: (_) => const TimerPickerScreen(),
+        // Opened from the workout, so it keeps the workout's theme.
+        builder: (_) => const LiveTheme(child: TimerPickerScreen()),
       ),
     );
     if (block != null && mounted && !_leaving) await c.addTimer(block);

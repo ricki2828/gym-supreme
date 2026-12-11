@@ -5,9 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/app/health_sync.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
-import 'package:supreme_ui/supreme_ui.dart';
 
 import 'fixtures.dart';
 import 'flaky_port.dart';
@@ -126,7 +126,7 @@ void main() {
     phone(tester, textScale: scale);
     await tester.pumpWidget(
       MaterialApp(
-        theme: gymTheme(),
+        theme: gymAppTheme(),
         home: WorkoutDetailFlow(deps: deps, uuid: uuid),
       ),
     );

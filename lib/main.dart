@@ -15,6 +15,7 @@ import 'app/workout_port.dart';
 import 'platform/platform_api.g.dart' show VoiceApi, voiceEvents;
 import 'screens/flows/flows.dart';
 import 'screens/voice_hold.dart' show VoiceLink;
+import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -58,7 +59,7 @@ class BootErrorApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: gymTheme(),
+      theme: gymAppTheme(),
       home: Scaffold(
         body: SafeArea(
           child: Padding(
@@ -165,7 +166,7 @@ class _GymSupremeAppState extends State<GymSupremeApp> {
       title: 'Gym Supreme',
       navigatorKey: _nav,
       debugShowCheckedModeBanner: false,
-      theme: gymTheme(),
+      theme: gymAppTheme(),
       builder: s.restorePending
           ? (context, child) => Column(
               children: [

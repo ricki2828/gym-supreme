@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/widgets/session_log_sheet.dart';
 import 'package:gym_supreme/screens/view_models.dart';
@@ -25,30 +26,32 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: gymTheme(),
-        home: LiveScreen(
-          view: v,
-          onReps: (_) {},
-          onLoad: (_) {},
-          onSlideLoad: (_, _) async {},
-          onDone: () {},
-          onRestDelta: (_) {},
-          onSkipRest: () {},
-          onReorder: (_, _) {},
-          onDoLater: () {},
-          onPickNext: (_) {},
-          onChangeOrder: () {},
-          onPause: () {},
-          onFinish: () {},
-          restPlanner: planner,
-          onDiscard: () {},
-          onRestPlanDelta: (_) {},
-          // Zones shots show the stage links the app always wires (Swap,
-          // Skip, Add a set); classic shots keep their existing images.
-          onSwap: zones ? () {} : null,
-          onSkipSet: zones ? () {} : null,
-          onAddSet: zones ? () {} : null,
-          zones: zones,
+        theme: gymAppTheme(),
+        home: LiveTheme(
+          child: LiveScreen(
+            view: v,
+            onReps: (_) {},
+            onLoad: (_) {},
+            onSlideLoad: (_, _) async {},
+            onDone: () {},
+            onRestDelta: (_) {},
+            onSkipRest: () {},
+            onReorder: (_, _) {},
+            onDoLater: () {},
+            onPickNext: (_) {},
+            onChangeOrder: () {},
+            onPause: () {},
+            onFinish: () {},
+            restPlanner: planner,
+            onDiscard: () {},
+            onRestPlanDelta: (_) {},
+            // Zones shots show the stage links the app always wires (Swap,
+            // Skip, Add a set); classic shots keep their existing images.
+            onSwap: zones ? () {} : null,
+            onSkipSet: zones ? () {} : null,
+            onAddSet: zones ? () {} : null,
+            zones: zones,
+          ),
         ),
       ),
     );
@@ -202,20 +205,22 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: gymTheme(),
-        home: Builder(
-          builder: (ctx) => LiveScreen(
-            view: liveView(),
-            onDone: () {},
-            onChangeOrder: () => showReorderSheet(
-              ctx,
-              listenable: ValueNotifier(0),
-              view: () => liveView(),
-              onMove: (_, _) {},
+        theme: gymAppTheme(),
+        home: LiveTheme(
+          child: Builder(
+            builder: (ctx) => LiveScreen(
+              view: liveView(),
+              onDone: () {},
+              onChangeOrder: () => showReorderSheet(
+                ctx,
+                listenable: ValueNotifier(0),
+                view: () => liveView(),
+                onMove: (_, _) {},
+              ),
+              onDoLater: () {},
+              onReorder: (_, _) {},
+              onFinish: () {},
             ),
-            onDoLater: () {},
-            onReorder: (_, _) {},
-            onFinish: () {},
           ),
         ),
       ),
@@ -265,8 +270,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: gymTheme(),
-        home: home,
+        theme: gymAppTheme(),
+        home: LiveTheme(child: home),
       ),
     );
     await tester.pumpAndSettle();
