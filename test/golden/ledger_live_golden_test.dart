@@ -31,7 +31,7 @@ void main() {
   }) async {
     ledgerPhone(tester, textScale: textScale, height: height, width: width);
     final home = build();
-    await tester.pumpWidget(ledgerWrap(home, reduceMotion: reduce));
+    await tester.pumpWidget(ledgerWrap(home, reduceMotion: reduce, live: true));
     await loadDumbbell(tester);
     // A running TimerPanel ticks forever: pump a frame, don't settle.
     if (reduce) {
@@ -161,7 +161,7 @@ void main() {
   testWidgets('ledger_live_zones done burst', (tester) async {
     ledgerPhone(tester);
     await tester.pumpWidget(
-      ledgerWrap(live(liveView(canSwap: true), zones: true)),
+      ledgerWrap(live(liveView(canSwap: true), zones: true), live: true),
     );
     await loadDumbbell(tester);
     await tester.pumpAndSettle();

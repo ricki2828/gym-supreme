@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/session_summary_screen.dart';
 import 'package:gym_supreme/screens/session_summary_view.dart';
-import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/fixtures.dart';
 import '../screens/session_summary_fixtures.dart';
@@ -23,7 +23,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           debugShowCheckedModeBanner: false,
-          theme: gymTheme(),
+          theme: gymAppTheme(),
           home: home,
         ),
       );

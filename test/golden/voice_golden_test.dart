@@ -55,7 +55,7 @@ void main() {
     bool reduce = false,
   }) async {
     ledgerPhone(tester, textScale: textScale, height: height, width: width);
-    await tester.pumpWidget(ledgerWrap(home, reduceMotion: reduce));
+    await tester.pumpWidget(ledgerWrap(home, reduceMotion: reduce, live: true));
     await loadDumbbell(tester);
     await tester.pump(const Duration(milliseconds: 50));
     expect(tester.takeException(), isNull);
@@ -80,7 +80,7 @@ void main() {
   testWidgets('voice set 320x640 (scrolled to the button)', (t) async {
     ledgerPhone(t, width: 320, height: 640);
     final home = screen();
-    await t.pumpWidget(ledgerWrap(home));
+    await t.pumpWidget(ledgerWrap(home, live: true));
     await t.pump(const Duration(milliseconds: 50));
     await t.ensureVisible(find.byKey(const Key('voice.button')));
     await t.pump(const Duration(milliseconds: 50));
@@ -96,7 +96,7 @@ void main() {
   ) async {
     ledgerPhone(t, width: 320, height: 640);
     var downs = 0;
-    await t.pumpWidget(ledgerWrap(screen(onDown: () => downs++)));
+    await t.pumpWidget(ledgerWrap(screen(onDown: () => downs++), live: true));
     await t.pump(const Duration(milliseconds: 50));
     final button = find.byKey(const Key('voice.button'));
     await t.ensureVisible(button);
