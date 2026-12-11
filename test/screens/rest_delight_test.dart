@@ -8,7 +8,6 @@ import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/widgets/plate_sleeve.dart';
 import 'package:gym_supreme/widgets/rest_drain.dart';
-import 'package:supreme_ui/supreme_ui.dart';
 
 import 'fixtures.dart';
 import 'live_fixtures.dart';

@@ -7,7 +7,6 @@ import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/widgets/dumbbell_slider.dart';
 import 'package:gym_supreme/widgets/lit_widgets.dart';
-import 'package:supreme_ui/supreme_ui.dart';
 
 import 'live_fixtures.dart';
 

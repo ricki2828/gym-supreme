@@ -3,7 +3,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
-import 'package:supreme_ui/supreme_ui.dart';
 
 import 'live_fixtures.dart';
 

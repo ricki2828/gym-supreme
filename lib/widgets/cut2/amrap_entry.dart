@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:supreme_ui/supreme_ui.dart';
 
 import '../lit_widgets.dart';
 import '../../theme/supreme_theme.dart';

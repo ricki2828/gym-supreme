@@ -13,7 +13,6 @@ import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/live_controller.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/screens/voice_hold.dart';
-import 'package:supreme_ui/supreme_ui.dart';
 
 import '../support/fake_voice_api.dart';
 import 'fixtures.dart';

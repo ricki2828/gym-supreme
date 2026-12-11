@@ -7,7 +7,6 @@ import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/widgets/cut2/ghost_lines.dart';
 import 'package:gym_supreme/widgets/cut2/live_extras.dart';
-import 'package:supreme_ui/supreme_ui.dart';
 
 import 'fixtures.dart';
 import 'live_fixtures.dart';

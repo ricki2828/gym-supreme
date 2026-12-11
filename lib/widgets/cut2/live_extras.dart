@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:gym_engine/cut2.dart' as c2;
-import 'package:supreme_ui/supreme_ui.dart';
 
 import '../lit_widgets.dart' show BigButton;
 import 'ghost_lines.dart';

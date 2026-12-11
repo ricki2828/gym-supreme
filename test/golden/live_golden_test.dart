@@ -5,7 +5,6 @@ import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/widgets/session_log_sheet.dart';
 import 'package:gym_supreme/screens/view_models.dart';
-import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/fixtures.dart';
 import '../screens/live_fixtures.dart';
