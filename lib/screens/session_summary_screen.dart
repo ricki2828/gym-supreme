@@ -305,7 +305,9 @@ class _Card extends StatelessWidget {
     required this.child,
     required this.semantics,
     this.dashed = false,
+    this.color = SupremeColors.bgCard,
   });
+  final Color color;
   final Widget child;
   final String semantics;
   final bool dashed;
@@ -318,7 +320,7 @@ class _Card extends StatelessWidget {
     child: Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: dashed ? null : supremeCard(),
+      decoration: dashed ? null : supremeCard(color: color),
       foregroundDecoration: dashed
           ? const _DashedBox(radius: SupremeShapes.rMd, colour: _Tone.line)
           : null,
@@ -558,7 +560,9 @@ class _InsightRow extends StatelessWidget {
     required this.lines,
     this.numeral,
     this.icon,
+    this.lineColour = _Tone.muted,
   });
+  final Color lineColour;
   final IconData? icon;
   final String label;
   final Color accent;
@@ -583,8 +587,7 @@ class _InsightRow extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            for (final l in lines)
-              Text(l, style: LitType.body(13, _Tone.muted)),
+            for (final l in lines) Text(l, style: LitType.body(13, lineColour)),
           ],
         ),
       ),
@@ -661,10 +664,12 @@ class _PbCard extends StatelessWidget {
     ];
     return _Card(
       semantics: 'Personal bests, ${pbs.length}. ${lines.join('. ')}',
+      color: SupremeColors.glintLime,
       child: _InsightRow(
         label: 'PERSONAL BESTS',
         icon: Icons.star_rounded,
-        accent: Lit.pbText,
+        accent: _Tone.text,
+        lineColour: _Tone.text,
         lines: lines,
         numeral: '${pbs.length}',
       ),

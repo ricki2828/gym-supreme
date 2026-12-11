@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supreme_ui/supreme_ui.dart' show Ledger;
 
 /// The shared Supreme design system (light, warm paper), Gym's variant.
 /// Screens opt in with [SupremeSurface]; fonts are not part of it yet.
@@ -17,18 +18,13 @@ abstract final class SupremeColors {
   static const Color gym = Color(0xFFDC3693);
   static const Color gymSoft = Color(0xFFFCE7F3);
 
-  /// Split tags. Core has no colour in the system; it keeps its own.
-  static const Color push = gym;
-  static const Color pull = Color(0xFF2E6BE6);
   static const Color pullSoft = Color(0xFFE6EEFE);
-  static const Color legs = ok;
-  static const Color engine = Color(0xFFE86320);
 
   /// The soft hero tint of an accent: the system's own washes where it has
   /// one, else the accent at 12% on white.
   static Color wash(Color accent) => switch (accent) {
-    gym => gymSoft,
-    pull => pullSoft,
+    gym || Ledger.push => gymSoft,
+    Ledger.pull => pullSoft,
     _ => Color.alphaBlend(accent.withValues(alpha: 0.12), bgCard),
   };
 }

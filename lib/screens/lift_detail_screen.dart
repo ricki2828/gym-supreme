@@ -3,6 +3,8 @@ import 'package:supreme_ui/supreme_ui.dart';
 
 import '../widgets/ledger/ledger_widgets.dart';
 import 'progress_model.dart';
+import '../theme/supreme_theme.dart';
+import '../theme/supreme_widgets.dart';
 
 /// F5: one lift in full, in Ledger: the best e1RM as the hero, stat blocks,
 /// the e1RM trend, the rep-max ladder, every session, and the sets that were
@@ -68,7 +70,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
     final change = v.changePct;
     final side = ledgerSide(context);
     return Scaffold(
-      backgroundColor: Ledger.bg,
+      backgroundColor: SupremeColors.bgPaper,
       body: SafeArea(
         child: ListView(
           key: const Key('lift.page'),
@@ -163,20 +165,23 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
       container: true,
       label: 'BEST E1RM: $value${sub.isEmpty ? '' : ', $sub'}',
       excludeSemantics: true,
-      child: LedgerHero(
+      child: SupremeHeroCard(
         key: const Key('lift.kpi.e1rm'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const LedgerKicker('BEST E1RM', color: Ledger.heroInkMuted),
+            const LedgerKicker('BEST E1RM', color: SupremeColors.ink600),
             const SizedBox(height: 6),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(value, style: LedgerType.displayL(Ledger.heroInk)),
+              child: Text(
+                value,
+                style: LedgerType.displayL(SupremeColors.ink900),
+              ),
             ),
             if (sub.isNotEmpty)
-              Text(sub, style: LedgerType.caption(Ledger.heroInkMuted)),
+              Text(sub, style: LedgerType.caption(SupremeColors.ink600)),
           ],
         ),
       ),
@@ -209,8 +214,8 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: Ledger.card2,
-              borderRadius: BorderRadius.circular(LedgerRadius.button),
+              color: SupremeColors.bgStone,
+              borderRadius: BorderRadius.circular(SupremeShapes.rPill),
             ),
             child: Row(
               children: [
@@ -578,13 +583,13 @@ class _RangeChip extends StatelessWidget {
     onTap: onTap,
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(SupremeShapes.rPill),
       child: Container(
         constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: on ? Ledger.text : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
+          color: on ? SupremeColors.ink900 : Colors.transparent,
+          borderRadius: BorderRadius.circular(SupremeShapes.rPill),
         ),
         child: Text(
           label,

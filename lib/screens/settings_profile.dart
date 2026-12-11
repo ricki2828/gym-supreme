@@ -5,6 +5,8 @@ import '../app/health_weight.dart';
 import '../platform/platform_api.g.dart' show HealthAvailability, WeightStatus;
 import '../widgets/lit_widgets.dart';
 import 'progress_model.dart';
+import '../theme/supreme_theme.dart';
+import '../theme/supreme_widgets.dart';
 
 /// Profile: birth year, sex, bodyweight log. Local only (one `profile`
 /// setting on this phone); nothing is sent anywhere. Every change is saved
@@ -184,7 +186,7 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
         contentPadding: EdgeInsets.zero,
         title: Text(
           'Import weight from Health Connect',
-          style: LitType.body(16, Lit.ink, FontWeight.w700),
+          style: LitType.body(16, SupremeColors.ink900, FontWeight.w700),
         ),
         value: on,
         // Off is always allowed; on only where Health Connect can take it.
@@ -195,13 +197,13 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
       Text(
         weightStatusText(st),
         key: const Key('profile.hc.status'),
-        style: LitType.body(14, Lit.inkSecondary),
+        style: LitType.body(14, SupremeColors.ink600),
       ),
       if (r != null)
         Text(
           r,
           key: const Key('profile.hc.result'),
-          style: LitType.body(14, Lit.inkSecondary),
+          style: LitType.body(14, SupremeColors.ink600),
         ),
     ];
   }
@@ -210,21 +212,16 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
   Widget build(BuildContext context) {
     final log = _p.log.reversed.toList();
     return Scaffold(
-      backgroundColor: Lit.ground,
-      appBar: AppBar(
-        backgroundColor: Lit.ground,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Lit.ink),
-        title: Text('PROFILE', style: LedgerType.title()),
-      ),
+      backgroundColor: SupremeColors.bgPaper,
+      appBar: AppBar(title: Text('PROFILE', style: LedgerType.title())),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
             Text(
               'Stays on this phone. Used only to show your lifts against '
               'your bodyweight.',
-              style: LitType.body(14, Lit.inkSecondary),
+              style: LitType.body(14, SupremeColors.ink600),
             ),
             const SizedBox(height: 18),
             Text('BIRTH YEAR', style: LitType.display(22)),
@@ -238,7 +235,6 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
                 counterText: '',
                 hintText: 'Optional',
                 errorText: _yearError,
-                border: const OutlineInputBorder(),
               ),
               onChanged: (_) => _saveYear(),
             ),
@@ -277,7 +273,6 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
                     decoration: InputDecoration(
                       labelText: 'kg',
                       errorText: _kgError,
-                      border: const OutlineInputBorder(),
                     ),
                   ),
                 ),
@@ -305,32 +300,38 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
             if (log.isEmpty)
               Text(
                 'No weigh-ins yet.',
-                style: LitType.body(14, Lit.inkSecondary),
+                style: LitType.body(14, SupremeColors.ink600),
               )
             else
               for (final e in log)
                 Container(
-                  decoration: const BoxDecoration(
-                    border: Border(top: BorderSide(color: Lit.hair)),
-                  ),
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.only(left: 16, right: 4),
+                  constraints: const BoxConstraints(minHeight: 56),
+                  decoration: supremeCard(),
                   child: Row(
                     children: [
                       Expanded(
                         child: Text(
                           '${kgText(e.kg)} kg · ${dateLabel(e.date, today: widget.today)}',
-                          style: LitType.body(15, Lit.ink, FontWeight.w700),
+                          style: LitType.body(
+                            15,
+                            SupremeColors.ink900,
+                            FontWeight.w700,
+                          ),
                         ),
                       ),
                       if (e.imported)
                         Text(
                           'Health Connect',
                           key: Key('profile.src.${e.date}'),
-                          style: LitType.body(12, Lit.inkSecondary),
+                          style: LitType.body(12, SupremeColors.ink600),
                         ),
                       IconButton(
                         key: Key('profile.remove.${e.date}'),
                         tooltip: 'Remove',
                         icon: const Icon(Icons.close),
+                        color: SupremeColors.ink600,
                         onPressed: () => _set((b) => b.withoutWeighIn(e.date)),
                       ),
                     ],
