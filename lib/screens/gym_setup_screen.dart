@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../theme/supreme_theme.dart';
+import '../theme/supreme_widgets.dart';
 import '../widgets/lit_widgets.dart';
 import 'view_models.dart';
 import 'weight_list_screen.dart';
@@ -141,7 +143,7 @@ class GymSetupScreen extends StatelessWidget {
     final count = kit.where((k) => k != 'bodyweight').length;
 
     return Scaffold(
-      backgroundColor: Lit.ground,
+      backgroundColor: SupremeColors.bgPaper,
       body: SafeArea(
         child: Column(
           children: [
@@ -180,7 +182,6 @@ class GymSetupScreen extends StatelessWidget {
                             icon: const Icon(Icons.edit, size: 18),
                             label: const Text('Rename'),
                             style: TextButton.styleFrom(
-                              foregroundColor: Lit.ink,
                               minimumSize: const Size(48, 48),
                             ),
                           ),
@@ -232,15 +233,20 @@ class GymSetupScreen extends StatelessWidget {
                       style: LitType.body(14, Lit.inkSecondary),
                     ),
                     const SizedBox(height: 6),
-                    for (final w in weights)
-                      _WeightTile(
-                        name: w.name,
-                        summary: w.summary,
-                        fromDefaults: w.fromDefaults,
-                        onTap: onEditWeights == null
-                            ? null
-                            : () => onEditWeights!(w.id),
-                      ),
+                    _TileCard(
+                      children: [
+                        for (final (i, w) in weights.indexed)
+                          _WeightTile(
+                            first: i == 0,
+                            name: w.name,
+                            summary: w.summary,
+                            fromDefaults: w.fromDefaults,
+                            onTap: onEditWeights == null
+                                ? null
+                                : () => onEditWeights!(w.id),
+                          ),
+                      ],
+                    ),
                   ],
                   if (plateRows.isNotEmpty) ...[
                     const SizedBox(height: 18),
@@ -252,15 +258,20 @@ class GymSetupScreen extends StatelessWidget {
                       style: LitType.body(14, Lit.inkSecondary),
                     ),
                     const SizedBox(height: 6),
-                    for (final p in plateRows)
-                      _WeightTile(
-                        name: p.name,
-                        summary: p.summary,
-                        fromDefaults: p.fromDefaults,
-                        onTap: onEditPlates == null
-                            ? null
-                            : () => onEditPlates!(p.id),
-                      ),
+                    _TileCard(
+                      children: [
+                        for (final (i, p) in plateRows.indexed)
+                          _WeightTile(
+                            first: i == 0,
+                            name: p.name,
+                            summary: p.summary,
+                            fromDefaults: p.fromDefaults,
+                            onTap: onEditPlates == null
+                                ? null
+                                : () => onEditPlates!(p.id),
+                          ),
+                      ],
+                    ),
                   ],
                   if (onStartingWeights != null) ...[
                     const SizedBox(height: 18),
@@ -277,7 +288,6 @@ class GymSetupScreen extends StatelessWidget {
                       icon: const Icon(Icons.edit),
                       label: const Text('Set starting weights'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Lit.ink,
                         minimumSize: const Size(48, 48),
                       ),
                     ),
@@ -297,10 +307,11 @@ class GymSetupScreen extends StatelessWidget {
                 label: count == 0
                     ? 'SAVE · BODYWEIGHT ONLY'
                     : 'SAVE · $count ON THE FLOOR',
-                colour: Lit.ink,
-                ink: Ledger.bg,
-                height: 64,
+                colour: SupremeColors.ink900,
+                ink: SupremeColors.bgCard,
+                height: SupremeShapes.cta,
                 fontSize: 34,
+                radius: SupremeShapes.rPill,
                 onTap: onSave,
                 semanticLabel: count == 0
                     ? 'Save gym, bodyweight only'
@@ -347,7 +358,7 @@ class _GymCards extends StatelessWidget {
           onTap: onAdd,
           child: InkWell(
             onTap: onAdd,
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(SupremeShapes.rMd),
             child: CustomPaint(
               painter: _DashedRRect(),
               child: const SizedBox(
@@ -363,7 +374,7 @@ class _GymCards extends StatelessWidget {
 
   Widget _card(GymView g, bool on) {
     final n = on ? kitCount : g.kit.where((k) => k != 'bodyweight').length;
-    final fg = on ? Lit.onInk : Lit.ink;
+    const fg = SupremeColors.ink900;
     return Semantics(
       button: true,
       selected: on,
@@ -371,16 +382,16 @@ class _GymCards extends StatelessWidget {
       excludeSemantics: true,
       onTap: onPick == null ? null : () => onPick!(g.id),
       child: Material(
-        color: on ? Lit.ink : Lit.card,
+        color: on ? SupremeColors.gymSoft : SupremeColors.bgCard,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(SupremeShapes.rMd),
           side: on
-              ? BorderSide.none
-              : const BorderSide(color: Lit.hair, width: 1),
+              ? const BorderSide(color: SupremeColors.gym, width: 2)
+              : const BorderSide(color: SupremeColors.line200),
         ),
         child: InkWell(
           onTap: onPick == null ? null : () => onPick!(g.id),
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(SupremeShapes.rMd),
           child: Container(
             width: 150,
             padding: const EdgeInsets.all(18),
@@ -396,10 +407,7 @@ class _GymCards extends StatelessWidget {
                 const Spacer(),
                 Text(
                   '$n bits of kit',
-                  style: LitType.body(
-                    14,
-                    on ? Lit.onInk.withValues(alpha: 0.7) : Lit.inkSecondary,
-                  ),
+                  style: LitType.body(14, SupremeColors.ink600),
                 ),
               ],
             ),
@@ -418,10 +426,7 @@ class _PresetBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-    decoration: BoxDecoration(
-      color: Lit.card2,
-      borderRadius: BorderRadius.circular(20),
-    ),
+    decoration: supremeCard(),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -463,7 +468,11 @@ class _KitPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final border = on || outline ? Lit.ink : Lit.inkQuiet;
+    final border = on
+        ? SupremeColors.ink900
+        : outline
+        ? SupremeColors.ink600
+        : SupremeColors.line200;
     return Semantics(
       button: true,
       selected: outline ? null : on,
@@ -471,8 +480,8 @@ class _KitPill extends StatelessWidget {
       excludeSemantics: true,
       onTap: onTap,
       child: Material(
-        color: on ? Lit.ink : Colors.transparent,
-        shape: StadiumBorder(side: BorderSide(color: border, width: 2)),
+        color: on ? SupremeColors.ink900 : SupremeColors.bgCard,
+        shape: StadiumBorder(side: BorderSide(color: border, width: 1.5)),
         child: InkWell(
           onTap: onTap,
           customBorder: const StadiumBorder(),
@@ -505,13 +514,35 @@ class _KitPill extends StatelessWidget {
   }
 }
 
+/// One flat card holding a run of rows; ink splashes show on it.
+class _TileCard extends StatelessWidget {
+  const _TileCard({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: SupremeColors.bgCard,
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(SupremeShapes.rMd),
+      side: const BorderSide(color: SupremeColors.line200),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: SupremeShapes.cardPad),
+      child: Column(children: children),
+    ),
+  );
+}
+
 class _WeightTile extends StatelessWidget {
   const _WeightTile({
     required this.name,
     required this.summary,
     required this.fromDefaults,
+    this.first = false,
     this.onTap,
   });
+  final bool first;
   final String name;
   final String summary;
   final bool fromDefaults;
@@ -529,8 +560,10 @@ class _WeightTile extends StatelessWidget {
       onTap: onTap,
       child: Container(
         constraints: const BoxConstraints(minHeight: 56),
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: Lit.hair)),
+        decoration: BoxDecoration(
+          border: first
+              ? null
+              : const Border(top: BorderSide(color: SupremeColors.line200)),
         ),
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
@@ -568,11 +601,11 @@ class _DashedRRect extends CustomPainter {
       ..addRRect(
         RRect.fromRectAndRadius(
           (Offset.zero & size).deflate(1),
-          const Radius.circular(24),
+          const Radius.circular(SupremeShapes.rMd),
         ),
       );
     final paint = Paint()
-      ..color = Lit.inkQuiet
+      ..color = SupremeColors.ink600
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
     for (final m in path.computeMetrics()) {

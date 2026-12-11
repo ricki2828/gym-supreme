@@ -3,6 +3,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 
 import '../../screens/view_models.dart';
 import '../../theme/supreme_theme.dart';
+import '../../theme/supreme_widgets.dart';
 import '../lit_widgets.dart';
 
 /// Today's rotation hero (F1): the next workout type in its flood colour,
@@ -83,13 +84,7 @@ class RotationHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = switch (type) {
-      WorkoutType.push => SupremeColors.push,
-      WorkoutType.pull => SupremeColors.pull,
-      WorkoutType.legs => SupremeColors.legs,
-      WorkoutType.engine => SupremeColors.engine,
-      WorkoutType.core => type.colour,
-    };
+    final accent = supremeAccent(type);
     const ink = SupremeColors.ink900;
     final n = plan.items.length;
     return Column(
