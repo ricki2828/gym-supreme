@@ -64,7 +64,12 @@ Future<void> revealGymCard(WidgetTester tester, Finder card) async {
   }
   await tester.ensureVisible(heading);
   await tester.pumpAndSettle();
-  if (card.evaluate().isNotEmpty) return;
+  // Built is not on screen: the row builds a card past its edge.
+  if (card.evaluate().isNotEmpty) {
+    await tester.ensureVisible(card);
+    await tester.pumpAndSettle();
+    return;
+  }
   final horizontal = find.byWidgetPredicate(
     (w) => w is Scrollable && w.axisDirection == AxisDirection.right,
   );
