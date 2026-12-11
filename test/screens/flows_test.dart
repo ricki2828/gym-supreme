@@ -14,7 +14,6 @@ import 'package:gym_supreme/screens/picker_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/screens/workout_detail_screen.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
-import 'package:gym_supreme/theme/supreme_theme.dart';
 
 import 'fixtures.dart';
 import 'flaky_port.dart';
@@ -106,7 +105,19 @@ void main() {
         await tapText(tester, 'ADD TIMER');
       }
       final picker = tester.element(find.byType(TimerPickerScreen));
-      expect(SupremeTheme.maybeOf(picker), isNull);
+      // Both themes are in the Supreme system now, so tell them apart by the
+      // live route's wrapper and its kept 64 dp filled button (app: 56).
+      expect(
+        find.ancestor(
+          of: find.byType(TimerPickerScreen),
+          matching: find.byType(LiveTheme),
+        ),
+        findsWidgets,
+      );
+      expect(
+        Theme.of(picker).filledButtonTheme.style!.minimumSize!.resolve({}),
+        const Size.fromHeight(64),
+      );
       // Leave the workout so its clock is stopped before the test ends.
       await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
