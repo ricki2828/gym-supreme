@@ -149,7 +149,7 @@ class GymSetupScreen extends StatelessWidget {
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
                 children: [
                   Text(
                     'WHERE ARE YOU TRAINING?',
@@ -301,7 +301,7 @@ class GymSetupScreen extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: BigButton(
                 // Bodyweight is always there, so 0 kit still saves (B31).
                 label: count == 0

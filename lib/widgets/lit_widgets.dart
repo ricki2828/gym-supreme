@@ -46,7 +46,7 @@ abstract final class LitType {
   }
 }
 
-/// The sheet at the foot of the picker (rounded top, bordered).
+/// The sheet at the foot of the picker (rounded top).
 class DarkSheet extends StatelessWidget {
   const DarkSheet({super.key, required this.child});
   final Widget child;
@@ -64,7 +64,6 @@ class DarkSheet extends StatelessWidget {
       borderRadius: BorderRadius.vertical(
         top: Radius.circular(SupremeShapes.rLg),
       ),
-      boxShadow: Ledger.shadowCard,
     ),
     child: child,
   );

@@ -102,7 +102,7 @@ class PostWorkoutScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
                   children: [
                     Row(
                       children: [
@@ -225,7 +225,7 @@ class PostWorkoutScreen extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 child: Row(
                   children: [
                     if (onShare != null) ...[
@@ -418,7 +418,7 @@ class _TypeChip extends StatelessWidget {
       alignment: Alignment.center,
       decoration: on
           ? BoxDecoration(
-              color: type.colour,
+              color: supremeAccent(type),
               borderRadius: BorderRadius.circular(SupremeShapes.rSm),
             )
           : null,
@@ -431,7 +431,7 @@ class _TypeChip extends StatelessWidget {
           type.label,
           style: LitType.body(
             15,
-            on ? type.onColour : Lit.inkQuiet,
+            on ? Ledger.labelOn(supremeAccent(type)) : Lit.inkQuiet,
             FontWeight.w700,
           ),
         ),
