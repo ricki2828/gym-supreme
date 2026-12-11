@@ -15,6 +15,7 @@ import 'package:gym_supreme/screens/picker_screen.dart';
 import 'package:gym_supreme/screens/progress_model.dart';
 import 'package:gym_supreme/screens/weight_list_screen.dart';
 import 'package:gym_supreme/screens/workout_detail_screen.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
 
 import 'fixtures.dart';
 import 'flaky_port.dart';
@@ -109,6 +110,7 @@ void main() {
     phone(tester);
     await tester.pumpWidget(
       MaterialApp(
+        theme: gymAppTheme(),
         home: GymRoot(
           deps: deps,
           onOpenDiagnostics: () async => diagnosticsOpened++,
@@ -274,7 +276,12 @@ void main() {
     tester,
   ) async {
     phone(tester);
-    await tester.pumpWidget(MaterialApp(home: GymRoot(deps: deps)));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: gymAppTheme(),
+        home: GymRoot(deps: deps),
+      ),
+    );
     await tester.pumpAndSettle();
     await openTab(tester, 'Settings');
     expect(find.byKey(const Key('home.diagnostics')), findsNothing);
@@ -367,7 +374,12 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await tester.pumpWidget(MaterialApp(home: GymRoot(deps: deps)));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: gymAppTheme(),
+        home: GymRoot(deps: deps),
+      ),
+    );
     await tester.pumpAndSettle();
     for (final label in ['Today', 'History', 'Progress', 'Settings']) {
       final p = tester.renderObject<RenderParagraph>(

@@ -13,7 +13,6 @@ import 'package:gym_supreme/screens/progress_model.dart';
 import 'package:gym_supreme/screens/progress_screen.dart';
 import 'package:gym_supreme/screens/settings_profile.dart';
 import 'package:gym_supreme/widgets/ledger/ledger_widgets.dart';
-import 'package:supreme_ui/supreme_ui.dart';
 
 import 'fixtures.dart';
 import '../golden/ledger_fixture.dart';
