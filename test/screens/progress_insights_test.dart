@@ -149,6 +149,14 @@ void main() {
       expect(i.tone, DeltaTone.better);
     });
 
+    test('a week with no session yet is Nothing yet, not 0% of usual', () {
+      final i = volumeInsightOf(
+        hand(weeks: [w(4000, 3), w(4000, 3), w(0, 0)], historyWeeks: 2),
+      )!;
+      expect(i.chip, 'Nothing yet');
+      expect(i.tone, DeltaTone.neutral);
+    });
+
     test('no weeks, no insight', () {
       expect(volumeInsightOf(hand()), isNull);
     });

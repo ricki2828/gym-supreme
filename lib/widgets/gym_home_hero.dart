@@ -50,7 +50,8 @@ List<HomePage> homePagesOf(ProgressView v) {
   final lanes = ins.lanes;
   final streak = ins.streak;
   return [
-    if (vol != null)
+    // A week with no session yet has no picture worth a page.
+    if (vol != null && vol.workouts > 0)
       HomePage(
         id: 'week',
         kicker: 'THIS WEEK',

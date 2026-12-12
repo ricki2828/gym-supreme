@@ -155,7 +155,10 @@ VolumeInsight? volumeInsightOf(ProgressView v) {
   final usual = v.avg4WeekVolume;
   var chip = 'Week 1';
   var tone = DeltaTone.neutral;
-  if (usual != null && usual > 0) {
+  if (now.workouts == 0) {
+    // Nothing yet: a zero is not a verdict.
+    chip = usual == null ? 'Week 1' : 'Nothing yet';
+  } else if (usual != null && usual > 0) {
     final pct = (now.kgReps / usual * 100).round();
     if (now.kgReps >= usual) {
       chip = '$pct% of usual';
