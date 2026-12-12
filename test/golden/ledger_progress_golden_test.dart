@@ -22,7 +22,13 @@ void main() {
     bool reduce = false,
     double height = 800,
   }) async {
-    ledgerPhone(tester, textScale: textScale, height: height);
+    // The insight cards open every Progress screen (about 1000 dp, 1500 at
+    // 1.3x), so the lists below them need that much more surface; a screen
+    // with no history has no cards.
+    final extra = name.contains('new_user')
+        ? 0.0
+        : (textScale > 1 ? 1500.0 : 1000.0);
+    ledgerPhone(tester, textScale: textScale, height: height + extra);
     final home = build();
     await tester.pumpWidget(ledgerWrap(home, reduceMotion: reduce));
     // Reduce motion must already be final on the first frame, so it is
