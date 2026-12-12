@@ -508,6 +508,8 @@ const Set<String> majorMuscles = {
 /// Hard sets for one lane (Push, Pull, Legs), each set counted once: summing
 /// [MuscleWeekRow.thisWeek] over a lane would count a set again for every
 /// muscle it works.
+double? _usualOrNull(double v) => v > 0 ? v : null;
+
 class LaneSets {
   const LaneSets(this.name, this.thisWeek, this.usual);
   final String name;
@@ -906,10 +908,14 @@ ProgressView buildProgress({
       LaneSets(
         g,
         thisW?.hardSetsByLane[g] ?? 0,
-        historyWeeks == 0
-            ? null
-            : prev4.fold<int>(0, (a, w) => a + (w.hardSetsByLane[g] ?? 0)) /
-                  historyWeeks,
+        // A lane with nothing in the weeks before has no usual (a lifter
+        // back after a break, or a lane never trained): null, not zero.
+        _usualOrNull(
+          historyWeeks == 0
+              ? 0
+              : prev4.fold<int>(0, (a, w) => a + (w.hardSetsByLane[g] ?? 0)) /
+                    historyWeeks,
+        ),
       ),
   ];
 

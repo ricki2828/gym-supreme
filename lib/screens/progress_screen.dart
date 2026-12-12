@@ -83,7 +83,8 @@ class ProgressScreen extends StatelessWidget {
           'tick is your usual, the average of the full weeks before this one. '
           'This week is not over, so it reads "of usual so far" until it '
           'passes the usual. Top movers compare your best estimate now with '
-          'the earliest week in the window.\n\n'
+          'the earliest week in the window; a lift whose best is a rough 11-12 rep '
+          'estimate is left out. A lane with no usual yet shows no tick.\n\n'
           'A streak week has 2 or more sessions.\n\n'
           'A muscle is resting for 48 hours after it is trained hard.',
           style: LedgerType.bodyText(Ledger.text2),
@@ -152,13 +153,10 @@ class ProgressScreen extends StatelessWidget {
                     onTap: onOpenProfile,
                     undated: bw != null && bw.date == null,
                   ),
-                const LedgerSection('WEEKLY VOLUME'),
-                _VolumeChart(
-                  weeks: view.weeks,
-                  avg4: showDashboard ? view.avg4WeekVolume : null,
-                ),
+                const LedgerSection('VOLUME HISTORY', sub: 'Week by week'),
+                _VolumeChart(weeks: view.weeks),
                 if (showDashboard && view.consistency != null)
-                  ConsistencySection(data: view.consistency!),
+                  ConsistencySection(data: view.consistency!, hideStreak: true),
                 const SizedBox(height: LedgerSpace.cardGap),
                 Disclosure(
                   rowKey: const Key('progress.sets'),
@@ -472,49 +470,19 @@ class _RoughTag extends StatelessWidget {
 }
 
 class _VolumeChart extends StatelessWidget {
-  const _VolumeChart({required this.weeks, this.avg4});
+  const _VolumeChart({required this.weeks});
   final List<WeekVolume> weeks;
 
-  /// The four weeks before this one, average kg x reps (dashboard on).
-  final double? avg4;
+  /// The history only: this week's figure and usual are in the volume insight
+  /// card above, not said twice.
   @override
   Widget build(BuildContext context) {
     final top = weeks.fold<double>(0, (m, w) => w.kgReps > m ? w.kgReps : m);
-    final now = weeks.isEmpty ? null : weeks.last;
     return LedgerCard(
       key: const Key('progress.volume'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (now != null && now.workouts == 0)
-            Text(
-              'Nothing logged this week yet.',
-              style: LedgerType.bodyText(Ledger.text2),
-            )
-          else if (now != null) ...[
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                thousandsKg(now.kgReps),
-                style: LedgerType.displayM(),
-              ),
-            ),
-            Text(
-              'kg this week, ${now.workouts} '
-              '${now.workouts == 1 ? 'workout' : 'workouts'}',
-              style: LedgerType.caption(Ledger.text2),
-            ),
-          ],
-          if (avg4 != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                'Recent average ${thousandsKg(avg4!)} kg a week',
-                key: const Key('progress.volume.avg'),
-                style: LedgerType.caption(Ledger.text2),
-              ),
-            ),
           const SizedBox(height: 14),
           SizedBox(
             height: 64,

@@ -336,13 +336,23 @@ class _MoverRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pct = m.deltaPct.round();
+    final where = m.gymName == null ? '' : ' at ${m.gymName}';
     return Column(
-      key: Key('insight.mover.${m.name}'),
+      key: Key('insight.mover.${m.key}'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Expanded(child: Text(m.name, style: LedgerType.bodyL())),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(m.name, style: LedgerType.bodyL()),
+                  if (m.gymName != null)
+                    Text(m.gymName!, style: LedgerType.caption(Ledger.text2)),
+                ],
+              ),
+            ),
             const SizedBox(width: 8),
             DeltaChip(
               text: '+${m.deltaKg.round()} kg · +$pct%',
@@ -351,26 +361,19 @@ class _MoverRow extends StatelessWidget {
             ),
           ],
         ),
-        if (m.rough)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: DeltaChip(
-              text: 'Rough · 11-12 reps',
-              look: GymVisualLook.card,
-            ),
-          ),
         const SizedBox(height: 6),
         DuelBar(
           now: m.nowKg,
-          nowLabel: 'NOW',
+          nowLabel: m.nowAgo == 0 ? 'NOW' : '${m.nowAgo} WK AGO',
           nowText: '${kgText(m.nowKg)} kg',
           then: m.thenKg,
-          thenLabel: '${m.weeks} WK AGO',
+          thenLabel: '${m.thenAgo} WK AGO',
           thenText: '${kgText(m.thenKg)} kg',
           look: GymVisualLook.card,
           semanticLabel:
-              '${m.name}: best ${kgText(m.nowKg)} kg, up from '
-              '${kgText(m.thenKg)} kg ${m.weeks} weeks ago',
+              '${m.name}$where: best ${kgText(m.nowKg)} kg'
+              '${m.nowAgo == 0 ? '' : ', ${m.nowAgo} weeks ago'}, up from '
+              '${kgText(m.thenKg)} kg ${m.thenAgo} weeks ago',
         ),
       ],
     );
@@ -392,6 +395,7 @@ class _VolumeCard extends StatelessWidget {
         i == values.length - 1 ? 'NOW' : v.labels[from + i],
     ];
     return InsightCard(
+      key: const Key('insight.volume'),
       kicker: 'WEEKLY VOLUME',
       chip: DeltaChip(
         key: const Key('insight.volume.chip'),
@@ -426,6 +430,7 @@ class _StreakCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InsightCard(
+    key: const Key('progress.streak'),
     kicker: 'STREAK',
     figure: s.weeks == 0
         ? 'NO STREAK YET'

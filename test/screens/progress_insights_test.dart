@@ -26,8 +26,20 @@ ProgressView hand({
   historyWeeks: historyWeeks,
 );
 
-LiftCard lift(String name, List<double?> trend, {bool rough = false}) =>
-    LiftCard(key: name, name: name, bestKg: 100, rough: rough, trend: trend);
+LiftCard lift(
+  String name,
+  List<double?> trend, {
+  bool rough = false,
+  String? key,
+  String? gym,
+}) => LiftCard(
+  key: key ?? name,
+  name: name,
+  gymName: gym,
+  bestKg: 100,
+  rough: rough,
+  trend: trend,
+);
 
 void main() {
   group('lanes', () {
@@ -136,7 +148,7 @@ void main() {
       final i = volumeInsightOf(
         hand(weeks: [w(4000, 3), w(4000, 3), w(2900, 2)], historyWeeks: 2),
       )!;
-      expect(i.chip, '73% of usual so far');
+      expect(i.chip, '72% of usual so far');
       expect(i.tone, DeltaTone.neutral);
       expect(i.usual, 4000);
     });
@@ -176,19 +188,49 @@ void main() {
       );
       final m = moversOf(v);
       expect(m.map((x) => x.name), ['Curl', 'Row', 'Bench']);
-      expect(m.first.weeks, 3);
+      // Curl: first best 3 weeks before the latest; the latest is this week.
+      expect((m.first.thenAgo, m.first.nowAgo), (3, 0));
+      // Bench: first in slot 0 of 3, latest in slot 2.
+      expect((m.last.thenAgo, m.last.nowAgo), (2, 0));
       expect(m.first.deltaKg, 12);
     });
 
-    test('a rough best keeps its flag', () {
+    test('ago counts from this week, not from the first best', () {
+      // Six weekly slots, the lift last trained two weeks ago.
       final m = moversOf(
         hand(
           cards: [
-            lift('Bench', [80, 90], rough: true),
+            lift('Bench', [null, 80, null, null, 90, null]),
           ],
         ),
       );
-      expect(m.single.rough, isTrue);
+      expect((m.single.thenAgo, m.single.nowAgo), (4, 1));
+    });
+
+    test('a lift whose best is rough is left out', () {
+      expect(
+        moversOf(
+          hand(
+            cards: [
+              lift('Bench', [80, 90], rough: true),
+            ],
+          ),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('one lift at two gyms is two movers with distinct keys', () {
+      final m = moversOf(
+        hand(
+          cards: [
+            lift('Leg press', [100, 120], key: 'leg-press@g1', gym: 'Condo'),
+            lift('Leg press', [90, 120], key: 'leg-press@g2', gym: 'Hotel'),
+          ],
+        ),
+      );
+      expect(m.map((x) => x.key).toSet(), {'leg-press@g1', 'leg-press@g2'});
+      expect(m.map((x) => x.gymName).toSet(), {'Condo', 'Hotel'});
     });
 
     test('a lift that fell is no mover', () {
@@ -207,6 +249,87 @@ void main() {
 
   test('an empty view has no insights at all', () {
     expect(insightsOf(view(const [])).isEmpty, isTrue);
+  });
+
+  group('week boundaries and gaps', () {
+    const lanes = [
+      LaneSets('Push', 6, 5),
+      LaneSets('Pull', 4, 5),
+      LaneSets('Legs', 0, 5),
+    ];
+    test('Wednesday: an untouched lane is not behind yet', () {
+      final i = laneInsightOf(hand(today: '2026-11-25', lanes: lanes))!;
+      expect(i.headline, 'Push past its usual');
+    });
+    test('Thursday: the same lane is behind', () {
+      final i = laneInsightOf(hand(today: '2026-11-26', lanes: lanes))!;
+      expect(i.headline, 'Push climbing, legs behind');
+    });
+
+    test('a lane with no usual and no sets has no row', () {
+      final i = laneInsightOf(
+        hand(
+          lanes: const [
+            LaneSets('Push', 7, 5),
+            LaneSets('Pull', 0, null),
+            LaneSets('Legs', 0, null),
+          ],
+        ),
+      )!;
+      expect(i.rows.map((r) => r.name), ['Push']);
+    });
+
+    test('a lane with sets but no usual shows its count, no tick', () {
+      final i = laneInsightOf(
+        hand(lanes: const [LaneSets('Push', 3, null), LaneSets('Pull', 0, 6)]),
+      )!;
+      expect(i.rows.map((r) => (r.name, r.usual)), [
+        ('Push', null),
+        ('Pull', 6),
+      ]);
+    });
+
+    test('99.6% of usual never reads 100%', () {
+      final i = volumeInsightOf(
+        hand(
+          weeks: [
+            WeekVolume('a', 1000, 3),
+            WeekVolume('b', 1000, 3),
+            WeekVolume('c', 996, 3),
+          ],
+          historyWeeks: 2,
+        ),
+      )!;
+      expect(i.chip, '99% of usual so far');
+    });
+
+    test('back after a break: First week back, no x / 0 lanes', () {
+      // One session two months ago, one this week.
+      final v = view([
+        workout('old', 60, [set(bench, 1, 60, 5)]),
+        workout('new', 1, [set(bench, 1, 60, 5), set(bench, 2, 60, 5)]),
+      ]);
+      expect(v.historyWeeks, greaterThan(0));
+      expect(v.lanes.every((l) => l.usual == null), isTrue);
+      final i = insightsOf(v);
+      expect(i.volume!.chip, 'First week back');
+      expect(i.volume!.usual, isNull);
+      expect(i.lanes!.rows.single.usual, isNull);
+    });
+
+    test('lane usual comes through a real view', () {
+      final v = view([
+        for (var wk = 1; wk <= 4; wk++)
+          workout('p$wk', wk * 7 + 3, [
+            for (var i = 1; i <= 6; i++) set(bench, i, 60, 5),
+          ]),
+        workout('now', 1, [set(bench, 1, 60, 5)]),
+      ]);
+      final push = v.lanes.firstWhere((l) => l.name == 'Push');
+      expect(push.usual, 6.0);
+      expect(push.thisWeek, 1);
+      expect(v.lanes.firstWhere((l) => l.name == 'Legs').usual, isNull);
+    });
   });
 
   test('real fixture: every insight is there with a week of history', () {

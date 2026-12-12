@@ -122,6 +122,8 @@ void main() {
     expect(showing(t), 'a');
   });
 
+  heroStateTests();
+
   group('the loader', () {
     testWidgets('no history: nothing is drawn', (t) async {
       phone(t);
@@ -169,5 +171,54 @@ void main() {
       expect(find.byKey(const Key('home.hero')), findsNothing);
       expect(t.takeException(), isNull);
     });
+  });
+}
+
+class _Counted extends StatefulWidget {
+  const _Counted(this.counter);
+  final List<int> counter;
+  @override
+  State<_Counted> createState() => _CountedState();
+}
+
+class _CountedState extends State<_Counted> {
+  @override
+  void initState() {
+    super.initState();
+    widget.counter.add(1);
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(height: 40);
+}
+
+void heroStateTests() {
+  testWidgets('turning pages does not rebuild the pictures', (t) async {
+    final built = <int>[];
+    phone(t);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: gymAppTheme(),
+        home: Scaffold(
+          body: GymHomeHero(
+            pages: [
+              for (final id in ['a', 'b', 'c'])
+                HomePage(
+                  id: id,
+                  kicker: 'K',
+                  title: 'title $id',
+                  visual: (_) => _Counted(built),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final first = built.length;
+    await t.pump(const Duration(seconds: 7));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.pump(const Duration(seconds: 7));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(built.length, first, reason: 'no picture re-created by a turn');
   });
 }

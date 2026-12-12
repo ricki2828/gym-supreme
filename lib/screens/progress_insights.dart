@@ -58,21 +58,28 @@ class VolumeInsight {
 /// One lift whose estimated best rose.
 class MoverInsight {
   const MoverInsight({
+    required this.key,
     required this.name,
+    this.gymName,
     required this.thenKg,
     required this.nowKg,
-    required this.rough,
-    required this.weeks,
+    required this.thenAgo,
+    required this.nowAgo,
   });
+
+  /// [LiftCard.key]: a stack lift is one card per gym, so the name alone is
+  /// not unique.
+  final String key;
   final String name;
+
+  /// Set for stack lifts: the numbers belong to this gym.
+  final String? gymName;
   final double thenKg;
   final double nowKg;
 
-  /// The best is an 11-12 rep estimate.
-  final bool rough;
-
-  /// Weeks between the two bests.
-  final int weeks;
+  /// Weeks before this one that each best was set in (0 = this week).
+  final int thenAgo;
+  final int nowAgo;
 
   double get deltaKg => nowKg - thenKg;
   double get deltaPct => thenKg <= 0 ? 0 : deltaKg / thenKg * 100;
@@ -111,37 +118,43 @@ int weekdayOf(String today) {
   return d == null ? 7 : d.weekday;
 }
 
-/// Lanes in the order the app shows them.
+/// Lanes in the order the app shows them. A lane with no usual and no sets
+/// this week is left out (a "0 / 0" row says nothing); one with sets but no
+/// usual shows its count with no tick.
 LaneInsight? laneInsightOf(ProgressView v) {
-  if (v.lanes.isEmpty) return null;
-  final total = v.lanes.fold<int>(0, (a, l) => a + l.thisWeek);
-  final known = v.lanes.every((l) => l.usual != null);
+  final rows = [
+    for (final l in v.lanes)
+      if (l.thisWeek > 0 || (l.usual ?? 0) > 0)
+        LaneSets(l.name, l.thisWeek, (l.usual ?? 0) > 0 ? l.usual : null),
+  ];
+  if (rows.isEmpty) return null;
+  final total = rows.fold<int>(0, (a, l) => a + l.thisWeek);
+  final known = rows.any((l) => l.usual != null);
   final day = weekdayOf(v.today);
-  String headline = '$total ${total == 1 ? 'set' : 'sets'} so far';
-  if (known) {
-    // Past its whole usual week already: a plain win.
-    final ahead = v.lanes
-        .where((l) => l.usual! >= 3 && l.thisWeek >= l.usual!)
-        .toList();
-    // Behind only when it is late in the week and the lane is untouched.
-    final behind = v.lanes
-        .where((l) => day >= 4 && l.usual! >= 3 && l.thisWeek == 0)
-        .toList();
-    if (ahead.isNotEmpty && behind.isNotEmpty) {
-      headline =
-          '${ahead.first.name} climbing, ${_lower(behind.first.name)} '
-          'behind';
-    } else if (ahead.isNotEmpty) {
-      headline = '${ahead.first.name} past its usual';
-    } else if (behind.isNotEmpty) {
-      headline = '${behind.first.name} not trained yet';
-    }
-  } else {
-    headline = total == 0 ? 'No sets yet this week' : headline;
+  var headline = total == 0
+      ? 'No sets yet this week'
+      : '$total ${total == 1 ? 'set' : 'sets'} so far';
+  // Past its whole usual week already: a plain win.
+  final ahead = rows
+      .where((l) => l.usual != null && l.usual! >= 3 && l.thisWeek >= l.usual!)
+      .toList();
+  // Behind only late in the week (Thursday on) and the lane untouched.
+  final behind = rows
+      .where(
+        (l) => day >= 4 && l.usual != null && l.usual! >= 3 && l.thisWeek == 0,
+      )
+      .toList();
+  if (ahead.isNotEmpty && behind.isNotEmpty) {
+    headline =
+        '${ahead.first.name} climbing, ${_lower(behind.first.name)} behind';
+  } else if (ahead.isNotEmpty) {
+    headline = '${ahead.first.name} past its usual';
+  } else if (behind.isNotEmpty) {
+    headline = '${behind.first.name} not trained yet';
   }
   return LaneInsight(
     headline: headline,
-    rows: v.lanes,
+    rows: rows,
     known: known,
     total: total,
   );
@@ -153,19 +166,23 @@ VolumeInsight? volumeInsightOf(ProgressView v) {
   if (v.weeks.isEmpty) return null;
   final now = v.weeks.last;
   final usual = v.avg4WeekVolume;
-  var chip = 'Week 1';
+  // No usual: a first week, or a lifter back after weeks of nothing.
+  var chip = v.historyWeeks == 0 ? 'Week 1' : 'First week back';
   var tone = DeltaTone.neutral;
-  if (now.workouts == 0) {
-    // Nothing yet: a zero is not a verdict.
-    chip = usual == null ? 'Week 1' : 'Nothing yet';
-  } else if (usual != null && usual > 0) {
-    final pct = (now.kgReps / usual * 100).round();
-    if (now.kgReps >= usual) {
-      chip = '$pct% of usual';
-      tone = DeltaTone.better;
+  if (usual != null && usual > 0) {
+    if (now.workouts == 0) {
+      // Nothing yet: a zero is not a verdict.
+      chip = 'Nothing yet';
     } else {
-      // Not over yet: short of a full week is not behind.
-      chip = '$pct% of usual so far';
+      // Rounded down: 99.6% is never "100%".
+      final pct = (now.kgReps / usual * 100).floor();
+      if (now.kgReps >= usual) {
+        chip = '$pct% of usual';
+        tone = DeltaTone.better;
+      } else {
+        // Not over yet: short of a full week is not behind.
+        chip = '$pct% of usual so far';
+      }
     }
   }
   return VolumeInsight(
@@ -185,6 +202,10 @@ VolumeInsight? volumeInsightOf(ProgressView v) {
 List<MoverInsight> moversOf(ProgressView v, {int limit = 3}) {
   final out = <MoverInsight>[];
   for (final c in v.cards) {
+    // The trend holds each week's best estimate with no note of which were
+    // rough 11-12 rep sets, so a lift whose best is rough is left out rather
+    // than shown with a possibly inflated rise.
+    if (c.rough) continue;
     int? first;
     int? last;
     for (var i = 0; i < c.trend.length; i++) {
@@ -196,13 +217,16 @@ List<MoverInsight> moversOf(ProgressView v, {int limit = 3}) {
     final then = c.trend[first]!;
     final now = c.trend[last]!;
     if (then <= 0 || now <= then) continue;
+    final n = c.trend.length;
     out.add(
       MoverInsight(
+        key: c.key,
         name: c.name,
+        gymName: c.gymName,
         thenKg: then,
         nowKg: now,
-        rough: c.rough,
-        weeks: last - first,
+        thenAgo: n - 1 - first,
+        nowAgo: n - 1 - last,
       ),
     );
   }

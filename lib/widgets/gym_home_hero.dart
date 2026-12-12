@@ -124,7 +124,13 @@ class GymHomeHeroLoader extends StatefulWidget {
   State<GymHomeHeroLoader> createState() => _GymHomeHeroLoaderState();
 }
 
-class _GymHomeHeroLoaderState extends State<GymHomeHeroLoader> {
+class _GymHomeHeroLoaderState extends State<GymHomeHeroLoader>
+    with AutomaticKeepAliveClientMixin {
+  /// Scrolling Today until the card is off screen must not run the analysis
+  /// again when it comes back; only a new [GymHomeHeroLoader.epoch] does.
+  @override
+  bool get wantKeepAlive => true;
+
   List<HomePage> _pages = const [];
   int _gen = 0;
 
@@ -152,12 +158,15 @@ class _GymHomeHeroLoaderState extends State<GymHomeHeroLoader> {
   }
 
   @override
-  Widget build(BuildContext context) => _pages.isEmpty
-      ? const SizedBox.shrink()
-      : Padding(
-          padding: const EdgeInsets.only(bottom: LedgerSpace.cardGap),
-          child: GymHomeHero(pages: _pages),
-        );
+  Widget build(BuildContext context) {
+    super.build(context);
+    return _pages.isEmpty
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(bottom: LedgerSpace.cardGap),
+            child: GymHomeHero(pages: _pages),
+          );
+  }
 }
 
 class GymHomeHero extends StatefulWidget {
@@ -176,7 +185,16 @@ class GymHomeHero extends StatefulWidget {
   State<GymHomeHero> createState() => _GymHomeHeroState();
 }
 
-class _GymHomeHeroState extends State<GymHomeHero> with WidgetsBindingObserver {
+class _GymHomeHeroState extends State<GymHomeHero>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+  /// The fade between pages: only the layer fades, the pages keep their
+  /// state (a picture that has played does not play again on every turn).
+  late final AnimationController _fade = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+    value: 1,
+  );
+
   bool _covered = false;
   bool _background = false;
 
@@ -189,7 +207,6 @@ class _GymHomeHeroState extends State<GymHomeHero> with WidgetsBindingObserver {
   /// A screen reader is on: turning pages would pull its focus away.
   bool _reading = false;
   bool _ticking = true;
-  bool _stepped = false;
 
   static const double _swipeVelocity = 300;
 
@@ -244,6 +261,7 @@ class _GymHomeHeroState extends State<GymHomeHero> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _fade.dispose();
     super.dispose();
   }
 
@@ -261,9 +279,9 @@ class _GymHomeHeroState extends State<GymHomeHero> with WidgetsBindingObserver {
   void _step(int by) {
     final n = widget.pages.length;
     setState(() {
-      _stepped = true;
       _id = widget.pages[(_index + by) % n].id;
     });
+    if (!_still) _fade.forward(from: 0);
   }
 
   void _touched() => _arm(GymHomeHero.resumeAfterTouch);
@@ -285,13 +303,9 @@ class _GymHomeHeroState extends State<GymHomeHero> with WidgetsBindingObserver {
           ),
       ],
     );
-    if (!_still && _stepped) {
-      body = TweenAnimationBuilder<double>(
-        key: ValueKey(page.id),
-        tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        builder: (context, v, child) => Opacity(opacity: v, child: child),
+    if (!_still) {
+      body = FadeTransition(
+        opacity: CurvedAnimation(parent: _fade, curve: Curves.easeOutCubic),
         child: body,
       );
     }
