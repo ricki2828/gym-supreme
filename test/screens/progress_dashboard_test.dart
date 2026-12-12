@@ -169,11 +169,15 @@ void main() {
       tester,
     ) async {
       await pump(tester, view(sixWeeks()));
-      await reveal(tester, find.byKey(const Key('progress.volume.avg')));
-      expect(find.byKey(const Key('progress.volume.avg')), findsOneWidget);
+      await reveal(tester, find.byKey(const Key('insight.volume.chip')));
+      expect(find.byKey(const Key('insight.volume')), findsOneWidget);
+      // Said once: the old chart keeps the history, not the figure.
+      expect(find.byKey(const Key('progress.volume.avg')), findsNothing);
       await reveal(tester, find.byKey(const Key('progress.heatmap')));
       expect(find.text('CONSISTENCY'), findsOneWidget);
-      expect(find.byKey(const Key('progress.streak')), findsOneWidget);
+      // The streak is the insight card's to say (none here: nothing this
+      // week and a lapsed streak); the calendar does not repeat it.
+      expect(find.byKey(const Key('progress.streak')), findsNothing);
       expect(find.byKey(const Key('progress.month')), findsOneWidget);
       await openSets(tester);
       await reveal(tester, find.byKey(const Key('progress.group.Push')));

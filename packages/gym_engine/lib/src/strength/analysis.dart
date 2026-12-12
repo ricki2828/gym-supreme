@@ -174,6 +174,7 @@ class WeeklyStrength {
     required this.workouts,
     required this.volumeGReps,
     required this.hardSetsByMuscle,
+    this.hardSetsByLane = const {},
   });
 
   /// Monday, as a UTC midnight DateTime holding the local calendar date.
@@ -185,6 +186,12 @@ class WeeklyStrength {
 
   /// Muscle id -> hard sets. Only muscles with a set appear.
   final Map<String, HardSets> hardSetsByMuscle;
+
+  /// Lane name (Push, Pull, Legs, Core) -> hard sets, each set counted ONCE
+  /// under the lane that owns its first primary muscle. Summing
+  /// [hardSetsByMuscle] over a lane's muscles counts a set once per muscle it
+  /// works, so it cannot say how many sets a lane had.
+  final Map<String, int> hardSetsByLane;
 
   double get volumeKgReps => volumeGReps / 1000;
 }
@@ -811,6 +818,8 @@ class StrengthAnalysis {
         for (final m in ex.primary) {
           acc.primary[m] = (acc.primary[m] ?? 0) + 1;
         }
+        final lane = ex.primary.isEmpty ? null : _laneOf(ex.primary.first);
+        if (lane != null) acc.lane[lane] = (acc.lane[lane] ?? 0) + 1;
         for (final m in ex.secondary) {
           if (ex.primary.contains(m)) continue;
           acc.secondary[m] = (acc.secondary[m] ?? 0) + 1;
@@ -837,6 +846,7 @@ class StrengthAnalysis {
         workouts: 0,
         volumeGReps: 0,
         hardSetsByMuscle: const {},
+        hardSetsByLane: const {},
       );
     }
     final ms = {...a.primary.keys, ...a.secondary.keys}.toList()..sort();
@@ -851,7 +861,16 @@ class StrengthAnalysis {
             secondary: a.secondary[m] ?? 0,
           ),
       },
+      hardSetsByLane: Map.unmodifiable(a.lane),
     );
+  }
+
+  /// The lane (workout type name) that owns [muscle]; null for none.
+  static String? _laneOf(String muscle) {
+    for (final t in workoutTypes) {
+      if (t.id != 'engine' && t.muscles.contains(muscle)) return t.name;
+    }
+    return null;
   }
 
   /// A hard set: a done reps set with at least one rep that is not a
@@ -907,4 +926,5 @@ class _WeekAcc {
   int volume = 0;
   final Map<String, int> primary = {};
   final Map<String, int> secondary = {};
+  final Map<String, int> lane = {};
 }

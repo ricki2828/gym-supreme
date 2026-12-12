@@ -16,6 +16,10 @@ dependencies:
     path: packages/gym_engine
   supreme_ui:
     path: packages/supreme_ui
+  # The seven code-drawn visuals shared with Run and Health Supreme; copied from
+  # run-solo packages/supreme_visuals at eac5951d, kept byte-identical.
+  supreme_visuals:
+    path: packages/supreme_visuals
   # SQLite is the source of truth (plan 7). 3.x bundles the native library through build
   # hooks (sqlite3_flutter_libs is EOL); CI proves it loads on every emulator API level.
   sqlite3: ^3.9.2

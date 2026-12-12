@@ -410,6 +410,26 @@ void main() {
       expect(cur.hardSetsByMuscle['glutes'], const HardSets(secondary: 1));
     });
 
+    test('hardSetsByLane counts a set once, under its first main muscle', () {
+      const row = 'bent-over-barbell-row'; // lats AND traps, both Pull
+      final a = analyse([
+        w('this', monday, [
+          s(bench, 1, 100, 5),
+          s(bench, 2, 100, 5),
+          s(row, 1, 80, 8),
+          s(row, 2, 80, 8),
+          s(row, 3, 80, 8),
+          s(squat, 1, 100, 5),
+          s(bench, 3, 40, 8, completion: null, skipped: true), // not done
+        ]),
+      ]);
+      final cur = a.weekly(weeks: 1).single;
+      expect(cur.hardSetsByLane, {'Push': 2, 'Pull': 3, 'Legs': 1});
+      // By muscle the row counts twice (lats, traps): the trap avoided.
+      expect(cur.hardSetsByMuscle['lats']!.primary, 3);
+      expect(cur.hardSetsByMuscle['traps']!.primary, 3);
+    });
+
     test('local week uses the stored tz offset', () {
       // Sunday 23:30 UTC at +120 min is Monday local: next week.
       final sunUtc = monday - 1 * day + 14 * 3600000 + 30 * 60000;
