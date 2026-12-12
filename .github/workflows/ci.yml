@@ -101,6 +101,7 @@ jobs:
       - name: Package deps
         run: |
           (cd packages/supreme_ui && flutter pub get)
+          (cd packages/supreme_visuals && flutter pub get)
           (cd packages/gym_engine && dart pub get)
       - name: Pigeon output is committed and current
         run: |
@@ -141,6 +142,10 @@ jobs:
       - name: supreme_ui tests
         if: ${{ !cancelled() }}
         working-directory: packages/supreme_ui
+        run: flutter test
+      - name: supreme_visuals tests
+        if: ${{ !cancelled() }}
+        working-directory: packages/supreme_visuals
         run: flutter test
       - name: Exercise data is current (tools/build_exercises.py --check; unknown ids or asset drift fail)
         if: ${{ !cancelled() }}

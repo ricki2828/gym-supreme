@@ -485,6 +485,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  supreme_visuals:
+    dependency: "direct main"
+    description:
+      path: "packages/supreme_visuals"
+      relative: true
+    source: path
+    version: "0.1.0"
   sync_http:
     dependency: transitive
     description:

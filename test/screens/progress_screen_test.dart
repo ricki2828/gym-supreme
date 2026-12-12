@@ -30,6 +30,9 @@ Future<void> pumpScreen(
   double textScale = 1,
 }) async {
   phone(tester);
+  // The insight cards open the tab, so the lists these tests look at sit
+  // lower: a tall surface keeps every section built, as the goldens do.
+  tester.view.physicalSize = const Size(1081.5, 2.625 * 3000);
   await tester.pumpWidget(
     MaterialApp(
       builder: (context, child) => MediaQuery(
@@ -477,8 +480,16 @@ void main() {
       expect(find.byKey(const Key('progress.error')), findsOneWidget);
     });
 
-    testWidgets('the body map and its verdict lead the tab', (tester) async {
+    testWidgets('the insight cards lead; the body map and its verdict follow', (
+      tester,
+    ) async {
       await openTab(tester);
+      expect(find.byKey(const Key('progress.insights')), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('body.verdict')),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.byKey(const Key('body.verdict')), findsOneWidget);
     });
 
