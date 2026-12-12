@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/widgets/gym_home_hero.dart';
@@ -123,6 +124,7 @@ void main() {
   });
 
   heroStateTests();
+  scrollTests();
 
   group('the loader', () {
     testWidgets('no history: nothing is drawn', (t) async {
@@ -131,7 +133,10 @@ void main() {
         MaterialApp(
           theme: gymAppTheme(),
           home: Scaffold(
-            body: GymHomeHeroLoader(load: () async => view(const [])),
+            body: GymHomeHeroLoader(
+              cache: HeroPagesCache(),
+              load: () async => view(const []),
+            ),
           ),
         ),
       );
@@ -147,7 +152,10 @@ void main() {
         MaterialApp(
           theme: gymAppTheme(),
           home: Scaffold(
-            body: GymHomeHeroLoader(load: () async => view(sixWeeks())),
+            body: GymHomeHeroLoader(
+              cache: HeroPagesCache(),
+              load: () async => view(sixWeeks()),
+            ),
           ),
         ),
       );
@@ -160,6 +168,7 @@ void main() {
           theme: gymAppTheme(),
           home: Scaffold(
             body: GymHomeHeroLoader(
+              cache: HeroPagesCache(),
               epoch: 1,
               load: () async => throw StateError('boom'),
             ),
@@ -221,4 +230,66 @@ void heroStateTests() {
     await t.pump(const Duration(milliseconds: 300));
     expect(built.length, first, reason: 'no picture re-created by a turn');
   });
+}
+
+void scrollTests() {
+  testWidgets(
+    'scrolled off and back: no new analysis, page 1, a fresh 7 s wait',
+    (t) async {
+      phone(t);
+      final cache = HeroPagesCache();
+      var loads = 0;
+      final scroll = ScrollController();
+      await t.pumpWidget(
+        MaterialApp(
+          theme: gymAppTheme(),
+          home: Scaffold(
+            body: ListView(
+              controller: scroll,
+              // No cache extent: off screen is really unmounted.
+              scrollCacheExtent: const ScrollCacheExtent.pixels(0),
+              children: [
+                GymHomeHeroLoader(
+                  cache: cache,
+                  load: () async {
+                    loads++;
+                    return view(sixWeeks());
+                  },
+                ),
+                const SizedBox(height: 3000),
+              ],
+            ),
+          ),
+        ),
+      );
+      await t.pump();
+      await t.pump();
+      expect(loads, 1);
+      expect(find.byKey(const Key('home.hero')), findsOneWidget);
+      // Turn to page 2, then scroll the hero away and let 30 s pass.
+      await t.pump(const Duration(seconds: 7));
+      await t.pump(const Duration(milliseconds: 300));
+      scroll.jumpTo(2500);
+      await t.pump();
+      expect(find.byKey(const Key('home.hero')), findsNothing);
+      await t.pump(const Duration(seconds: 30));
+      scroll.jumpTo(0);
+      await t.pump();
+      expect(find.byKey(const Key('home.hero')), findsOneWidget);
+      expect(loads, 1, reason: 'cached: the analysis did not run again');
+      // A remounted hero starts at page 1 with a full wait.
+      final first = t
+          .widget<Text>(find.byKey(const Key('home.hero.title')).hitTestable())
+          .data;
+      await t.pump(const Duration(milliseconds: 6900));
+      expect(
+        t
+            .widget<Text>(
+              find.byKey(const Key('home.hero.title')).hitTestable(),
+            )
+            .data,
+        first,
+      );
+    },
+  );
 }

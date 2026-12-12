@@ -505,11 +505,11 @@ const Set<String> majorMuscles = {
   'glutes',
 };
 
+double? _usualOrNull(double v) => v > 0 ? v : null;
+
 /// Hard sets for one lane (Push, Pull, Legs), each set counted once: summing
 /// [MuscleWeekRow.thisWeek] over a lane would count a set again for every
 /// muscle it works.
-double? _usualOrNull(double v) => v > 0 ? v : null;
-
 class LaneSets {
   const LaneSets(this.name, this.thisWeek, this.usual);
   final String name;

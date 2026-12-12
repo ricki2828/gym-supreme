@@ -606,6 +606,10 @@ class _Today extends StatefulWidget {
 }
 
 class _TodayState extends State<_Today> {
+  /// The hero's pages, kept here so scrolling it off and back does not run
+  /// the progress analysis again.
+  final HeroPagesCache _heroCache = HeroPagesCache();
+
   GymDeps get deps => widget.deps;
   eng.Gym get gym => widget.gym;
   eng.SessionSnapshot? get pending => widget.pending;
@@ -774,6 +778,7 @@ class _TodayState extends State<_Today> {
             // there is history to show.
             GymHomeHeroLoader(
               key: const Key('today.home_hero'),
+              cache: _heroCache,
               load: () => progressRunner(progressInputOf(deps)),
               epoch: widget.historyEpoch + widget.scrollEpoch,
             ),

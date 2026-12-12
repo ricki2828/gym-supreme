@@ -166,14 +166,10 @@ VolumeInsight? volumeInsightOf(ProgressView v) {
   if (v.weeks.isEmpty) return null;
   final now = v.weeks.last;
   final usual = v.avg4WeekVolume;
-  // No usual: a first week, or a lifter back after weeks of nothing.
-  var chip = v.historyWeeks == 0 ? 'Week 1' : 'First week back';
+  var chip = 'Nothing yet';
   var tone = DeltaTone.neutral;
-  if (usual != null && usual > 0) {
-    if (now.workouts == 0) {
-      // Nothing yet: a zero is not a verdict.
-      chip = 'Nothing yet';
-    } else {
+  if (now.workouts > 0) {
+    if (usual != null && usual > 0) {
       // Rounded down: 99.6% is never "100%".
       final pct = (now.kgReps / usual * 100).floor();
       if (now.kgReps >= usual) {
@@ -183,6 +179,9 @@ VolumeInsight? volumeInsightOf(ProgressView v) {
         // Not over yet: short of a full week is not behind.
         chip = '$pct% of usual so far';
       }
+    } else {
+      // No usual: a first week, or a lifter back after weeks of nothing.
+      chip = v.historyWeeks == 0 ? 'Week 1' : 'First week back';
     }
   }
   return VolumeInsight(
@@ -202,9 +201,10 @@ VolumeInsight? volumeInsightOf(ProgressView v) {
 List<MoverInsight> moversOf(ProgressView v, {int limit = 3}) {
   final out = <MoverInsight>[];
   for (final c in v.cards) {
-    // The trend holds each week's best estimate with no note of which were
-    // rough 11-12 rep sets, so a lift whose best is rough is left out rather
-    // than shown with a possibly inflated rise.
+    // Guard on the lift's ALL-TIME best being rough (an 11-12 rep estimate).
+    // The trend holds only each week's best, with no per-point note, so a
+    // lift with a solid best but a rough week still passes; per-point
+    // roughness is a follow-up.
     if (c.rough) continue;
     int? first;
     int? last;

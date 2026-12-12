@@ -116,57 +116,69 @@ List<HomePage> homePagesOf(ProgressView v) {
 /// once it is there; nothing before that, nothing with no history. [epoch]
 /// reloads it after a workout changes.
 class GymHomeHeroLoader extends StatefulWidget {
-  const GymHomeHeroLoader({super.key, required this.load, this.epoch = 0});
+  const GymHomeHeroLoader({
+    super.key,
+    required this.load,
+    required this.cache,
+    this.epoch = 0,
+  });
   final Future<ProgressView> Function() load;
+
+  /// Owned by the screen, so a remount (scrolled off and back) reuses the
+  /// pages instead of running the analysis again.
+  final HeroPagesCache cache;
   final int epoch;
 
   @override
   State<GymHomeHeroLoader> createState() => _GymHomeHeroLoaderState();
 }
 
-class _GymHomeHeroLoaderState extends State<GymHomeHeroLoader>
-    with AutomaticKeepAliveClientMixin {
-  /// Scrolling Today until the card is off screen must not run the analysis
-  /// again when it comes back; only a new [GymHomeHeroLoader.epoch] does.
-  @override
-  bool get wantKeepAlive => true;
+/// The pages loaded for [epoch]; held by the screen above the hero.
+class HeroPagesCache {
+  int? epoch;
+  List<HomePage> pages = const [];
+}
 
-  List<HomePage> _pages = const [];
+class _GymHomeHeroLoaderState extends State<GymHomeHeroLoader> {
   int _gen = 0;
+
+  HeroPagesCache get _cache => widget.cache;
 
   @override
   void initState() {
     super.initState();
-    _reload();
+    if (_cache.epoch != widget.epoch) _reload();
   }
 
   @override
   void didUpdateWidget(GymHomeHeroLoader old) {
     super.didUpdateWidget(old);
-    if (old.epoch != widget.epoch) _reload();
+    if (_cache.epoch != widget.epoch) _reload();
   }
 
   Future<void> _reload() async {
     final gen = ++_gen;
+    final epoch = widget.epoch;
+    List<HomePage> pages;
     try {
-      final v = await widget.load();
-      if (mounted && gen == _gen) setState(() => _pages = homePagesOf(v));
+      pages = homePagesOf(await widget.load());
     } on Object {
       // The hero is a nicety: Today works without it.
-      if (mounted && gen == _gen) setState(() => _pages = const []);
+      pages = const [];
     }
+    _cache
+      ..epoch = epoch
+      ..pages = pages;
+    if (mounted && gen == _gen) setState(() {});
   }
 
   @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    return _pages.isEmpty
-        ? const SizedBox.shrink()
-        : Padding(
-            padding: const EdgeInsets.only(bottom: LedgerSpace.cardGap),
-            child: GymHomeHero(pages: _pages),
-          );
-  }
+  Widget build(BuildContext context) => _cache.pages.isEmpty
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.only(bottom: LedgerSpace.cardGap),
+          child: GymHomeHero(pages: _cache.pages),
+        );
 }
 
 class GymHomeHero extends StatefulWidget {
@@ -193,6 +205,10 @@ class _GymHomeHeroState extends State<GymHomeHero>
     vsync: this,
     duration: const Duration(milliseconds: 220),
     value: 1,
+  );
+  late final CurvedAnimation _fadeCurve = CurvedAnimation(
+    parent: _fade,
+    curve: Curves.easeOutCubic,
   );
 
   bool _covered = false;
@@ -261,6 +277,7 @@ class _GymHomeHeroState extends State<GymHomeHero>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _fadeCurve.dispose();
     _fade.dispose();
     super.dispose();
   }
@@ -304,10 +321,7 @@ class _GymHomeHeroState extends State<GymHomeHero>
       ],
     );
     if (!_still) {
-      body = FadeTransition(
-        opacity: CurvedAnimation(parent: _fade, curve: Curves.easeOutCubic),
-        child: body,
-      );
+      body = FadeTransition(opacity: _fadeCurve, child: body);
     }
     final soft =
         SupremeTheme.maybeOf(context)?.accentSoft ?? SupremeColors.gymSoft;
