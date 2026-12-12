@@ -25,9 +25,11 @@ void main() {
     // The insight cards open every Progress screen (about 1000 dp, 1500 at
     // 1.3x), so the lists below them need that much more surface; a screen
     // with no history has no cards.
-    final extra = name.contains('new_user')
-        ? 0.0
-        : (textScale > 1 ? 1500.0 : 1000.0);
+    final hasCards =
+        (name.startsWith('ledger_progress') ||
+            name.startsWith('ledger_dashboard')) &&
+        !name.contains('new_user');
+    final extra = !hasCards ? 0.0 : (textScale > 1 ? 1500.0 : 1000.0);
     ledgerPhone(tester, textScale: textScale, height: height + extra);
     final home = build();
     await tester.pumpWidget(ledgerWrap(home, reduceMotion: reduce));
