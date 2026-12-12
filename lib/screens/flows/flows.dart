@@ -44,6 +44,7 @@ import '../view_models.dart';
 import '../voice_hold.dart';
 import '../weight_list_screen.dart';
 import '../workout_detail_screen.dart';
+import '../../widgets/gym_home_hero.dart';
 import '../../widgets/ledger/ledger_widgets.dart';
 import '../../widgets/lit_widgets.dart';
 import '../../widgets/rest_planner.dart';
@@ -769,6 +770,13 @@ class _TodayState extends State<_Today> {
                     : 'Finish or resume the paused session first',
               ),
             const SizedBox(height: 12),
+            // The week against his usual: pages turn slowly, nothing before
+            // there is history to show.
+            GymHomeHeroLoader(
+              key: const Key('today.home_hero'),
+              load: () => progressRunner(progressInputOf(deps)),
+              epoch: widget.historyEpoch + widget.scrollEpoch,
+            ),
             if (last != null)
               _LastWorkoutCard(row: last, onTap: widget.onOpenHistory)
             else ...[

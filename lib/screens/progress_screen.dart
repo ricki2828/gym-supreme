@@ -4,8 +4,10 @@ import 'package:supreme_ui/supreme_ui.dart';
 import '../theme/supreme_theme.dart';
 import '../theme/supreme_widgets.dart';
 import '../widgets/disclosure.dart';
+import '../widgets/insight_cards.dart';
 import '../widgets/ledger/ledger_widgets.dart';
 import '../widgets/progress_dashboard.dart';
+import 'progress_insights.dart';
 import 'progress_model.dart';
 
 /// The Progress tab (G1b), in Ledger: the body map and what to train, then
@@ -77,6 +79,11 @@ class ProgressScreen extends StatelessWidget {
           'A hard set counts in full for every muscle it works, secondary '
           'ones too. The weekly target of $weeklySetTarget is for the big muscles '
           'only.\n\n'
+          'The lane bars count each hard set once, under its first main muscle; the '
+          'tick is your usual, the average of the full weeks before this one. '
+          'This week is not over, so it reads "of usual so far" until it '
+          'passes the usual. Top movers compare your best estimate now with '
+          'the earliest week in the window.\n\n'
           'A streak week has 2 or more sessions.\n\n'
           'A muscle is resting for 48 hours after it is trained hard.',
           style: LedgerType.bodyText(Ledger.text2),
@@ -127,6 +134,10 @@ class ProgressScreen extends StatelessWidget {
                 ),
               if (view.flagged.length > 3)
                 LedgerQuiet('+${view.flagged.length - 3} more to check'),
+              if (!view.isEmpty) ...[
+                ProgressInsightsSection(insights: insightsOf(view)),
+                const LedgerSection('THE DETAIL', sub: 'Every lift and set'),
+              ],
               ?bodySection,
               if (view.isEmpty)
                 const _Empty()

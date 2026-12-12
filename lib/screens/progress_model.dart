@@ -505,6 +505,19 @@ const Set<String> majorMuscles = {
   'glutes',
 };
 
+/// Hard sets for one lane (Push, Pull, Legs), each set counted once: summing
+/// [MuscleWeekRow.thisWeek] over a lane would count a set again for every
+/// muscle it works.
+class LaneSets {
+  const LaneSets(this.name, this.thisWeek, this.usual);
+  final String name;
+  final int thisWeek;
+
+  /// Average main-muscle sets a week over the full weeks before this one;
+  /// null until there is a full week of history.
+  final double? usual;
+}
+
 class WeekVolume {
   const WeekVolume(this.label, this.kgReps, this.workouts);
   final String label;
@@ -524,6 +537,7 @@ class ProgressView {
     required this.today,
     required this.sessions,
     this.muscleGroups = const [],
+    this.lanes = const [],
     this.consistency,
     this.historyWeeks = 4,
   });
@@ -545,6 +559,9 @@ class ProgressView {
   /// F5 slice 2: every muscle by Push / Pull / Legs / Core, this week against
   /// the four weeks before, with the target flagged.
   final List<MuscleGroupSets> muscleGroups;
+
+  /// Push, Pull and Legs sets this week against their usual, once each.
+  final List<LaneSets> lanes;
 
   /// The 12-week calendar, weekly streak and sessions this month.
   final eng.Consistency? consistency;
@@ -881,8 +898,24 @@ ProgressView buildProgress({
       if (byGroup[g]!.isNotEmpty) MuscleGroupSets(g, byGroup[g]!),
   ];
 
+  // Lanes: each hard set counted once, under the lane of its first primary
+  // muscle (the engine's hardSetsByLane), this week against the average of
+  // the full weeks before it.
+  final lanes = <LaneSets>[
+    for (final g in const ['Push', 'Pull', 'Legs'])
+      LaneSets(
+        g,
+        thisW?.hardSetsByLane[g] ?? 0,
+        historyWeeks == 0
+            ? null
+            : prev4.fold<int>(0, (a, w) => a + (w.hardSetsByLane[g] ?? 0)) /
+                  historyWeeks,
+      ),
+  ];
+
   return ProgressView(
     muscleGroups: muscleGroups,
+    lanes: lanes,
     historyWeeks: historyWeeks,
     consistency: eng.consistencyOf(
       workouts,
