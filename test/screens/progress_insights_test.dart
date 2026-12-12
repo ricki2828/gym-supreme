@@ -303,6 +303,15 @@ void main() {
       expect(i.chip, '99% of usual so far');
     });
 
+    test('a lapsed lifter with no session this week reads Nothing yet', () {
+      final v = view([
+        workout('old', 60, [set(bench, 1, 60, 5)]),
+      ]);
+      expect(v.historyWeeks, greaterThan(0));
+      expect(v.weeks.last.workouts, 0);
+      expect(insightsOf(v).volume!.chip, 'Nothing yet');
+    });
+
     test('back after a break: First week back, no x / 0 lanes', () {
       // One session two months ago, one this week.
       final v = view([

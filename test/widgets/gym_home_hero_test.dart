@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:gym_supreme/screens/progress_model.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
@@ -125,6 +128,7 @@ void main() {
 
   heroStateTests();
   scrollTests();
+  loadRaceTests();
 
   group('the loader', () {
     testWidgets('no history: nothing is drawn', (t) async {
@@ -278,18 +282,77 @@ void scrollTests() {
       expect(find.byKey(const Key('home.hero')), findsOneWidget);
       expect(loads, 1, reason: 'cached: the analysis did not run again');
       // A remounted hero starts at page 1 with a full wait.
-      final first = t
+      String title() => t
           .widget<Text>(find.byKey(const Key('home.hero.title')).hitTestable())
-          .data;
+          .data!;
+      final firstTitle = homePagesOf(view(sixWeeks())).first.title
+          .toUpperCase();
+      expect(title(), firstTitle);
       await t.pump(const Duration(milliseconds: 6900));
-      expect(
-        t
-            .widget<Text>(
-              find.byKey(const Key('home.hero.title')).hitTestable(),
-            )
-            .data,
-        first,
-      );
+      expect(title(), firstTitle);
+      await t.pump(const Duration(milliseconds: 100));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(title(), isNot(firstTitle), reason: 'and then it does turn');
     },
   );
+}
+
+void loadRaceTests() {
+  testWidgets('rebuilds during a pending load start one analysis', (t) async {
+    phone(t);
+    final cache = HeroPagesCache();
+    final gate = Completer<ProgressView>();
+    var loads = 0;
+    Widget host() => MaterialApp(
+      theme: gymAppTheme(),
+      home: Scaffold(
+        body: GymHomeHeroLoader(
+          cache: cache,
+          load: () {
+            loads++;
+            return gate.future;
+          },
+        ),
+      ),
+    );
+    await t.pumpWidget(host());
+    await t.pumpWidget(host());
+    await t.pumpWidget(host());
+    expect(loads, 1);
+    gate.complete(view(sixWeeks()));
+    await t.pump();
+    await t.pump();
+    expect(find.byKey(const Key('home.hero')), findsOneWidget);
+    expect(loads, 1);
+  });
+
+  testWidgets('a slow older load never overwrites a newer one', (t) async {
+    phone(t);
+    final cache = HeroPagesCache();
+    final old = Completer<ProgressView>();
+    final fresh = Completer<ProgressView>();
+    Widget host(int epoch, Completer<ProgressView> c) => MaterialApp(
+      theme: gymAppTheme(),
+      home: Scaffold(
+        body: GymHomeHeroLoader(
+          cache: cache,
+          epoch: epoch,
+          load: () => c.future,
+        ),
+      ),
+    );
+    await t.pumpWidget(host(0, old));
+    await t.pumpWidget(host(1, fresh));
+    // The newer load finishes first (data: history), then the older one
+    // finishes with nothing: it must not blank the hero.
+    fresh.complete(view(sixWeeks()));
+    await t.pump();
+    await t.pump();
+    expect(find.byKey(const Key('home.hero')), findsOneWidget);
+    old.complete(view(const []));
+    await t.pump();
+    await t.pump();
+    expect(find.byKey(const Key('home.hero')), findsOneWidget);
+    expect(cache.epoch, 1);
+  });
 }

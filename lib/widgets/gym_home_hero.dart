@@ -135,30 +135,38 @@ class GymHomeHeroLoader extends StatefulWidget {
 
 /// The pages loaded for [epoch]; held by the screen above the hero.
 class HeroPagesCache {
+  /// The epoch [pages] were built for.
   int? epoch;
+
+  /// The epoch a load is running for: a rebuild does not start a second
+  /// analysis, and a load that is no longer this one is dropped.
+  int? loading;
   List<HomePage> pages = const [];
 }
 
 class _GymHomeHeroLoaderState extends State<GymHomeHeroLoader> {
-  int _gen = 0;
-
   HeroPagesCache get _cache => widget.cache;
 
   @override
   void initState() {
     super.initState();
-    if (_cache.epoch != widget.epoch) _reload();
+    _maybeReload();
   }
 
   @override
   void didUpdateWidget(GymHomeHeroLoader old) {
     super.didUpdateWidget(old);
-    if (_cache.epoch != widget.epoch) _reload();
+    _maybeReload();
   }
 
-  Future<void> _reload() async {
-    final gen = ++_gen;
-    final epoch = widget.epoch;
+  void _maybeReload() {
+    final e = widget.epoch;
+    if (_cache.epoch == e || _cache.loading == e) return;
+    _cache.loading = e;
+    _reload(e);
+  }
+
+  Future<void> _reload(int epoch) async {
     List<HomePage> pages;
     try {
       pages = homePagesOf(await widget.load());
@@ -166,10 +174,13 @@ class _GymHomeHeroLoaderState extends State<GymHomeHeroLoader> {
       // The hero is a nicety: Today works without it.
       pages = const [];
     }
+    // A newer epoch took over while this ran: this result is stale.
+    if (_cache.loading != epoch) return;
     _cache
+      ..loading = null
       ..epoch = epoch
       ..pages = pages;
-    if (mounted && gen == _gen) setState(() {});
+    if (mounted) setState(() {});
   }
 
   @override
