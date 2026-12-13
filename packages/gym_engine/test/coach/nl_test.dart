@@ -434,7 +434,7 @@ void main() {
 
     test('a manual rotation edit makes the snapshot stale', () {
       final r = applied(const [NlAddBlock('core')]);
-      saveRotation(r.store, loadRotation(r.store).add('legs2'));
+      saveRotation(r.store, loadRotation(r.store).remove('push'));
       expect(hasNlUndo(r.engine, r.store, nowMs: 2000), isFalse);
       expect(undoLastNl(r.engine, r.store, nowMs: 2000), 0);
     });

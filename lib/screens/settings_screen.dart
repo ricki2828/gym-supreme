@@ -143,9 +143,10 @@ class _SettingsTabState extends State<SettingsTab> {
               ),
               onUnlink: widget.deps.nlLink!.linked
                   ? () => _then(() async {
+                      final messenger = ScaffoldMessenger.of(context);
                       final ok = await widget.deps.nlLink!.unlink();
                       if (!ok && mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
+                        messenger.showSnackBar(
                           const SnackBar(
                             content: Text(
                               'Unlinked here; could not reach the coach to '
