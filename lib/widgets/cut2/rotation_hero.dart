@@ -35,7 +35,12 @@ class RotationHeroCard extends StatelessWidget {
     this.warning,
     this.onWarningAccept,
     this.readyLine,
+    this.coach,
   });
+
+  /// The on-device coach's chip (or what it added), under the plan card; at
+  /// most one, and null with the coach off.
+  final Widget? coach;
 
   /// "Rested: last trained 5 days ago." under the muscle line.
   final String? readyLine;
@@ -327,6 +332,7 @@ class RotationHeroCard extends StatelessWidget {
             ],
           ),
         ),
+        if (coach != null) ...[const SizedBox(height: 12), coach!],
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(16),

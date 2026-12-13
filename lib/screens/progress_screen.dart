@@ -24,6 +24,7 @@ class ProgressScreen extends StatelessWidget {
     this.onIgnoreFlag,
     this.showDashboard = false,
     this.bodySection,
+    this.coachRow,
   });
 
   final ProgressView view;
@@ -45,6 +46,10 @@ class ProgressScreen extends StatelessWidget {
 
   /// Optional body map section (e.g. `BodySection`): the tab's hero, first.
   final Widget? bodySection;
+
+  /// The coach's row under the insight headline (a suggestion, what it added,
+  /// or why it has nothing yet); null with the coach off.
+  final Widget? coachRow;
 
   /// The one line on the closed "Sets by muscle" row.
   String _setsSummary() {
@@ -136,7 +141,10 @@ class ProgressScreen extends StatelessWidget {
               if (view.flagged.length > 3)
                 LedgerQuiet('+${view.flagged.length - 3} more to check'),
               if (!view.isEmpty) ...[
-                ProgressInsightsSection(insights: insightsOf(view)),
+                ProgressInsightsSection(
+                  insights: insightsOf(view),
+                  afterHero: coachRow,
+                ),
                 const LedgerSection('THE DETAIL', sub: 'Every lift and set'),
               ],
               ?bodySection,

@@ -152,11 +152,38 @@ CoreHistory coreHistory({
   required int nowMs,
   required int tzOffsetMin,
 }) {
-  return const CoreHistory(
-    historyDays: 0,
-    setsInWindow: 0,
-    daysSinceLast: null,
-    lastExerciseId: null,
+  final tz = tzOffsetMin * 60000;
+  int? first;
+  int? lastCoreMs;
+  String? lastEx;
+  var sets = 0;
+  final from = nowMs - coreWindowDays * msPerDay;
+  for (final w in workouts) {
+    if (first == null || w.startedAtMs < first) first = w.startedAtMs;
+    var hadCore = false;
+    String? exInWorkout;
+    for (final s in w.sets) {
+      if (!s.counts) continue;
+      final e = catalog.exercise(s.exerciseId);
+      if (e == null || !e.primary.any(coreMuscles.contains)) continue;
+      hadCore = true;
+      exInWorkout = s.exerciseId;
+      if (w.startedAtMs >= from && w.startedAtMs <= nowMs) sets++;
+    }
+    if (hadCore && w.startedAtMs <= nowMs) {
+      if (lastCoreMs == null || w.startedAtMs > lastCoreMs) {
+        lastCoreMs = w.startedAtMs;
+        lastEx = exInWorkout;
+      }
+    }
+  }
+  return CoreHistory(
+    historyDays: first == null ? 0 : daysBetween(first, nowMs, tz),
+    setsInWindow: sets,
+    daysSinceLast: lastCoreMs == null
+        ? null
+        : daysBetween(lastCoreMs, nowMs, tz),
+    lastExerciseId: lastEx,
   );
 }
 
@@ -171,6 +198,48 @@ CoachSuggestion? coreFinisherSuggestion({
   required Set<String> kit,
   required PlannedItem? Function(String exerciseId) build,
 }) {
+  if (!history.enough) return null;
+  if (!coachLiftTypes.contains(plan.typeId)) return null;
+  if (history.setsInWindow >= coreLowSets) return null;
+  final inPlan = {for (final i in plan.items) i.exerciseId};
+  final candidates = [
+    for (final e in catalog.exercises)
+      if (e.primary.any(coreMuscles.contains) &&
+          e.load != 'timed' &&
+          e.load != 'distance' &&
+          e.availableWith(kit) &&
+          !inPlan.contains(e.id))
+        e,
+  ];
+  if (candidates.isEmpty) return null;
+  // The core lift he did last, when it fits; else the catalog's order.
+  final ordered = [
+    ...candidates.where((e) => e.id == history.lastExerciseId),
+    ...candidates.where((e) => e.id != history.lastExerciseId),
+  ];
+  for (final e in ordered) {
+    final item = build(e.id);
+    if (item == null || item.sets.isEmpty) continue;
+    final after = planWithAdded(plan, item);
+    if (identical(after, plan)) continue;
+    final add = after.estimatedMinutes - plan.estimatedMinutes;
+    final why = history.setsInWindow == 0
+        ? 'No direct core work in 3 weeks'
+        : 'Only ${history.setsInWindow} core '
+              '${history.setsInWindow == 1 ? 'set' : 'sets'} in 3 weeks'
+              '${history.daysSinceLast == null ? '' : ', last ${_ago(history.daysSinceLast!)}'}';
+    return CoachSuggestion(
+      id: 'core_finisher',
+      kind: CoachKind.coreFinisher,
+      title:
+          '${item.sets.length} x ${item.sets.first.reps} ${item.name} '
+          'at the end, +$add min',
+      why: why,
+      evidence: const CoachEvidence(label: 'DIRECT CORE · 3 WEEKS', values: []),
+      exerciseId: e.id,
+      addMinutes: add,
+    );
+  }
   return null;
 }
 
@@ -189,7 +258,72 @@ CoachSuggestion? laneBalanceSuggestion({
   required List<WeeklyStrength> weekly,
   SessionPlan? Function(String typeId)? planFor,
 }) {
-  return null;
+  if (weekly.length < 2) return null;
+  final judged = [
+    for (final w in weekly.sublist(0, weekly.length - 1))
+      if (w.workouts > 0) w,
+  ];
+  final used = judged.length > laneJudgedWeeks
+      ? judged.sublist(judged.length - laneJudgedWeeks)
+      : judged;
+  if (used.length < laneMinWeeks) return null;
+
+  String? bestLane;
+  var bestRatio = double.infinity;
+  CoachEvidence? bestEvidence;
+  for (final lane in balanceLanes) {
+    final values = <int>[];
+    final peers = <double>[];
+    var below = 0;
+    for (final w in used) {
+      final mine = w.hardSetsByLane[lane] ?? 0;
+      final others = [
+        for (final o in balanceLanes)
+          if (o != lane) w.hardSetsByLane[o] ?? 0,
+      ];
+      final peer = others.fold<int>(0, (a, b) => a + b) / others.length;
+      values.add(mine);
+      peers.add(peer);
+      if (peer >= lanePeerMinSets && mine * 100 <= peer * laneBehindPercent) {
+        below++;
+      }
+    }
+    if (below < laneBehindWeeksNeeded) continue;
+    final peerAvg = peers.fold<double>(0, (a, b) => a + b) / peers.length;
+    final mineAvg = values.fold<int>(0, (a, b) => a + b) / values.length;
+    final ratio = peerAvg <= 0 ? 1.0 : mineAvg / peerAvg;
+    if (ratio < bestRatio) {
+      bestRatio = ratio;
+      bestLane = lane;
+      bestEvidence = CoachEvidence(
+        label: '${lane.toUpperCase()} SETS · ${used.length} WEEKS',
+        values: values,
+        usual: peerAvg,
+        weeksBelow: below,
+      );
+    }
+  }
+  if (bestLane == null || bestEvidence == null) return null;
+  final typeId = bestLane.toLowerCase();
+  final plan = planFor?.call(typeId);
+  final target = plan == null ? null : _extraSetTarget(plan);
+  final String title;
+  if (target == null) {
+    title = 'Add a set to your next $bestLane day';
+  } else {
+    final n = _working(target).length + 1;
+    title = 'Add a ${_ordinal(n)} set to ${target.name}';
+  }
+  return CoachSuggestion(
+    id: 'extra_set:$typeId',
+    kind: CoachKind.extraSet,
+    title: title,
+    why:
+        '$bestLane ran behind the other lanes in '
+        '${bestEvidence.weeksBelow} of ${used.length} weeks',
+    evidence: bestEvidence,
+    typeId: typeId,
+  );
 }
 
 String _ordinal(int n) => switch (n) {
@@ -217,7 +351,35 @@ PlannedItem? _extraSetTarget(SessionPlan plan) {
 /// last working set). A plan with no such lift is returned as it is (same
 /// object).
 SessionPlan planWithExtraSet(SessionPlan plan) {
-  return plan;
+  final t = _extraSetTarget(plan);
+  if (t == null) return plan;
+  final at = plan.items.indexWhere((i) => i.exerciseId == t.exerciseId);
+  final last = _working(t).last;
+  final grown = PlannedItem(
+    exerciseId: t.exerciseId,
+    name: t.name,
+    unit: t.unit,
+    sets: [
+      ...t.sets,
+      PlannedSet(loadG: last.loadG, reps: last.reps),
+    ],
+    repLo: t.repLo,
+    repHi: t.repHi,
+    restS: t.restS,
+    reason: t.reason,
+    primary: t.primary,
+    loadFromStartingWeight: t.loadFromStartingWeight,
+  );
+  final items = [...plan.items]..[at] = grown;
+  return SessionPlan(
+    gymId: plan.gymId,
+    typeId: plan.typeId,
+    muscles: plan.muscles,
+    items: items,
+    uncovered: plan.uncovered,
+    estimatedMinutes: planMinutes(items),
+    timeCapped: plan.timeCapped,
+  );
 }
 
 /// One proposal he accepted, waiting for its session.
@@ -412,7 +574,24 @@ SessionPlan applyCoachEdits(
   List<CoachEdit> edits, {
   required PlannedItem? Function(String exerciseId) build,
 }) {
-  return plan;
+  var p = plan;
+  for (final e in edits) {
+    switch (e.kind) {
+      case CoachKind.coreFinisher:
+        final lift = e.exerciseId;
+        if (lift != null && coachLiftTypes.contains(p.typeId)) {
+          final item = build(lift);
+          if (item != null) {
+            p = planWithAdded(p, item);
+          }
+        }
+      case CoachKind.extraSet:
+        if (e.typeId != null && e.typeId == p.typeId) {
+          p = planWithExtraSet(p);
+        }
+    }
+  }
+  return p;
 }
 
 /// The local day index of [nowMs] (for [CoachState] day stamps).

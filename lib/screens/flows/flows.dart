@@ -17,11 +17,13 @@ import '../../widgets/cut2/amrap_entry.dart';
 import '../../widgets/cut2/ghost_lines.dart';
 import '../../widgets/cut2/live_extras.dart';
 import '../../widgets/cut2/rotation_chip.dart';
+import '../../widgets/coach_widgets.dart';
 import '../../widgets/cut2/rotation_hero.dart';
 import '../../widgets/session_log_sheet.dart';
 import '../cut2/rotation_screen.dart';
 import '../cut2/timer_picker_screen.dart';
 import '../body_screen.dart';
+import '../coach_support.dart';
 import '../engine_adapter.dart';
 import '../gym_setup_screen.dart';
 import '../history_screen.dart';
@@ -1229,6 +1231,11 @@ class _ProgressTabState extends State<ProgressTab> {
   bool _failed = false;
   int _gen = 0;
 
+  /// The coach's state and how many days of history there are (Features.coach).
+  eng.CoachState _coach = eng.CoachState.empty;
+  int _coachDay = 0;
+  int _coachHistoryDays = 0;
+
   @override
   void initState() {
     super.initState();
@@ -1248,6 +1255,7 @@ class _ProgressTabState extends State<ProgressTab> {
   Future<void> _reload() async {
     final d = widget.deps;
     final gen = ++_gen;
+    _readCoach();
     try {
       final input = progressInputOf(d);
       final v = await progressRunner(input);
@@ -1265,6 +1273,109 @@ class _ProgressTabState extends State<ProgressTab> {
   void _say(String t) =>
       ScaffoldMessenger.maybeOf(context)
           ?.showSnackBar(SnackBar(content: Text(t)));
+
+  void _readCoach() {
+    final d = widget.deps;
+    final st = d.store;
+    if (!Features.coach || st == null) return;
+    final nowMs = d.nowMs();
+    final tz = d.tzOffsetMin();
+    _coachDay = eng.coachDay(nowMs, tz);
+    _coach = eng.loadCoach(st).pruned(workouts: st.workouts(), day: _coachDay);
+    final first = d.engine.counters().firstSessionAtMs;
+    _coachHistoryDays = first == null
+        ? 0
+        : eng.daysBetween(first, nowMs, tz * 60000);
+  }
+
+  bool _coachSave(eng.CoachState next) {
+    final st = widget.deps.store;
+    if (st == null) return false;
+    try {
+      eng.saveCoach(st, next);
+    } on Object {
+      _say('Could not save that. Try again.');
+      return false;
+    }
+    widget.deps.persist?.call();
+    setState(() => _coach = next);
+    return true;
+  }
+
+  /// The gym the coach's plans are built for (the body map's gym).
+  eng.Gym? get _coachGym {
+    final id = widget.gymId;
+    final gyms = widget.deps.engine.gyms();
+    if (gyms.isEmpty) return null;
+    return (id == null ? null : widget.deps.engine.gym(id)) ?? gyms.first;
+  }
+
+  /// Under the insight headline: the lane suggestion, what it added, or why
+  /// there is nothing yet. Null with the coach off or nothing to say.
+  Widget? _coachRow(ProgressView v) {
+    if (!Features.coach || widget.deps.store == null) return null;
+    if (_coachHistoryDays < eng.coachMinHistoryDays) {
+      return CoachEmpty(
+        days: _coachHistoryDays,
+        needed: eng.coachMinHistoryDays,
+      );
+    }
+    for (final e in _coach.accepted) {
+      if (e.kind == eng.CoachKind.extraSet) {
+        final lane = eng.workoutType(e.typeId)?.name ?? 'next';
+        return CoachAdded(
+          text: 'Extra set added to your next $lane day.',
+          onUndo: () => _coachSave(_coach.undo(e.id, day: _coachDay)),
+        );
+      }
+    }
+    final s = v.coachLane;
+    if (s == null || _coach.hiddenToday(s.id, _coachDay)) return null;
+    return CoachSuggestionRow(
+      title: s.title,
+      why: s.why,
+      evidenceLabel: s.evidence.label,
+      values: s.evidence.values,
+      usual: s.evidence.usual,
+      onApply: () => _coachApply(s),
+      onNotNow: () => _coachSave(_coach.dismiss(s.id, day: _coachDay)),
+    );
+  }
+
+  Future<void> _coachApply(eng.CoachSuggestion s) async {
+    final d = widget.deps;
+    final gym = _coachGym;
+    final typeId = s.typeId;
+    if (gym == null || typeId == null) return;
+    final before = _heroPlan(d, gym, typeId);
+    if (before == null) {
+      _say('No lifts fit this gym for that day.');
+      return;
+    }
+    final next = _coach.accept(s, nowMs: d.nowMs(), day: _coachDay);
+    final after = eng.applyCoachEdits(before, [
+      next.accepted.last,
+    ], build: (id) => _coachItemFor(d, gym.id, id));
+    if (identical(after, before)) {
+      _say('Nothing there to add a set to.');
+      return;
+    }
+    if (!_coachSave(next)) return;
+    final diff = coachDiff(before, after);
+    final name = eng.workoutType(typeId)?.name ?? '';
+    final undo = await showCoachReview(
+      context,
+      kicker: 'PLAN EDIT · ${name.toUpperCase()} DAY',
+      before: diff.before,
+      beforeMinutes: diff.beforeMinutes,
+      after: diff.after,
+      afterMinutes: diff.afterMinutes,
+      minutesDelta: diff.delta,
+    );
+    if (undo == true && mounted) {
+      _coachSave(_coach.undo(s.id, day: _coachDay));
+    }
+  }
 
   void _confirm(IgnoredSet set) {
     final st = widget.deps.store;
@@ -1431,6 +1542,7 @@ class _ProgressTabState extends State<ProgressTab> {
     }
     return ProgressScreen(
       bodySection: _bodySection,
+      coachRow: _coachRow(v),
       view: v,
       onOpenProfile: _openProfile,
       showDashboard: Features.liftPage,
@@ -1521,6 +1633,26 @@ eng.SessionPlan? _heroPlan(
   return plan.items.isEmpty ? null : plan;
 }
 
+/// The plan item for a coach finisher lift at [gymId]; null for a lift the
+/// engine cannot plan (a timed one).
+eng.PlannedItem? _coachItemFor(GymDeps deps, String gymId, String exerciseId) =>
+    deps.engine.plannedAdd(gymId: gymId, exerciseId: exerciseId)?.item;
+
+/// The coach's read when Today was last built: what he accepted and skipped
+/// (already expired against the history), and how much core he has done.
+class _CoachCtx {
+  const _CoachCtx({
+    required this.state,
+    required this.core,
+    required this.day,
+    required this.nowMs,
+  });
+  final eng.CoachState state;
+  final eng.CoreHistory core;
+  final int day;
+  final int nowMs;
+}
+
 class _RotationHeroState extends State<RotationHero> {
   /// "Do X instead": shown for [_forNext]; resets when the pointer moves.
   String? _override;
@@ -1540,6 +1672,11 @@ class _RotationHeroState extends State<RotationHero> {
   String? _baseKey;
   String? _planKey;
   final Map<String, eng.SessionPlan?> _plans = {};
+
+  /// The coach's read of the history for the current [_baseKey] (null with
+  /// the coach off), and its finisher proposal per type.
+  _CoachCtx? _coachCtx;
+  final Map<String, eng.CoachSuggestion?> _coachSuggestions = {};
 
   eng.SessionPlan? get _plan => _plans[_planKey];
 
@@ -1562,9 +1699,37 @@ class _RotationHeroState extends State<RotationHero> {
       for (final e in widget.gym.kit.entries)
         '${e.key}:${e.value.weightsG.join('/')}',
     ]..sort();
+    // The local day: the coach's skipped and expired answers turn over at
+    // midnight.
+    final coachDay = Features.coach
+        ? eng.coachDay(widget.deps.nowMs(), widget.deps.tzOffsetMin())
+        : 0;
     return '$minutes|${widget.gym.id}|${kit.join(',')}|'
-        '${_engine.counters().sessionsTotal}|$fp';
+        '${_engine.counters().sessionsTotal}|$fp|$coachDay';
   }
+
+  _CoachCtx? _readCoach() {
+    final st = widget.deps.store;
+    if (!Features.coach || st == null) return null;
+    final nowMs = widget.deps.nowMs();
+    final tz = widget.deps.tzOffsetMin();
+    final day = eng.coachDay(nowMs, tz);
+    final ws = st.workouts();
+    return _CoachCtx(
+      state: eng.loadCoach(st).pruned(workouts: ws, day: day),
+      core: eng.coreHistory(
+        workouts: ws,
+        catalog: widget.deps.catalog,
+        nowMs: nowMs,
+        tzOffsetMin: tz,
+      ),
+      day: day,
+      nowMs: nowMs,
+    );
+  }
+
+  eng.PlannedItem? _coachItem(String exerciseId) =>
+      _coachItemFor(widget.deps, widget.gym.id, exerciseId);
 
   eng.SessionPlan? _planFor(String typeId) {
     final minutes =
@@ -1573,12 +1738,121 @@ class _RotationHeroState extends State<RotationHero> {
     if (base != _baseKey) {
       _baseKey = base;
       _plans.clear();
+      _coachSuggestions.clear();
+      _coachCtx = _readCoach();
     }
     _planKey = typeId;
-    return _plans.putIfAbsent(
-      typeId,
-      () => _heroPlan(widget.deps, widget.gym, typeId, minutes: minutes),
+    return _plans.putIfAbsent(typeId, () {
+      final p = _heroPlan(widget.deps, widget.gym, typeId, minutes: minutes);
+      final ctx = _coachCtx;
+      // Only what he accepted is applied, and only to the plan it belongs to.
+      if (p == null || ctx == null || ctx.state.accepted.isEmpty) return p;
+      return eng.applyCoachEdits(p, ctx.state.accepted, build: _coachItem);
+    });
+  }
+
+  void _coachSay(String t) =>
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(t)));
+
+  /// What sits under the plan: what the coach added (with Undo), else one
+  /// proposal, else nothing. At most one chip a day.
+  Widget? _coachWidget(eng.SessionPlan plan, String typeName) {
+    final ctx = _coachCtx;
+    if (ctx == null) return null;
+    final mine = [
+      for (final e in ctx.state.accepted)
+        if ((e.kind == eng.CoachKind.coreFinisher &&
+                eng.coachLiftTypes.contains(plan.typeId)) ||
+            (e.kind == eng.CoachKind.extraSet && e.typeId == plan.typeId))
+          e,
+    ];
+    if (mine.isNotEmpty) {
+      final e = mine.first;
+      return CoachAdded(
+        text: e.kind == eng.CoachKind.coreFinisher
+            ? 'Core finisher added at the end.'
+            : 'Extra set added to this day.',
+        onUndo: () => _coachUndo(e.id),
+      );
+    }
+    if (ctx.state.chipSpentToday(ctx.day)) return null;
+    final sug = _coachSuggestions.putIfAbsent(
+      _planKey ?? '',
+      () => eng.coreFinisherSuggestion(
+        plan: plan,
+        history: ctx.core,
+        catalog: widget.deps.catalog,
+        kit: widget.gym.equipmentIds,
+        build: _coachItem,
+      ),
     );
+    if (sug == null || ctx.state.hiddenToday(sug.id, ctx.day)) return null;
+    return CoachChip(
+      title: sug.title,
+      why: sug.why,
+      onAccept: () => _coachAccept(sug, plan, typeName),
+      onSkip: () => _coachSkip(sug),
+    );
+  }
+
+  bool _coachSave(eng.CoachState next) {
+    final st = widget.deps.store;
+    if (st == null) return false;
+    try {
+      eng.saveCoach(st, next);
+    } on Object {
+      _coachSay('Could not save that. Try again.');
+      return false;
+    }
+    widget.deps.persist?.call();
+    return true;
+  }
+
+  Future<void> _coachAccept(
+    eng.CoachSuggestion s,
+    eng.SessionPlan before,
+    String typeName,
+  ) async {
+    final ctx = _coachCtx;
+    if (ctx == null) return;
+    final next = ctx.state.accept(s, nowMs: ctx.nowMs, day: ctx.day);
+    final after = eng.applyCoachEdits(before, [
+      next.accepted.last,
+    ], build: _coachItem);
+    // Nothing would change (the lift is already in the plan): say nothing was
+    // added rather than showing an empty review.
+    if (identical(after, before)) {
+      _coachSay('That is already in the plan.');
+      return;
+    }
+    if (!_coachSave(next)) return;
+    setState(() => _baseKey = null);
+    final d = coachDiff(before, after);
+    final undo = await showCoachReview(
+      context,
+      kicker: 'PLAN EDIT · ${typeName.toUpperCase()} DAY',
+      before: d.before,
+      beforeMinutes: d.beforeMinutes,
+      after: d.after,
+      afterMinutes: d.afterMinutes,
+      minutesDelta: d.delta,
+    );
+    if (undo == true && mounted) await _coachUndo(s.id);
+  }
+
+  Future<void> _coachUndo(String id) async {
+    final ctx = _coachCtx;
+    if (ctx == null) return;
+    if (!_coachSave(ctx.state.undo(id, day: ctx.day))) return;
+    if (mounted) setState(() => _baseKey = null);
+  }
+
+  void _coachSkip(eng.CoachSuggestion s) {
+    final ctx = _coachCtx;
+    if (ctx == null) return;
+    if (!_coachSave(ctx.state.dismiss(s.id, day: ctx.day))) return;
+    setState(() => _baseKey = null);
   }
 
   Future<eng.PlanCandidate?> _pick(
@@ -1730,6 +2004,7 @@ class _RotationHeroState extends State<RotationHero> {
         : daysSinceType(status, shown);
     final ago = rested == null ? null : restedAgo(rested);
     return RotationHeroCard(
+      coach: _coachWidget(plan, t.name),
       readyLine: ago == null ? null : 'Rested: last trained $ago.',
       warning: warn == null
           ? null

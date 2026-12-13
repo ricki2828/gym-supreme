@@ -542,6 +542,7 @@ class ProgressView {
     this.lanes = const [],
     this.consistency,
     this.historyWeeks = 4,
+    this.coachLane,
   });
 
   final List<LiftCard> cards;
@@ -564,6 +565,11 @@ class ProgressView {
 
   /// Push, Pull and Legs sets this week against their usual, once each.
   final List<LaneSets> lanes;
+
+  /// The coach's lane-balance proposal (one extra set on the next plan of a
+  /// lane that ran behind the others), or null. Plain data, so it crosses
+  /// the isolate with the rest of the view.
+  final eng.CoachSuggestion? coachLane;
 
   /// The 12-week calendar, weekly streak and sessions this month.
   final eng.Consistency? consistency;
@@ -922,6 +928,7 @@ ProgressView buildProgress({
   return ProgressView(
     muscleGroups: muscleGroups,
     lanes: lanes,
+    coachLane: eng.laneBalanceSuggestion(weekly: weekly),
     historyWeeks: historyWeeks,
     consistency: eng.consistencyOf(
       workouts,
