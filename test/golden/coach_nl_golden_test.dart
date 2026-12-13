@@ -148,7 +148,7 @@ void main() {
     () => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        NlLoadingBody(onCancel: () {}),
+        NlLoadingBody(onCancel: () {}, animate: false),
         const SizedBox(height: 24),
         NlPreviewBody(
           sentence: 'add plyos and core',

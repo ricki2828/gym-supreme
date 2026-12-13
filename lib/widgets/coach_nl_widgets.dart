@@ -746,8 +746,11 @@ class NlChecklistBody extends StatelessWidget {
 
 /// Waiting for the server (it can take up to ~35 s): progress and a way out.
 class NlLoadingBody extends StatelessWidget {
-  const NlLoadingBody({super.key, required this.onCancel});
+  const NlLoadingBody({super.key, required this.onCancel, this.animate = true});
   final VoidCallback onCancel;
+
+  /// False draws a still bar (goldens: an endless animation never settles).
+  final bool animate;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -758,7 +761,7 @@ class NlLoadingBody extends StatelessWidget {
       const SizedBox(height: 4),
       Text('WORKING IT OUT', style: LedgerType.title()),
       const SizedBox(height: 16),
-      const LinearProgressIndicator(),
+      LinearProgressIndicator(value: animate ? null : 0.4),
       const SizedBox(height: 12),
       Text(
         'This can take up to 40 seconds.',
