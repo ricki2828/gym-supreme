@@ -439,4 +439,33 @@ void main() {
       expect(undoLastNl(r.engine, r.store, nowMs: 2000), 0);
     });
   });
+
+  test('a snapshot saved without a fingerprint is stale', () {
+    final r = rig();
+    applyNlEdits(r.engine, r.store, const [
+      NlAddGym('Garage gym', []),
+    ], nowMs: () => 1000);
+    final j = jsonDecode(r.store.setting(nlUndoSettingKey)!) as Map;
+    j.remove('fp');
+    r.store.saveSetting(nlUndoSettingKey, jsonEncode(j));
+    expect(hasNlUndo(r.engine, r.store, nowMs: 2000), isFalse);
+    expect(undoLastNl(r.engine, r.store, nowMs: 2000), 0);
+    expect(r.engine.gyms(), hasLength(2));
+  });
+
+  test('the report names a kept gym', () {
+    final r = rig();
+    applyNlEdits(r.engine, r.store, const [
+      NlAddGym('Garage gym', []),
+    ], nowMs: () => 1000);
+    final g = r.engine.gyms().firstWhere((g) => g.name == 'Garage gym');
+    final rep = undoLastNlReport(
+      r.engine,
+      r.store,
+      nowMs: 2000,
+      currentGymId: g.id,
+    );
+    expect(rep.undone, 0);
+    expect(rep.kept, ['Garage gym']);
+  });
 }

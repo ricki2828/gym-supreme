@@ -199,6 +199,51 @@ void main() {
     await t.tap(find.byKey(const Key('nl.undo.last')));
     await t.pumpAndSettle();
     expect(engine.gyms(), hasLength(1));
+    expect(find.textContaining('Undone: 1 change'), findsOneWidget);
     expect(find.byKey(const Key('nl.undo.last')), findsNothing);
+  });
+
+  testWidgets('Undo from Settings spares the gym he is on and says so', (
+    t,
+  ) async {
+    if (!Features.coachNl) return;
+    final store = eng.MemoryStore();
+    final engine = eng.GymEngine(
+      catalog: catalog,
+      store: store,
+      nowMs: () => 1000,
+      tzOffsetMin: () => 0,
+    );
+    engine.saveGym(engine.gymFromPreset('condo', name: 'Condo gym'));
+    eng.applyNlEdits(engine, store, const [eng.NlAddGym('Garage gym', [])]);
+    final garage = engine.gyms().firstWhere((g) => g.name == 'Garage gym');
+    final deps = GymDeps(
+      engine: engine,
+      port: FlakyPort(),
+      catalog: catalog,
+      store: store,
+      nlLink: FakeLink(),
+    );
+    phone(t);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: gymAppTheme(),
+        home: Scaffold(
+          body: SettingsTab(
+            deps: deps,
+            gym: garage, // he is on the coach's gym
+            onOpenProfile: () async {},
+            onOpenGyms: () async {},
+            onOpenStartingWeights: () async {},
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('nl.undo.last')));
+    await t.tap(find.byKey(const Key('nl.undo.last')));
+    await t.pumpAndSettle();
+    expect(engine.gym(garage.id), isNotNull, reason: 'current gym kept');
+    expect(find.textContaining('kept Garage gym'), findsOneWidget);
   });
 }

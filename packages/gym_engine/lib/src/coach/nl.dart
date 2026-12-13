@@ -427,13 +427,33 @@ int undoLastNl(
   HistoryStore store, {
   required int nowMs,
   String? currentGymId,
+}) => undoLastNlReport(
+  engine,
+  store,
+  nowMs: nowMs,
+  currentGymId: currentGymId,
+).undone;
+
+/// [undoLastNl] plus the names of coach-made gyms it left in place (he has
+/// changed or is using them), so the screen can say what was kept.
+({int undone, List<String> kept}) undoLastNlReport(
+  GymApi engine,
+  HistoryStore store, {
+  required int nowMs,
+  String? currentGymId,
 }) {
   final ops = _liveOps(engine, store, nowMs);
   final n = ops == null
       ? 0
       : _revert(engine, store, ops, currentGymId: currentGymId);
+  final kept = <String>[
+    if (ops != null)
+      for (final o in ops)
+        if (o['t'] == 'gym' && o['gym'] is String)
+          if (engine.gym(o['gym'] as String) case final g?) g.name,
+  ];
   _clearUndo(store);
-  return n;
+  return (undone: n, kept: kept);
 }
 
 /// Inverse of [ops], newest first. Only touches what is still as the coach

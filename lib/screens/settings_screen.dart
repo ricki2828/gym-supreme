@@ -163,15 +163,23 @@ class _SettingsTabState extends State<SettingsTab> {
                     widget.deps.store!,
                     nowMs: widget.deps.nowMs(),
                   )
-                  ? () => setState(() {
-                      eng.undoLastNl(
+                  ? () {
+                      final r = eng.undoLastNlReport(
                         widget.deps.engine,
                         widget.deps.store!,
                         nowMs: widget.deps.nowMs(),
                         currentGymId: widget.gym.id,
                       );
                       widget.deps.persist?.call();
-                    })
+                      setState(() {});
+                      final what = r.undone == 0 && r.kept.isEmpty
+                          ? 'Nothing left to undo'
+                          : 'Undone: ${r.undone} '
+                                '${r.undone == 1 ? 'change' : 'changes'}'
+                                '${r.kept.isEmpty ? '' : '; kept ${r.kept.join(', ')}'}';
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(SnackBar(content: Text(what)));
+                    }
                   : null,
               revoke: eng.loadNlConsent(widget.deps.store!)
                   ? () => setState(() => revokeNlConsent(widget.deps))
