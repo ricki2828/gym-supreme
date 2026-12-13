@@ -45,12 +45,17 @@ void revokeNlConsent(GymDeps deps) {
 Future<void> openCoachNl(
   BuildContext context,
   GymDeps deps,
-  String sentence,
-) async {
+  String sentence, {
+  String? currentGymId,
+}) async {
   if (!await ensureNlConsent(context, deps) || !context.mounted) return;
   await Navigator.of(context).push<void>(
     MaterialPageRoute(
-      builder: (_) => NlSessionScreen(deps: deps, sentence: sentence),
+      builder: (_) => NlSessionScreen(
+        deps: deps,
+        sentence: sentence,
+        currentGymId: currentGymId,
+      ),
     ),
   );
 }
@@ -63,7 +68,11 @@ class NlSessionScreen extends StatefulWidget {
     required this.deps,
     required this.sentence,
     this.startInEditor = false,
+    this.currentGymId,
   });
+
+  /// The gym he is on: Undo never deletes it.
+  final String? currentGymId;
   final GymDeps deps;
   final String sentence;
   final bool startInEditor;
@@ -219,7 +228,7 @@ class _NlSessionScreenState extends State<NlSessionScreen> {
   }
 
   void _undo() {
-    _applied?.undo();
+    _applied?.undo(currentGymId: widget.currentGymId);
     widget.deps.persist?.call();
     Navigator.of(context).pop();
   }

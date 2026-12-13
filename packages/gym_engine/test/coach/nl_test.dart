@@ -38,13 +38,6 @@ class FlakyStore extends MemoryStore {
   }
 }
 
-class Abortable implements NlClient {
-  @override
-  Future<Object?> edit(Map<String, Object?> request) async => null;
-  @override
-  void abort() {}
-}
-
 void main() {
   group('request', () {
     test('carries the sentence and names only', () {
@@ -320,7 +313,7 @@ void main() {
       );
       expect(loadRotation(store).order, before);
       expect(engine.gyms().map((g) => g.name), ['Condo gym']);
-      expect(hasNlUndo(store), isFalse);
+      expect(hasNlUndo(engine, store, nowMs: 2000), isFalse);
     });
 
     test('undo survives a restart (new engine over the same store)', () {
@@ -329,20 +322,24 @@ void main() {
         NlAddBlock('core'),
         NlAddEquipment('Condo gym', 'rower'),
         NlAddGym('Garage gym', ['bike']),
-      ]);
-      expect(hasNlUndo(r.store), isTrue);
+      ], nowMs: () => 1000);
+      expect(hasNlUndo(r.engine, r.store, nowMs: 2000), isTrue);
       final again = GymEngine(
         catalog: catalog,
         store: r.store,
         nowMs: () => 9,
         tzOffsetMin: () => 0,
       );
-      expect(undoLastNl(again, r.store), 3);
+      expect(undoLastNl(again, r.store, nowMs: 2000), 3);
       expect(loadRotation(r.store).order, isNot(contains('core')));
       expect(again.gyms().map((g) => g.name), ['Condo gym']);
       expect(again.gyms().single.has('rower'), isFalse);
-      expect(hasNlUndo(r.store), isFalse);
-      expect(undoLastNl(again, r.store), 0, reason: 'a second undo is a no-op');
+      expect(hasNlUndo(again, r.store, nowMs: 2000), isFalse);
+      expect(
+        undoLastNl(again, r.store, nowMs: 2000),
+        0,
+        reason: 'a second undo is a no-op',
+      );
     });
 
     test('undo leaves what he has changed since', () {
@@ -350,7 +347,7 @@ void main() {
       applyNlEdits(r.engine, r.store, const [
         NlAddEquipment('Condo gym', 'rower'),
         NlAddGym('Garage gym', []),
-      ]);
+      ], nowMs: () => 1000);
       // He sets weights on the rower, and logs a session at the new gym.
       final condo = r.engine.gyms().firstWhere((g) => g.name == 'Condo gym');
       r.engine.saveGym(condo.withWeights('rower', [5000]));
@@ -365,7 +362,7 @@ void main() {
           sets: const [],
         ),
       );
-      expect(undoLastNl(r.engine, r.store), 0);
+      expect(undoLastNl(r.engine, r.store, nowMs: 2000), 0);
       expect(r.engine.gyms(), hasLength(2));
       expect(
         r.engine.gyms().firstWhere((g) => g.name == 'Condo gym').has('rower'),
@@ -374,7 +371,72 @@ void main() {
     });
   });
 
-  test('NlClient has abort()', () {
-    Abortable().abort();
+  group('undo guards', () {
+    ({GymEngine engine, MemoryStore store}) applied(List<NlEdit> e) {
+      final r = rig();
+      applyNlEdits(r.engine, r.store, e, nowMs: () => 1000);
+      return r;
+    }
+
+    test('a renamed coach gym is left, and the snapshot is stale', () {
+      final r = applied(const [
+        NlAddGym('Garage gym', ['bike']),
+      ]);
+      final g = r.engine.gyms().firstWhere((g) => g.name == 'Garage gym');
+      r.engine.saveGym(g.copyWith(name: 'My garage'));
+      expect(hasNlUndo(r.engine, r.store, nowMs: 2000), isFalse);
+      expect(undoLastNl(r.engine, r.store, nowMs: 2000), 0);
+      expect(r.engine.gyms().map((g) => g.name), contains('My garage'));
+    });
+
+    test('a coach gym he ticked kit on is left', () {
+      final r = applied(const [
+        NlAddGym('Garage gym', ['bike']),
+      ]);
+      final g = r.engine.gyms().firstWhere((g) => g.name == 'Garage gym');
+      r.engine.saveGym(g.toggle('rower'));
+      expect(undoLastNl(r.engine, r.store, nowMs: 2000), 0);
+      expect(r.engine.gyms(), hasLength(2));
+    });
+
+    test('the gym he is on is never deleted', () {
+      final r = applied(const [
+        NlAddGym('Garage gym', ['bike']),
+      ]);
+      final g = r.engine.gyms().firstWhere((g) => g.name == 'Garage gym');
+      expect(undoLastNl(r.engine, r.store, nowMs: 2000, currentGymId: g.id), 0);
+      expect(r.engine.gyms(), hasLength(2));
+    });
+
+    test('in-session undo also spares the current gym', () {
+      final r = rig();
+      final res = applyNlEdits(r.engine, r.store, const [
+        NlAddGym('Garage gym', []),
+      ], nowMs: () => 1000);
+      final g = r.engine.gyms().firstWhere((g) => g.name == 'Garage gym');
+      res.undo(currentGymId: g.id);
+      expect(r.engine.gyms(), hasLength(2));
+    });
+
+    test('the snapshot expires after 24 hours', () {
+      final r = applied(const [NlAddBlock('core')]);
+      expect(
+        hasNlUndo(r.engine, r.store, nowMs: 1000 + nlUndoMaxAgeMs),
+        isTrue,
+      );
+      expect(
+        hasNlUndo(r.engine, r.store, nowMs: 1001 + nlUndoMaxAgeMs),
+        isFalse,
+      );
+      expect(undoLastNl(r.engine, r.store, nowMs: 1001 + nlUndoMaxAgeMs), 0);
+      expect(loadRotation(r.store).order, contains('core'));
+    });
+
+    test('a manual rotation edit makes the snapshot stale', () {
+      final r = applied(const [NlAddBlock('core')]);
+      saveRotation(r.store, loadRotation(r.store).add('legs2'));
+      expect(hasNlUndo(r.engine, r.store, nowMs: 2000), isFalse);
+      expect(undoLastNl(r.engine, r.store, nowMs: 2000), 0);
+    });
   });
 }

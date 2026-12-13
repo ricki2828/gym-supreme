@@ -37,7 +37,8 @@ class NlHttp {
 
   final Set<HttpClient> _live = {};
 
-  /// Closes every request in flight; each throws [eng.NlOffline]('aborted').
+  /// Closes every request in flight ON THIS INSTANCE (the sentence client and
+  /// the link flow each own one, see nl_client.dart); each throws [eng.NlOffline]('aborted').
   void abort() {
     for (final c in _live.toList()) {
       c.close(force: true);

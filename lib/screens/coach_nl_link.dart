@@ -80,7 +80,9 @@ class _NlLinkScreenState extends State<NlLinkScreen> {
         _fail('This phone is not allowed to link.');
       case NlEnrolPhase.expired:
         _fail('That link expired. Start again.');
-      case NlEnrolPhase.claimed || NlEnrolPhase.pending:
+      case NlEnrolPhase.claimed:
+        _fail('That link was already used. Start again.');
+      case NlEnrolPhase.pending:
         break;
     }
   }

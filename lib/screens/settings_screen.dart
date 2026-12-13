@@ -127,7 +127,12 @@ class _SettingsTabState extends State<SettingsTab> {
               linked: widget.deps.nlLink!.linked,
               onExample: (t) => _nlText.text = t,
               onSend: () => _then(
-                () => openCoachNl(context, widget.deps, _nlText.text.trim()),
+                () => openCoachNl(
+                  context,
+                  widget.deps,
+                  _nlText.text.trim(),
+                  currentGymId: widget.gym.id,
+                ),
               ),
               onLink: () => _then(
                 () => Navigator.of(context).push<bool>(
@@ -137,11 +142,33 @@ class _SettingsTabState extends State<SettingsTab> {
                 ),
               ),
               onUnlink: widget.deps.nlLink!.linked
-                  ? () => _then(() => widget.deps.nlLink!.unlink())
+                  ? () => _then(() async {
+                      final ok = await widget.deps.nlLink!.unlink();
+                      if (!ok && mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Unlinked here; could not reach the coach to '
+                              'cancel the key.',
+                            ),
+                          ),
+                        );
+                      }
+                    })
                   : null,
-              onUndoLast: eng.hasNlUndo(widget.deps.store!)
+              onUndoLast:
+                  eng.hasNlUndo(
+                    widget.deps.engine,
+                    widget.deps.store!,
+                    nowMs: widget.deps.nowMs(),
+                  )
                   ? () => setState(() {
-                      eng.undoLastNl(widget.deps.engine, widget.deps.store!);
+                      eng.undoLastNl(
+                        widget.deps.engine,
+                        widget.deps.store!,
+                        nowMs: widget.deps.nowMs(),
+                        currentGymId: widget.gym.id,
+                      );
                       widget.deps.persist?.call();
                     })
                   : null,

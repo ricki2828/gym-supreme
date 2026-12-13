@@ -13,8 +13,9 @@ import 'fixtures.dart';
 import 'flaky_port.dart';
 
 class FakeLink implements NlLinkApi {
-  FakeLink({this.isLinked = true});
+  FakeLink({this.isLinked = true, this.revoked = true});
   bool isLinked;
+  final bool revoked;
   int unlinks = 0;
   @override
   bool get linked => isLinked;
@@ -29,7 +30,7 @@ class FakeLink implements NlLinkApi {
   Future<bool> unlink() async {
     unlinks++;
     isLinked = false;
-    return true;
+    return revoked;
   }
 }
 
@@ -139,6 +140,19 @@ void main() {
     await t.pumpAndSettle();
     expect(link.unlinks, 1);
     expect(find.byKey(const Key('nl.link')), findsOneWidget);
+  });
+
+  testWidgets('Unlink says so when the server could not cancel the key', (
+    t,
+  ) async {
+    if (!Features.coachNl) return;
+    final link = FakeLink(revoked: false);
+    await pump(t, link: link);
+    await t.ensureVisible(find.byKey(const Key('nl.unlink')));
+    await t.tap(find.byKey(const Key('nl.unlink')));
+    await t.pumpAndSettle();
+    expect(link.unlinks, 1);
+    expect(find.textContaining('could not reach the coach'), findsOneWidget);
   });
 
   testWidgets('Undo last coach change works from Settings after a restart', (

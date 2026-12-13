@@ -151,7 +151,7 @@ void main() {
       expect([unlink, undo], [1, 1]);
     });
 
-    testWidgets('Send stays off past 280 code points', (t) async {
+    testWidgets('Send works at exactly 280 code points', (t) async {
       var sent = 0;
       await pump(
         t,
@@ -163,6 +163,20 @@ void main() {
       );
       await t.tap(find.byKey(const Key('nl.send')));
       expect(sent, 1);
+    });
+
+    testWidgets('Send stays off at 281 code points', (t) async {
+      var sent = 0;
+      await pump(
+        t,
+        NlCoachCard(
+          controller: TextEditingController(text: 'a' * 281),
+          onSend: () => sent++,
+          onExample: (_) {},
+        ),
+      );
+      await t.tap(find.byKey(const Key('nl.send')), warnIfMissed: false);
+      expect(sent, 0);
     });
   });
 

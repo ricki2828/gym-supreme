@@ -18,7 +18,12 @@ const String kNlUrl = String.fromEnvironment(
 /// one [NlHttp]. Null pair when the flag is off.
 ({eng.NlClient client, NlLinkApi link})? nlForBuild(String supportDir) {
   if (!Features.coachNl) return null;
-  final http = NlHttp(baseUrl: kNlUrl);
   final store = FileNlTokenStore('$supportDir/coach_link');
-  return (client: HttpNlClient(http, store), link: NlLink(http, store));
+  // Two NlHttp instances on purpose: [NlHttp.abort] closes every request of
+  // ITS instance, so Cancel on the sentence screen can never kill a link
+  // request in flight (and the other way round).
+  return (
+    client: HttpNlClient(NlHttp(baseUrl: kNlUrl), store),
+    link: NlLink(NlHttp(baseUrl: kNlUrl), store),
+  );
 }

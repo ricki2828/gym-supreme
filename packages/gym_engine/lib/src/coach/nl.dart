@@ -338,10 +338,10 @@ class NlApplied {
 
   /// Takes the changes back (only what is still as the coach left it) and
   /// forgets the saved snapshot. Idempotent.
-  void undo() {
+  void undo({String? currentGymId}) {
     if (_reverted) return;
     _reverted = true;
-    _revert(_engine, _store, _ops);
+    _revert(_engine, _store, _ops, currentGymId: currentGymId);
     if (_savedAt(_store) == _at) _clearUndo(_store);
   }
 }
@@ -377,14 +377,61 @@ List<Map<String, Object?>> _savedOps(HistoryStore store) {
   }
 }
 
-/// True when the last Apply can still be taken back (also after a restart).
-bool hasNlUndo(HistoryStore store) => _savedOps(store).isNotEmpty;
+/// CONSTANT: how long the last Apply can be taken back from Settings.
+const int nlUndoMaxAgeMs = 24 * 60 * 60 * 1000;
+
+/// What Rotation and the gyms look like now (names, kit ids). If it differs
+/// from what the Apply left, he has edited them since and the snapshot is
+/// stale: Undo would overwrite his work.
+String _fingerprint(GymApi engine, HistoryStore store) => jsonEncode({
+  'rot': loadRotation(store).order,
+  'gyms': [
+    for (final g in engine.gyms())
+      [g.id, g.name, (g.kit.keys.toList()..sort())],
+  ]..sort((a, b) => (a[0] as String).compareTo(b[0] as String)),
+});
+
+/// The saved snapshot, or null when there is none, it is older than
+/// [nlUndoMaxAgeMs], or rotation / gyms changed since the Apply.
+List<Map<String, Object?>>? _liveOps(
+  GymApi engine,
+  HistoryStore store,
+  int nowMs,
+) {
+  final raw = store.setting(nlUndoSettingKey);
+  if (raw == null) return null;
+  try {
+    final j = jsonDecode(raw);
+    if (j is! Map) return null;
+    final at = j['at'];
+    if (at is! int || nowMs - at > nlUndoMaxAgeMs || nowMs < at) return null;
+    if (j['fp'] != _fingerprint(engine, store)) return null;
+  } on FormatException {
+    return null;
+  }
+  final ops = _savedOps(store);
+  return ops.isEmpty ? null : ops;
+}
+
+/// True when the last Apply can still be taken back (also after a restart):
+/// within 24 h and with rotation and gyms exactly as the Apply left them.
+bool hasNlUndo(GymApi engine, HistoryStore store, {required int nowMs}) =>
+    _liveOps(engine, store, nowMs) != null;
 
 /// Takes back the last Apply from its saved snapshot. Returns how many
-/// changes were undone; changes he has since altered himself are left.
-int undoLastNl(GymApi engine, HistoryStore store) {
-  final ops = _savedOps(store);
-  final n = _revert(engine, store, ops);
+/// changes were undone: 0 when the snapshot is stale (expired, or he has
+/// edited rotation or gyms since), which also forgets it. A gym he is
+/// looking at ([currentGymId]) is never deleted.
+int undoLastNl(
+  GymApi engine,
+  HistoryStore store, {
+  required int nowMs,
+  String? currentGymId,
+}) {
+  final ops = _liveOps(engine, store, nowMs);
+  final n = ops == null
+      ? 0
+      : _revert(engine, store, ops, currentGymId: currentGymId);
   _clearUndo(store);
   return n;
 }
@@ -392,7 +439,12 @@ int undoLastNl(GymApi engine, HistoryStore store) {
 /// Inverse of [ops], newest first. Only touches what is still as the coach
 /// left it: a block still in the rotation, a kit item still manual with no
 /// weights, a gym with no workouts. One failing step never stops the rest.
-int _revert(GymApi engine, HistoryStore store, List<Map<String, Object?>> ops) {
+int _revert(
+  GymApi engine,
+  HistoryStore store,
+  List<Map<String, Object?>> ops, {
+  String? currentGymId,
+}) {
   var n = 0;
   for (final o in ops.reversed) {
     try {
@@ -417,8 +469,15 @@ int _revert(GymApi engine, HistoryStore store, List<Map<String, Object?>> ops) {
           }
         case 'gym':
           final id = o['gym'];
+          final g = id is String ? engine.gym(id) : null;
+          // Only a gym exactly as the coach made it (name and kit), that no
+          // workout uses and that is not the one he is on.
           if (id is String &&
-              engine.gym(id) != null &&
+              g != null &&
+              id != currentGymId &&
+              g.name == o['name'] &&
+              jsonEncode((g.kit.keys.toList()..sort())) ==
+                  jsonEncode(o['kit']) &&
               !store.workouts().any((w) => w.gymId == id)) {
             engine.deleteGym(id);
             n++;
@@ -491,13 +550,21 @@ NlApplied applyNlEdits(
               kit: {for (final i in e.equipment) i: KitItem(equipmentId: i)},
             );
             engine.saveGym(g);
-            ops.add({'t': 'gym', 'gym': g.id});
+            ops.add({
+              't': 'gym',
+              'gym': g.id,
+              'name': g.name,
+              'kit': (g.kit.keys.toList()..sort()),
+            });
             done.add(e);
           }
       }
     }
     if (ops.isNotEmpty) {
-      store.saveSetting(nlUndoSettingKey, jsonEncode({'ops': ops, 'at': now}));
+      store.saveSetting(
+        nlUndoSettingKey,
+        jsonEncode({'ops': ops, 'at': now, 'fp': _fingerprint(engine, store)}),
+      );
     }
   } on Object {
     _revert(engine, store, ops);

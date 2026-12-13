@@ -89,6 +89,18 @@ void main() {
     );
   });
 
+  testWidgets('a claimed link stops the polling and says so', (t) async {
+    final link = ScriptedLink(phases: const [NlEnrolPhase.claimed]);
+    await run(t, link);
+    await t.tap(find.byKey(const Key('nl.link.start')));
+    await t.pump();
+    await t.pump(poll * 2);
+    expect(find.textContaining('already used'), findsOneWidget);
+    final n = link.polled;
+    await t.pump(poll * 5);
+    expect(link.polled, n, reason: 'no more polls after a terminal status');
+  });
+
   testWidgets('a short or wrong code stays on the code field', (t) async {
     final link = ScriptedLink(
       phases: const [NlEnrolPhase.awaitingCode],
