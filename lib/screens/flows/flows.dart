@@ -66,6 +66,7 @@ class GymDeps {
     this.health,
     this.screenAwake,
     this.voiceLink,
+    this.nlClient,
   }) : nowMs = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch),
        tzOffsetMin =
            tzOffsetMin ?? (() => DateTime.now().timeZoneOffset.inMinutes);
@@ -92,6 +93,10 @@ class GymDeps {
   /// when the `voice` flag is on and a live screen opens, so with the flag
   /// off no recogniser, channel or microphone request ever exists.
   final VoiceLink Function()? voiceLink;
+
+  /// POST /gym/edit for the sentence box (flag `coach_nl`). Null = offline:
+  /// the guided editor opens instead. Never used without the flag.
+  final eng.NlClient? nlClient;
 
   /// Writes the backup snapshot (AppServices.persist). Called after a delete,
   /// an undo and every edit, so the backup matches the history. Null in tests

@@ -9,6 +9,7 @@ import 'app/diagnostics_screen.dart';
 import 'app/e2e_driver.dart';
 import 'app/feature_flags.dart';
 import 'app/flavor.dart';
+import 'app/nl_client.dart' show nlClientForBuild;
 import 'app/screen_awake.dart';
 import 'app/services.dart';
 import 'app/workout_port.dart';
@@ -191,6 +192,8 @@ class _GymSupremeAppState extends State<GymSupremeApp> {
           health: s.health,
           // V-ui: built only when a live screen opens with the flag on.
           voiceLink: () => VoiceLink(api: VoiceApi(), events: voiceEvents()),
+          // coach_nl: null unless the build has the flag and a server.
+          nlClient: nlClientForBuild(),
         ),
         onOpenDiagnostics: showDiagnostics
             ? () => _nav.currentState!.push(

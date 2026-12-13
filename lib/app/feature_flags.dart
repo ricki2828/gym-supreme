@@ -63,6 +63,15 @@ abstract final class Features {
   static bool get coach =>
       _features.split(',').map((s) => s.trim()).contains('coach');
 
+  /// The sentence box ("Tell the coach" in Settings): the one feature that
+  /// sends anything off the phone (your sentence and exercise names, after he
+  /// taps Allow). Opt-in only: `all` does not turn it on, because it merges
+  /// the INTERNET permission (android/app/src/nl/AndroidManifest.xml) and
+  /// tools/check_manifest_permissions.sh only allows that with this flag.
+  /// Dart only, so not in [featuresLogLine].
+  static bool get coachNl =>
+      _features.split(',').map((s) => s.trim()).contains('coach_nl');
+
   /// F4 set screen in zones (top bar, stage, NEXT strip; Finish in the menu).
   /// Opt-in only: `all` does not turn it on, because the set screen loses its
   /// pinned Finish bar and name it in GS_FEATURES (e.g. `...,zones`).

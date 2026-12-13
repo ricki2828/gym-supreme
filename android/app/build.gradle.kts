@@ -33,6 +33,11 @@ val healthManifest: Boolean =
 val voiceManifest: Boolean =
     gsFeaturesRaw == "all" || "voice" in gsFeaturesRaw.split(',').map { it.trim() }
 
+// Sentence box: INTERNET merges into the dogfood flavour only when the build NAMES `coach_nl`
+// (`all` does not turn it on). Without it the merged manifest has no INTERNET and
+// tools/check_manifest_permissions.sh forbids it.
+val nlManifest: Boolean = "coach_nl" in gsFeaturesRaw.split(',').map { it.trim() }
+
 android {
     // Permanent ids (plan 6.5): namespace and applicationId app.gymsupreme.
     namespace = "app.gymsupreme"
@@ -108,9 +113,16 @@ android {
         // there would replace it (#121: both flags lost Health Connect). The voice manifest goes on
         // the three dogfood VARIANT source sets instead, so the merger sees health (flavour) and
         // voice (variant) together, whichever flags are on.
-        if (voiceManifest) {
+        // coach_nl (INTERNET) shares those variant sets, so voice + coach_nl uses src/voicenl.
+        val variantManifest = when {
+            voiceManifest && nlManifest -> "src/voicenl/AndroidManifest.xml"
+            voiceManifest -> "src/voice/AndroidManifest.xml"
+            nlManifest -> "src/nl/AndroidManifest.xml"
+            else -> null
+        }
+        if (variantManifest != null) {
             for (variantSet in listOf("dogfoodDebug", "dogfoodProfile", "dogfoodRelease")) {
-                maybeCreate(variantSet).manifest.srcFile("src/voice/AndroidManifest.xml")
+                maybeCreate(variantSet).manifest.srcFile(variantManifest)
             }
         }
     }

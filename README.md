@@ -17,7 +17,13 @@ theme package, Pigeon skeleton and the lock-screen spike.
 
 ## Rules
 
-- No INTERNET, location or Health Connect permission; CI fails the build if one appears.
+- No location permission, and no INTERNET or Health Connect permission unless the build's `GS_FEATURES`
+  names the feature that needs it (`health`; `coach_nl`, the sentence box). CI fails the build if one
+  appears without its flag. `coach_nl` is opt-in: `all` does not turn it on.
+- The sentence box (`coach_nl`) is the only code that talks to a server: after he taps Allow, the sentence
+  he typed and exercise, gym and block NAMES go to `POST /gym/edit` (base URL and token from the build:
+  `--dart-define=GS_NL_URL` / `GS_NL_TOKEN`). Never workouts, dates, weights or body data. Off until
+  Allow; revoke in Settings. Without a server it behaves as offline and a guided editor opens.
 - No Gradle on the dev host: builds run in CI only.
 - Public repo: run `tools/install_hooks.sh` once per clone (pre-push secret scan). Never commit a
   keystore, `local.properties` or `.env`.
