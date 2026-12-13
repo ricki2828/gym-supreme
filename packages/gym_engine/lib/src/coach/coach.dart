@@ -200,7 +200,7 @@ CoachSuggestion? coreFinisherSuggestion({
 }) {
   if (!history.enough) return null;
   if (!coachLiftTypes.contains(plan.typeId)) return null;
-  if (history.setsInWindow > coreLowSets) return null;
+  if (history.setsInWindow >= coreLowSets) return null;
   final inPlan = {for (final i in plan.items) i.exerciseId};
   final candidates = [
     for (final e in catalog.exercises)
@@ -284,7 +284,7 @@ CoachSuggestion? laneBalanceSuggestion({
       final peer = others.fold<int>(0, (a, b) => a + b) / others.length;
       values.add(mine);
       peers.add(peer);
-      if (peer >= lanePeerMinSets && mine * 100 < peer * laneBehindPercent) {
+      if (peer >= lanePeerMinSets && mine * 100 <= peer * laneBehindPercent) {
         below++;
       }
     }
