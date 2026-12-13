@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/app/feature_flags.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
+import 'package:gym_supreme/screens/live_controller.dart';
 import 'package:gym_supreme/screens/progress_model.dart';
 import 'package:gym_supreme/widgets/coach_widgets.dart';
 
@@ -15,9 +16,54 @@ import 'flaky_port.dart';
 import 'nav_helpers.dart';
 import 'progress_fixtures.dart' as pf;
 
-/// The on-device coach through Today and Progress. Needs
-/// `--dart-define=GS_FEATURES=all` (CI runs the suite both ways). History is
-/// synthetic: lifting only, never any core work, on a made-up calendar.
+/// A controller that remembers the plan START handed it.
+class _SpyLive extends LiveController {
+  _SpyLive(
+    this.started, {
+    required super.engine,
+    required super.port,
+    required super.nowMs,
+    required super.tzOffsetMin,
+    super.appVersion,
+    super.store,
+  });
+  final List<eng.SessionPlan> started;
+
+  @override
+  Future<void> start(eng.SessionPlan plan) {
+    started.add(plan);
+    return super.start(plan);
+  }
+}
+
+class _SpyDeps extends GymDeps {
+  _SpyDeps({
+    required super.engine,
+    required super.port,
+    required super.catalog,
+    required super.appVersion,
+    required super.nowMs,
+    required super.tzOffsetMin,
+    required super.store,
+  });
+  final started = <eng.SessionPlan>[];
+
+  @override
+  LiveController liveController() => _SpyLive(
+    started,
+    engine: engine,
+    port: port,
+    nowMs: nowMs,
+    tzOffsetMin: tzOffsetMin(),
+    appVersion: appVersion,
+    store: store,
+  );
+}
+
+/// The on-device coach through Today and Progress. Runs only with the opt-in
+/// flag: `--dart-define=GS_FEATURES=rotation,coach` (`all` does not turn it
+/// on; CI has a step for it). History is synthetic: lifting only, never any
+/// core work, on a made-up calendar.
 void main() {
   final catalog = eng.Catalog.fromJson(
     File('assets/exercises_taxonomy.json').readAsStringSync(),
@@ -27,7 +73,7 @@ void main() {
   late int now;
   late eng.GymEngine engine;
   late eng.MemoryStore store;
-  late GymDeps deps;
+  late _SpyDeps deps;
 
   setUp(() {
     // Tuesday 1 Dec 2026, 09:00 local (UTC+8).
@@ -41,7 +87,7 @@ void main() {
       random: Random(5),
     );
     engine.saveGym(engine.gymFromPreset('condo', name: 'Condo gym'));
-    deps = GymDeps(
+    deps = _SpyDeps(
       engine: engine,
       port: FlakyPort(),
       catalog: catalog,
@@ -197,6 +243,103 @@ void main() {
     }, skip: skip);
   });
 
+  group('Today: his own edits, kit, sessions', () {
+    final skip = !(Features.coach && Features.rotation);
+
+    Future<void> leaveLive(WidgetTester tester) async {
+      // Leave via Pause: disposes the live 1 s ticker (no pending timer).
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('live.pause')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Skip does not undo his removed lift', (tester) async {
+      seedLifting();
+      await pumpRoot(tester);
+      await tester.tap(find.byKey(const Key('today.hero.shape')));
+      await tester.pumpAndSettle();
+      bool isRemove(Widget w) =>
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith('today.hero.remove.');
+      final first = find.byWidgetPredicate(isRemove).first;
+      final key = tester.widget(first).key!;
+      await tester.tap(first);
+      await tester.pumpAndSettle();
+      expect(find.byKey(key), findsNothing);
+      await tapCoach(tester, 'coach.skip');
+      expect(
+        find.byKey(key),
+        findsNothing,
+        reason: 'the coach answer must not rebuild the plan he shaped',
+      );
+    }, skip: skip);
+
+    testWidgets('an accepted finisher is what START hands over', (
+      tester,
+    ) async {
+      seedLifting();
+      await pumpRoot(tester);
+      await tapCoach(tester, 'coach.accept');
+      await tester.tap(find.byKey(const Key('coach.done')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('today.hero.start')));
+      await tester.pumpAndSettle();
+      final lift = eng.loadCoach(store).accepted.single.exerciseId;
+      expect(deps.started, hasLength(1));
+      expect(deps.started.single.items.last.exerciseId, lift);
+      await leaveLive(tester);
+    }, skip: skip);
+
+    testWidgets('an Engine session does not use up the finisher', (
+      tester,
+    ) async {
+      seedLifting();
+      await pumpRoot(tester);
+      await tapCoach(tester, 'coach.accept');
+      await tester.tap(find.byKey(const Key('coach.done')));
+      await tester.pumpAndSettle();
+      store.upsertWorkout(
+        lift('eng', now + 3600000, [
+          pf.set(pf.bench, 1, 40, 8),
+        ], type: 'engine'),
+      );
+      now += 7200000;
+      await remount(tester);
+      expect(find.byKey(const Key('coach.added')), findsOneWidget);
+    }, skip: skip);
+
+    testWidgets('at a gym without the lift: nothing claimed, nothing added', (
+      tester,
+    ) async {
+      seedLifting();
+      await pumpRoot(tester);
+      await tapCoach(tester, 'coach.accept');
+      await tester.tap(find.byKey(const Key('coach.done')));
+      await tester.pumpAndSettle();
+      final lift = eng.loadCoach(store).accepted.single.exerciseId!;
+      final g = engine.gyms().single;
+      engine.saveGym(
+        g.copyWith(
+          kit: {
+            for (final e in g.kit.entries)
+              if (!e.key.contains('cable')) e.key: e.value,
+          },
+        ),
+      );
+      await remount(tester);
+      expect(find.byKey(const Key('coach.added')), findsNothing);
+      expect(find.byKey(const Key('coach.chip')), findsNothing);
+      await tester.tap(find.byKey(const Key('today.hero.start')));
+      await tester.pumpAndSettle();
+      expect(
+        deps.started.single.items.map((i) => i.exerciseId),
+        isNot(contains(lift)),
+      );
+      await leaveLive(tester);
+    }, skip: skip);
+  });
+
   group('Progress row', () {
     final skip = !(Features.coach && Features.rotation);
 
@@ -270,6 +413,44 @@ void main() {
       await remount(tester);
       await openTab(tester, 'Progress');
       expect(find.byKey(const Key('coach.row')), findsOneWidget);
+    }, skip: skip);
+
+    testWidgets('an extra set accepted here is on Today\'s legs plan', (
+      tester,
+    ) async {
+      seedLegsBehind();
+      await pumpRoot(tester);
+      await openTab(tester, 'Progress');
+      await tester.tap(find.byKey(const Key('coach.apply')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('coach.done')));
+      await tester.pumpAndSettle();
+      await openTab(tester, 'Today');
+      final alt = find.byKey(const Key('today.hero.alt.legs'));
+      if (alt.evaluate().isNotEmpty) {
+        await tester.ensureVisible(alt);
+        await tester.tap(alt);
+        await tester.pumpAndSettle();
+      }
+      expect(find.byKey(const Key('coach.added')), findsOneWidget);
+      expect(find.textContaining('one extra set'), findsOneWidget);
+    }, skip: skip);
+
+    testWidgets('an extra set nobody used lapses after 14 days', (
+      tester,
+    ) async {
+      seedLegsBehind();
+      await pumpRoot(tester);
+      await openTab(tester, 'Progress');
+      await tester.tap(find.byKey(const Key('coach.apply')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('coach.done')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('coach.added')), findsOneWidget);
+      now += 15 * day;
+      await remount(tester);
+      await openTab(tester, 'Progress');
+      expect(find.byKey(const Key('coach.added')), findsNothing);
     }, skip: skip);
 
     testWidgets('Undo in the review leaves the plan alone', (tester) async {

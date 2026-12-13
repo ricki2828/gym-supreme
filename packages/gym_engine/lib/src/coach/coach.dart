@@ -58,6 +58,10 @@ const int laneJudgedWeeks = 4;
 const int laneMinWeeks = 3;
 const int laneBehindWeeksNeeded = 3;
 
+/// CONSTANT: an accepted edit nobody used lapses after this many days (an
+/// extra set he never got round to is not a standing order).
+const int coachEditDays = 14;
+
 /// CONSTANT: the lanes the balance check looks at.
 const List<String> balanceLanes = ['Push', 'Pull', 'Legs'];
 
@@ -254,9 +258,12 @@ String _ago(int days) => days == 0
 /// going and is never judged). A week with no session is neither evidence nor
 /// baseline (a holiday is not "legs behind"). [plan], when given, is the
 /// lane's next plan, so the title can name the lift and its new set count.
+/// [types] limits the lanes offered to those workout type ids (his rotation);
+/// null = all three.
 CoachSuggestion? laneBalanceSuggestion({
   required List<WeeklyStrength> weekly,
   SessionPlan? Function(String typeId)? planFor,
+  Set<String>? types,
 }) {
   if (weekly.length < 2) return null;
   final judged = [
@@ -272,6 +279,8 @@ CoachSuggestion? laneBalanceSuggestion({
   var bestRatio = double.infinity;
   CoachEvidence? bestEvidence;
   for (final lane in balanceLanes) {
+    // Only a lane he can be given a day of (his rotation).
+    if (types != null && !types.contains(lane.toLowerCase())) continue;
     final values = <int>[];
     final peers = <double>[];
     var below = 0;
@@ -345,6 +354,38 @@ PlannedItem? _extraSetTarget(SessionPlan plan) {
     if (i.unit != LoadUnit.timed && _working(i).isNotEmpty) return i;
   }
   return null;
+}
+
+/// [plan] without the extra set [planWithExtraSet] added: the last working
+/// set of the lead lift goes, if that lift keeps at least one. Otherwise the
+/// plan is returned as it is (same object).
+SessionPlan planWithoutExtraSet(SessionPlan plan) {
+  final t = _extraSetTarget(plan);
+  if (t == null || _working(t).length < 2) return plan;
+  final at = plan.items.indexWhere((i) => i.exerciseId == t.exerciseId);
+  final drop = t.sets.lastIndexWhere((x) => !x.warmup);
+  final shrunk = PlannedItem(
+    exerciseId: t.exerciseId,
+    name: t.name,
+    unit: t.unit,
+    sets: [...t.sets]..removeAt(drop),
+    repLo: t.repLo,
+    repHi: t.repHi,
+    restS: t.restS,
+    reason: t.reason,
+    primary: t.primary,
+    loadFromStartingWeight: t.loadFromStartingWeight,
+  );
+  final items = [...plan.items]..[at] = shrunk;
+  return SessionPlan(
+    gymId: plan.gymId,
+    typeId: plan.typeId,
+    muscles: plan.muscles,
+    items: items,
+    uncovered: plan.uncovered,
+    estimatedMinutes: planMinutes(items),
+    timeCapped: plan.timeCapped,
+  );
 }
 
 /// [plan] with one more working set on its lead lift (a copy of that lift's
@@ -451,7 +492,9 @@ class CoachState {
   /// Put aside today (or taken back today): not shown again until tomorrow.
   bool hiddenToday(String id, int day) => dismissedDay[id] == day;
 
-  /// No new Today chip once one was answered today.
+  /// No new Today chip once one was answered today. One stamp for both
+  /// places on purpose: an answer on Progress also counts as the day's one
+  /// prompt (the coach speaks once a day, wherever he is).
   bool chipSpentToday(int day) => chipDay == day;
 
   /// True when [id] is accepted and not yet used.
@@ -494,17 +537,27 @@ class CoachState {
   );
 
   /// Drops edits already used by a session that started after he accepted
-  /// them (a finisher: any session; an extra set: a session of its type),
-  /// and dismissals from earlier days.
-  CoachState pruned({required List<WorkoutRecord> workouts, required int day}) {
-    bool used(CoachEdit e) => workouts.any(
-      (w) =>
-          w.startedAtMs >= e.atMs && (e.typeId == null || w.typeId == e.typeId),
-    );
+  /// them, edits older than [coachEditDays], and dismissals from earlier
+  /// days. A finisher is used by a lifting session (push/pull/legs, the types
+  /// it is added to) or any session that held its lift; an Engine or mixed
+  /// session never got it, so it stays. An extra set is used by a session of
+  /// its type.
+  CoachState pruned({
+    required List<WorkoutRecord> workouts,
+    required int day,
+    required int nowMs,
+  }) {
+    bool used(CoachEdit e) => workouts.any((w) {
+      if (w.startedAtMs < e.atMs) return false;
+      if (e.kind == CoachKind.extraSet) return w.typeId == e.typeId;
+      return coachLiftTypes.contains(w.typeId) ||
+          w.sets.any((x) => x.exerciseId == e.exerciseId);
+    });
+    bool lapsed(CoachEdit e) => nowMs - e.atMs > coachEditDays * msPerDay;
     return CoachState(
       accepted: [
         for (final e in accepted)
-          if (!used(e)) e,
+          if (!used(e) && !lapsed(e)) e,
       ],
       dismissedDay: {
         for (final d in dismissedDay.entries)
