@@ -291,6 +291,26 @@ void main() {
       await leaveLive(tester);
     }, skip: skip);
 
+    testWidgets('a finisher he removes himself is no longer claimed', (
+      tester,
+    ) async {
+      seedLifting();
+      await pumpRoot(tester);
+      await tapCoach(tester, 'coach.accept');
+      await tester.tap(find.byKey(const Key('coach.done')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('coach.added')), findsOneWidget);
+      final lift = eng.loadCoach(store).accepted.single.exerciseId!;
+      await tester.tap(find.byKey(const Key('today.hero.shape')));
+      await tester.pumpAndSettle();
+      final rm = find.byKey(Key('today.hero.remove.$lift'));
+      await tester.ensureVisible(rm);
+      await tester.tap(rm);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('coach.added')), findsNothing);
+      expect(find.byKey(const Key('coach.chip')), findsNothing);
+    }, skip: skip);
+
     testWidgets('an Engine session does not use up the finisher', (
       tester,
     ) async {

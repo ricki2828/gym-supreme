@@ -373,6 +373,16 @@ void main() {
       expect(identical(planWithoutExtraSet(one), one), isTrue);
     });
 
+    test('planWithoutExtraSet(exerciseId) never touches another lift', () {
+      final p = plan('legs', [item('barbell-squat'), item('x')]);
+      final grown = planWithExtraSet(p);
+      // Squat is gone (he removed it); x is the lead now and has 3 sets.
+      final moved = planWithout(grown, 'barbell-squat');
+      final back = planWithoutExtraSet(moved, exerciseId: 'barbell-squat');
+      expect(identical(back, moved), isTrue);
+      expect(back.items.single.sets.length, 3);
+    });
+
     test('a timed lead lift is skipped', () {
       final p = plan('legs', [
         item('plank', unit: LoadUnit.timed, loadG: null),

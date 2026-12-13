@@ -1695,6 +1695,22 @@ class _CoachCtx {
   final int nowMs;
 }
 
+/// A coach edit that is in a cached plan: the lift it went on and how many
+/// sets that lift had once it was added.
+class _CoachApplied {
+  const _CoachApplied(this.edit, this.exerciseId, this.sets);
+  final eng.CoachEdit edit;
+  final String exerciseId;
+  final int sets;
+
+  /// Still in [plan] as it was added.
+  bool inPlan(eng.SessionPlan plan) => plan.items.any(
+    (i) =>
+        i.exerciseId == exerciseId &&
+        (edit.kind == eng.CoachKind.coreFinisher || i.sets.length == sets),
+  );
+}
+
 class _RotationHeroState extends State<RotationHero> {
   /// "Do X instead": shown for [_forNext]; resets when the pointer moves.
   String? _override;
@@ -1812,8 +1828,9 @@ class _RotationHeroState extends State<RotationHero> {
     });
   }
 
-  /// The edits actually in the cached plan of each type.
-  final Map<String, List<eng.CoachEdit>> _coachApplied = {};
+  /// The edits actually in the cached plan of each type, with the lift each
+  /// went on.
+  final Map<String, List<_CoachApplied>> _coachApplied = {};
   String? _coachKeySeen;
 
   /// Guards the review sheet: a second tap while one is open does nothing.
@@ -1825,25 +1842,46 @@ class _RotationHeroState extends State<RotationHero> {
   /// be (a lift this gym's kit lacks is skipped, and not claimed as added).
   eng.SessionPlan _withCoach(String typeId, eng.SessionPlan plan) {
     final want = _coachCtx?.state.accepted ?? const <eng.CoachEdit>[];
-    final had = _coachApplied[typeId] ?? const <eng.CoachEdit>[];
+    final had = _coachApplied[typeId] ?? const <_CoachApplied>[];
+    bool same(eng.CoachEdit a, eng.CoachEdit b) =>
+        a.id == b.id && a.atMs == b.atMs;
     var p = plan;
-    for (final e in had) {
-      if (want.any((w) => w.id == e.id)) continue;
-      p = e.kind == eng.CoachKind.coreFinisher
-          ? eng.planWithout(p, e.exerciseId ?? '')
-          : eng.planWithoutExtraSet(p);
-    }
-    final now = <eng.CoachEdit>[];
-    for (final e in want) {
-      if (had.any((h) => h.id == e.id)) {
-        now.add(e);
+    final now = <_CoachApplied>[];
+    for (final a in had) {
+      if (want.any((w) => same(w, a.edit))) {
+        now.add(a);
         continue;
       }
+      // Taken back: only if that lift is still there as it was added (he may
+      // have removed or swapped it himself).
+      if (!a.inPlan(p)) continue;
+      p = a.edit.kind == eng.CoachKind.coreFinisher
+          ? eng.planWithout(p, a.exerciseId)
+          : eng.planWithoutExtraSet(p, exerciseId: a.exerciseId);
+    }
+    for (final e in want) {
+      if (had.any((h) => same(h.edit, e))) continue;
       final q = eng.applyCoachEdits(p, [e], build: _coachItem);
-      if (!identical(q, p)) {
-        p = q;
-        now.add(e);
+      if (identical(q, p)) continue;
+      final String? lift;
+      if (e.kind == eng.CoachKind.coreFinisher) {
+        lift = e.exerciseId;
+      } else {
+        lift = [
+          for (var i = 0; i < p.items.length; i++)
+            if (q.items[i].sets.length != p.items[i].sets.length)
+              p.items[i].exerciseId,
+        ].firstOrNull;
       }
+      p = q;
+      if (lift == null) continue;
+      now.add(
+        _CoachApplied(
+          e,
+          lift,
+          p.items.firstWhere((i) => i.exerciseId == lift).sets.length,
+        ),
+      );
     }
     _coachApplied[typeId] = now;
     return p;
@@ -1858,8 +1896,12 @@ class _RotationHeroState extends State<RotationHero> {
   Widget? _coachWidget(eng.SessionPlan plan, String typeName) {
     final ctx = _coachCtx;
     if (ctx == null) return null;
-    // Only what is really in this plan is claimed as added.
-    final mine = _coachApplied[plan.typeId] ?? const <eng.CoachEdit>[];
+    // Only what is really in this plan, as it was added, is claimed (not a
+    // lift he removed or swapped himself since).
+    final mine = [
+      for (final a in _coachApplied[plan.typeId] ?? const <_CoachApplied>[])
+        if (a.inPlan(plan)) a.edit,
+    ];
     if (mine.isNotEmpty) {
       final e = mine.first;
       return CoachAdded(

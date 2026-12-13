@@ -357,10 +357,13 @@ PlannedItem? _extraSetTarget(SessionPlan plan) {
 }
 
 /// [plan] without the extra set [planWithExtraSet] added: the last working
-/// set of the lead lift goes, if that lift keeps at least one. Otherwise the
+/// set of [exerciseId] (default: the lead lift) goes, if that lift keeps at
+/// least one. Otherwise the
 /// plan is returned as it is (same object).
-SessionPlan planWithoutExtraSet(SessionPlan plan) {
-  final t = _extraSetTarget(plan);
+SessionPlan planWithoutExtraSet(SessionPlan plan, {String? exerciseId}) {
+  final t = exerciseId == null
+      ? _extraSetTarget(plan)
+      : plan.items.where((i) => i.exerciseId == exerciseId).firstOrNull;
   if (t == null || _working(t).length < 2) return plan;
   final at = plan.items.indexWhere((i) => i.exerciseId == t.exerciseId);
   final drop = t.sets.lastIndexWhere((x) => !x.warmup);
