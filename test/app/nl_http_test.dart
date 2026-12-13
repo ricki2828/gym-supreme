@@ -240,7 +240,7 @@ void main() {
         await req.response.close();
       };
       final link = NlLink(http(), MemoryNlTokenStore());
-      const e = NlEnrolStart(nonce: 'n', pollSecret: 'p', link: _u);
+      final e = NlEnrolStart(nonce: 'n', pollSecret: 'p', link: _u);
       expect(await link.confirm(e, '111111'), NlConfirmOutcome.wrongCode);
       code = 410;
       expect(await link.confirm(e, '111111'), NlConfirmOutcome.expired);

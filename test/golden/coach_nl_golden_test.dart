@@ -165,4 +165,45 @@ void main() {
     ),
     height: 1300,
   );
+
+  both(
+    'coach_nl_link',
+    () => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        NlLinkBody(
+          stage: NlLinkStage.waiting,
+          nonce: 'a1b2c3d4',
+          link: 'https://t.me/coach_bot?start=a1b2c3d4',
+          codeController: TextEditingController(),
+          onStart: () {},
+          onConfirm: () {},
+          onClose: () {},
+        ),
+        const SizedBox(height: 32),
+        NlLinkBody(
+          stage: NlLinkStage.code,
+          nonce: 'a1b2c3d4',
+          message: 'Wrong code. Check Telegram and try again.',
+          codeController: TextEditingController(text: '123'),
+          onStart: () {},
+          onConfirm: () {},
+          onClose: () {},
+        ),
+      ],
+    ),
+    height: 1700,
+  );
+
+  both(
+    'coach_nl_card_unlinked',
+    () => NlCoachCard(
+      controller: TextEditingController(text: 'add core to my rotation'),
+      linked: false,
+      onLink: () {},
+      onSend: () {},
+      onExample: (_) {},
+    ),
+    height: 760,
+  );
 }

@@ -100,10 +100,11 @@ void main() {
         ),
       ),
     );
-    if (settle)
+    if (settle) {
       await t.pumpAndSettle();
-    else
+    } else {
       await t.pump();
+    }
   }
 
   const good = {
