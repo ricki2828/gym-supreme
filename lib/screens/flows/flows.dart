@@ -1235,6 +1235,7 @@ class _ProgressTabState extends State<ProgressTab> {
   eng.CoachState _coach = eng.CoachState.empty;
   int _coachDay = 0;
   int _coachHistoryDays = 0;
+  bool _coachOk = true;
 
   @override
   void initState() {
@@ -1278,14 +1279,23 @@ class _ProgressTabState extends State<ProgressTab> {
     final d = widget.deps;
     final st = d.store;
     if (!Features.coach || st == null) return;
-    final nowMs = d.nowMs();
-    final tz = d.tzOffsetMin();
-    _coachDay = eng.coachDay(nowMs, tz);
-    _coach = eng.loadCoach(st).pruned(workouts: st.workouts(), day: _coachDay);
-    final first = d.engine.counters().firstSessionAtMs;
-    _coachHistoryDays = first == null
-        ? 0
-        : eng.daysBetween(first, nowMs, tz * 60000);
+    // The coach never gets in the way of Progress: a store that cannot be
+    // read means no coach row, not a failed screen.
+    try {
+      final nowMs = d.nowMs();
+      final tz = d.tzOffsetMin();
+      _coachDay = eng.coachDay(nowMs, tz);
+      _coach = eng
+          .loadCoach(st)
+          .pruned(workouts: st.workouts(), day: _coachDay);
+      final first = d.engine.counters().firstSessionAtMs;
+      _coachHistoryDays = first == null
+          ? 0
+          : eng.daysBetween(first, nowMs, tz * 60000);
+      _coachOk = true;
+    } on Object {
+      _coachOk = false;
+    }
   }
 
   bool _coachSave(eng.CoachState next) {
@@ -1313,7 +1323,7 @@ class _ProgressTabState extends State<ProgressTab> {
   /// Under the insight headline: the lane suggestion, what it added, or why
   /// there is nothing yet. Null with the coach off or nothing to say.
   Widget? _coachRow(ProgressView v) {
-    if (!Features.coach || widget.deps.store == null) return null;
+    if (!Features.coach || widget.deps.store == null || !_coachOk) return null;
     if (_coachHistoryDays < eng.coachMinHistoryDays) {
       return CoachEmpty(
         days: _coachHistoryDays,
@@ -1701,31 +1711,40 @@ class _RotationHeroState extends State<RotationHero> {
     ]..sort();
     // The local day: the coach's skipped and expired answers turn over at
     // midnight.
-    final coachDay = Features.coach
-        ? eng.coachDay(widget.deps.nowMs(), widget.deps.tzOffsetMin())
-        : 0;
+    // Anything that changed the coach's stored answers (here or on Progress)
+    // is a new plan too.
+    final coachKey = Features.coach
+        ? '${eng.coachDay(widget.deps.nowMs(), widget.deps.tzOffsetMin())}|'
+              '${widget.deps.store?.setting(eng.coachSettingKey)}'
+        : '';
     return '$minutes|${widget.gym.id}|${kit.join(',')}|'
-        '${_engine.counters().sessionsTotal}|$fp|$coachDay';
+        '${_engine.counters().sessionsTotal}|$fp|$coachKey';
   }
 
   _CoachCtx? _readCoach() {
     final st = widget.deps.store;
     if (!Features.coach || st == null) return null;
-    final nowMs = widget.deps.nowMs();
-    final tz = widget.deps.tzOffsetMin();
-    final day = eng.coachDay(nowMs, tz);
-    final ws = st.workouts();
-    return _CoachCtx(
-      state: eng.loadCoach(st).pruned(workouts: ws, day: day),
-      core: eng.coreHistory(
-        workouts: ws,
-        catalog: widget.deps.catalog,
+    // The coach never gets in the way of Today: a store that cannot be read
+    // means no coach, not a broken card.
+    try {
+      final nowMs = widget.deps.nowMs();
+      final tz = widget.deps.tzOffsetMin();
+      final day = eng.coachDay(nowMs, tz);
+      final ws = st.workouts();
+      return _CoachCtx(
+        state: eng.loadCoach(st).pruned(workouts: ws, day: day),
+        core: eng.coreHistory(
+          workouts: ws,
+          catalog: widget.deps.catalog,
+          nowMs: nowMs,
+          tzOffsetMin: tz,
+        ),
+        day: day,
         nowMs: nowMs,
-        tzOffsetMin: tz,
-      ),
-      day: day,
-      nowMs: nowMs,
-    );
+      );
+    } on Object {
+      return null;
+    }
   }
 
   eng.PlannedItem? _coachItem(String exerciseId) =>

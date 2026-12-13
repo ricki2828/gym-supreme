@@ -58,6 +58,23 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// A fresh app, as after a restart (a plain second pump would keep the
+  /// tabs' state).
+  Future<void> remount(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pumpRoot(tester);
+  }
+
+  /// Taps a coach button on Today. The list runs under the bottom bar, so
+  /// scroll the card up clear of it first.
+  Future<void> tapCoach(WidgetTester tester, String key) async {
+    expect(find.byKey(Key(key)), findsOneWidget);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -250));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key(key)));
+    await tester.pumpAndSettle();
+  }
+
   eng.WorkoutRecord lift(
     String id,
     int atMs,
@@ -106,8 +123,7 @@ void main() {
       // Nothing is in the plan or the store until he answers.
       expect(eng.loadCoach(store).accepted, isEmpty);
 
-      await tester.tap(find.byKey(const Key('coach.accept')));
-      await tester.pumpAndSettle();
+      await tapCoach(tester, 'coach.accept');
       expect(find.text('REVIEW CHANGE'), findsOneWidget);
       expect(find.text(coachPrivacyLine), findsOneWidget);
       expect(find.text('new'), findsOneWidget);
@@ -117,8 +133,7 @@ void main() {
       expect(find.byKey(const Key('coach.added')), findsOneWidget);
       expect(eng.loadCoach(store).accepted.single.id, 'core_finisher');
 
-      await tester.tap(find.byKey(const Key('coach.undo')));
-      await tester.pumpAndSettle();
+      await tapCoach(tester, 'coach.undo');
       expect(find.byKey(const Key('coach.added')), findsNothing);
       expect(
         find.byKey(const Key('coach.chip')),
@@ -127,18 +142,17 @@ void main() {
       );
       expect(eng.loadCoach(store).accepted, isEmpty);
 
-      await pumpRoot(tester);
+      await remount(tester);
       expect(find.byKey(const Key('coach.chip')), findsNothing);
       now += day;
-      await pumpRoot(tester);
+      await remount(tester);
       expect(find.byKey(const Key('coach.chip')), findsOneWidget);
     }, skip: skip);
 
     testWidgets('Undo in the review removes it at once', (tester) async {
       seedLifting();
       await pumpRoot(tester);
-      await tester.tap(find.byKey(const Key('coach.accept')));
-      await tester.pumpAndSettle();
+      await tapCoach(tester, 'coach.accept');
       await tester.tap(find.byKey(const Key('coach.sheet.undo')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('coach.added')), findsNothing);
@@ -151,14 +165,13 @@ void main() {
     ) async {
       seedLifting();
       await pumpRoot(tester);
-      await tester.tap(find.byKey(const Key('coach.skip')));
-      await tester.pumpAndSettle();
+      await tapCoach(tester, 'coach.skip');
       expect(find.byKey(const Key('coach.chip')), findsNothing);
       expect(find.byKey(const Key('coach.added')), findsNothing);
-      await pumpRoot(tester);
+      await remount(tester);
       expect(find.byKey(const Key('coach.chip')), findsNothing);
       now += day;
-      await pumpRoot(tester);
+      await remount(tester);
       expect(find.byKey(const Key('coach.chip')), findsOneWidget);
     }, skip: skip);
 
@@ -167,8 +180,7 @@ void main() {
     ) async {
       seedLifting();
       await pumpRoot(tester);
-      await tester.tap(find.byKey(const Key('coach.accept')));
-      await tester.pumpAndSettle();
+      await tapCoach(tester, 'coach.accept');
       await tester.tap(find.byKey(const Key('coach.done')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('coach.added')), findsOneWidget);
@@ -179,7 +191,7 @@ void main() {
         ], type: 'push'),
       );
       now += 7200000;
-      await pumpRoot(tester);
+      await remount(tester);
       expect(find.byKey(const Key('coach.added')), findsNothing);
       expect(find.byKey(const Key('coach.chip')), findsNothing);
     }, skip: skip);
@@ -251,11 +263,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('coach.row')), findsNothing);
       expect(eng.loadCoach(store).accepted, isEmpty);
-      await pumpRoot(tester);
+      await remount(tester);
       await openTab(tester, 'Progress');
       expect(find.byKey(const Key('coach.row')), findsNothing);
       now += day;
-      await pumpRoot(tester);
+      await remount(tester);
       await openTab(tester, 'Progress');
       expect(find.byKey(const Key('coach.row')), findsOneWidget);
     }, skip: skip);
