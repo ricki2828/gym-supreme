@@ -26,6 +26,25 @@ final catalog = Catalog.fromJson(
 
 NlCatalog nlCat(GymEngine e) => NlCatalog.of(catalog, e.gyms());
 
+class FlakyStore extends MemoryStore {
+  /// Throws on the n-th upsertGym (1-based) once armed.
+  int failOn = -1;
+  int _n = 0;
+  @override
+  void upsertGym(Gym gym) {
+    _n++;
+    if (_n == failOn) throw StateError('disk full');
+    super.upsertGym(gym);
+  }
+}
+
+class Abortable implements NlClient {
+  @override
+  Future<Object?> edit(Map<String, Object?> request) async => null;
+  @override
+  void abort() {}
+}
+
 void main() {
   group('request', () {
     test('carries the sentence and names only', () {
@@ -233,5 +252,129 @@ void main() {
       s.saveSetting(nlConsentSettingKey, '{bad');
       expect(loadNlConsent(s), isFalse);
     });
+  });
+
+  group('length, names and clock', () {
+    test('the limit counts code points, not UTF-16 units', () {
+      final c = nlCat(rig().engine);
+      // 280 emoji = 560 UTF-16 units but 280 code points: allowed.
+      expect(buildNlRequest('\u{1F600}' * 280, c)['sentence'], isNotEmpty);
+      expect(() => buildNlRequest('\u{1F600}' * 281, c), throwsArgumentError);
+    });
+
+    test('add_gym names follow the server charset', () {
+      final c = nlCat(rig().engine);
+      for (final bad in ['Gym<script>', '1234', '---', 'Garage\u202e', 'a/b']) {
+        final p = parseNlResponse({
+          'edits': [
+            {'op': 'add_gym', 'name': bad, 'equipment': []},
+          ],
+        }, c);
+        expect(p.edits, isEmpty, reason: bad);
+      }
+      final ok = parseNlResponse({
+        'edits': [
+          {'op': 'add_gym', 'name': "Dad's Gym & Co. 2", 'equipment': []},
+        ],
+      }, c);
+      expect(ok.edits, hasLength(1));
+    });
+
+    test('gym ids come from the injected clock and never collide', () {
+      final r = rig();
+      final a = applyNlEdits(r.engine, r.store, const [
+        NlAddGym('Garage', []),
+      ], nowMs: () => 5000);
+      final b = applyNlEdits(r.engine, r.store, const [
+        NlAddGym('Shed', []),
+      ], nowMs: () => 5000);
+      final ids = r.engine.gyms().map((g) => g.id).toSet();
+      expect(ids, hasLength(3));
+      expect(
+        r.engine.gyms().firstWhere((g) => g.name == 'Garage').createdAtMs,
+        5000,
+      );
+      expect(a.applied + b.applied, 2);
+    });
+  });
+
+  group('atomic apply and persisted undo', () {
+    test('a failure part way takes everything back and rethrows', () {
+      final store = FlakyStore();
+      final engine = GymEngine(
+        catalog: catalog,
+        store: store,
+        nowMs: () => 1000,
+        tzOffsetMin: () => 0,
+      );
+      engine.saveGym(engine.gymFromPreset('condo', name: 'Condo gym'));
+      final before = loadRotation(store).order;
+      store.failOn = 3; // condo save was 1; Garage = 2; Shed = 3 throws
+      expect(
+        () => applyNlEdits(engine, store, const [
+          NlAddBlock('core'),
+          NlAddGym('Garage', []),
+          NlAddGym('Shed', []),
+        ]),
+        throwsStateError,
+      );
+      expect(loadRotation(store).order, before);
+      expect(engine.gyms().map((g) => g.name), ['Condo gym']);
+      expect(hasNlUndo(store), isFalse);
+    });
+
+    test('undo survives a restart (new engine over the same store)', () {
+      final r = rig();
+      applyNlEdits(r.engine, r.store, const [
+        NlAddBlock('core'),
+        NlAddEquipment('Condo gym', 'rower'),
+        NlAddGym('Garage gym', ['bike']),
+      ]);
+      expect(hasNlUndo(r.store), isTrue);
+      final again = GymEngine(
+        catalog: catalog,
+        store: r.store,
+        nowMs: () => 9,
+        tzOffsetMin: () => 0,
+      );
+      expect(undoLastNl(again, r.store), 3);
+      expect(loadRotation(r.store).order, isNot(contains('core')));
+      expect(again.gyms().map((g) => g.name), ['Condo gym']);
+      expect(again.gyms().single.has('rower'), isFalse);
+      expect(hasNlUndo(r.store), isFalse);
+      expect(undoLastNl(again, r.store), 0, reason: 'a second undo is a no-op');
+    });
+
+    test('undo leaves what he has changed since', () {
+      final r = rig();
+      applyNlEdits(r.engine, r.store, const [
+        NlAddEquipment('Condo gym', 'rower'),
+        NlAddGym('Garage gym', []),
+      ]);
+      // He sets weights on the rower, and logs a session at the new gym.
+      final condo = r.engine.gyms().firstWhere((g) => g.name == 'Condo gym');
+      r.engine.saveGym(condo.withWeights('rower', [5000]));
+      final garage = r.engine.gyms().firstWhere((g) => g.name == 'Garage gym');
+      r.store.upsertWorkout(
+        WorkoutRecord(
+          uuid: 'w1',
+          gymId: garage.id,
+          startedAtMs: 1,
+          tzOffsetMin: 0,
+          endedAtMs: 2,
+          sets: const [],
+        ),
+      );
+      expect(undoLastNl(r.engine, r.store), 0);
+      expect(r.engine.gyms(), hasLength(2));
+      expect(
+        r.engine.gyms().firstWhere((g) => g.name == 'Condo gym').has('rower'),
+        isTrue,
+      );
+    });
+  });
+
+  test('NlClient has abort()', () {
+    Abortable().abort();
   });
 }

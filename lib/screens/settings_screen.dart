@@ -6,6 +6,7 @@ import '../app/feature_flags.dart';
 import '../widgets/coach_nl_widgets.dart';
 import '../widgets/ledger/ledger_widgets.dart';
 import 'coach_nl_flow.dart';
+import 'coach_nl_link.dart';
 import 'flows/flows.dart' show GymDeps;
 import 'progress_model.dart' show Profile, kgText;
 import 'weight_list_screen.dart' show PlatePairsScreen, platePairsSummary;
@@ -118,13 +119,32 @@ class _SettingsTabState extends State<SettingsTab> {
         children: [
           Text('SETTINGS', style: LedgerType.title()),
           const SizedBox(height: 16),
-          if (Features.coachNl && widget.deps.store != null) ...[
+          if (Features.coachNl &&
+              widget.deps.store != null &&
+              widget.deps.nlLink != null) ...[
             NlCoachCard(
               controller: _nlText,
+              linked: widget.deps.nlLink!.linked,
               onExample: (t) => _nlText.text = t,
               onSend: () => _then(
                 () => openCoachNl(context, widget.deps, _nlText.text.trim()),
               ),
+              onLink: () => _then(
+                () => Navigator.of(context).push<bool>(
+                  MaterialPageRoute(
+                    builder: (_) => NlLinkScreen(link: widget.deps.nlLink!),
+                  ),
+                ),
+              ),
+              onUnlink: widget.deps.nlLink!.linked
+                  ? () => _then(() => widget.deps.nlLink!.unlink())
+                  : null,
+              onUndoLast: eng.hasNlUndo(widget.deps.store!)
+                  ? () => setState(() {
+                      eng.undoLastNl(widget.deps.engine, widget.deps.store!);
+                      widget.deps.persist?.call();
+                    })
+                  : null,
               revoke: eng.loadNlConsent(widget.deps.store!)
                   ? () => setState(() => revokeNlConsent(widget.deps))
                   : null,

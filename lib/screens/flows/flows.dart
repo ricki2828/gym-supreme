@@ -8,6 +8,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 import '../../app/feature_flags.dart';
 import '../../app/health_sync.dart';
 import '../../app/health_weight.dart';
+import '../../app/nl_link.dart' show NlLinkApi;
 import '../../app/workout_port.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/supreme_icon.dart';
@@ -67,6 +68,7 @@ class GymDeps {
     this.screenAwake,
     this.voiceLink,
     this.nlClient,
+    this.nlLink,
   }) : nowMs = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch),
        tzOffsetMin =
            tzOffsetMin ?? (() => DateTime.now().timeZoneOffset.inMinutes);
@@ -97,6 +99,9 @@ class GymDeps {
   /// POST /gym/edit for the sentence box (flag `coach_nl`). Null = offline:
   /// the guided editor opens instead. Never used without the flag.
   final eng.NlClient? nlClient;
+
+  /// Link / unlink this phone to the coach (flag `coach_nl`).
+  final NlLinkApi? nlLink;
 
   /// Writes the backup snapshot (AppServices.persist). Called after a delete,
   /// an undo and every edit, so the backup matches the history. Null in tests

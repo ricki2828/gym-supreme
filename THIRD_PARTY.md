@@ -30,7 +30,7 @@
   > OTHER DEALINGS IN THE SOFTWARE.
   >
   > For more information, please refer to <https://unlicense.org>
-- Sentence box (flag `coach_nl`, opt-in): sends the typed sentence and exercise, gym and block names to the
+- Sentence box (flag `coach_nl`, opt-in): sends the typed sentence, gym names and the app's block and equipment lists to the
   Gym Supreme coach service (`POST /gym/edit`), which uses an AI model provider to read it. No workout,
   date, weight or body data is sent. Provider and its terms: to be filled in by the server lane
   (placeholder, unverified). Off until the user taps Allow.

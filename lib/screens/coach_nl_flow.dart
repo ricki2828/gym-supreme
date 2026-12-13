@@ -55,7 +55,7 @@ Future<void> openCoachNl(
   );
 }
 
-enum _Phase { loading, offline, failed, preview, nothing, done, editor }
+enum _Phase { loading, problem, preview, nothing, done, editor }
 
 class NlSessionScreen extends StatefulWidget {
   const NlSessionScreen({
@@ -79,7 +79,9 @@ class _NlSessionScreenState extends State<NlSessionScreen> {
   String? _note;
   int _dropped = 0;
   List<String> _unsupported = const [];
-  bool _offlineIsLimit = false;
+  String _problemTitle = '';
+  String _problemMsg = '';
+  bool _applying = false;
   String _said = '';
   eng.NlApplied? _applied;
   List<String> _doneLines = const [];
@@ -87,6 +89,21 @@ class _NlSessionScreenState extends State<NlSessionScreen> {
 
   eng.NlCatalog get _catalog =>
       eng.NlCatalog.of(widget.deps.catalog, widget.deps.engine.gyms());
+
+  bool _aborted = false;
+
+  void _abort() {
+    if (_aborted) return;
+    _aborted = true;
+    widget.deps.nlClient?.abort();
+  }
+
+  @override
+  void dispose() {
+    // Closing the screen while waiting drops the request.
+    if (_phase == _Phase.loading) _abort();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -99,30 +116,60 @@ class _NlSessionScreenState extends State<NlSessionScreen> {
     }
   }
 
+  /// What went wrong, in words: offline, busy, off or not linked, or failed.
+  static (String, String) problemFor(Object e) {
+    if (e is! eng.NlOffline) {
+      return (
+        'Coach could not answer',
+        'Something went wrong. Use the editor, or try again.',
+      );
+    }
+    final m = RegExp(r'^status (\d+)$').firstMatch(e.why);
+    final code = m == null ? null : int.parse(m.group(1)!);
+    if (e.why == 'timeout' || code == 429 || (code != null && code >= 500)) {
+      return ('Coach is busy', 'Try again later, or use the editor instead.');
+    }
+    if (e.why == 'unlinked' || code == 401 || code == 404) {
+      return (
+        'Coach is not available',
+        'It may be switched off, or this phone needs linking again in '
+            'Settings. Use the editor instead.',
+      );
+    }
+    if (code != null) {
+      return (
+        'Coach could not answer',
+        'Something went wrong. Use the editor, or try again.',
+      );
+    }
+    return ('Coach is offline', 'No connection. Use the editor instead.');
+  }
+
   Future<void> _ask() async {
-    setState(() {
-      _phase = _Phase.loading;
-      _offlineIsLimit = false;
-    });
+    _aborted = false;
+    setState(() => _phase = _Phase.loading);
     final client = widget.deps.nlClient;
     if (client == null) {
-      setState(() => _phase = _Phase.offline);
+      final (t, m) = problemFor(const eng.NlOffline());
+      setState(() {
+        _problemTitle = t;
+        _problemMsg = m;
+        _phase = _Phase.problem;
+      });
       return;
     }
     final cat = _catalog;
     Object? body;
     try {
       body = await client.edit(eng.buildNlRequest(widget.sentence, cat));
-    } on eng.NlOffline catch (e) {
-      if (mounted) {
-        setState(() {
-          _offlineIsLimit = e.why == 'status 429';
-          _phase = _Phase.offline;
-        });
-      }
-      return;
-    } on Object {
-      if (mounted) setState(() => _phase = _Phase.failed);
+    } on Object catch (e) {
+      if (!mounted) return;
+      final (t, m) = problemFor(e);
+      setState(() {
+        _problemTitle = t;
+        _problemMsg = m;
+        _phase = _Phase.problem;
+      });
       return;
     }
     if (!mounted) return;
@@ -145,20 +192,27 @@ class _NlSessionScreenState extends State<NlSessionScreen> {
 
   void _apply() {
     final st = widget.deps.store;
-    if (st == null) return;
+    if (st == null || _phase != _Phase.preview || _applying) return;
+    _applying = true;
     final chosen = [
       for (var i = 0; i < _edits.length; i++)
         if (_on[i] && _edits[i] is! eng.NlUnsupported) _edits[i],
     ];
     try {
-      final res = eng.applyNlEdits(widget.deps.engine, st, chosen);
+      final res = eng.applyNlEdits(
+        widget.deps.engine,
+        st,
+        chosen,
+        nowMs: widget.deps.nowMs,
+      );
       widget.deps.persist?.call();
       setState(() {
         _applied = res;
-        _doneLines = [for (final e in chosen) _line(e)];
+        _doneLines = [for (final e in res.appliedEdits) _line(e)];
         _phase = _Phase.done;
       });
     } on Object {
+      _applying = false;
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Could not save that.')));
     }
@@ -320,17 +374,14 @@ class _NlSessionScreenState extends State<NlSessionScreen> {
   Widget build(BuildContext context) {
     final body = switch (_phase) {
       _Phase.loading => NlLoadingBody(
-        onCancel: () => Navigator.of(context).pop(),
+        onCancel: () {
+          _abort();
+          Navigator.of(context).pop();
+        },
       ),
-      _Phase.offline || _Phase.failed => NlOfflineCard(
-        title: _phase == _Phase.offline
-            ? 'Coach is offline'
-            : 'Coach could not answer',
-        message: _phase == _Phase.offline
-            ? (_offlineIsLimit
-                  ? 'Too many tries for now. Use the editor instead.'
-                  : 'No connection. Use the editor instead.')
-            : 'Something went wrong. Use the editor, or try again.',
+      _Phase.problem => NlOfflineCard(
+        title: _problemTitle,
+        message: _problemMsg,
         onEditor: () => setState(() => _phase = _Phase.editor),
         onRetry: _ask,
       ),

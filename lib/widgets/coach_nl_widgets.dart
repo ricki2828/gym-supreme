@@ -12,9 +12,13 @@ import 'package:supreme_ui/supreme_ui.dart';
 import '../theme/supreme_theme.dart';
 import 'lit_widgets.dart';
 
-/// What goes over the network, said once, on every surface that sends.
+/// What goes over the network, said once, on every surface that sends. DRAFT
+/// like the consent copy: Ricki traces it to the code later. It must match
+/// [eng.buildNlRequest]: the sentence, the gym names, and the app's own block
+/// and equipment lists. Never workouts, dates, weights or body data.
 const String nlPrivacyLine =
-    'Only your sentence and exercise names are sent, never your workouts.';
+    'DRAFT: Your sentence, your gym names and the app\'s lists of blocks and '
+    'equipment are sent. Never your workouts.';
 
 /// The three example sentences under the box.
 const List<String> nlExamples = [
@@ -32,8 +36,9 @@ const String nlConsentDraftMarker =
 
 const String nlConsentTitle = 'Send sentences to the coach?';
 const String nlConsentBody =
-    'Placeholder: your sentence and exercise names go to an AI service to '
-    'work out the change. Your workouts and body data stay on this phone.';
+    'Placeholder: your sentence, your gym names and the app\'s lists of '
+    'blocks and equipment go to an AI service to work out the change. Your '
+    'workouts and body data stay on this phone.';
 
 BoxDecoration _card({Color border = SupremeColors.gym, Color? fill}) =>
     BoxDecoration(
@@ -99,6 +104,10 @@ class NlCoachCard extends StatelessWidget {
     required this.onSend,
     required this.onExample,
     this.revoke,
+    this.linked = true,
+    this.onLink,
+    this.onUnlink,
+    this.onUndoLast,
   });
   final TextEditingController controller;
   final VoidCallback onSend;
@@ -106,6 +115,14 @@ class NlCoachCard extends StatelessWidget {
 
   /// Shown once he has allowed sending; turns it off again.
   final VoidCallback? revoke;
+
+  /// A device token is stored. Without it Send is replaced by Link coach.
+  final bool linked;
+  final VoidCallback? onLink;
+  final VoidCallback? onUnlink;
+
+  /// The last Apply can still be taken back (also after a restart).
+  final VoidCallback? onUndoLast;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -149,12 +166,23 @@ class NlCoachCard extends StatelessWidget {
               alignment: Alignment.centerRight,
               child: ValueListenableBuilder<TextEditingValue>(
                 valueListenable: controller,
-                builder: (_, v, _) => NlButton(
-                  key: const Key('nl.send'),
-                  label: 'Send',
-                  filled: true,
-                  onTap: v.text.trim().isEmpty ? null : onSend,
-                ),
+                builder: (_, v, _) => linked
+                    ? NlButton(
+                        key: const Key('nl.send'),
+                        label: 'Send',
+                        filled: true,
+                        onTap:
+                            v.text.trim().isEmpty ||
+                                v.text.trim().runes.length > eng.nlMaxSentence
+                            ? null
+                            : onSend,
+                      )
+                    : NlButton(
+                        key: const Key('nl.link'),
+                        label: 'Link coach',
+                        filled: true,
+                        onTap: onLink,
+                      ),
               ),
             ),
           ],
@@ -201,15 +229,31 @@ class NlCoachCard extends StatelessWidget {
             ),
         ],
       ),
-      if (revoke != null) ...[
+      if (revoke != null || onUnlink != null || onUndoLast != null) ...[
         const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: NlButton(
-            key: const Key('nl.revoke'),
-            label: 'Stop sending sentences',
-            onTap: revoke,
-          ),
+        Wrap(
+          spacing: 10,
+          runSpacing: 8,
+          children: [
+            if (onUndoLast != null)
+              NlButton(
+                key: const Key('nl.undo.last'),
+                label: 'Undo last coach change',
+                onTap: onUndoLast,
+              ),
+            if (revoke != null)
+              NlButton(
+                key: const Key('nl.revoke'),
+                label: 'Stop sending sentences',
+                onTap: revoke,
+              ),
+            if (onUnlink != null)
+              NlButton(
+                key: const Key('nl.unlink'),
+                label: 'Unlink coach',
+                onTap: onUnlink,
+              ),
+          ],
         ),
       ],
     ],
@@ -773,6 +817,118 @@ class NlLoadingBody extends StatelessWidget {
         label: 'Cancel',
         onTap: onCancel,
       ),
+    ],
+  );
+}
+
+/// Linking this phone to the coach (Settings, "Link coach"): send the
+/// code word in Telegram, type the 6-digit code that comes back.
+enum NlLinkStage { idle, starting, waiting, code, confirming, failed }
+
+class NlLinkBody extends StatelessWidget {
+  const NlLinkBody({
+    super.key,
+    required this.stage,
+    required this.onStart,
+    required this.onConfirm,
+    required this.onClose,
+    required this.codeController,
+    this.nonce,
+    this.link,
+    this.message,
+  });
+  final NlLinkStage stage;
+  final String? nonce;
+  final String? link;
+  final String? message;
+  final TextEditingController codeController;
+  final VoidCallback onStart;
+  final VoidCallback onConfirm;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    key: const Key('nl.link.body'),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text('COACH', style: LedgerType.kicker(SupremeColors.gym)),
+      const SizedBox(height: 4),
+      Text('LINK THIS PHONE', style: LedgerType.title()),
+      const SizedBox(height: 12),
+      Text(
+        'Links this phone to your coach so it can read your sentences. The '
+        'key stays on this phone only. You can unlink any time.',
+        style: LitType.body(16, SupremeColors.ink900),
+      ),
+      const SizedBox(height: 16),
+      if (stage == NlLinkStage.idle || stage == NlLinkStage.failed)
+        NlButton(
+          key: const Key('nl.link.start'),
+          label: stage == NlLinkStage.failed ? 'Try again' : 'Start',
+          filled: true,
+          onTap: onStart,
+        ),
+      if (stage == NlLinkStage.starting)
+        const LinearProgressIndicator(key: Key('nl.link.progress')),
+      if (stage == NlLinkStage.waiting ||
+          stage == NlLinkStage.code ||
+          stage == NlLinkStage.confirming) ...[
+        Text(
+          'In Telegram, send this to the coach bot:',
+          style: LitType.body(15, SupremeColors.ink600),
+        ),
+        const SizedBox(height: 6),
+        SelectableText(
+          '/start $nonce',
+          key: const Key('nl.link.nonce'),
+          style: LitType.body(18, SupremeColors.ink900, FontWeight.w800),
+        ),
+        if (link != null) ...[
+          const SizedBox(height: 6),
+          SelectableText(
+            link!,
+            key: const Key('nl.link.url'),
+            style: LitType.body(14, SupremeColors.ink600),
+          ),
+        ],
+        const SizedBox(height: 14),
+      ],
+      if (stage == NlLinkStage.waiting)
+        Text(
+          'Waiting for Telegram...',
+          key: const Key('nl.link.waiting'),
+          style: LitType.body(15, SupremeColors.ink600),
+        ),
+      if (stage == NlLinkStage.code || stage == NlLinkStage.confirming) ...[
+        TextField(
+          key: const Key('nl.link.code'),
+          controller: codeController,
+          keyboardType: TextInputType.number,
+          maxLength: 6,
+          decoration: const InputDecoration(
+            labelText: '6-digit code from the bot',
+            counterText: '',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 10),
+        NlButton(
+          key: const Key('nl.link.confirm'),
+          label: 'Link',
+          filled: true,
+          onTap: stage == NlLinkStage.confirming ? null : onConfirm,
+        ),
+      ],
+      if (message != null) ...[
+        const SizedBox(height: 10),
+        Text(
+          message!,
+          key: const Key('nl.link.message'),
+          style: LitType.body(15, SupremeColors.ink900, FontWeight.w700),
+        ),
+      ],
+      const SizedBox(height: 14),
+      NlButton(key: const Key('nl.link.close'), label: 'Close', onTap: onClose),
     ],
   );
 }

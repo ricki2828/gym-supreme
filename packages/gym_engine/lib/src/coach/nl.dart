@@ -83,7 +83,8 @@ class NlCatalog {
 /// The request body. Throws [ArgumentError] on an empty or too long sentence.
 Map<String, Object?> buildNlRequest(String sentence, NlCatalog catalog) {
   final s = sentence.trim();
-  if (s.isEmpty || s.length > nlMaxSentence) {
+  // Code points, like the server's str length (an emoji is 2 UTF-16 units).
+  if (s.isEmpty || s.runes.length > nlMaxSentence) {
     throw ArgumentError('sentence must be 1..$nlMaxSentence characters');
   }
   return {'sentence': s, 'catalog': catalog.toJson()};
@@ -97,9 +98,13 @@ class NlOffline implements Exception {
   String toString() => 'NlOffline($why)';
 }
 
-/// POST /gym/edit. Returns the decoded JSON body; throws [NlOffline].
+/// POST /v1/gym/edit. Returns the decoded JSON body; throws [NlOffline].
 abstract interface class NlClient {
   Future<Object?> edit(Map<String, Object?> request);
+
+  /// Drops the request in flight (Cancel, or the screen closing). The pending
+  /// [edit] then throws [NlOffline]; nothing is retried.
+  void abort();
 }
 
 sealed class NlEdit {
@@ -200,6 +205,10 @@ class NlParsed {
   final int dropped;
 }
 
+/// Same rule as the server: letters, digits, space and ' & . - only, with at
+/// least one letter.
+final RegExp _gymNameOk = RegExp(r"^(?=.*[A-Za-z])[A-Za-z0-9 '&.-]+$");
+
 /// Validates the server's answer again on the phone. Unknown ops, blocks,
 /// gyms and items are dropped; minutes outside 5..60 drop that edit; a
 /// malformed body is an empty result (never a throw). An add_equipment for a
@@ -277,6 +286,7 @@ NlParsed parseNlResponse(Object? json, NlCatalog catalog) {
         final name = n is String ? n.trim() : '';
         if (name.isEmpty ||
             name.length > 40 ||
+            !_gymNameOk.hasMatch(name) ||
             items is! List ||
             gymNames.containsKey(name.toLowerCase())) {
           dropped++;
@@ -299,31 +309,141 @@ NlParsed parseNlResponse(Object? json, NlCatalog catalog) {
   return NlParsed(out, note, dropped);
 }
 
+/// Setting key: what the last Apply changed, so Undo survives a restart.
+const String nlUndoSettingKey = 'coach_nl_undo';
+
 /// What [applyNlEdits] changed, with the way back.
 class NlApplied {
-  NlApplied._(this.applied, this.skipped, this._undo);
+  NlApplied._(
+    this.applied,
+    this.skipped,
+    this.appliedEdits,
+    this._engine,
+    this._store,
+    this._ops,
+    this._at,
+  );
   final int applied;
 
   /// Edits that no longer applied (gym gone, already there).
   final int skipped;
-  final void Function() _undo;
+
+  /// The edits that really changed something, in order.
+  final List<NlEdit> appliedEdits;
+  final GymApi _engine;
+  final HistoryStore _store;
+  final List<Map<String, Object?>> _ops;
+  final int _at;
   bool _reverted = false;
 
-  /// Puts rotation and gyms back as they were. Idempotent.
+  /// Takes the changes back (only what is still as the coach left it) and
+  /// forgets the saved snapshot. Idempotent.
   void undo() {
     if (_reverted) return;
     _reverted = true;
-    _undo();
+    _revert(_engine, _store, _ops);
+    if (_savedAt(_store) == _at) _clearUndo(_store);
   }
 }
 
-/// Applies [edits] in order. Rotation and every touched gym are snapshotted
-/// first; [NlApplied.undo] restores them and deletes gyms it created.
-NlApplied applyNlEdits(GymApi engine, HistoryStore store, List<NlEdit> edits) {
-  final rotBefore = loadRotation(store);
-  final priorGyms = <String, Gym>{}; // id -> gym before the first touch
-  final created = <String>[];
-  var applied = 0;
+int? _savedAt(HistoryStore store) {
+  final raw = store.setting(nlUndoSettingKey);
+  if (raw == null) return null;
+  try {
+    final j = jsonDecode(raw);
+    return j is Map && j['at'] is int ? j['at'] as int : null;
+  } on FormatException {
+    return null;
+  }
+}
+
+void _clearUndo(HistoryStore store) =>
+    store.saveSetting(nlUndoSettingKey, 'null');
+
+List<Map<String, Object?>> _savedOps(HistoryStore store) {
+  final raw = store.setting(nlUndoSettingKey);
+  if (raw == null) return const [];
+  try {
+    final j = jsonDecode(raw);
+    final ops = j is Map ? j['ops'] : null;
+    if (ops is! List) return const [];
+    return [
+      for (final o in ops)
+        if (o is Map && o['t'] is String)
+          {for (final e in o.entries) e.key as String: e.value},
+    ];
+  } on FormatException {
+    return const [];
+  }
+}
+
+/// True when the last Apply can still be taken back (also after a restart).
+bool hasNlUndo(HistoryStore store) => _savedOps(store).isNotEmpty;
+
+/// Takes back the last Apply from its saved snapshot. Returns how many
+/// changes were undone; changes he has since altered himself are left.
+int undoLastNl(GymApi engine, HistoryStore store) {
+  final ops = _savedOps(store);
+  final n = _revert(engine, store, ops);
+  _clearUndo(store);
+  return n;
+}
+
+/// Inverse of [ops], newest first. Only touches what is still as the coach
+/// left it: a block still in the rotation, a kit item still manual with no
+/// weights, a gym with no workouts. One failing step never stops the rest.
+int _revert(GymApi engine, HistoryStore store, List<Map<String, Object?>> ops) {
+  var n = 0;
+  for (final o in ops.reversed) {
+    try {
+      switch (o['t']) {
+        case 'block':
+          final id = o['id'];
+          final rot = loadRotation(store);
+          if (id is String && rot.order.contains(id)) {
+            saveRotation(store, rot.remove(id));
+            n++;
+          }
+        case 'equip':
+          final g = o['gym'] is String ? engine.gym(o['gym'] as String) : null;
+          final item = o['item'];
+          final k = item is String ? g?.kit[item] : null;
+          if (g != null &&
+              k != null &&
+              k.source == KitSource.manual &&
+              k.weightsG.isEmpty) {
+            engine.saveGym(g.toggle(k.equipmentId));
+            n++;
+          }
+        case 'gym':
+          final id = o['gym'];
+          if (id is String &&
+              engine.gym(id) != null &&
+              !store.workouts().any((w) => w.gymId == id)) {
+            engine.deleteGym(id);
+            n++;
+          }
+      }
+    } on Object {
+      // Best effort: keep undoing the rest.
+    }
+  }
+  return n;
+}
+
+/// Applies [edits] in order, all or nothing: if anything throws, what was
+/// done so far is taken back and the error rethrown. On success the changes
+/// are saved as an Undo snapshot ([hasNlUndo], [undoLastNl]) so Undo works
+/// after a restart. [nowMs] is the app's clock.
+NlApplied applyNlEdits(
+  GymApi engine,
+  HistoryStore store,
+  List<NlEdit> edits, {
+  int Function()? nowMs,
+}) {
+  final now = (nowMs ?? () => DateTime.now().millisecondsSinceEpoch)();
+  final ops = <Map<String, Object?>>[];
+  final done = <NlEdit>[];
   var skipped = 0;
 
   Gym? byName(String name) {
@@ -333,53 +453,55 @@ NlApplied applyNlEdits(GymApi engine, HistoryStore store, List<NlEdit> edits) {
     return null;
   }
 
-  var rot = rotBefore;
-  var rotChanged = false;
-  for (final e in edits) {
-    switch (e) {
-      case NlUnsupported():
-        skipped++;
-      case NlAddBlock():
-        if (rot.order.contains(e.block)) {
+  try {
+    for (final e in edits) {
+      switch (e) {
+        case NlUnsupported():
           skipped++;
-        } else {
-          rot = rot.add(e.block);
-          rotChanged = true;
-          applied++;
-        }
-      case NlAddEquipment():
-        final g = byName(e.gym);
-        if (g == null || g.has(e.item)) {
-          skipped++;
-        } else {
-          if (!created.contains(g.id)) priorGyms.putIfAbsent(g.id, () => g);
-          engine.saveGym(g.toggle(e.item));
-          applied++;
-        }
-      case NlAddGym():
-        if (byName(e.name) != null) {
-          skipped++;
-        } else {
-          final g = Gym(
-            id: 'nl-${DateTime.now().microsecondsSinceEpoch}-${created.length}',
-            name: e.name,
-            createdAtMs: DateTime.now().millisecondsSinceEpoch,
-            kit: {for (final i in e.equipment) i: KitItem(equipmentId: i)},
-          );
-          engine.saveGym(g);
-          created.add(g.id);
-          applied++;
-        }
+        case NlAddBlock():
+          final rot = loadRotation(store);
+          if (rot.order.contains(e.block)) {
+            skipped++;
+          } else {
+            saveRotation(store, rot.add(e.block));
+            ops.add({'t': 'block', 'id': e.block});
+            done.add(e);
+          }
+        case NlAddEquipment():
+          final g = byName(e.gym);
+          if (g == null || g.has(e.item)) {
+            skipped++;
+          } else {
+            engine.saveGym(g.toggle(e.item));
+            ops.add({'t': 'equip', 'gym': g.id, 'item': e.item});
+            done.add(e);
+          }
+        case NlAddGym():
+          if (byName(e.name) != null) {
+            skipped++;
+          } else {
+            var id = 'nl-$now-${ops.length}';
+            for (var k = 2; engine.gym(id) != null; k++) {
+              id = 'nl-$now-${ops.length}-$k';
+            }
+            final g = Gym(
+              id: id,
+              name: e.name,
+              createdAtMs: now,
+              kit: {for (final i in e.equipment) i: KitItem(equipmentId: i)},
+            );
+            engine.saveGym(g);
+            ops.add({'t': 'gym', 'gym': g.id});
+            done.add(e);
+          }
+      }
     }
+    if (ops.isNotEmpty) {
+      store.saveSetting(nlUndoSettingKey, jsonEncode({'ops': ops, 'at': now}));
+    }
+  } on Object {
+    _revert(engine, store, ops);
+    rethrow;
   }
-  if (rotChanged) saveRotation(store, rot);
-  return NlApplied._(applied, skipped, () {
-    saveRotation(store, rotBefore);
-    for (final g in priorGyms.values) {
-      engine.saveGym(g);
-    }
-    for (final id in created) {
-      engine.deleteGym(id);
-    }
-  });
+  return NlApplied._(done.length, skipped, done, engine, store, ops, now);
 }

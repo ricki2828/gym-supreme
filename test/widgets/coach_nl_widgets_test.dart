@@ -105,6 +105,67 @@ void main() {
     });
   });
 
+  group('privacy copy', () {
+    test('says what is sent, and is marked DRAFT', () {
+      expect(nlPrivacyLine, startsWith('DRAFT'));
+      expect(nlPrivacyLine, contains('gym names'));
+      expect(nlPrivacyLine, contains('lists of blocks and equipment'));
+      expect(nlPrivacyLine, contains('Never your workouts'));
+      expect(nlConsentBody, contains('gym names'));
+      expect(nlConsentBody, contains('blocks and equipment'));
+    });
+  });
+
+  group('card link state', () {
+    testWidgets('unlinked: Link coach, no Send', (t) async {
+      var linked = 0;
+      await pump(
+        t,
+        NlCoachCard(
+          controller: TextEditingController(text: 'add core'),
+          linked: false,
+          onLink: () => linked++,
+          onSend: () {},
+          onExample: (_) {},
+        ),
+      );
+      expect(find.byKey(const Key('nl.send')), findsNothing);
+      await t.tap(find.byKey(const Key('nl.link')));
+      expect(linked, 1);
+    });
+
+    testWidgets('linked: Unlink and Undo last show only when given', (t) async {
+      var unlink = 0, undo = 0;
+      await pump(
+        t,
+        NlCoachCard(
+          controller: TextEditingController(),
+          onSend: () {},
+          onExample: (_) {},
+          onUnlink: () => unlink++,
+          onUndoLast: () => undo++,
+        ),
+      );
+      await t.tap(find.byKey(const Key('nl.unlink')));
+      await t.tap(find.byKey(const Key('nl.undo.last')));
+      expect([unlink, undo], [1, 1]);
+    });
+
+    testWidgets('Send stays off past 280 code points', (t) async {
+      var sent = 0;
+      await pump(
+        t,
+        NlCoachCard(
+          controller: TextEditingController(text: 'a' * 280),
+          onSend: () => sent++,
+          onExample: (_) {},
+        ),
+      );
+      await t.tap(find.byKey(const Key('nl.send')));
+      expect(sent, 1);
+    });
+  });
+
   group('preview', () {
     final edits = <eng.NlEdit>[
       const eng.NlAddBlock('core', day: 'Thursday', minutes: 15),
@@ -158,7 +219,7 @@ void main() {
         ),
       );
       expect(find.textContaining('not saved yet'), findsOneWidget);
-      expect(find.textContaining('never your workouts'), findsOneWidget);
+      expect(find.textContaining('Never your workouts'), findsOneWidget);
     });
   });
 

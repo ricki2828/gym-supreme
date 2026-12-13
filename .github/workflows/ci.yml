@@ -144,7 +144,7 @@ jobs:
         run: >
           flutter test --dart-define=GS_FEATURES=rotation,coach,coach_nl
           test/screens/coach_flow_test.dart test/widgets/coach_widgets_test.dart
-          test/widgets/coach_nl_widgets_test.dart test/screens/coach_nl_flow_test.dart test/screens/coach_nl_settings_test.dart
+          test/widgets/coach_nl_widgets_test.dart test/screens/coach_nl_flow_test.dart test/screens/coach_nl_settings_test.dart test/screens/coach_nl_link_test.dart
       - name: supreme_ui tests
         if: ${{ !cancelled() }}
         working-directory: packages/supreme_ui

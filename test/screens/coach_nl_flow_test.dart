@@ -19,6 +19,9 @@ class FakeNl implements eng.NlClient {
   Object? reply;
   Object? failWith;
   final List<Map<String, Object?>> seen = [];
+  int aborts = 0;
+  @override
+  void abort() => aborts++;
   @override
   Future<Object?> edit(Map<String, Object?> request) async {
     seen.add(request);
@@ -27,9 +30,23 @@ class FakeNl implements eng.NlClient {
   }
 }
 
+class FlakyStore extends eng.MemoryStore {
+  int failOn = -1;
+  int n = 0;
+  @override
+  void upsertGym(eng.Gym gym) {
+    n++;
+    if (n == failOn) throw StateError('disk full');
+    super.upsertGym(gym);
+  }
+}
+
 class SlowNl implements eng.NlClient {
   SlowNl(this.answer);
   final Future<Object?> answer;
+  int aborts = 0;
+  @override
+  void abort() => aborts++;
   @override
   Future<Object?> edit(Map<String, Object?> request) => answer;
 }
@@ -70,6 +87,7 @@ void main() {
     WidgetTester t,
     String sentence, {
     bool editor = false,
+    bool settle = true,
   }) async {
     phone(t);
     await t.pumpWidget(
@@ -82,7 +100,10 @@ void main() {
         ),
       ),
     );
-    await t.pumpAndSettle();
+    if (settle)
+      await t.pumpAndSettle();
+    else
+      await t.pump();
   }
 
   const good = {
@@ -101,6 +122,30 @@ void main() {
 
   testWidgets('request is the sentence and names only', (t) async {
     fake.reply = good;
+    final gymId = engine.gyms().single.id;
+    store.upsertWorkout(
+      eng.WorkoutRecord(
+        uuid: 'secret-workout-uuid',
+        gymId: gymId,
+        startedAtMs: 1700000000000,
+        tzOffsetMin: 0,
+        endedAtMs: 1700003600000,
+        sets: const [
+          eng.SetRecord(
+            setId: 'set-secret',
+            exerciseId: 'secret-exercise',
+            exerciseName: 'Secret Squat',
+            exercisePosition: 0,
+            setOrdinal: 1,
+            completion: eng.Completion.adjusted,
+            skipped: false,
+            kind: eng.SetKind.reps,
+            loadG: 123456,
+            reps: 7,
+          ),
+        ],
+      ),
+    );
     await pumpSession(t, 'add core to my rotation');
     final req = fake.seen.single;
     expect(req.keys.toSet(), {'sentence', 'catalog'});
@@ -110,6 +155,10 @@ void main() {
     expect(wire, isNot(contains('reps')));
     expect(wire, isNot(contains('weights_g')));
     expect(wire, isNot(contains('uuid')));
+    expect(wire, isNot(contains('secret')));
+    expect(wire, isNot(contains('Secret')));
+    expect(wire, isNot(contains('123456')));
+    expect(wire, isNot(contains('1700000')));
   });
 
   testWidgets('preview drops the unknown op; apply makes the edits; undo', (
@@ -248,11 +297,116 @@ void main() {
     expect(c2.loadRotation(store).order, isNot(contains('core')));
   });
 
-  testWidgets('429 says too many tries and opens the editor path', (t) async {
-    fake.failWith = const eng.NlOffline('status 429');
-    await pumpSession(t, 'add core');
-    expect(find.textContaining('Too many tries'), findsOneWidget);
-    expect(find.byKey(const Key('nl.editor')), findsOneWidget);
+  for (final c in <(String, String, String)>[
+    ('status 429', 'Coach is busy', 'nl.offline'),
+    ('status 503', 'Coach is busy', 'nl.offline'),
+    ('timeout', 'Coach is busy', 'nl.offline'),
+    ('status 404', 'Coach is not available', 'nl.offline'),
+    ('status 401', 'Coach is not available', 'nl.offline'),
+    ('unlinked', 'Coach is not available', 'nl.offline'),
+    ('status 422', 'Coach could not answer', 'nl.offline'),
+    ('status 302', 'Coach could not answer', 'nl.offline'),
+    ('SocketException', 'Coach is offline', 'nl.offline'),
+  ]) {
+    testWidgets('${c.$1}: "${c.$2}" and the editor path', (t) async {
+      fake.failWith = eng.NlOffline(c.$1);
+      await pumpSession(t, 'add core');
+      expect(find.text(c.$2), findsOneWidget);
+      expect(find.byKey(Key(c.$3)), findsOneWidget);
+      expect(find.byKey(const Key('nl.editor')), findsOneWidget);
+    });
+  }
+
+  testWidgets('Apply twice quickly applies once', (t) async {
+    fake.reply = good;
+    await pumpSession(t, 'do it');
+    await t.tap(find.byKey(const Key('nl.apply')));
+    await t.tap(find.byKey(const Key('nl.apply')));
+    await t.pumpAndSettle();
+    expect(persisted, 1);
+    expect(engine.gyms().where((g) => g.name == 'Garage gym'), hasLength(1));
+  });
+
+  testWidgets('the done card lists only what changed', (t) async {
+    fake.reply = {
+      'edits': [
+        {'op': 'add_block', 'block': 'core'},
+        {'op': 'add_equipment', 'gym': 'Condo gym', 'item': 'dumbbells'},
+      ],
+    };
+    await pumpSession(t, 'do it');
+    await t.tap(find.byKey(const Key('nl.apply')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Core block'), findsOneWidget);
+    expect(find.textContaining('Equipment at Condo gym'), findsNothing);
+    expect(find.textContaining('already there'), findsOneWidget);
+  });
+
+  testWidgets('a failing apply changes nothing and can be retried', (t) async {
+    final flaky = FlakyStore();
+    store = flaky;
+    engine = eng.GymEngine(
+      catalog: catalog,
+      store: store,
+      nowMs: () => 1000,
+      tzOffsetMin: () => 0,
+    );
+    engine.saveGym(engine.gymFromPreset('condo', name: 'Condo gym'));
+    deps = GymDeps(
+      engine: engine,
+      port: FlakyPort(),
+      catalog: catalog,
+      store: store,
+      nlClient: fake,
+    );
+    fake.reply = good;
+    await pumpSession(t, 'do it');
+    flaky.failOn = flaky.n + 2; // the equipment save succeeds, the gym throws
+    await t.tap(find.byKey(const Key('nl.apply')));
+    await t.pumpAndSettle();
+    expect(
+      find.byKey(const Key('nl.apply')),
+      findsOneWidget,
+      reason: 'still on the preview',
+    );
+    expect(c2.loadRotation(store).order, isNot(contains('core')));
+    expect(engine.gyms().map((g) => g.name), ['Condo gym']);
+    expect(engine.gyms().single.has('rower'), isFalse);
+    flaky.failOn = -1;
+    await t.tap(find.byKey(const Key('nl.apply')));
+    await t.pumpAndSettle();
+    expect(c2.loadRotation(store).order, contains('core'));
+  });
+
+  testWidgets('Cancel while waiting aborts the request', (t) async {
+    final gate = Completer<Object?>();
+    final slow = SlowNl(gate.future);
+    deps = GymDeps(
+      engine: engine,
+      port: FlakyPort(),
+      catalog: catalog,
+      store: store,
+      nlClient: slow,
+    );
+    await pumpSession(t, 'add core', settle: false);
+    await t.tap(find.byKey(const Key('nl.cancel.loading')));
+    await t.pumpAndSettle();
+    expect(slow.aborts, 1);
+  });
+
+  testWidgets('leaving the screen while waiting aborts the request', (t) async {
+    final gate = Completer<Object?>();
+    final slow = SlowNl(gate.future);
+    deps = GymDeps(
+      engine: engine,
+      port: FlakyPort(),
+      catalog: catalog,
+      store: store,
+      nlClient: slow,
+    );
+    await pumpSession(t, 'add core', settle: false);
+    await t.pumpWidget(const SizedBox.shrink());
+    expect(slow.aborts, 1);
   });
 
   testWidgets('no client at all is offline', (t) async {

@@ -10,6 +10,8 @@ import '../screens/notification_access.dart';
 import 'feature_flags.dart';
 import 'flavor.dart';
 import 'health_sync.dart';
+import 'nl_client.dart';
+import 'nl_link.dart' show NlLinkApi;
 import 'notifications.dart';
 import 'workout_port.dart';
 
@@ -30,6 +32,7 @@ class AppServices {
     this.notifications,
     this.host,
     this.health,
+    this.nl,
   });
 
   final eng.Catalog catalog;
@@ -65,6 +68,10 @@ class AppServices {
   /// Health Connect write (0.3 H1): only with the `health` flag and a real
   /// store (never on the temporary store of a pending restore).
   final HealthSync? health;
+
+  /// Sentence box (flag `coach_nl`): the client and the link flow. Null with
+  /// the flag off.
+  final ({eng.NlClient client, NlLinkApi link})? nl;
 
   /// WAL checkpoint plus the backup snapshot (plan 7, B6). Called on
   /// pause/hide and before export. Both return false when the db is busy;
@@ -230,5 +237,6 @@ Future<AppServices> bootstrap() async {
     health: Features.health && !pending
         ? HealthSync(api: HealthApi(), store: store)
         : null,
+    nl: pending ? null : nlForBuild(dir),
   );
 }
