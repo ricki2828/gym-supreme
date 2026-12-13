@@ -55,13 +55,16 @@ class _Btn extends StatelessWidget {
         child: Container(
           constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
           padding: const EdgeInsets.symmetric(horizontal: 22),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: LitType.body(
-              16,
-              filled ? SupremeColors.bgCard : SupremeColors.ink900,
-              FontWeight.w800,
+          // widthFactor: as wide as the label, not the whole row.
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              label,
+              style: LitType.body(
+                16,
+                filled ? SupremeColors.bgCard : SupremeColors.ink900,
+                FontWeight.w800,
+              ),
             ),
           ),
         ),

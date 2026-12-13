@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/theme/supreme_theme.dart';
 import 'package:gym_supreme/widgets/coach_widgets.dart';
+import 'package:gym_supreme/widgets/cut2/rotation_hero.dart';
 
+import '../screens/fixtures.dart' show pushPlan;
 import 'ledger_fixture.dart';
 
 /// The coach's three surfaces at 360 wide, text scale 1.0 and 1.3: the Today
@@ -108,6 +111,29 @@ void main() {
       onDone: () {},
       onUndo: () {},
     ),
-    height: 820,
+    height: 1100,
+  );
+
+  both(
+    'coach_today',
+    () => RotationHeroCard(
+      type: WorkoutType.push,
+      title: 'Push',
+      dayLine: 'ROTATION · DAY 1 OF 3',
+      muscleLine: 'Chest · Shoulders · Triceps',
+      plan: pushPlan,
+      gymName: 'Condo gym',
+      alternatives: const [('pull', 'Pull'), ('legs', 'Legs')],
+      onStart: () {},
+      onAlternative: (_) {},
+      onPickMuscles: () {},
+      coach: CoachChip(
+        title: '3 × 10 Cable crunch at the end, +6 min',
+        why: 'No direct core work in 3 weeks',
+        onAccept: () {},
+        onSkip: () {},
+      ),
+    ),
+    height: 1300,
   );
 }
