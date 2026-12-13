@@ -40,7 +40,9 @@ void main() {
       expect(req['sentence'], 'add core to my rotation');
       final wire = jsonEncode(req);
       expect(wire, contains('Condo gym'));
-      expect(wire, isNot(contains('weight')));
+      expect(wire, isNot(contains('reps')));
+      expect(wire, isNot(contains('uuid')));
+      expect(wire, isNot(contains('weights_g')));
     });
 
     test('empty and over 280 characters are refused', () {

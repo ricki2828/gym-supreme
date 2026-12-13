@@ -99,7 +99,8 @@ void main() {
     expect(req['sentence'], 'add core to my rotation');
     final wire = jsonEncode(req);
     expect(wire, contains('Condo gym'));
-    expect(wire, isNot(contains('weight')));
+    expect(wire, isNot(contains('reps')));
+    expect(wire, isNot(contains('weights_g')));
     expect(wire, isNot(contains('uuid')));
   });
 
@@ -221,8 +222,10 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.textContaining('Condo gym'));
     await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('nl.item.rower')));
     await t.tap(find.byKey(const Key('nl.item.rower')));
     await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('nl.save')));
     await t.tap(find.byKey(const Key('nl.save')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('nl.ed.review')));
@@ -238,6 +241,7 @@ void main() {
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('nl.gym.name')), 'condo GYM');
     await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('nl.save')));
     await t.tap(find.byKey(const Key('nl.save')));
     await t.pumpAndSettle();
     expect(
@@ -247,8 +251,10 @@ void main() {
     );
     await t.enterText(find.byKey(const Key('nl.gym.name')), 'Garage gym');
     await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('nl.item.dumbbells')));
     await t.tap(find.byKey(const Key('nl.item.dumbbells')));
     await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('nl.save')));
     await t.tap(find.byKey(const Key('nl.save')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('nl.ed.review')));

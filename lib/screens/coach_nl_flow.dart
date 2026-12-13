@@ -134,7 +134,7 @@ class _NlSessionScreenState extends State<NlSessionScreen> {
     if (st == null) return;
     final chosen = [
       for (var i = 0; i < _edits.length; i++)
-        if (true || _on[i]) _edits[i], // MUTATION CHECK (temporary)
+        if (_on[i]) _edits[i],
     ];
     try {
       final res = eng.applyNlEdits(widget.deps.engine, st, chosen);

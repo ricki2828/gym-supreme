@@ -35,13 +35,28 @@ class VoiceManifestTest {
     }
 
     @Test
+    fun `INTERNET exists only in the coach_nl manifests, wired only under the named flag (all does not turn it on)`() {
+        for (m in listOf("src/nl/AndroidManifest.xml", "src/voicenl/AndroidManifest.xml")) {
+            val text = src(m).readText().lines().filterNot { it.trimStart().startsWith("<!--") }.joinToString("\n")
+            assertTrue("$m declares INTERNET", text.contains("permission.INTERNET\""))
+        }
+        val g = src("build.gradle.kts").readText().lines().filterNot { it.trimStart().startsWith("//") }
+        val flag = g.single { it.contains("val nlManifest: Boolean") }
+        assertTrue("named only", flag.contains("\"coach_nl\" in gsFeaturesRaw"))
+        assertFalse("never through all", flag.contains("== \"all\""))
+        assertTrue(g.any { it.trimStart().startsWith("nlManifest ->") && it.contains("src/nl/AndroidManifest.xml") })
+        assertTrue(g.any { it.contains("voiceManifest && nlManifest ->") && it.contains("src/voicenl/AndroidManifest.xml") })
+    }
+
+    @Test
     fun `Gradle merges the voice manifest only under the voice flag, into dogfood only`() {
         val g = src("build.gradle.kts").readText()
         assertTrue(g.contains("val voiceManifest: Boolean"))
         val uses = g.lines().filter { it.contains("src/voice/AndroidManifest.xml") && !it.trimStart().startsWith("//") }
         assertEquals("one place wires the voice manifest", 1, uses.size)
-        val start = g.lines().indexOfFirst { it.contains("if (voiceManifest) {") }
-        assertTrue("under the voice flag", start >= 0)
+        assertTrue("selected only under the voice flag", g.lines().any { it.trimStart().startsWith("voiceManifest ->") && it.contains("src/voice/AndroidManifest.xml") })
+        val start = g.lines().indexOfFirst { it.contains("if (variantManifest != null) {") }
+        assertTrue("wired only when a variant manifest is selected", start >= 0)
         val block = g.lines().drop(start).takeWhile { !it.startsWith("    }") }.joinToString("\n")
         // The three dogfood variant source sets; never `play`, never a build type.
         for (v in listOf("dogfoodDebug", "dogfoodProfile", "dogfoodRelease")) assertTrue(v, block.contains("\"$v\""))
