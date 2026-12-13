@@ -77,10 +77,32 @@ void main() {
         ],
         'note': 'ok',
       }, c);
-      expect(p.edits, hasLength(2));
+      expect(p.edits, hasLength(3));
       expect((p.edits[1] as NlAddEquipment).gym, 'Condo gym');
-      expect(p.dropped, 5);
+      expect((p.edits[2] as NlUnsupported).what, 'plyo');
+      expect(p.appliable, hasLength(2));
+      expect(p.dropped, 4);
       expect(p.note, 'ok');
+    });
+
+    test('an unknown block is shown as unsupported, never applied', () {
+      final r = rig();
+      final p = parseNlResponse({
+        'edits': [
+          {'op': 'add_block', 'block': 'plyometrics'},
+          {'op': 'add_block', 'block': 'plyometrics'},
+          {'op': 'add_block', 'block': ''},
+          {'op': 'add_block', 'block': 'x' * 41},
+        ],
+      }, nlCat(r.engine));
+      expect(p.edits.single, isA<NlUnsupported>());
+      expect(p.edits.single.title, "Can't add plyometrics yet");
+      expect(p.appliable, isEmpty);
+      expect(p.dropped, 3);
+      final before = loadRotation(r.store).order;
+      final res = applyNlEdits(r.engine, r.store, p.edits);
+      expect(res.applied, 0);
+      expect(loadRotation(r.store).order, before);
     });
 
     test('minutes must be 5..60 (edit dropped otherwise)', () {

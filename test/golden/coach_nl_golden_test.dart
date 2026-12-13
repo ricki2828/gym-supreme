@@ -142,4 +142,27 @@ void main() {
     ),
     height: 1000,
   );
+
+  both(
+    'coach_nl_wait',
+    () => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        NlLoadingBody(onCancel: () {}),
+        const SizedBox(height: 24),
+        NlPreviewBody(
+          sentence: 'add plyos and core',
+          edits: const [
+            eng.NlUnsupported('plyometrics'),
+            eng.NlAddBlock('core'),
+          ],
+          enabled: const [false, true],
+          onToggle: (_, _) {},
+          onApply: () {},
+          onCancel: () {},
+        ),
+      ],
+    ),
+    height: 1300,
+  );
 }

@@ -12,14 +12,14 @@ import 'feature_flags.dart';
 const String nlBaseUrl = String.fromEnvironment('GS_NL_URL');
 const String nlToken = String.fromEnvironment('GS_NL_TOKEN');
 
-/// POST {base}/gym/edit with `Authorization: Bearer <token>`. Any failure
+/// POST {base}/v1/gym/edit with `Authorization: Bearer <token>`. Any failure
 /// (no network, timeout, non-200, unreadable body) is [eng.NlOffline]. The
 /// body is exactly what [eng.buildNlRequest] made: the sentence and names.
 class HttpNlClient implements eng.NlClient {
   HttpNlClient({
     required this.baseUrl,
     required this.token,
-    this.timeout = const Duration(seconds: 20),
+    this.timeout = const Duration(seconds: 45),
   });
   final String baseUrl;
   final String token;
@@ -27,10 +27,26 @@ class HttpNlClient implements eng.NlClient {
 
   @override
   Future<Object?> edit(Map<String, Object?> request) async {
-    final client = HttpClient()..connectionTimeout = timeout;
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 10);
+    try {
+      return await _post(client, request).timeout(timeout);
+    } on eng.NlOffline {
+      rethrow;
+    } on Object catch (e) {
+      throw eng.NlOffline(e.runtimeType.toString());
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  /// The server can take ~35 s (claude-cli backend), so [timeout] covers the
+  /// whole call and is longer than that. Any non-200 (401, 404 gate off or
+  /// not allowed, 422, 429 rate limit, 5xx) is [eng.NlOffline] with its code.
+  Future<Object?> _post(HttpClient client, Map<String, Object?> request) async {
     try {
       final uri = Uri.parse(
-        '${baseUrl.replaceAll(RegExp(r'/+$'), '')}/gym/edit',
+        '${baseUrl.replaceAll(RegExp(r'/+$'), '')}/v1/gym/edit',
       );
       if (uri.scheme != 'https') throw const eng.NlOffline('https only');
       final req = await client.postUrl(uri).timeout(timeout);

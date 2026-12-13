@@ -78,6 +78,8 @@ class _NlSessionScreenState extends State<NlSessionScreen> {
   List<bool> _on = const [];
   String? _note;
   int _dropped = 0;
+  List<String> _unsupported = const [];
+  bool _offlineIsLimit = false;
   String _said = '';
   eng.NlApplied? _applied;
   List<String> _doneLines = const [];
@@ -98,7 +100,10 @@ class _NlSessionScreenState extends State<NlSessionScreen> {
   }
 
   Future<void> _ask() async {
-    setState(() => _phase = _Phase.loading);
+    setState(() {
+      _phase = _Phase.loading;
+      _offlineIsLimit = false;
+    });
     final client = widget.deps.nlClient;
     if (client == null) {
       setState(() => _phase = _Phase.offline);
@@ -108,8 +113,13 @@ class _NlSessionScreenState extends State<NlSessionScreen> {
     Object? body;
     try {
       body = await client.edit(eng.buildNlRequest(widget.sentence, cat));
-    } on eng.NlOffline {
-      if (mounted) setState(() => _phase = _Phase.offline);
+    } on eng.NlOffline catch (e) {
+      if (mounted) {
+        setState(() {
+          _offlineIsLimit = e.why == 'status 429';
+          _phase = _Phase.offline;
+        });
+      }
       return;
     } on Object {
       if (mounted) setState(() => _phase = _Phase.failed);
@@ -119,10 +129,14 @@ class _NlSessionScreenState extends State<NlSessionScreen> {
     final p = eng.parseNlResponse(body, cat);
     setState(() {
       _edits = p.edits;
-      _on = [for (final _ in p.edits) true];
+      _on = [for (final e in p.edits) e is! eng.NlUnsupported];
       _note = p.note;
       _dropped = p.dropped;
-      _phase = p.edits.isEmpty ? _Phase.nothing : _Phase.preview;
+      _phase = p.appliable.isEmpty ? _Phase.nothing : _Phase.preview;
+      _unsupported = [
+        for (final e in p.edits)
+          if (e is eng.NlUnsupported) e.what,
+      ];
     });
   }
 
@@ -134,7 +148,7 @@ class _NlSessionScreenState extends State<NlSessionScreen> {
     if (st == null) return;
     final chosen = [
       for (var i = 0; i < _edits.length; i++)
-        if (_on[i]) _edits[i],
+        if (_on[i] && _edits[i] is! eng.NlUnsupported) _edits[i],
     ];
     try {
       final res = eng.applyNlEdits(widget.deps.engine, st, chosen);
@@ -305,15 +319,17 @@ class _NlSessionScreenState extends State<NlSessionScreen> {
   @override
   Widget build(BuildContext context) {
     final body = switch (_phase) {
-      _Phase.loading => const Center(
-        child: CircularProgressIndicator(key: Key('nl.loading')),
+      _Phase.loading => NlLoadingBody(
+        onCancel: () => Navigator.of(context).pop(),
       ),
       _Phase.offline || _Phase.failed => NlOfflineCard(
         title: _phase == _Phase.offline
             ? 'Coach is offline'
             : 'Coach could not answer',
         message: _phase == _Phase.offline
-            ? 'No connection. Use the editor instead.'
+            ? (_offlineIsLimit
+                  ? 'Too many tries for now. Use the editor instead.'
+                  : 'No connection. Use the editor instead.')
             : 'Something went wrong. Use the editor, or try again.',
         onEditor: () => setState(() => _phase = _Phase.editor),
         onRetry: _ask,

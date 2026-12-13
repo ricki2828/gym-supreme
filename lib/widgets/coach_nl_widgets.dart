@@ -307,7 +307,11 @@ class NlPreviewBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final on = enabled.where((e) => e).length;
+    final can = edits.where((e) => e is! eng.NlUnsupported).length;
+    final on = [
+      for (var i = 0; i < edits.length; i++)
+        if (edits[i] is! eng.NlUnsupported && enabled[i]) i,
+    ].length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -356,7 +360,7 @@ class NlPreviewBody extends StatelessWidget {
                                 edits[i].title,
                                 style: LitType.body(
                                   17,
-                                  enabled[i]
+                                  enabled[i] && edits[i] is! eng.NlUnsupported
                                       ? SupremeColors.ink900
                                       : SupremeColors.ink600,
                                   FontWeight.w800,
@@ -370,11 +374,12 @@ class NlPreviewBody extends StatelessWidget {
                             ],
                           ),
                         ),
-                        Switch(
-                          key: Key('nl.toggle.$i'),
-                          value: enabled[i],
-                          onChanged: (v) => onToggle(i, v),
-                        ),
+                        if (edits[i] is! eng.NlUnsupported)
+                          Switch(
+                            key: Key('nl.toggle.$i'),
+                            value: enabled[i],
+                            onChanged: (v) => onToggle(i, v),
+                          ),
                       ],
                     ),
                   ),
@@ -407,7 +412,7 @@ class NlPreviewBody extends StatelessWidget {
           children: [
             NlButton(
               key: const Key('nl.apply'),
-              label: on == edits.length ? 'Apply all' : 'Apply $on',
+              label: on == can ? 'Apply all' : 'Apply $on',
               filled: true,
               onTap: on == 0 ? null : onApply,
             ),
@@ -734,6 +739,36 @@ class NlChecklistBody extends StatelessWidget {
             onTap: onCancel,
           ),
         ],
+      ),
+    ],
+  );
+}
+
+/// Waiting for the server (it can take up to ~35 s): progress and a way out.
+class NlLoadingBody extends StatelessWidget {
+  const NlLoadingBody({super.key, required this.onCancel});
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    key: const Key('nl.loading'),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text('COACH', style: LedgerType.kicker(SupremeColors.gym)),
+      const SizedBox(height: 4),
+      Text('WORKING IT OUT', style: LedgerType.title()),
+      const SizedBox(height: 16),
+      const LinearProgressIndicator(),
+      const SizedBox(height: 12),
+      Text(
+        'This can take up to 40 seconds.',
+        style: LitType.body(15, SupremeColors.ink600),
+      ),
+      const SizedBox(height: 16),
+      NlButton(
+        key: const Key('nl.cancel.loading'),
+        label: 'Cancel',
+        onTap: onCancel,
       ),
     ],
   );

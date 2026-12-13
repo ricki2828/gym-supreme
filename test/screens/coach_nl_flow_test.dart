@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -24,6 +25,13 @@ class FakeNl implements eng.NlClient {
     if (failWith != null) throw failWith!;
     return reply;
   }
+}
+
+class SlowNl implements eng.NlClient {
+  SlowNl(this.answer);
+  final Future<Object?> answer;
+  @override
+  Future<Object?> edit(Map<String, Object?> request) => answer;
 }
 
 void main() {
@@ -158,6 +166,8 @@ void main() {
     };
     await pumpSession(t, 'add plyos');
     expect(find.text('Nothing to change'), findsOneWidget);
+    expect(find.textContaining("Can't add plyo yet."), findsOneWidget);
+    expect(find.textContaining('I do not know plyo'), findsOneWidget);
     expect(find.byKey(const Key('nl.editor')), findsOneWidget);
   });
 
@@ -176,6 +186,74 @@ void main() {
       expect(find.byKey(const Key('nl.ed.gym')), findsOneWidget);
     });
   }
+
+  testWidgets('a mixed answer lists the unsupported block without a switch', (
+    t,
+  ) async {
+    fake.reply = {
+      'edits': [
+        {'op': 'add_block', 'block': 'plyometrics', 'day': 'Thursday'},
+        {'op': 'add_block', 'block': 'core'},
+      ],
+    };
+    await pumpSession(t, 'add plyos and core');
+    expect(find.text("Can't add plyometrics yet"), findsOneWidget);
+    expect(find.byKey(const Key('nl.toggle.0')), findsNothing);
+    expect(find.byKey(const Key('nl.toggle.1')), findsOneWidget);
+    expect(find.text('Apply all'), findsOneWidget);
+    await t.tap(find.byKey(const Key('nl.apply')));
+    await t.pumpAndSettle();
+    expect(c2.loadRotation(store).order, contains('core'));
+    expect(c2.loadRotation(store).order, isNot(contains('plyometrics')));
+  });
+
+  testWidgets('waiting shows progress and Cancel leaves without applying', (
+    t,
+  ) async {
+    final gate = Completer<Object?>();
+    deps = GymDeps(
+      engine: engine,
+      port: FlakyPort(),
+      catalog: catalog,
+      store: store,
+      nlClient: SlowNl(gate.future),
+    );
+    phone(t);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: gymAppTheme(),
+        home: Builder(
+          builder: (ctx) => TextButton(
+            key: const Key('open'),
+            onPressed: () => Navigator.of(ctx).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    NlSessionScreen(deps: deps, sentence: 'add core'),
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.byKey(const Key('open')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('nl.loading')), findsOneWidget);
+    await t.tap(find.byKey(const Key('nl.cancel.loading')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('nl.loading')), findsNothing);
+    gate.complete(good); // a late answer after Cancel changes nothing
+    await t.pumpAndSettle();
+    expect(c2.loadRotation(store).order, isNot(contains('core')));
+  });
+
+  testWidgets('429 says too many tries and opens the editor path', (t) async {
+    fake.failWith = const eng.NlOffline('status 429');
+    await pumpSession(t, 'add core');
+    expect(find.textContaining('Too many tries'), findsOneWidget);
+    expect(find.byKey(const Key('nl.editor')), findsOneWidget);
+  });
 
   testWidgets('no client at all is offline', (t) async {
     deps = GymDeps(

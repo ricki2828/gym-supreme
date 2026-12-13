@@ -137,6 +137,20 @@ class NlAddBlock extends NlEdit {
   };
 }
 
+/// A block the server named that this app cannot hold (rotation types are
+/// push, pull, legs, core). Shown in the preview as "Can't add ... yet",
+/// never applied, never dropped silently.
+class NlUnsupported extends NlEdit {
+  const NlUnsupported(this.what);
+  final String what;
+  @override
+  String get title => "Can't add $what yet";
+  @override
+  String? get detail => 'Not supported in this version';
+  @override
+  Map<String, Object?> toJson() => {'op': 'unsupported', 'what': what};
+}
+
 class NlAddEquipment extends NlEdit {
   const NlAddEquipment(this.gym, this.item, {this.itemName});
   final String gym;
@@ -174,6 +188,12 @@ class NlAddGym extends NlEdit {
 class NlParsed {
   const NlParsed(this.edits, this.note, this.dropped);
   final List<NlEdit> edits;
+
+  /// Edits that can be applied (everything except [NlUnsupported]).
+  List<NlEdit> get appliable => [
+    for (final e in edits)
+      if (e is! NlUnsupported) e,
+  ];
   final String? note;
 
   /// Edits (or items) thrown away as invalid. Shown, never silent.
@@ -215,7 +235,17 @@ NlParsed parseNlResponse(Object? json, NlCatalog catalog) {
         final b = e['block'];
         final d = e['day'];
         final m = e['minutes'];
-        if (b is! String || !blocks.contains(b)) {
+        if (b is String &&
+            !blocks.contains(b) &&
+            b.trim().isNotEmpty &&
+            b.trim().length <= 40) {
+          final w = b.trim();
+          if (out.any((x) => x is NlUnsupported && x.what == w)) {
+            dropped++;
+          } else {
+            out.add(NlUnsupported(w));
+          }
+        } else if (b is! String || !blocks.contains(b)) {
           dropped++;
         } else if (d != null &&
             (d is! String || d.trim().isEmpty || d.length > 16)) {
@@ -307,6 +337,8 @@ NlApplied applyNlEdits(GymApi engine, HistoryStore store, List<NlEdit> edits) {
   var rotChanged = false;
   for (final e in edits) {
     switch (e) {
+      case NlUnsupported():
+        skipped++;
       case NlAddBlock():
         if (rot.order.contains(e.block)) {
           skipped++;
