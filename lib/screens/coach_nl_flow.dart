@@ -336,8 +336,10 @@ class _NlSessionScreenState extends State<NlSessionScreen> {
       ),
       _Phase.nothing => NlOfflineCard(
         title: 'Nothing to change',
-        message:
-            _note ?? 'I could not turn that into a change. Use the editor.',
+        message: [
+          for (final w in _unsupported) "Can't add $w yet.",
+          _note ?? 'I could not turn that into a change. Use the editor.',
+        ].join(' '),
         onEditor: () => setState(() => _phase = _Phase.editor),
         onRetry: _ask,
       ),
