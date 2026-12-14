@@ -94,13 +94,11 @@ jobs:
       - run: tools/secret_scan.sh
 
   flutter:
-    name: analyze + test (app, supreme_ui, gym_engine)
+    name: analyze + packages (supreme_ui, supreme_visuals, gym_engine)
     needs: changes
     if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -134,29 +132,6 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: packages/gym_engine
         run: dart test
-      - name: App tests
-        if: ${{ !cancelled() }}
-        run: flutter test
-      - name: App tests with every cut-2 feature ON (GS_FEATURES=all; goldens excluded, they are drawn flags-off)
-        if: ${{ !cancelled() }}
-        # Flagged code must not rot while its flag is off in a release (review 0.1.1, item 5c).
-        run: flutter test --dart-define=GS_FEATURES=all test/app test/screens test/cut2
-      - name: App tests with the zones set screen too (explicit list; `all` only works as the whole string, so `all,zones` would mean zones only)
-        if: ${{ !cancelled() }}
-        # The live flows tap Finish / Pause / Swap through the zones layout; the rest of test/screens
-        # does not touch the set screen.
-        run: >
-          flutter test --dart-define=GS_FEATURES=timers,ghost,rotation,plates,lockdone,health,program,planner,sessionlog,zones test/app
-          test/screens/flows_test.dart test/screens/discard_test.dart test/screens/lockscreen_adopt_test.dart
-          test/screens/live_screen_test.dart test/screens/live_zones_test.dart
-          test/screens/notification_access_test.dart test/screens/whats_next_test.dart
-          test/screens/ui_bugs_batch1_test.dart test/screens/small_screen_live_test.dart
-      - name: App tests with the on-device coach on (opt-in flag; `all` does not turn it on, it adds a card to Today and a row to Progress)
-        if: ${{ !cancelled() }}
-        run: >
-          flutter test --dart-define=GS_FEATURES=rotation,coach,coach_nl
-          test/screens/coach_flow_test.dart test/widgets/coach_widgets_test.dart
-          test/widgets/coach_nl_widgets_test.dart test/screens/coach_nl_flow_test.dart test/screens/coach_nl_settings_test.dart test/screens/coach_nl_link_test.dart
       - name: supreme_ui tests
         if: ${{ !cancelled() }}
         working-directory: packages/supreme_ui
@@ -178,15 +153,62 @@ jobs:
           if [ "$count" -eq 0 ]; then echo "::error::no Kotlin contract fixtures in $kotlin"; exit 1; fi
           diff -r "$kotlin" "$dart"
           echo "contract fixtures: $count files, identical both ways"
+
+  app-tests:
+    # App tests sharded over 3 runners (card b_e464b04f84fe B1): default+goldens, GS_FEATURES=all,
+    # and zones+coach variants run in parallel. Only `default` renders/publishes changed goldens.
+    name: app tests (${{ matrix.suite }})
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [default, flags-all, flags-variants]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - name: App tests (default flags + goldens)
+        if: ${{ matrix.suite == 'default' }}
+        run: flutter test
+      - name: App tests with every cut-2 feature ON (GS_FEATURES=all; goldens excluded, they are drawn flags-off)
+        if: ${{ matrix.suite == 'flags-all' }}
+        # Flagged code must not rot while its flag is off in a release (review 0.1.1, item 5c).
+        run: flutter test --dart-define=GS_FEATURES=all test/app test/screens test/cut2
+      - name: App tests with the zones set screen too (explicit list; `all` only works as the whole string, so `all,zones` would mean zones only)
+        if: ${{ matrix.suite == 'flags-variants' && !cancelled() }}
+        # The live flows tap Finish / Pause / Swap through the zones layout; the rest of test/screens
+        # does not touch the set screen.
+        run: >
+          flutter test --dart-define=GS_FEATURES=timers,ghost,rotation,plates,lockdone,health,program,planner,sessionlog,zones test/app
+          test/screens/flows_test.dart test/screens/discard_test.dart test/screens/lockscreen_adopt_test.dart
+          test/screens/live_screen_test.dart test/screens/live_zones_test.dart
+          test/screens/notification_access_test.dart test/screens/whats_next_test.dart
+          test/screens/ui_bugs_batch1_test.dart test/screens/small_screen_live_test.dart
+      - name: App tests with the on-device coach on (opt-in flag; `all` does not turn it on, it adds a card to Today and a row to Progress)
+        if: ${{ matrix.suite == 'flags-variants' && !cancelled() }}
+        run: >
+          flutter test --dart-define=GS_FEATURES=rotation,coach,coach_nl
+          test/screens/coach_flow_test.dart test/widgets/coach_widgets_test.dart
+          test/widgets/coach_nl_widgets_test.dart test/screens/coach_nl_flow_test.dart test/screens/coach_nl_settings_test.dart test/screens/coach_nl_link_test.dart
       # Goldens: the Linux runner is the reference renderer (the aarch64 host cannot match it).
       # When a golden test fails, the fresh PNGs are published to a short-lived release.
       - name: Render goldens on failure
-        if: ${{ failure() }}
+        if: ${{ failure() && matrix.suite == 'default' }}
         continue-on-error: true
         run: |
           if [ -d test/golden ]; then mkdir -p test/golden/goldens && flutter test --update-goldens test/golden; fi
       - name: Publish changed goldens to a release
-        if: ${{ failure() }}
+        if: ${{ failure() && matrix.suite == 'default' }}
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
@@ -600,7 +622,7 @@ jobs:
     # expected jobs were skipped (docs-only skips code jobs; routine PR pushes skip heavy APK and
     # emulator jobs); a failed or cancelled job always fails it.
     name: ci-gate
-    needs: [changes, secret-scan, flutter, core, build-apk, build-dogfood, manifest-combos, emulator, ui-e2e]
+    needs: [changes, secret-scan, flutter, app-tests, core, build-apk, build-dogfood, manifest-combos, emulator, ui-e2e]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
