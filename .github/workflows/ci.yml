@@ -11,14 +11,17 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   schedule:
     - cron: '0 3 * * *'
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
-  # Main runs are never cancelled mid-run, but a newer queued main run replaces a pending one,
-  # so not every main sha gets an APK. dogfood-latest always tracks the newest finished main.
+  # Nightly uses its own group so it never collides with main pushes; unrelated label events get
+  # their own group so adding a label cannot cancel a live PR run.
+  group: ci-${{ github.event_name == 'schedule' && 'nightly' || github.ref }}-${{ (github.event.action == 'labeled' && github.event.label.name != 'full-ci') && 'label' || 'run' }}
+  # Main and nightly runs are never cancelled mid-run, but a newer queued main run replaces a
+  # pending one, so not every main sha gets an APK. dogfood-latest tracks the newest tested main.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -42,6 +45,7 @@ env:
 jobs:
   changes:
     name: which paths changed
+    if: ${{ !(github.event.action == 'labeled' && github.event.label.name != 'full-ci') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -85,6 +89,7 @@ jobs:
 
   secret-scan:
     name: secret scan (public repo)
+    if: ${{ !(github.event.action == 'labeled' && github.event.label.name != 'full-ci') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -290,6 +295,7 @@ jobs:
     timeout-minutes: 40
     outputs:
       has_prev: ${{ steps.prev.outputs.has_prev }}
+      publish: ${{ steps.prev.outputs.publish }}
     steps:
       - uses: actions/checkout@v4
       - name: Effective GS_FEATURES (pull requests add lockdone + timers + health; main keeps the repo variable)
@@ -398,28 +404,19 @@ jobs:
             exit 0
           fi
           echo "has_prev=true" >> "$GITHUB_OUTPUT"
-      - name: Publish APKs (this run's release for the emulators; main also to dogfood-latest)
+      - name: Publish APKs (this run's release for the emulators; dogfood-latest publishes after emulators pass)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha7="${GITHUB_SHA::7}"
           out=build/app/outputs/flutter-apk
-          cp $out/app-arm64-v8a-dogfood-release.apk "$out/gym-supreme-dogfood-$sha7-arm64.apk"
-          cp $out/app-x86_64-dogfood-release.apk "$out/gym-supreme-dogfood-$sha7-x64.apk"
           files=("$out/app-x86_64-dogfood-release.apk")
           # The arm64 phone APK in this run's release too, so a pull-request build (e.g. a release PR
-          # that adds a flag through tools/ci_features.sh) can be shipped. Named by the PR head sha.
+          # that adds a flag through tools/ci_features.sh) or publish-dogfood can consume it.
           head7="${{ github.event.pull_request.head.sha || github.sha }}"; head7="${head7::7}"
           cp $out/app-arm64-v8a-dogfood-release.apk "$out/gym-supreme-dogfood-$head7-arm64.apk"
           files+=("$out/gym-supreme-dogfood-$head7-arm64.apk")
           [ -f prev-x86_64-dogfood.apk ] && files+=(prev-x86_64-dogfood.apk)
           tools/ci_release.sh put "ci-apk-${{ github.run_id }}" "ci apks ${{ github.run_id }}" "Dogfood APKs, run ${{ github.run_id }}, sha ${{ github.sha }}. Deleted after 2 days." "${files[@]}"
-          # The fetch step sets publish=false when dogfood-latest is already newer than this build.
-          # A manual dispatch on main publishes too: a docs-only push skips the build, so a
-          # dispatch is how a release build is made after one (0.3.0, 24-Nov).
-          if { [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; } && [ "${{ github.ref }}" = "refs/heads/main" ] && [ "${{ steps.prev.outputs.publish }}" != "false" ]; then
-            tools/ci_release.sh put dogfood-latest "Dogfood APK $sha7" "Latest dogfood build from main. sha ${{ github.sha }}, CI run ${{ github.run_id }}. arm64 for the phone, x64 for the emulators; replaced on every main push." --replace-assets "$out/gym-supreme-dogfood-$sha7-arm64.apk" "$out/gym-supreme-dogfood-$sha7-x64.apk"
-          fi
 
   manifest-combos:
     # The merged-manifest permission gate on every flag combination that decides the manifest
@@ -601,9 +598,31 @@ jobs:
           disable-animations: true
           script: BUILD_SHA=${{ github.sha }} tools/ui_e2e.sh emulator-5554
 
+  publish-dogfood:
+    # Updates rolling prerelease `dogfood-latest` ONLY after build-dogfood, all 4 emulator APIs,
+    # and ui-e2e pass on main (never on PRs or nightly schedule, and never if dogfood-latest is
+    # already newer).
+    name: publish dogfood-latest (after emulators pass)
+    needs: [build-dogfood, emulator, ui-e2e]
+    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.build-dogfood.result == 'success' && needs.emulator.result == 'success' && needs.ui-e2e.result == 'success' && needs.build-dogfood.outputs.publish != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download verified APKs and update dogfood-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha7="${GITHUB_SHA::7}"
+          tools/ci_release.sh get "ci-apk-${{ github.run_id }}" apk
+          cp "apk/app-x86_64-dogfood-release.apk" "apk/gym-supreme-dogfood-$sha7-x64.apk"
+          tools/ci_release.sh put dogfood-latest "Dogfood APK $sha7" "Latest dogfood build from main. sha ${{ github.sha }}, CI run ${{ github.run_id }}. arm64 for the phone, x64 for the emulators; published after emulator + ui-e2e pass." --replace-assets "apk/gym-supreme-dogfood-$sha7-arm64.apk" "apk/gym-supreme-dogfood-$sha7-x64.apk"
+
   artifact-cleanup:
     name: trim old CI releases
-    needs: [build-dogfood, emulator]
+    needs: [build-dogfood, emulator, ui-e2e, publish-dogfood]
     if: ${{ always() && !cancelled() && needs.build-dogfood.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -620,10 +639,11 @@ jobs:
   ci-gate:
     # The one required status check. Passes only when every expected job succeeded and only
     # expected jobs were skipped (docs-only skips code jobs; routine PR pushes skip heavy APK and
-    # emulator jobs); a failed or cancelled job always fails it.
+    # emulator jobs); a failed or cancelled job always fails it. Skips unrelated label events so
+    # adding a non-full-ci label cannot overwrite an existing check on the commit.
     name: ci-gate
     needs: [changes, secret-scan, flutter, app-tests, core, build-apk, build-dogfood, manifest-combos, emulator, ui-e2e]
-    if: ${{ always() }}
+    if: ${{ always() && !(github.event.action == 'labeled' && github.event.label.name != 'full-ci') }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
