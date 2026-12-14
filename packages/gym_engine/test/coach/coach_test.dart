@@ -263,6 +263,15 @@ void main() {
         week(i, legs: legs[i], workouts: workouts),
     ];
 
+    test('a lane outside his rotation is not offered', () {
+      final w = weeks([4, 5, 6, 12, 12]);
+      expect(laneBalanceSuggestion(weekly: w, types: {'push', 'pull'}), isNull);
+      expect(
+        laneBalanceSuggestion(weekly: w, types: {'legs', 'push'})?.id,
+        'extra_set:legs',
+      );
+    });
+
     test('legs behind in 3 of 4 full weeks: proposes a leg set', () {
       // 4 full weeks + the week still going (never judged).
       final s = laneBalanceSuggestion(weekly: weeks([4, 5, 6, 12, 12]))!;
@@ -352,6 +361,26 @@ void main() {
       expect(q.estimatedMinutes, greaterThan(p.estimatedMinutes));
       expect(q.typeId, 'legs');
       expect(p.items.first.sets.length, 3, reason: 'the old plan is untouched');
+    });
+
+    test('planWithoutExtraSet takes exactly that set back', () {
+      final p = plan('legs', [item('barbell-squat'), item('x')]);
+      final back = planWithoutExtraSet(planWithExtraSet(p));
+      expect(back.items.first.sets.length, 3);
+      expect(back.estimatedMinutes, p.estimatedMinutes);
+      // A lead lift with one working set keeps it.
+      final one = plan('legs', [item('barbell-squat', sets: 1)]);
+      expect(identical(planWithoutExtraSet(one), one), isTrue);
+    });
+
+    test('planWithoutExtraSet(exerciseId) never touches another lift', () {
+      final p = plan('legs', [item('barbell-squat'), item('x')]);
+      final grown = planWithExtraSet(p);
+      // Squat is gone (he removed it); x is the lead now and has 3 sets.
+      final moved = planWithout(grown, 'barbell-squat');
+      final back = planWithoutExtraSet(moved, exerciseId: 'barbell-squat');
+      expect(identical(back, moved), isTrue);
+      expect(back.items.single.sets.length, 3);
     });
 
     test('a timed lead lift is skipped', () {
@@ -447,7 +476,7 @@ void main() {
       expect(dayB, dayA + 1);
       expect(s.hiddenToday('core_finisher', dayB), isFalse);
       expect(s.chipSpentToday(dayB), isFalse);
-      final pruned = s.pruned(workouts: const [], day: dayB);
+      final pruned = s.pruned(workouts: const [], day: dayB, nowMs: now);
       expect(pruned.dismissedDay, isEmpty);
       expect(pruned.chipDay, isNull);
     });
@@ -461,14 +490,60 @@ void main() {
         final before = workout(now - day, [
           done('barbell-squat'),
         ], type: 'legs');
-        expect(s.pruned(workouts: [before], day: 5).accepted.length, 2);
+        expect(
+          s.pruned(workouts: [before], day: 5, nowMs: now).accepted.length,
+          2,
+        );
         final push = workout(now + day, [done('barbell-squat')], type: 'push');
-        final afterPush = s.pruned(workouts: [push], day: 5);
+        final afterPush = s.pruned(workouts: [push], day: 5, nowMs: now);
         expect(afterPush.accepted.map((e) => e.id), ['extra_set:legs']);
         final legs = workout(now + day, [done('barbell-squat')], type: 'legs');
-        expect(s.pruned(workouts: [legs], day: 5).accepted, isEmpty);
+        expect(
+          s.pruned(workouts: [legs], day: 5, nowMs: now).accepted,
+          isEmpty,
+        );
       },
     );
+
+    test('an Engine or mixed session never got the finisher: it stays', () {
+      final s = CoachState.empty.accept(finisher, nowMs: now, day: 5);
+      final engine = workout(now + day, [
+        done('barbell-squat'),
+      ], type: 'engine');
+      final mixed = workout(now + day, [done('barbell-squat')]);
+      expect(
+        s
+            .pruned(workouts: [engine, mixed], day: 5, nowMs: now + 2 * day)
+            .accepted
+            .map((e) => e.id),
+        ['core_finisher'],
+      );
+      // ...but a session that did hold its lift used it, whatever its type.
+      final held = workout(now + day, [done('cable-crunch')], type: 'engine');
+      expect(
+        s.pruned(workouts: [held], day: 5, nowMs: now + 2 * day).accepted,
+        isEmpty,
+      );
+    });
+
+    test('an unused edit lapses after $coachEditDays days, not before', () {
+      final s = CoachState.empty
+          .accept(finisher, nowMs: now, day: 5)
+          .accept(legsSet, nowMs: now, day: 5);
+      expect(
+        s
+            .pruned(workouts: const [], day: 5, nowMs: now + 14 * day)
+            .accepted
+            .length,
+        2,
+      );
+      expect(
+        s
+            .pruned(workouts: const [], day: 5, nowMs: now + 14 * day + 1)
+            .accepted,
+        isEmpty,
+      );
+    });
   });
 
   group('applyCoachEdits', () {

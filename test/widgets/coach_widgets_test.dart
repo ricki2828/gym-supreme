@@ -49,7 +49,7 @@ void main() {
     await pump(
       tester,
       CoachAdded(
-        text: 'Core finisher added at the end.',
+        text: 'Added to your next session: core finisher at the end.',
         onUndo: () => undone++,
       ),
     );
