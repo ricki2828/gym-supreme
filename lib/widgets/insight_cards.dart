@@ -288,8 +288,16 @@ class InsightCard extends StatelessWidget {
 /// lifts that rose, this week's volume, the streak. A card with nothing real
 /// behind it is not drawn.
 class ProgressInsightsSection extends StatelessWidget {
-  const ProgressInsightsSection({super.key, required this.insights});
+  const ProgressInsightsSection({
+    super.key,
+    required this.insights,
+    this.afterHero,
+  });
   final ProgressInsights insights;
+
+  /// A row under the headline card (the coach's suggestion); drawn first
+  /// when there is no headline card.
+  final Widget? afterHero;
 
   @override
   Widget build(BuildContext context) {
@@ -309,6 +317,7 @@ class ProgressInsightsSection extends StatelessWidget {
                 : 'Your usual shows after a full week.',
             child: LaneBalance(rows: lanes.rows, look: GymVisualLook.hero),
           ),
+        ?afterHero,
         if (insights.movers.isNotEmpty)
           InsightCard(
             kicker: 'TOP MOVERS · ESTIMATED 1RM',

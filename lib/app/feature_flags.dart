@@ -54,6 +54,15 @@ abstract final class Features {
   /// [featuresLogLine] (the emulator smoke compares that line with Kotlin's).
   static bool get planner => _on('planner');
 
+  /// The on-device rules coach: a core finisher chip on Today, a lane-balance
+  /// suggestion on Progress, a review sheet with Undo. No network, no model;
+  /// proposals only (Accept / Skip). Dart only, so not in [featuresLogLine].
+  /// Opt-in only (name it in GS_FEATURES, e.g. `...,coach`): `all` does not
+  /// turn it on, because it adds a card to Today and a row to Progress, which
+  /// moves everything below them.
+  static bool get coach =>
+      _features.split(',').map((s) => s.trim()).contains('coach');
+
   /// F4 set screen in zones (top bar, stage, NEXT strip; Finish in the menu).
   /// Opt-in only: `all` does not turn it on, because the set screen loses its
   /// pinned Finish bar and name it in GS_FEATURES (e.g. `...,zones`).

@@ -542,6 +542,7 @@ class ProgressView {
     this.lanes = const [],
     this.consistency,
     this.historyWeeks = 4,
+    this.coachLane,
   });
 
   final List<LiftCard> cards;
@@ -564,6 +565,11 @@ class ProgressView {
 
   /// Push, Pull and Legs sets this week against their usual, once each.
   final List<LaneSets> lanes;
+
+  /// The coach's lane-balance proposal (one extra set on the next plan of a
+  /// lane that ran behind the others), or null. Plain data, so it crosses
+  /// the isolate with the rest of the view.
+  final eng.CoachSuggestion? coachLane;
 
   /// The 12-week calendar, weekly streak and sessions this month.
   final eng.Consistency? consistency;
@@ -639,6 +645,7 @@ ProgressView buildProgress({
   int? legacyBodyweightG,
   List<Confirmation> confirmed = const [],
   List<Confirmation> ignoredFlags = const [],
+  Set<String>? coachTypes,
 }) {
   final today = todayIso(nowMs, tzOffsetMin);
   final bw = profile.bodyweight(today, legacyG: legacyBodyweightG);
@@ -922,6 +929,10 @@ ProgressView buildProgress({
   return ProgressView(
     muscleGroups: muscleGroups,
     lanes: lanes,
+    // Only with the coach on (coachTypes set), and only for lanes he trains.
+    coachLane: coachTypes == null
+        ? null
+        : eng.laneBalanceSuggestion(weekly: weekly, types: coachTypes),
     historyWeeks: historyWeeks,
     consistency: eng.consistencyOf(
       workouts,
@@ -956,7 +967,12 @@ class ProgressInput {
     this.legacyBodyweightG,
     this.confirmed = const [],
     this.ignoredFlags = const [],
+    this.coachTypes,
   });
+
+  /// The workout types the coach may propose an extra set for; null = coach
+  /// off.
+  final Set<String>? coachTypes;
   final List<eng.WorkoutRecord> workouts;
   final eng.Catalog catalog;
   final Map<String, String> gymNames;
@@ -978,6 +994,7 @@ ProgressView buildProgressFrom(ProgressInput i) => buildProgress(
   legacyBodyweightG: i.legacyBodyweightG,
   confirmed: i.confirmed,
   ignoredFlags: i.ignoredFlags,
+  coachTypes: i.coachTypes,
 );
 
 /// How the tab runs the analysis: on a background isolate. Tests swap in

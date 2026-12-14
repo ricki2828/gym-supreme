@@ -139,6 +139,11 @@ jobs:
           test/screens/live_screen_test.dart test/screens/live_zones_test.dart
           test/screens/notification_access_test.dart test/screens/whats_next_test.dart
           test/screens/ui_bugs_batch1_test.dart test/screens/small_screen_live_test.dart
+      - name: App tests with the on-device coach on (opt-in flag; `all` does not turn it on, it adds a card to Today and a row to Progress)
+        if: ${{ !cancelled() }}
+        run: >
+          flutter test --dart-define=GS_FEATURES=rotation,coach
+          test/screens/coach_flow_test.dart test/widgets/coach_widgets_test.dart
       - name: supreme_ui tests
         if: ${{ !cancelled() }}
         working-directory: packages/supreme_ui

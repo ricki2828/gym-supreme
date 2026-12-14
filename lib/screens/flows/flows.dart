@@ -17,11 +17,13 @@ import '../../widgets/cut2/amrap_entry.dart';
 import '../../widgets/cut2/ghost_lines.dart';
 import '../../widgets/cut2/live_extras.dart';
 import '../../widgets/cut2/rotation_chip.dart';
+import '../../widgets/coach_widgets.dart';
 import '../../widgets/cut2/rotation_hero.dart';
 import '../../widgets/session_log_sheet.dart';
 import '../cut2/rotation_screen.dart';
 import '../cut2/timer_picker_screen.dart';
 import '../body_screen.dart';
+import '../coach_support.dart';
 import '../engine_adapter.dart';
 import '../gym_setup_screen.dart';
 import '../history_screen.dart';
@@ -1085,6 +1087,12 @@ ProgressInput progressInputOf(GymDeps d) {
     legacyBodyweightG: d.engine.settings().bodyweightG,
     confirmed: loadConfirmed(st),
     ignoredFlags: loadIgnored(st),
+    // null = coach off: the lane check is not even run.
+    coachTypes: !Features.coach
+        ? null
+        : Features.rotation && st != null
+        ? c2.loadRotation(st).order.toSet()
+        : const {'push', 'pull', 'legs'},
   );
 }
 
@@ -1229,6 +1237,13 @@ class _ProgressTabState extends State<ProgressTab> {
   bool _failed = false;
   int _gen = 0;
 
+  /// The coach's state and how many days of history there are (Features.coach).
+  eng.CoachState _coach = eng.CoachState.empty;
+  int _coachDay = 0;
+  int _coachHistoryDays = 0;
+  bool _coachOk = true;
+  bool _coachBusy = false;
+
   @override
   void initState() {
     super.initState();
@@ -1248,6 +1263,7 @@ class _ProgressTabState extends State<ProgressTab> {
   Future<void> _reload() async {
     final d = widget.deps;
     final gen = ++_gen;
+    _readCoach();
     try {
       final input = progressInputOf(d);
       final v = await progressRunner(input);
@@ -1265,6 +1281,136 @@ class _ProgressTabState extends State<ProgressTab> {
   void _say(String t) =>
       ScaffoldMessenger.maybeOf(context)
           ?.showSnackBar(SnackBar(content: Text(t)));
+
+  void _readCoach() {
+    final d = widget.deps;
+    final st = d.store;
+    if (!Features.coach || st == null) return;
+    // The coach never gets in the way of Progress: a store that cannot be
+    // read means no coach row, not a failed screen.
+    try {
+      final nowMs = d.nowMs();
+      final tz = d.tzOffsetMin();
+      _coachDay = eng.coachDay(nowMs, tz);
+      final ws = st.workouts();
+      _coach = eng
+          .loadCoach(st)
+          .pruned(workouts: ws, day: _coachDay, nowMs: nowMs);
+      // The same read of the history as Today's chip, so the two agree on
+      // when the coach starts.
+      _coachHistoryDays = eng
+          .coreHistory(
+            workouts: ws,
+            catalog: d.catalog,
+            nowMs: nowMs,
+            tzOffsetMin: tz,
+          )
+          .historyDays;
+      _coachOk = true;
+    } on Object {
+      _coachOk = false;
+    }
+  }
+
+  bool _coachSave(eng.CoachState next) {
+    final st = widget.deps.store;
+    if (st == null) return false;
+    try {
+      eng.saveCoach(st, next);
+    } on Object {
+      _say('Could not save that. Try again.');
+      return false;
+    }
+    widget.deps.persist?.call();
+    setState(() => _coach = next);
+    return true;
+  }
+
+  /// The gym the coach's plans are built for (the body map's gym).
+  eng.Gym? get _coachGym {
+    final id = widget.gymId;
+    final gyms = widget.deps.engine.gyms();
+    if (gyms.isEmpty) return null;
+    return (id == null ? null : widget.deps.engine.gym(id)) ?? gyms.first;
+  }
+
+  /// Under the insight headline: the lane suggestion, what it added, or why
+  /// there is nothing yet. Null with the coach off or nothing to say.
+  Widget? _coachRow(ProgressView v) {
+    if (!Features.coach || widget.deps.store == null || !_coachOk) return null;
+    if (_coachHistoryDays < eng.coachMinHistoryDays) {
+      return CoachEmpty(
+        days: _coachHistoryDays,
+        needed: eng.coachMinHistoryDays,
+      );
+    }
+    for (final e in _coach.accepted) {
+      if (e.kind == eng.CoachKind.extraSet) {
+        final lane = eng.workoutType(e.typeId)?.name ?? 'next';
+        return CoachAdded(
+          text: 'Extra set added to your next $lane day.',
+          onUndo: () => _coachSave(_coach.undo(e.id, day: _coachDay)),
+        );
+      }
+    }
+    final s = v.coachLane;
+    if (s == null || _coach.hiddenToday(s.id, _coachDay)) return null;
+    return CoachSuggestionRow(
+      title: s.title,
+      why: s.why,
+      evidenceLabel: s.evidence.label,
+      values: s.evidence.values,
+      usual: s.evidence.usual,
+      onApply: () => _coachApply(s),
+      onNotNow: () => _coachSave(_coach.dismiss(s.id, day: _coachDay)),
+    );
+  }
+
+  Future<void> _coachApply(eng.CoachSuggestion s) async {
+    final d = widget.deps;
+    final gym = _coachGym;
+    final typeId = s.typeId;
+    if (gym == null || typeId == null) return;
+    if (_coachBusy) return;
+    final base = _heroPlan(d, gym, typeId);
+    if (base == null) {
+      _say('No lifts fit this gym for that day.');
+      return;
+    }
+    // What Today would show: his other accepted edits are already in it.
+    final before = eng.applyCoachEdits(base, [
+      for (final e in _coach.accepted)
+        if (e.id != s.id) e,
+    ], build: (id) => _coachItemFor(d, gym.id, id));
+    final next = _coach.accept(s, nowMs: d.nowMs(), day: _coachDay);
+    final after = eng.applyCoachEdits(before, [
+      next.accepted.last,
+    ], build: (id) => _coachItemFor(d, gym.id, id));
+    if (identical(after, before)) {
+      _say('Nothing there to add a set to.');
+      return;
+    }
+    if (!_coachSave(next)) return;
+    _coachBusy = true;
+    try {
+      final diff = coachDiff(before, after);
+      final name = eng.workoutType(typeId)?.name ?? '';
+      final undo = await showCoachReview(
+        context,
+        kicker: 'PLAN EDIT · ${name.toUpperCase()} DAY',
+        before: diff.before,
+        beforeMinutes: diff.beforeMinutes,
+        after: diff.after,
+        afterMinutes: diff.afterMinutes,
+        minutesDelta: diff.delta,
+      );
+      if (undo == true && mounted) {
+        _coachSave(_coach.undo(s.id, day: _coachDay));
+      }
+    } finally {
+      _coachBusy = false;
+    }
+  }
 
   void _confirm(IgnoredSet set) {
     final st = widget.deps.store;
@@ -1431,6 +1577,7 @@ class _ProgressTabState extends State<ProgressTab> {
     }
     return ProgressScreen(
       bodySection: _bodySection,
+      coachRow: _coachRow(v),
       view: v,
       onOpenProfile: _openProfile,
       showDashboard: Features.liftPage,
@@ -1521,6 +1668,49 @@ eng.SessionPlan? _heroPlan(
   return plan.items.isEmpty ? null : plan;
 }
 
+/// The plan item for a coach finisher lift at [gymId]; null for a lift the
+/// engine cannot plan (a timed one) or one this gym's kit cannot do (an
+/// accepted finisher follows him to another gym only if the lift fits there).
+eng.PlannedItem? _coachItemFor(GymDeps deps, String gymId, String exerciseId) {
+  final gym = deps.engine.gym(gymId);
+  final ex = deps.catalog.exercise(exerciseId);
+  if (gym == null || ex == null || !ex.availableWith(gym.equipmentIds)) {
+    return null;
+  }
+  return deps.engine.plannedAdd(gymId: gymId, exerciseId: exerciseId)?.item;
+}
+
+/// The coach's read when Today was last built: what he accepted and skipped
+/// (already expired against the history), and how much core he has done.
+class _CoachCtx {
+  const _CoachCtx({
+    required this.state,
+    required this.core,
+    required this.day,
+    required this.nowMs,
+  });
+  final eng.CoachState state;
+  final eng.CoreHistory core;
+  final int day;
+  final int nowMs;
+}
+
+/// A coach edit that is in a cached plan: the lift it went on and how many
+/// sets that lift had once it was added.
+class _CoachApplied {
+  const _CoachApplied(this.edit, this.exerciseId, this.sets);
+  final eng.CoachEdit edit;
+  final String exerciseId;
+  final int sets;
+
+  /// Still in [plan] as it was added.
+  bool inPlan(eng.SessionPlan plan) => plan.items.any(
+    (i) =>
+        i.exerciseId == exerciseId &&
+        (edit.kind == eng.CoachKind.coreFinisher || i.sets.length == sets),
+  );
+}
+
 class _RotationHeroState extends State<RotationHero> {
   /// "Do X instead": shown for [_forNext]; resets when the pointer moves.
   String? _override;
@@ -1540,6 +1730,11 @@ class _RotationHeroState extends State<RotationHero> {
   String? _baseKey;
   String? _planKey;
   final Map<String, eng.SessionPlan?> _plans = {};
+
+  /// The coach's read of the history for the current [_baseKey] (null with
+  /// the coach off), and its finisher proposal per type.
+  _CoachCtx? _coachCtx;
+  final Map<String, eng.CoachSuggestion?> _coachSuggestions = {};
 
   eng.SessionPlan? get _plan => _plans[_planKey];
 
@@ -1562,9 +1757,47 @@ class _RotationHeroState extends State<RotationHero> {
       for (final e in widget.gym.kit.entries)
         '${e.key}:${e.value.weightsG.join('/')}',
     ]..sort();
+    // Not the coach's answers: those change the plans in place (see
+    // [_coachKeyNow]), so his own removed / swapped / added lifts survive them.
     return '$minutes|${widget.gym.id}|${kit.join(',')}|'
         '${_engine.counters().sessionsTotal}|$fp';
   }
+
+  /// The coach's side of the plans: the local day (skips and expiry turn over
+  /// at midnight) and what is stored (an answer here or on Progress).
+  String _coachKeyNow() => Features.coach
+      ? '${eng.coachDay(widget.deps.nowMs(), widget.deps.tzOffsetMin())}|'
+            '${widget.deps.store?.setting(eng.coachSettingKey)}'
+      : '';
+
+  _CoachCtx? _readCoach() {
+    final st = widget.deps.store;
+    if (!Features.coach || st == null) return null;
+    // The coach never gets in the way of Today: a store that cannot be read
+    // means no coach, not a broken card.
+    try {
+      final nowMs = widget.deps.nowMs();
+      final tz = widget.deps.tzOffsetMin();
+      final day = eng.coachDay(nowMs, tz);
+      final ws = st.workouts();
+      return _CoachCtx(
+        state: eng.loadCoach(st).pruned(workouts: ws, day: day, nowMs: nowMs),
+        core: eng.coreHistory(
+          workouts: ws,
+          catalog: widget.deps.catalog,
+          nowMs: nowMs,
+          tzOffsetMin: tz,
+        ),
+        day: day,
+        nowMs: nowMs,
+      );
+    } on Object {
+      return null;
+    }
+  }
+
+  eng.PlannedItem? _coachItem(String exerciseId) =>
+      _coachItemFor(widget.deps, widget.gym.id, exerciseId);
 
   eng.SessionPlan? _planFor(String typeId) {
     final minutes =
@@ -1573,12 +1806,202 @@ class _RotationHeroState extends State<RotationHero> {
     if (base != _baseKey) {
       _baseKey = base;
       _plans.clear();
+      _coachSuggestions.clear();
+      _coachApplied.clear();
+      _coachCtx = _readCoach();
+      _coachKeySeen = _coachKeyNow();
+    } else if (_coachKeyNow() != _coachKeySeen) {
+      // Only his coach answers changed: re-read them and change the plans
+      // already built in place, so his own edits to them stay.
+      _coachKeySeen = _coachKeyNow();
+      _coachSuggestions.clear();
+      _coachCtx = _readCoach();
+      for (final id in _plans.keys.toList()) {
+        final p = _plans[id];
+        if (p != null) _plans[id] = _withCoach(id, p);
+      }
     }
     _planKey = typeId;
-    return _plans.putIfAbsent(
-      typeId,
-      () => _heroPlan(widget.deps, widget.gym, typeId, minutes: minutes),
+    return _plans.putIfAbsent(typeId, () {
+      final p = _heroPlan(widget.deps, widget.gym, typeId, minutes: minutes);
+      return p == null ? null : _withCoach(typeId, p);
+    });
+  }
+
+  /// The edits actually in the cached plan of each type, with the lift each
+  /// went on.
+  final Map<String, List<_CoachApplied>> _coachApplied = {};
+  String? _coachKeySeen;
+
+  /// Guards the review sheet: a second tap while one is open does nothing.
+  bool _coachBusy = false;
+
+  /// [plan] with exactly what he has accepted: edits taken back since are
+  /// removed from it, new ones added, the rest left alone. Only what he
+  /// accepted is applied, only to the plan it belongs to, and only if it can
+  /// be (a lift this gym's kit lacks is skipped, and not claimed as added).
+  eng.SessionPlan _withCoach(String typeId, eng.SessionPlan plan) {
+    final want = _coachCtx?.state.accepted ?? const <eng.CoachEdit>[];
+    final had = _coachApplied[typeId] ?? const <_CoachApplied>[];
+    bool same(eng.CoachEdit a, eng.CoachEdit b) =>
+        a.id == b.id && a.atMs == b.atMs;
+    var p = plan;
+    final now = <_CoachApplied>[];
+    for (final a in had) {
+      if (want.any((w) => same(w, a.edit))) {
+        now.add(a);
+        continue;
+      }
+      // Taken back: only if that lift is still there as it was added (he may
+      // have removed or swapped it himself).
+      if (!a.inPlan(p)) continue;
+      p = a.edit.kind == eng.CoachKind.coreFinisher
+          ? eng.planWithout(p, a.exerciseId)
+          : eng.planWithoutExtraSet(p, exerciseId: a.exerciseId);
+    }
+    for (final e in want) {
+      if (had.any((h) => same(h.edit, e))) continue;
+      final q = eng.applyCoachEdits(p, [e], build: _coachItem);
+      if (identical(q, p)) continue;
+      final String? lift;
+      if (e.kind == eng.CoachKind.coreFinisher) {
+        lift = e.exerciseId;
+      } else {
+        lift = [
+          for (var i = 0; i < p.items.length; i++)
+            if (q.items[i].sets.length != p.items[i].sets.length)
+              p.items[i].exerciseId,
+        ].firstOrNull;
+      }
+      p = q;
+      if (lift == null) continue;
+      now.add(
+        _CoachApplied(
+          e,
+          lift,
+          p.items.firstWhere((i) => i.exerciseId == lift).sets.length,
+        ),
+      );
+    }
+    _coachApplied[typeId] = now;
+    return p;
+  }
+
+  void _coachSay(String t) =>
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(t)));
+
+  /// What sits under the plan: what the coach added (with Undo), else one
+  /// proposal, else nothing. At most one chip a day.
+  Widget? _coachWidget(eng.SessionPlan plan, String typeName) {
+    final ctx = _coachCtx;
+    if (ctx == null) return null;
+    // Only what is really in this plan, as it was added, is claimed (not a
+    // lift he removed or swapped himself since).
+    final mine = [
+      for (final a in _coachApplied[plan.typeId] ?? const <_CoachApplied>[])
+        if (a.inPlan(plan)) a.edit,
+    ];
+    if (mine.isNotEmpty) {
+      final e = mine.first;
+      return CoachAdded(
+        text: e.kind == eng.CoachKind.coreFinisher
+            ? 'Added to your next session: core finisher at the end.'
+            : 'Added to your next session: one extra set.',
+        onUndo: () => _coachUndo(e.id),
+      );
+    }
+    if (ctx.state.chipSpentToday(ctx.day)) return null;
+    // Accepted for this kind of day but not applicable at this gym: say
+    // nothing and propose nothing on top of it.
+    if (ctx.state.accepted.any(
+      (e) =>
+          e.kind == eng.CoachKind.coreFinisher ||
+          (e.kind == eng.CoachKind.extraSet && e.typeId == plan.typeId),
+    )) {
+      return null;
+    }
+    final sug = _coachSuggestions.putIfAbsent(
+      _planKey ?? '',
+      () => eng.coreFinisherSuggestion(
+        plan: plan,
+        history: ctx.core,
+        catalog: widget.deps.catalog,
+        kit: widget.gym.equipmentIds,
+        build: _coachItem,
+      ),
     );
+    if (sug == null || ctx.state.hiddenToday(sug.id, ctx.day)) return null;
+    return CoachChip(
+      title: sug.title,
+      why: sug.why,
+      onAccept: () => _coachAccept(sug, plan, typeName),
+      onSkip: () => _coachSkip(sug),
+    );
+  }
+
+  bool _coachSave(eng.CoachState next) {
+    final st = widget.deps.store;
+    if (st == null) return false;
+    try {
+      eng.saveCoach(st, next);
+    } on Object {
+      _coachSay('Could not save that. Try again.');
+      return false;
+    }
+    widget.deps.persist?.call();
+    return true;
+  }
+
+  Future<void> _coachAccept(
+    eng.CoachSuggestion s,
+    eng.SessionPlan before,
+    String typeName,
+  ) async {
+    final ctx = _coachCtx;
+    if (ctx == null || _coachBusy) return;
+    final next = ctx.state.accept(s, nowMs: ctx.nowMs, day: ctx.day);
+    final after = eng.applyCoachEdits(before, [
+      next.accepted.last,
+    ], build: _coachItem);
+    // Nothing would change (the lift is already in the plan): say nothing was
+    // added rather than showing an empty review.
+    if (identical(after, before)) {
+      _coachSay('That is already in the plan.');
+      return;
+    }
+    if (!_coachSave(next)) return;
+    _coachBusy = true;
+    setState(() {});
+    try {
+      final d = coachDiff(before, after);
+      final undo = await showCoachReview(
+        context,
+        kicker: 'PLAN EDIT · ${typeName.toUpperCase()} DAY',
+        before: d.before,
+        beforeMinutes: d.beforeMinutes,
+        after: d.after,
+        afterMinutes: d.afterMinutes,
+        minutesDelta: d.delta,
+      );
+      if (undo == true && mounted) await _coachUndo(s.id);
+    } finally {
+      _coachBusy = false;
+    }
+  }
+
+  Future<void> _coachUndo(String id) async {
+    final ctx = _coachCtx;
+    if (ctx == null) return;
+    if (!_coachSave(ctx.state.undo(id, day: ctx.day))) return;
+    if (mounted) setState(() {});
+  }
+
+  void _coachSkip(eng.CoachSuggestion s) {
+    final ctx = _coachCtx;
+    if (ctx == null) return;
+    if (!_coachSave(ctx.state.dismiss(s.id, day: ctx.day))) return;
+    setState(() {});
   }
 
   Future<eng.PlanCandidate?> _pick(
@@ -1730,6 +2153,7 @@ class _RotationHeroState extends State<RotationHero> {
         : daysSinceType(status, shown);
     final ago = rested == null ? null : restedAgo(rested);
     return RotationHeroCard(
+      coach: _coachWidget(plan, t.name),
       readyLine: ago == null ? null : 'Rested: last trained $ago.',
       warning: warn == null
           ? null
