@@ -1,21 +1,26 @@
 name: ci
 
-# Public repo: GitHub-hosted minutes are free, so there is no CI diet. Every PR and every push to
-# main runs the full set: secret scan, Flutter analyze/test/Pigeon drift, the pure Kotlin core,
-# the debug APK with lint, the signed dogfood APK with its permission gate, the emulator smoke
-# on API 29/33/34/36 and install-over (build N over the previous main build). Main publishes the
-# phone APK to the rolling prerelease `dogfood-latest`. Branch protection requires the single
-# `ci-gate` job, which always reports (docs-only changes skip the heavy jobs; the gate passes).
+# Public repo: PR pushes run the fast gate (secret scan, Flutter analyze/test/Pigeon drift,
+# pure Kotlin core). Heavy APK builds (`build-apk`, `build-dogfood`, `manifest-combos`) and
+# Android emulator checks (`emulator` API 29/33/34/36, `ui-e2e`) run on pushes to `main`, the
+# 03:00 UTC nightly schedule, `workflow_dispatch`, and PRs labelled `full-ci` (card b_bad4f93748a0).
+# Main publishes the phone APK to the rolling prerelease `dogfood-latest`. Branch protection
+# requires the single `ci-gate` job, which always reports (docs-only changes skip code jobs;
+# routine PR pushes skip heavy APK/emulator jobs; `ci-gate` enforces the expected set for each).
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  schedule:
+    - cron: '0 3 * * *'
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
-  # Main runs are never cancelled mid-run, but a newer queued main run replaces a pending one,
-  # so not every main sha gets an APK. dogfood-latest always tracks the newest finished main.
+  # Nightly uses its own group so it never collides with main pushes.
+  group: ci-${{ github.event_name == 'schedule' && 'nightly' || github.ref }}
+  # Main and nightly runs are never cancelled mid-run, but a newer queued main run replaces a
+  # pending one, so not every main sha gets an APK. dogfood-latest tracks the newest tested main.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -43,6 +48,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       code: ${{ steps.diff.outputs.code }}
+      heavy: ${{ steps.diff.outputs.heavy }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,6 +60,7 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
           BEFORE: ${{ github.event.before }}
           SHA: ${{ github.sha }}
+          FULL_CI: ${{ contains(github.event.pull_request.labels.*.name, 'full-ci') }}
         run: |
           # code=false only when every changed file is documentation (root-level *.md, docs/).
           # Bundled .md assets (e.g. a data LICENSE.md) still run everything.
@@ -66,9 +73,16 @@ jobs:
           fi
           if [ -n "$range" ] && files="$(git diff --name-only "$range")" && [ -n "$files" ] \
              && ! grep -qvE '(^[^/]+\.md$|^docs/)' <<< "$files"; then
-            echo "code=false" >> "$GITHUB_OUTPUT"; echo "docs-only change: heavy jobs skipped"
+            echo "code=false" >> "$GITHUB_OUTPUT"; echo "docs-only change: code jobs skipped"
           else
             echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+          # heavy=true on main pushes, nightly schedule, workflow_dispatch, and PRs labelled full-ci.
+          # Routine PR pushes run only the fast gate (secret-scan, flutter, core).
+          if [ "$EVENT" != "pull_request" ] || [ "$FULL_CI" = "true" ]; then
+            echo "heavy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "heavy=false" >> "$GITHUB_OUTPUT"; echo "routine PR push: APK builds and emulator jobs skipped (add full-ci label or use workflow_dispatch to run them)"
           fi
 
   secret-scan:
@@ -82,13 +96,11 @@ jobs:
       - run: tools/secret_scan.sh
 
   flutter:
-    name: analyze + test (app, supreme_ui, gym_engine)
+    name: analyze + packages (supreme_ui, supreme_visuals, gym_engine)
     needs: changes
     if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -122,29 +134,6 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: packages/gym_engine
         run: dart test
-      - name: App tests
-        if: ${{ !cancelled() }}
-        run: flutter test
-      - name: App tests with every cut-2 feature ON (GS_FEATURES=all; goldens excluded, they are drawn flags-off)
-        if: ${{ !cancelled() }}
-        # Flagged code must not rot while its flag is off in a release (review 0.1.1, item 5c).
-        run: flutter test --dart-define=GS_FEATURES=all test/app test/screens test/cut2
-      - name: App tests with the zones set screen too (explicit list; `all` only works as the whole string, so `all,zones` would mean zones only)
-        if: ${{ !cancelled() }}
-        # The live flows tap Finish / Pause / Swap through the zones layout; the rest of test/screens
-        # does not touch the set screen.
-        run: >
-          flutter test --dart-define=GS_FEATURES=timers,ghost,rotation,plates,lockdone,health,program,planner,sessionlog,zones test/app
-          test/screens/flows_test.dart test/screens/discard_test.dart test/screens/lockscreen_adopt_test.dart
-          test/screens/live_screen_test.dart test/screens/live_zones_test.dart
-          test/screens/notification_access_test.dart test/screens/whats_next_test.dart
-          test/screens/ui_bugs_batch1_test.dart test/screens/small_screen_live_test.dart
-      - name: App tests with the on-device coach on (opt-in flag; `all` does not turn it on, it adds a card to Today and a row to Progress)
-        if: ${{ !cancelled() }}
-        run: >
-          flutter test --dart-define=GS_FEATURES=rotation,coach,coach_nl
-          test/screens/coach_flow_test.dart test/widgets/coach_widgets_test.dart
-          test/widgets/coach_nl_widgets_test.dart test/screens/coach_nl_flow_test.dart test/screens/coach_nl_settings_test.dart test/screens/coach_nl_link_test.dart
       - name: supreme_ui tests
         if: ${{ !cancelled() }}
         working-directory: packages/supreme_ui
@@ -166,15 +155,62 @@ jobs:
           if [ "$count" -eq 0 ]; then echo "::error::no Kotlin contract fixtures in $kotlin"; exit 1; fi
           diff -r "$kotlin" "$dart"
           echo "contract fixtures: $count files, identical both ways"
+
+  app-tests:
+    # App tests sharded over 3 runners (card b_e464b04f84fe B1): default+goldens, GS_FEATURES=all,
+    # and zones+coach variants run in parallel. Only `default` renders/publishes changed goldens.
+    name: app tests (${{ matrix.suite }})
+    needs: changes
+    if: ${{ needs.changes.outputs.code == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [default, flags-all, flags-variants]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - name: App tests (default flags + goldens)
+        if: ${{ matrix.suite == 'default' }}
+        run: flutter test
+      - name: App tests with every cut-2 feature ON (GS_FEATURES=all; goldens excluded, they are drawn flags-off)
+        if: ${{ matrix.suite == 'flags-all' }}
+        # Flagged code must not rot while its flag is off in a release (review 0.1.1, item 5c).
+        run: flutter test --dart-define=GS_FEATURES=all test/app test/screens test/cut2
+      - name: App tests with the zones set screen too (explicit list; `all` only works as the whole string, so `all,zones` would mean zones only)
+        if: ${{ matrix.suite == 'flags-variants' && !cancelled() }}
+        # The live flows tap Finish / Pause / Swap through the zones layout; the rest of test/screens
+        # does not touch the set screen.
+        run: >
+          flutter test --dart-define=GS_FEATURES=timers,ghost,rotation,plates,lockdone,health,program,planner,sessionlog,zones test/app
+          test/screens/flows_test.dart test/screens/discard_test.dart test/screens/lockscreen_adopt_test.dart
+          test/screens/live_screen_test.dart test/screens/live_zones_test.dart
+          test/screens/notification_access_test.dart test/screens/whats_next_test.dart
+          test/screens/ui_bugs_batch1_test.dart test/screens/small_screen_live_test.dart
+      - name: App tests with the on-device coach on (opt-in flag; `all` does not turn it on, it adds a card to Today and a row to Progress)
+        if: ${{ matrix.suite == 'flags-variants' && !cancelled() }}
+        run: >
+          flutter test --dart-define=GS_FEATURES=rotation,coach,coach_nl
+          test/screens/coach_flow_test.dart test/widgets/coach_widgets_test.dart
+          test/widgets/coach_nl_widgets_test.dart test/screens/coach_nl_flow_test.dart test/screens/coach_nl_settings_test.dart test/screens/coach_nl_link_test.dart
       # Goldens: the Linux runner is the reference renderer (the aarch64 host cannot match it).
       # When a golden test fails, the fresh PNGs are published to a short-lived release.
       - name: Render goldens on failure
-        if: ${{ failure() }}
+        if: ${{ failure() && matrix.suite == 'default' }}
         continue-on-error: true
         run: |
           if [ -d test/golden ]; then mkdir -p test/golden/goldens && flutter test --update-goldens test/golden; fi
       - name: Publish changed goldens to a release
-        if: ${{ failure() }}
+        if: ${{ failure() && matrix.suite == 'default' }}
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
@@ -208,7 +244,7 @@ jobs:
   build-apk:
     name: debug APK + lint (minSdk 29 NewApi)
     needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.heavy == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -249,16 +285,19 @@ jobs:
   build-dogfood:
     name: dogfood APK (signed, R8) + permission gate
     needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.heavy == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     timeout-minutes: 40
     outputs:
       has_prev: ${{ steps.prev.outputs.has_prev }}
+      publish: ${{ steps.prev.outputs.publish }}
     steps:
       - uses: actions/checkout@v4
-      - name: Effective GS_FEATURES (pull requests add lockdone + timers + health; main keeps the repo variable)
+      - name: Effective GS_FEATURES (PRs and ci.yml nightly add lockdone + timers + health + voice; main keeps the repo variable)
+        env:
+          CI_FORCE_STAGED: ${{ github.event_name == 'schedule' && '1' || '' }}
         run: |
           f="$(tools/ci_features.sh)"
           echo "GS_FEATURES=$f" >> "$GITHUB_ENV"
@@ -364,28 +403,19 @@ jobs:
             exit 0
           fi
           echo "has_prev=true" >> "$GITHUB_OUTPUT"
-      - name: Publish APKs (this run's release for the emulators; main also to dogfood-latest)
+      - name: Publish APKs (this run's release for the emulators; dogfood-latest publishes after emulators pass)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha7="${GITHUB_SHA::7}"
           out=build/app/outputs/flutter-apk
-          cp $out/app-arm64-v8a-dogfood-release.apk "$out/gym-supreme-dogfood-$sha7-arm64.apk"
-          cp $out/app-x86_64-dogfood-release.apk "$out/gym-supreme-dogfood-$sha7-x64.apk"
           files=("$out/app-x86_64-dogfood-release.apk")
           # The arm64 phone APK in this run's release too, so a pull-request build (e.g. a release PR
-          # that adds a flag through tools/ci_features.sh) can be shipped. Named by the PR head sha.
+          # that adds a flag through tools/ci_features.sh) or publish-dogfood can consume it.
           head7="${{ github.event.pull_request.head.sha || github.sha }}"; head7="${head7::7}"
           cp $out/app-arm64-v8a-dogfood-release.apk "$out/gym-supreme-dogfood-$head7-arm64.apk"
           files+=("$out/gym-supreme-dogfood-$head7-arm64.apk")
           [ -f prev-x86_64-dogfood.apk ] && files+=(prev-x86_64-dogfood.apk)
           tools/ci_release.sh put "ci-apk-${{ github.run_id }}" "ci apks ${{ github.run_id }}" "Dogfood APKs, run ${{ github.run_id }}, sha ${{ github.sha }}. Deleted after 2 days." "${files[@]}"
-          # The fetch step sets publish=false when dogfood-latest is already newer than this build.
-          # A manual dispatch on main publishes too: a docs-only push skips the build, so a
-          # dispatch is how a release build is made after one (0.3.0, 24-Nov).
-          if { [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; } && [ "${{ github.ref }}" = "refs/heads/main" ] && [ "${{ steps.prev.outputs.publish }}" != "false" ]; then
-            tools/ci_release.sh put dogfood-latest "Dogfood APK $sha7" "Latest dogfood build from main. sha ${{ github.sha }}, CI run ${{ github.run_id }}. arm64 for the phone, x64 for the emulators; replaced on every main push." --replace-assets "$out/gym-supreme-dogfood-$sha7-arm64.apk" "$out/gym-supreme-dogfood-$sha7-x64.apk"
-          fi
 
   manifest-combos:
     # The merged-manifest permission gate on every flag combination that decides the manifest
@@ -397,7 +427,7 @@ jobs:
     # obfuscation. GS_FEATURES is set here directly: never through tools/ci_features.sh.
     name: manifest combo (GS_FEATURES=${{ matrix.label }})
     needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.heavy == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -469,7 +499,8 @@ jobs:
 
   emulator:
     name: emulator smoke (API ${{ matrix.api-level }})
-    needs: build-dogfood
+    needs: [changes, build-dogfood]
+    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.heavy == 'true' && needs.build-dogfood.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -480,7 +511,9 @@ jobs:
         api-level: [29, 33, 34, 36]
     steps:
       - uses: actions/checkout@v4
-      - name: Effective GS_FEATURES (pull requests add lockdone + timers + health; main keeps the repo variable)
+      - name: Effective GS_FEATURES (PRs and ci.yml nightly add lockdone + timers + health + voice; main keeps the repo variable)
+        env:
+          CI_FORCE_STAGED: ${{ github.event_name == 'schedule' && '1' || '' }}
         run: |
           f="$(tools/ci_features.sh)"
           echo "GS_FEATURES=$f" >> "$GITHUB_ENV"
@@ -530,7 +563,7 @@ jobs:
     # (34) to bound minutes; the headless e2e in tools/emulator_smoke.sh covers all four.
     name: UI flow e2e (API 34, integration_test)
     needs: changes
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.code == 'true' && needs.changes.outputs.heavy == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -566,9 +599,53 @@ jobs:
           disable-animations: true
           script: BUILD_SHA=${{ github.sha }} tools/ui_e2e.sh emulator-5554
 
+  publish-dogfood:
+    # Updates rolling prerelease `dogfood-latest` ONLY after build-dogfood, all 4 emulator APIs,
+    # and ui-e2e pass on main (never on PRs or nightly schedule). Re-checks versionCode against
+    # live `dogfood-latest` right before publishing so rerunning failed jobs on an older main run
+    # can never downgrade dogfood-latest.
+    name: publish dogfood-latest (after emulators pass)
+    needs: [build-dogfood, emulator, ui-e2e]
+    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.build-dogfood.result == 'success' && needs.emulator.result == 'success' && needs.ui-e2e.result == 'success' && needs.build-dogfood.outputs.publish != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download verified APKs, re-check versionCode, and update dogfood-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha7="${GITHUB_SHA::7}"
+          tools/ci_release.sh get "ci-apk-${{ github.run_id }}" apk
+          cp "apk/app-x86_64-dogfood-release.apk" "apk/gym-supreme-dogfood-$sha7-x64.apk"
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          vc() { "$BT/aapt" dump badging "$1" | sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p"; }
+          new_vc="$(vc "apk/gym-supreme-dogfood-$sha7-x64.apk")"
+          [[ $new_vc =~ ^[0-9]+$ ]] || { echo "::error::could not read new versionCode ('$new_vc')"; exit 1; }
+          if view="$(gh release view dogfood-latest --json assets 2>&1)"; then
+            asset="$(gh release view dogfood-latest --json assets -q '[.assets[] | select(.name | test("^gym-supreme-dogfood-.*-x64\\.apk$"))] | sort_by(.createdAt) | last | .name // empty')"
+            if [ -n "$asset" ]; then
+              mkdir -p live
+              gh release download dogfood-latest --dir live --pattern "$asset"
+              live_vc="$(vc "live/$asset")"
+              [[ $live_vc =~ ^[0-9]+$ ]] || { echo "::error::could not read live versionCode ('$live_vc')"; exit 1; }
+              echo "live dogfood-latest: $asset (versionCode $live_vc); this run: versionCode $new_vc"
+              if [ "$live_vc" -ge "$new_vc" ]; then
+                echo "::warning::dogfood-latest ($live_vc) is already >= this run ($new_vc); skipping publish to prevent downgrade"
+                exit 0
+              fi
+            fi
+          elif ! grep -qi 'release not found' <<< "$view"; then
+            echo "$view" >&2; echo "::error::cannot read dogfood-latest"; exit 1
+          fi
+          tools/ci_release.sh put dogfood-latest "Dogfood APK $sha7" "Latest dogfood build from main. sha ${{ github.sha }}, CI run ${{ github.run_id }}. arm64 for the phone, x64 for the emulators; published after emulator + ui-e2e pass." --replace-assets "apk/gym-supreme-dogfood-$sha7-arm64.apk" "apk/gym-supreme-dogfood-$sha7-x64.apk"
+
   artifact-cleanup:
     name: trim old CI releases
-    needs: [build-dogfood, emulator]
+    needs: [build-dogfood, emulator, ui-e2e, publish-dogfood]
     if: ${{ always() && !cancelled() && needs.build-dogfood.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -583,10 +660,11 @@ jobs:
           tools/ci_release.sh prune ci-apk- 2
 
   ci-gate:
-    # The one required status check. Passes only when every job succeeded or was skipped by the
-    # docs-only filter; a failed or cancelled job fails it.
+    # The one required status check. Passes only when every expected job succeeded and only
+    # expected jobs were skipped (docs-only skips code jobs; routine PR pushes skip heavy APK and
+    # emulator jobs); a failed or cancelled job always fails it.
     name: ci-gate
-    needs: [changes, secret-scan, flutter, core, build-apk, build-dogfood, manifest-combos, emulator, ui-e2e]
+    needs: [changes, secret-scan, flutter, app-tests, core, build-apk, build-dogfood, manifest-combos, emulator, ui-e2e]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -594,16 +672,24 @@ jobs:
       - env:
           RESULTS: ${{ toJSON(needs) }}
           CODE: ${{ needs.changes.outputs.code }}
+          HEAVY: ${{ needs.changes.outputs.heavy }}
         run: |
           echo "$RESULTS" | python3 -c '
           import json, os, sys
           needs = json.load(sys.stdin)
           code = os.environ.get("CODE") == "true"
+          heavy = os.environ.get("HEAVY") == "true"
+          heavy_jobs = {"build-apk", "build-dogfood", "manifest-combos", "emulator", "ui-e2e"}
           bad = []
           for name, n in needs.items():
               r = n["result"]
-              ok = r == "success" or (r == "skipped" and not code and name not in ("changes", "secret-scan"))
-              print(f"{name}: {r}")
+              if name in ("changes", "secret-scan"):
+                  ok = (r == "success")
+              elif name in heavy_jobs:
+                  ok = (r == "success") or (r == "skipped" and (not code or not heavy))
+              else:
+                  ok = (r == "success") or (r == "skipped" and not code)
+              print(f"{name}: {r} (code={code}, heavy={heavy})")
               if not ok: bad.append(f"{name}={r}")
           if bad: sys.exit("ci-gate failed: " + ", ".join(bad))
           print("ci-gate ok")'
