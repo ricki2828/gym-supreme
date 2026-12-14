@@ -6,6 +6,7 @@ library;
 export 'src/api.dart';
 export 'src/catalog.dart';
 export 'src/coach/coach.dart';
+export 'src/coach/nl.dart';
 export 'src/coverage.dart';
 export 'src/engine.dart';
 export 'src/import.dart'

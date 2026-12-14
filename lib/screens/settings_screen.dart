@@ -3,7 +3,10 @@ import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../app/feature_flags.dart';
+import '../widgets/coach_nl_widgets.dart';
 import '../widgets/ledger/ledger_widgets.dart';
+import 'coach_nl_flow.dart';
+import 'coach_nl_link.dart';
 import 'flows/flows.dart' show GymDeps;
 import 'progress_model.dart' show Profile, kgText;
 import 'weight_list_screen.dart' show PlatePairsScreen, platePairsSummary;
@@ -43,6 +46,7 @@ class SettingsTab extends StatefulWidget {
 
 class _SettingsTabState extends State<SettingsTab> {
   bool? _notificationsOn;
+  final TextEditingController _nlText = TextEditingController();
   late final AppLifecycleListener _life;
 
   @override
@@ -56,6 +60,7 @@ class _SettingsTabState extends State<SettingsTab> {
   @override
   void dispose() {
     _life.dispose();
+    _nlText.dispose();
     super.dispose();
   }
 
@@ -114,6 +119,74 @@ class _SettingsTabState extends State<SettingsTab> {
         children: [
           Text('SETTINGS', style: LedgerType.title()),
           const SizedBox(height: 16),
+          if (Features.coachNl &&
+              widget.deps.store != null &&
+              widget.deps.nlLink != null) ...[
+            NlCoachCard(
+              controller: _nlText,
+              linked: widget.deps.nlLink!.linked,
+              onExample: (t) => _nlText.text = t,
+              onSend: () => _then(
+                () => openCoachNl(
+                  context,
+                  widget.deps,
+                  _nlText.text.trim(),
+                  currentGymId: widget.gym.id,
+                ),
+              ),
+              onLink: () => _then(
+                () => Navigator.of(context).push<bool>(
+                  MaterialPageRoute(
+                    builder: (_) => NlLinkScreen(link: widget.deps.nlLink!),
+                  ),
+                ),
+              ),
+              onUnlink: widget.deps.nlLink!.linked
+                  ? () => _then(() async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      final ok = await widget.deps.nlLink!.unlink();
+                      if (!ok && mounted) {
+                        messenger.showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Unlinked here; could not reach the coach to '
+                              'cancel the key.',
+                            ),
+                          ),
+                        );
+                      }
+                    })
+                  : null,
+              onUndoLast:
+                  eng.hasNlUndo(
+                    widget.deps.engine,
+                    widget.deps.store!,
+                    nowMs: widget.deps.nowMs(),
+                  )
+                  ? () {
+                      final r = eng.undoLastNlReport(
+                        widget.deps.engine,
+                        widget.deps.store!,
+                        nowMs: widget.deps.nowMs(),
+                        currentGymId: widget.gym.id,
+                      );
+                      widget.deps.persist?.call();
+                      setState(() {});
+                      final what = r.undone == 0 && r.kept.isEmpty
+                          ? 'Nothing left to undo'
+                          : 'Undone: ${r.undone} '
+                                '${r.undone == 1 ? 'change' : 'changes'}'
+                                '${r.kept.isEmpty ? '' : '; kept ${r.kept.join(', ')}'}';
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(SnackBar(content: Text(what)));
+                    }
+                  : null,
+              revoke: eng.loadNlConsent(widget.deps.store!)
+                  ? () => setState(() => revokeNlConsent(widget.deps))
+                  : null,
+            ),
+            const SizedBox(height: 20),
+          ],
           const LedgerKicker('YOU'),
           const SizedBox(height: 10),
           _Group(

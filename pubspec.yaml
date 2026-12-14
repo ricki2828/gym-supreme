@@ -47,7 +47,7 @@ flutter:
     - assets/fonts/OFL-PlusJakartaSans.txt
     - assets/fonts/OFL-JetBrainsMono.txt
 
-  # Bundled (OFL, see assets/fonts/OFL-*.txt). Nothing is fetched at runtime: no INTERNET.
+  # Bundled (OFL, see assets/fonts/OFL-*.txt). Fonts are never fetched at runtime (INTERNET exists only with the opt-in `coach_nl` flag, for the sentence box).
   fonts:
     - family: JetBrains Mono
       fonts:

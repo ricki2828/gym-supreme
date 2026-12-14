@@ -191,6 +191,9 @@ class _GymSupremeAppState extends State<GymSupremeApp> {
           health: s.health,
           // V-ui: built only when a live screen opens with the flag on.
           voiceLink: () => VoiceLink(api: VoiceApi(), events: voiceEvents()),
+          // coach_nl: null unless the build has the flag.
+          nlClient: s.nl?.client,
+          nlLink: s.nl?.link,
         ),
         onOpenDiagnostics: showDiagnostics
             ? () => _nav.currentState!.push(
