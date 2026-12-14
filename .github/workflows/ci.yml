@@ -17,9 +17,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # Nightly uses its own group so it never collides with main pushes; unrelated label events get
-  # their own group so adding a label cannot cancel a live PR run.
-  group: ci-${{ github.event_name == 'schedule' && 'nightly' || github.ref }}-${{ (github.event.action == 'labeled' && github.event.label.name != 'full-ci') && 'label' || 'run' }}
+  # Nightly uses its own group so it never collides with main pushes.
+  group: ci-${{ github.event_name == 'schedule' && 'nightly' || github.ref }}
   # Main and nightly runs are never cancelled mid-run, but a newer queued main run replaces a
   # pending one, so not every main sha gets an APK. dogfood-latest tracks the newest tested main.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -45,7 +44,6 @@ env:
 jobs:
   changes:
     name: which paths changed
-    if: ${{ !(github.event.action == 'labeled' && github.event.label.name != 'full-ci') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -89,7 +87,6 @@ jobs:
 
   secret-scan:
     name: secret scan (public repo)
-    if: ${{ !(github.event.action == 'labeled' && github.event.label.name != 'full-ci') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -298,7 +295,9 @@ jobs:
       publish: ${{ steps.prev.outputs.publish }}
     steps:
       - uses: actions/checkout@v4
-      - name: Effective GS_FEATURES (pull requests add lockdone + timers + health; main keeps the repo variable)
+      - name: Effective GS_FEATURES (PRs and ci.yml nightly add lockdone + timers + health + voice; main keeps the repo variable)
+        env:
+          CI_FORCE_STAGED: ${{ github.event_name == 'schedule' && '1' || '' }}
         run: |
           f="$(tools/ci_features.sh)"
           echo "GS_FEATURES=$f" >> "$GITHUB_ENV"
@@ -512,7 +511,9 @@ jobs:
         api-level: [29, 33, 34, 36]
     steps:
       - uses: actions/checkout@v4
-      - name: Effective GS_FEATURES (pull requests add lockdone + timers + health; main keeps the repo variable)
+      - name: Effective GS_FEATURES (PRs and ci.yml nightly add lockdone + timers + health + voice; main keeps the repo variable)
+        env:
+          CI_FORCE_STAGED: ${{ github.event_name == 'schedule' && '1' || '' }}
         run: |
           f="$(tools/ci_features.sh)"
           echo "GS_FEATURES=$f" >> "$GITHUB_ENV"
@@ -600,8 +601,9 @@ jobs:
 
   publish-dogfood:
     # Updates rolling prerelease `dogfood-latest` ONLY after build-dogfood, all 4 emulator APIs,
-    # and ui-e2e pass on main (never on PRs or nightly schedule, and never if dogfood-latest is
-    # already newer).
+    # and ui-e2e pass on main (never on PRs or nightly schedule). Re-checks versionCode against
+    # live `dogfood-latest` right before publishing so rerunning failed jobs on an older main run
+    # can never downgrade dogfood-latest.
     name: publish dogfood-latest (after emulators pass)
     needs: [build-dogfood, emulator, ui-e2e]
     if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.build-dogfood.result == 'success' && needs.emulator.result == 'success' && needs.ui-e2e.result == 'success' && needs.build-dogfood.outputs.publish != 'false' }}
@@ -611,13 +613,34 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Download verified APKs and update dogfood-latest
+      - name: Download verified APKs, re-check versionCode, and update dogfood-latest
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           sha7="${GITHUB_SHA::7}"
           tools/ci_release.sh get "ci-apk-${{ github.run_id }}" apk
           cp "apk/app-x86_64-dogfood-release.apk" "apk/gym-supreme-dogfood-$sha7-x64.apk"
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          vc() { "$BT/aapt" dump badging "$1" | sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p"; }
+          new_vc="$(vc "apk/gym-supreme-dogfood-$sha7-x64.apk")"
+          [[ $new_vc =~ ^[0-9]+$ ]] || { echo "::error::could not read new versionCode ('$new_vc')"; exit 1; }
+          if view="$(gh release view dogfood-latest --json assets 2>&1)"; then
+            asset="$(gh release view dogfood-latest --json assets -q '[.assets[] | select(.name | test("^gym-supreme-dogfood-.*-x64\\.apk$"))] | sort_by(.createdAt) | last | .name // empty')"
+            if [ -n "$asset" ]; then
+              mkdir -p live
+              gh release download dogfood-latest --dir live --pattern "$asset"
+              live_vc="$(vc "live/$asset")"
+              [[ $live_vc =~ ^[0-9]+$ ]] || { echo "::error::could not read live versionCode ('$live_vc')"; exit 1; }
+              echo "live dogfood-latest: $asset (versionCode $live_vc); this run: versionCode $new_vc"
+              if [ "$live_vc" -ge "$new_vc" ]; then
+                echo "::warning::dogfood-latest ($live_vc) is already >= this run ($new_vc); skipping publish to prevent downgrade"
+                exit 0
+              fi
+            fi
+          elif ! grep -qi 'release not found' <<< "$view"; then
+            echo "$view" >&2; echo "::error::cannot read dogfood-latest"; exit 1
+          fi
           tools/ci_release.sh put dogfood-latest "Dogfood APK $sha7" "Latest dogfood build from main. sha ${{ github.sha }}, CI run ${{ github.run_id }}. arm64 for the phone, x64 for the emulators; published after emulator + ui-e2e pass." --replace-assets "apk/gym-supreme-dogfood-$sha7-arm64.apk" "apk/gym-supreme-dogfood-$sha7-x64.apk"
 
   artifact-cleanup:
@@ -639,11 +662,10 @@ jobs:
   ci-gate:
     # The one required status check. Passes only when every expected job succeeded and only
     # expected jobs were skipped (docs-only skips code jobs; routine PR pushes skip heavy APK and
-    # emulator jobs); a failed or cancelled job always fails it. Skips unrelated label events so
-    # adding a non-full-ci label cannot overwrite an existing check on the commit.
+    # emulator jobs); a failed or cancelled job always fails it.
     name: ci-gate
     needs: [changes, secret-scan, flutter, app-tests, core, build-apk, build-dogfood, manifest-combos, emulator, ui-e2e]
-    if: ${{ always() && !(github.event.action == 'labeled' && github.event.label.name != 'full-ci') }}
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
