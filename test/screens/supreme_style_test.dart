@@ -24,7 +24,7 @@ import 'session_summary_fixtures.dart';
 import 'summary_fixtures.dart';
 
 void main() {
-  testWidgets('the rotation hero is a soft tint, not a flood', (tester) async {
+  testWidgets('the rotation hero is one field in its lane colour (Gym Today design A)', (tester) async {
     phone(tester);
     await tester.pumpWidget(
       MaterialApp(
@@ -47,7 +47,7 @@ void main() {
       ),
     );
     final box = tester.widget<Container>(find.byKey(const Key('today.hero')));
-    expect((box.decoration! as BoxDecoration).color, SupremeColors.gymSoft);
+    expect((box.decoration! as BoxDecoration).color, WorkoutType.push.colour);
   });
 
   testWidgets('cold Today: mascot, and the tabs use the system icons', (

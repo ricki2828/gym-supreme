@@ -5,7 +5,6 @@ import 'package:gym_supreme/screens/starting_weights_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/screens/workout_detail_screen.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
-import 'package:gym_supreme/theme/supreme_theme.dart';
 
 import 'fixtures.dart';
 import 'summary_fixtures.dart';
@@ -23,7 +22,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('resume card is a soft tint of its type, not a flood', (t) async {
+  testWidgets('resume card is one field in its lane colour (Gym Today design A)', (t) async {
     await pump(
       t,
       const Scaffold(
@@ -45,7 +44,7 @@ void main() {
         )
         .map((c) => c.decoration)
         .whereType<BoxDecoration>();
-    expect(fills.first.color, SupremeColors.wash(WorkoutType.legs.colour));
+    expect(fills.first.color, WorkoutType.legs.colour);
   });
 
   testWidgets('a long set is not shrunk at large text', (t) async {
