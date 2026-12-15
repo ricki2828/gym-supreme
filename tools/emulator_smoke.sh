@@ -135,6 +135,12 @@ fatal_check "$PKG" service
 # through LiveSession as Dart sends it: journal line, service start, 3 s rest, alert. Then the
 # process is killed and relaunched: the journal must be found. Then finish + delete.
 session_step() { adb shell am start -W -n "$PKG/app.gymsupreme.SelfTest" --es gym_selftest_session "$1" > /dev/null; }
+# B-01: the exported MainActivity must ignore the extras; only the DUMP-guarded alias takes them.
+adb shell am start -W -n "$PKG/app.gymsupreme.MainActivity" --es gym_selftest_session start > /dev/null
+sleep 5
+if svc_lines | grep -q '"event":"selftest_session"'; then
+  echo "::error::B-01: MainActivity acted on a self-test extra" >&2; exit 1
+fi
 session_step start
 s_start="$(wait_for '"event":"selftest_session".*"step":"start".*"ok":true' 30)" || {
   echo "session: start refused" >&2; svc_lines | grep -E 'selftest_session|session_|journal' | tail -n 10 >&2; exit 1; }

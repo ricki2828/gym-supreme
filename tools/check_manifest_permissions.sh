@@ -107,4 +107,11 @@ scan = [b for b in blocks if b.startswith("uses-permission") and "android.permis
 ok = len(scan) == 1 and re.search(r"usesPermissionFlags\([^)]*\)=(65536|0x0*10000)\b", scan[0])
 print("\n".join(scan) or "no BLUETOOTH_SCAN element")
 sys.exit(0 if ok else "::error::BLUETOOTH_SCAN lacks usesPermissionFlags=neverForLocation (0x10000)")'
+# B-01: the CI self-test alias is exported, so it must stay guarded by a permission apps cannot hold.
+printf '%s\n' "$xml" | python3 -c '
+import re, sys
+blocks = re.split(r"\n\s*E: ", sys.stdin.read())
+alias = [b for b in blocks if b.startswith("activity-alias") and "\"app.gymsupreme.SelfTest\"" in b]
+ok = len(alias) == 1 and re.search(r":permission\([^)]*\)=\"android\.permission\.DUMP\"", alias[0])
+sys.exit(0 if ok else "::error::the .SelfTest alias is missing or not guarded by android.permission.DUMP")'
 echo "permission gate ok"

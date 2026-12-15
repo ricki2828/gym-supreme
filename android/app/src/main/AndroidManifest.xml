@@ -44,7 +44,7 @@
             </intent-filter>
         </activity>
         <!-- The only door for the CI extras (gym_selftest*, gym_e2e): DUMP is held by adb shell
-             and the system, never by an installed app (core/guard/SelfTestGate). -->
+             and the system; an installed app cannot get it without an adb grant (core/guard/SelfTestGate). -->
         <activity-alias
             android:name=".SelfTest"
             android:targetActivity=".MainActivity"
