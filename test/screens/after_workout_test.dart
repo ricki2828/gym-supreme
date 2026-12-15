@@ -5,6 +5,7 @@ import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/post_workout_screen.dart';
 import 'package:gym_supreme/screens/session_summary_screen.dart';
 import 'package:gym_supreme/screens/session_summary_view.dart';
+import 'package:gym_supreme/widgets/after_reveal.dart';
 import 'package:gym_supreme/widgets/body_map.dart';
 
 import 'fixtures.dart';
@@ -118,6 +119,27 @@ void main() {
       });
     });
   }
+
+  test(
+    'NEW PB pop: starts small, ends at exactly 1, burst gone at both ends',
+    () {
+      expect(pbPopScale(0), closeTo(0.6, 1e-9));
+      expect(pbPopScale(1), 1);
+      expect(pbBurstAlpha(0), 0);
+      expect(pbBurstAlpha(0.5), greaterThan(0));
+      expect(pbBurstAlpha(1), 0);
+    },
+  );
+
+  testWidgets('NEW PB badge: one per best, final at once with reduce motion', (
+    tester,
+  ) async {
+    tall(tester);
+    await tester.pumpWidget(app(post(), reduceMotion: true));
+    await tester.pump();
+    expect(find.text('NEW PB'), findsWidgets);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
 
   testWidgets('muscles light one after another', (tester) async {
     tall(tester);

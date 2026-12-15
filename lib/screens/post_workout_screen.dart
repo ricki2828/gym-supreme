@@ -151,9 +151,9 @@ class PostWorkoutScreen extends StatelessWidget {
                         child: i == 0
                             ? BestRing(
                                 delay: const Duration(milliseconds: 620),
-                                child: _PbCard(pb: pb),
+                                child: _PbCard(pb: pb, index: i),
                               )
-                            : _PbCard(pb: pb),
+                            : _PbCard(pb: pb, index: i),
                       ),
                     ],
                     const SizedBox(height: 12),
@@ -340,8 +340,9 @@ class _LitCard extends StatelessWidget {
 }
 
 class _PbCard extends StatelessWidget {
-  const _PbCard({required this.pb});
+  const _PbCard({required this.pb, required this.index});
   final PbView pb;
+  final int index;
   @override
   Widget build(BuildContext context) {
     // The one set notation (U40): "10 × 24 kg each hand", "0:45", "15 reps".
@@ -358,9 +359,17 @@ class _PbCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'PB · ${pb.exercise.toUpperCase()}',
-            style: LitType.cap(14, SupremeColors.ink900),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'PB · ${pb.exercise.toUpperCase()}',
+                  style: LitType.cap(14, SupremeColors.ink900),
+                ),
+              ),
+              const SizedBox(width: 8),
+              NewPbBadge(index: index),
+            ],
           ),
           const SizedBox(height: 4),
           // Full width: the set text is long ("10 × 24 kg each hand"), so the
