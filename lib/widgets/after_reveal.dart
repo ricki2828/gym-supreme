@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/view_models.dart' show thousands;
+import '../theme/supreme_theme.dart';
+import 'lit_widgets.dart' show LitType;
 
 /// The after-workout animation. One [AfterReveal] per screen holds what has
 /// already played, so nothing replays on rebuild, scroll or rotation; each
@@ -382,4 +384,74 @@ class _Ring extends CustomPainter {
 
   @override
   bool shouldRepaint(_Ring old) => old.t != t;
+}
+
+/// How big the NEW PB badge is [t] (0..1) into its pop: from 60 % up to 1 with
+/// one small overshoot, never below 0.6 and exactly 1 at the end.
+double pbPopScale(double t) =>
+    0.6 + 0.4 * const Cubic(0.25, 1.15, 0.4, 1).transform(t.clamp(0.0, 1.0));
+
+/// Opacity of the burst dots [t] into the pop: gone at both ends, so a
+/// skipped or reduced-motion pop (t = 1) draws none.
+double pbBurstAlpha(double t) => t <= 0 || t >= 1 ? 0 : 1 - t;
+
+/// The lime NEW PB badge: pops once with a small burst of dots. In History,
+/// reduce motion or after a tap it is just the badge.
+class NewPbBadge extends StatelessWidget {
+  const NewPbBadge({super.key, required this.index});
+  final int index;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Reveal(
+      id: 'pbpop$index',
+      delay: Duration(milliseconds: 700 + 60 * index),
+      duration: const Duration(milliseconds: 380),
+      seen: 24,
+      builder: (context, t) => CustomPaint(
+        key: const Key('after.pb_badge'),
+        foregroundPainter: _PbBurst(t),
+        child: Transform.scale(
+          scale: pbPopScale(t),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: Ledger.text,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              'NEW PB',
+              style: LitType.cap(11, SupremeColors.glintLime),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _PbBurst extends CustomPainter {
+  _PbBurst(this.t);
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final a = pbBurstAlpha(t);
+    if (a == 0) return;
+    final out = Curves.easeOutCubic.transform(t);
+    final c = size.center(Offset.zero);
+    for (var i = 0; i < 6; i++) {
+      final ang = i * math.pi / 3;
+      canvas.drawCircle(
+        c +
+            Offset(math.cos(ang), math.sin(ang)) *
+                (size.height * 0.6 + 16 * out),
+        3 * (1 - t * 0.5),
+        Paint()..color = Ledger.text.withValues(alpha: a),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PbBurst old) => old.t != t;
 }
