@@ -98,11 +98,11 @@ class ReadbackGateAndMicGateTest {
     fun `only an explicit refusal is remembered`() {
         fun after(before: Boolean = false, granted: Boolean = false, cancelled: Boolean = false, rationale: Boolean = false) =
             MicPermissionGate.deniedAfter(before, granted, cancelled, rationale)
-        assertEquals(true, after(rationale = true), "Don't allow")
-        assertEquals(true, after(before = true), "second Don't allow: no rationale any more")
-        assertEquals(false, after(), "dialog dismissed on the first ask")
-        assertEquals(false, after(cancelled = true))
-        assertEquals(false, after(before = true, granted = true), "a grant, one-time included, clears it")
+        assertEquals("Don't allow", true, after(rationale = true))
+        assertEquals("second Don't allow: no rationale any more", true, after(before = true))
+        assertEquals("dialog dismissed on the first ask", false, after())
+        assertEquals("interrupted", false, after(cancelled = true))
+        assertEquals("a grant, one-time included, clears it", false, after(before = true, granted = true))
     }
 
     @Test
