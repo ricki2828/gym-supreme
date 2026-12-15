@@ -49,13 +49,24 @@ class LoadSlider extends StatefulWidget {
   State<LoadSlider> createState() => _LoadSliderState();
 }
 
-class _LoadSliderState extends State<LoadSlider>
-    with SingleTickerProviderStateMixin {
+class _LoadSliderState extends State<LoadSlider> with TickerProviderStateMixin {
   /// Radians, signed with the drag; always settles back to 0.
   late final _tilt = AnimationController.unbounded(vsync: this);
 
   /// The stop under the thumb while it is held.
   double? _drag;
+
+  /// The magnet: each time the thumb crosses to a new stop the art is left
+  /// [_pullFrom] px behind and pulled onto the stop (0 -> 1, 220 ms).
+  late final _pull = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+  );
+  double _pullFrom = 0;
+  double _stepPx = 0;
+
+  /// Px the dumbbell art trails its stop right now. Public for tests.
+  double get pullPx => _pullFrom * (1 - magnetCurve.transform(_pull.value));
 
   /// Asked for and still on its way; the view may be behind it.
   int? _sent;
@@ -87,6 +98,7 @@ class _LoadSliderState extends State<LoadSlider>
     _stream?.removeListener(_listener);
     _image?.dispose();
     _tilt.dispose();
+    _pull.dispose();
     super.dispose();
   }
 
@@ -112,6 +124,13 @@ class _LoadSliderState extends State<LoadSlider>
     await pick(widget.loadsG[stop]);
     // The view is the truth again, whether it took the weight or not.
     if (mounted && ask == _asks) setState(() => _sent = null);
+  }
+
+  /// The thumb jumped [steps] stops (positive = right): trail it behind.
+  void _magnet(int steps) {
+    if (_stepPx == 0 || MediaQuery.disableAnimationsOf(context)) return;
+    _pullFrom = (pullPx - steps * _stepPx).clamp(-_stepPx * 2, _stepPx * 2);
+    _pull.forward(from: 0);
   }
 
   void _settle() {
@@ -142,7 +161,10 @@ class _LoadSliderState extends State<LoadSlider>
       allowedInteraction: SliderInteraction.slideThumb,
       onChanged: live
           ? (v) {
-              if (v.round() != stop.round()) HapticFeedback.selectionClick();
+              if (v.round() != stop.round()) {
+                HapticFeedback.selectionClick();
+                _magnet(v.round() - stop.round());
+              }
               setState(() => _drag = v);
             }
           : null,
@@ -153,6 +175,16 @@ class _LoadSliderState extends State<LoadSlider>
         _settle();
       },
     );
+    return LayoutBuilder(
+      builder: (context, box) {
+        // The track is the width less the thumb's half-width each side.
+        _stepPx = last == 0 ? 0 : (box.maxWidth - 74) / last;
+        return _body(slider, still);
+      },
+    );
+  }
+
+  Widget _body(Slider slider, bool still) {
     return Listener(
       onPointerMove: (e) {
         if (still || _drag == null || e.delta.dx == 0) return;
@@ -170,7 +202,7 @@ class _LoadSliderState extends State<LoadSlider>
         child: Semantics(
           label: 'Weight slider',
           child: AnimatedBuilder(
-            animation: _tilt,
+            animation: Listenable.merge([_tilt, _pull]),
             builder: (context, _) => SliderTheme(
               data: SliderTheme.of(context).copyWith(
                 trackHeight: 12,
@@ -189,6 +221,7 @@ class _LoadSliderState extends State<LoadSlider>
                 thumbShape: DumbbellThumbShape(
                   image: _image?.image,
                   tilt: _tilt.value,
+                  pull: pullPx,
                 ),
                 overlayShape: const RoundSliderOverlayShape(overlayRadius: 32),
                 overlayColor: SupremeColors.ink900.withValues(alpha: 0.08),
@@ -206,11 +239,17 @@ class _LoadSliderState extends State<LoadSlider>
   }
 }
 
+/// 220 ms pull onto a stop: one small overshoot, no wobble.
+const magnetCurve = Cubic(0.25, 1.12, 0.4, 1);
+
 /// The dumbbell art as the thumb; a plain disc until it has decoded.
 class DumbbellThumbShape extends SliderComponentShape {
-  const DumbbellThumbShape({this.image, this.tilt = 0});
+  const DumbbellThumbShape({this.image, this.tilt = 0, this.pull = 0});
   final ui.Image? image;
   final double tilt;
+
+  /// Px the art trails the stop it is pulled to (see [magnetCurve]).
+  final double pull;
 
   /// The dumbbell inside its 160 px square, which is mostly margin.
   static const _art = Rect.fromLTRB(10, 40, 150, 119);
@@ -236,6 +275,7 @@ class DumbbellThumbShape extends SliderComponentShape {
   }) {
     final canvas = context.canvas;
     final art = image;
+    center = center.translate(pull, 0);
     if (art == null) {
       canvas.drawCircle(center, 14, Paint()..color = SupremeColors.ink900);
       return;
@@ -336,7 +376,8 @@ class _DoneBurstState extends State<_DoneBurst>
               final frame = min(3, (t * 4).floor());
               final fade = t < 0.7 ? 1.0 : (1 - t) / 0.3;
               return CustomPaint(
-                painter: _ChalkPainter(t, widget.rect.size),
+                painter: _TickPainter(t, widget.rect.size),
+                foregroundPainter: _ChalkPainter(t, widget.rect.size),
                 child: Align(
                   alignment: const Alignment(0.7, -0.6),
                   child: Opacity(
@@ -400,4 +441,57 @@ class _ChalkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ChalkPainter old) => old.t != t;
+}
+
+/// Progress of the DONE tick, for tests.
+abstract final class DoneTick {
+  static double drawn(double t) => _TickPainter.drawn(t);
+}
+
+/// DONE turns into a tick: the button's ink pill stays a beat with a lime tick
+/// drawn into it (first 45 % of the burst), then both fade. The set is
+/// already logged when this plays.
+class _TickPainter extends CustomPainter {
+  const _TickPainter(this.t, this.button);
+  final double t;
+  final Size button;
+
+  /// How much of the tick is drawn at burst time [t]; 1 from 45 % on.
+  static double drawn(double t) =>
+      Curves.easeOutCubic.transform((t / 0.45).clamp(0.0, 1.0));
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fade = t < 0.65 ? 1.0 : ((1 - t) / 0.35).clamp(0.0, 1.0);
+    final c = size.center(Offset.zero);
+    final pill = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: c, width: button.width, height: button.height),
+      const Radius.circular(20),
+    );
+    canvas.drawRRect(
+      pill,
+      Paint()..color = SupremeColors.ink900.withValues(alpha: fade),
+    );
+    final u = min(button.height * 0.34, 36.0);
+    final tick = Path()
+      ..moveTo(c.dx - u, c.dy + u * 0.05)
+      ..lineTo(c.dx - u * 0.35, c.dy + u * 0.65)
+      ..lineTo(c.dx + u, c.dy - u * 0.6);
+    final out = Path();
+    for (final m in tick.computeMetrics()) {
+      out.addPath(m.extractPath(0, m.length * drawn(t)), Offset.zero);
+    }
+    canvas.drawPath(
+      out,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 9
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = _lime.withValues(alpha: fade),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TickPainter old) => old.t != t;
 }
