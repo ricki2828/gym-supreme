@@ -50,7 +50,7 @@ class LoadSlider extends StatefulWidget {
 }
 
 class _LoadSliderState extends State<LoadSlider>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   /// Radians, signed with the drag; always settles back to 0.
   late final _tilt = AnimationController.unbounded(vsync: this);
 
