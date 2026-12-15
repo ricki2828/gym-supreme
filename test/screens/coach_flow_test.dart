@@ -283,7 +283,8 @@ void main() {
       await tapCoach(tester, 'coach.accept');
       await tester.tap(find.byKey(const Key('coach.done')));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const Key('today.hero.start')));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('today.hero.start')));
       await tester.pumpAndSettle();
       final lift = eng.loadCoach(store).accepted.single.exerciseId;
@@ -351,7 +352,8 @@ void main() {
       await remount(tester);
       expect(find.byKey(const Key('coach.added')), findsNothing);
       expect(find.byKey(const Key('coach.chip')), findsNothing);
-      await tester.ensureVisible(find.byKey(const Key('today.hero.start')));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('today.hero.start')));
       await tester.pumpAndSettle();
       expect(
