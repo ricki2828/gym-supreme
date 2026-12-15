@@ -8,6 +8,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 import '../widgets/dumbbell_slider.dart';
 import '../widgets/ledger/ledger_widgets.dart';
 import '../widgets/lit_widgets.dart';
+import '../widgets/roll_text.dart';
 import '../widgets/plate_sleeve.dart';
 import '../widgets/rest_drain.dart';
 import 'view_models.dart';
@@ -2186,7 +2187,7 @@ class _Stepper extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
-                  Text(value, style: _num(size, ink)),
+                  RollText(value, style: _num(size, ink)),
                   if (unit.isNotEmpty) ...[
                     const SizedBox(width: 8),
                     Text(unit, style: _num(size * 0.42, ink)),
