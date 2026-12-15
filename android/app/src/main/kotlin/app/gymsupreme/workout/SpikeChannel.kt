@@ -11,6 +11,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import app.gymsupreme.ble.BleHrClient
 import app.gymsupreme.ble.HrHolder
+import app.gymsupreme.core.guard.PendingReply
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -21,16 +22,14 @@ import io.flutter.plugin.common.MethodChannel
  */
 class SpikeChannel(private val activity: Activity, messenger: BinaryMessenger) : MethodChannel.MethodCallHandler {
     private val channel = MethodChannel(messenger, NAME).also { it.setMethodCallHandler(this) }
+    private val permissionReply = PendingReply()
     private val hr: BleHrClient get() = HrHolder.get(activity)
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         try {
             when (call.method) {
                 "status" -> result.success(status())
-                "requestPermissions" -> {
-                    requestPermissions()
-                    result.success(null)
-                }
+                "requestPermissions" -> requestPermissions { result.success(null) }
                 "startAll" -> {
                     SpikeLog.write(activity, SpikeLog.line("start_all_tapped").put("strap_linked", hr.savedAddress != null))
                     WorkoutService.start(activity, WorkoutService.ACTION_START_SPIKE)
@@ -110,7 +109,8 @@ class SpikeChannel(private val activity: Activity, messenger: BinaryMessenger) :
         )
     }
 
-    private fun requestPermissions() {
+    /** [reply] runs when the dialog is answered, or at once if there is nothing to ask. */
+    private fun requestPermissions(reply: () -> Unit) {
         val want = ArrayList<String>()
         if (Build.VERSION.SDK_INT >= 33) want.add(Manifest.permission.POST_NOTIFICATIONS)
         if (Build.VERSION.SDK_INT >= 31) {
@@ -118,7 +118,16 @@ class SpikeChannel(private val activity: Activity, messenger: BinaryMessenger) :
             want.add(Manifest.permission.BLUETOOTH_CONNECT)
         }
         val missing = want.filter { activity.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-        if (missing.isNotEmpty()) activity.requestPermissions(missing.toTypedArray(), REQUEST_CODE)
+        permissionReply.open(reply)
+        if (missing.isEmpty()) {
+            permissionReply.resolve()
+        } else {
+            activity.requestPermissions(missing.toTypedArray(), REQUEST_CODE)
+        }
+    }
+
+    fun onPermissionsResult(requestCode: Int) {
+        if (requestCode == REQUEST_CODE) permissionReply.resolve()
     }
 
     private fun share() {
@@ -133,7 +142,10 @@ class SpikeChannel(private val activity: Activity, messenger: BinaryMessenger) :
         activity.startActivity(Intent.createChooser(send, "Share spike log").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
     }
 
-    fun dispose() = channel.setMethodCallHandler(null)
+    fun dispose() {
+        permissionReply.resolve()
+        channel.setMethodCallHandler(null)
+    }
 
     companion object {
         const val NAME = "app.gymsupreme/spike"

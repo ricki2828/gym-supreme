@@ -30,7 +30,7 @@ fi
 
 svc_lines() { timeout 30 adb logcat -d -s GymSupreme/service:I || true; }
 e2e_lines() { timeout 30 adb logcat -d -s flutter:I | sed -n 's/.*GymSupreme\/e2e //p' | grep -F "\"nonce\":\"$NONCE\"" || true; }
-e2e_cmd() { NONCE="$1-$RANDOM$RANDOM"; adb shell am start -W -n "$PKG/app.gymsupreme.MainActivity" --es gym_e2e "$1:$NONCE" > /dev/null; }
+e2e_cmd() { NONCE="$1-$RANDOM$RANDOM"; adb shell am start -W -n "$PKG/app.gymsupreme.SelfTest" --es gym_e2e "$1:$NONCE" > /dev/null; }
 e2e_wait() { # e2e_wait <step> <seconds>
   local i
   for i in $(seq 1 "$2"); do

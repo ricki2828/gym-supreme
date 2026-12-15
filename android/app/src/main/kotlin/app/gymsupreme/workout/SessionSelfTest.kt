@@ -28,8 +28,6 @@ import java.util.UUID
 object SessionSelfTest {
     const val EXTRA = "gym_selftest_session"
 
-    fun allowed(context: Context): Boolean = context.packageName.endsWith(".dogfood") || context.packageName.endsWith(".debug")
-
     fun run(context: Context, step: String) {
         val live = LiveSession.get(context)
         val line = SpikeLog.line("selftest_session").put("step", step)

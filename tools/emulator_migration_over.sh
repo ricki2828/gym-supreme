@@ -11,8 +11,10 @@ BASE="${1:?base apk (0.2.0)}"; NEW="${2:?new apk}"; PKG="${3:?package}"
 . "$(dirname "$0")/emulator_common.sh"
 # e2e helpers: same wire format as tools/emulator_smoke.sh (a nonce per command). Commands and
 # the `history` shape are the ones 0.2.0 (3076e4c) has: run, history; uuids newest-first.
+# The 0.2.0 base takes gym_e2e on MainActivity; this build only on the shell-only alias.
+E2E_ACTIVITY=app.gymsupreme.MainActivity
 e2e_lines() { timeout 30 adb logcat -d -s flutter:I | sed -n 's/.*GymSupreme\/e2e //p' | grep -F "\"nonce\":\"$NONCE\"" || true; }
-e2e_cmd() { NONCE="$1-$RANDOM$RANDOM"; adb shell am start -W -n "$PKG/app.gymsupreme.MainActivity" --es gym_e2e "$1:$NONCE" > /dev/null; }
+e2e_cmd() { NONCE="$1-$RANDOM$RANDOM"; adb shell am start -W -n "$PKG/$E2E_ACTIVITY" --es gym_e2e "$1:$NONCE" > /dev/null; }
 e2e_wait() { # e2e_wait <step> <seconds>
   local i
   for i in $(seq 1 "$2"); do
@@ -61,6 +63,7 @@ if ! out="$(adb install -r "$NEW" 2>&1)"; then
   echo "$out" >&2; echo "::error::this build does not install over 0.2.0 (signer or version mismatch?)" >&2; exit 1
 fi
 echo "$out"
+E2E_ACTIVITY=app.gymsupreme.SelfTest
 launch "$PKG" || { echo "::error::this build did not start over a schema v1 db" >&2; timeout 60 adb logcat -d | tail -n 80 >&2; exit 1; }
 fatal_check "$PKG" "launch over 0.2.0 data"
 newer_db_check "launch over 0.2.0 data"

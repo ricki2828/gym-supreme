@@ -18,6 +18,7 @@ import app.gymsupreme.core.ble.HrReading
 import app.gymsupreme.core.ble.HrSummary
 import app.gymsupreme.core.journal.SnapshotView
 import app.gymsupreme.core.rest.RestSpec
+import app.gymsupreme.core.guard.guardedStart
 import app.gymsupreme.core.rest.RestTracker
 import app.gymsupreme.core.timer.BlockScheduler
 import app.gymsupreme.core.timer.FiredKeys
@@ -395,15 +396,17 @@ class WorkoutService : Service() {
         applyBlocks(view)
         val t = tracker ?: return
         val action = if (view.paused) t.clear() else t.onSnapshot(view.rest, System.currentTimeMillis(), SystemClock.elapsedRealtime())
+        if (action.cancelsAlarm) cancelRest(if (action is RestTracker.Action.Cancel) "cancelled" else "replaced")
         when (action) {
             is RestTracker.Action.Keep -> Unit
-            is RestTracker.Action.Cancel -> cancelRest("cancelled")
+            is RestTracker.Action.Cancel -> Unit
             is RestTracker.Action.Arm -> armRest(action.spec, action.atElapsedMs)
             is RestTracker.Action.FireNow -> {
-                cancelRest("replaced")
                 cues?.post { fireRest(action.spec, SystemClock.elapsedRealtime() - action.lateMs, "resume_grace", null) }
             }
             is RestTracker.Action.Missed -> {
+                // Recorded durably so a later resume does not count it again.
+                fired?.add(FiredKeys.rest(action.spec.id))
                 NativeCounters.add(this, NativeCounters.REST_ALERTS_MISSED)
                 SelfCheckLog.cue(this, null, action.lateMs, missed = true, toneFailed = false, rest = true)
                 SpikeLog.write(this, SpikeLog.line("rest_missed").put("set_id", action.spec.key).put("late_ms", action.lateMs))
@@ -823,7 +826,10 @@ class WorkoutService : Service() {
                 status.running -> SpikeLog.write(context, SpikeLog.line("session_blocked").put("running_mode", status.mode))
                 else -> {
                     pendingView = view
-                    start(context, ACTION_SESSION)
+                    guardedStart({ start(context, ACTION_SESSION) }) { e ->
+                        pendingView = null
+                        SpikeLog.write(context, SpikeLog.line("session_start_refused").put("message", e.javaClass.simpleName))
+                    }
                 }
             }
         }
