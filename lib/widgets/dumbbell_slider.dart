@@ -57,6 +57,18 @@ class _LoadSliderState extends State<LoadSlider>
   /// The stop under the thumb while it is held.
   double? _drag;
 
+  /// The magnet: each time the thumb crosses to a new stop the art is left
+  /// [_pullFrom] px behind and pulled onto the stop (0 -> 1, 220 ms).
+  late final _pull = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+  );
+  double _pullFrom = 0;
+  double _stepPx = 0;
+
+  /// Px the dumbbell art trails its stop right now. Public for tests.
+  double get pullPx => _pullFrom * (1 - magnetCurve.transform(_pull.value));
+
   /// Asked for and still on its way; the view may be behind it.
   int? _sent;
   int _asks = 0;
@@ -87,6 +99,7 @@ class _LoadSliderState extends State<LoadSlider>
     _stream?.removeListener(_listener);
     _image?.dispose();
     _tilt.dispose();
+    _pull.dispose();
     super.dispose();
   }
 
@@ -112,6 +125,13 @@ class _LoadSliderState extends State<LoadSlider>
     await pick(widget.loadsG[stop]);
     // The view is the truth again, whether it took the weight or not.
     if (mounted && ask == _asks) setState(() => _sent = null);
+  }
+
+  /// The thumb jumped [steps] stops (positive = right): trail it behind.
+  void _magnet(int steps) {
+    if (_stepPx == 0 || MediaQuery.disableAnimationsOf(context)) return;
+    _pullFrom = (pullPx - steps * _stepPx).clamp(-_stepPx * 2, _stepPx * 2);
+    _pull.forward(from: 0);
   }
 
   void _settle() {
@@ -142,7 +162,10 @@ class _LoadSliderState extends State<LoadSlider>
       allowedInteraction: SliderInteraction.slideThumb,
       onChanged: live
           ? (v) {
-              if (v.round() != stop.round()) HapticFeedback.selectionClick();
+              if (v.round() != stop.round()) {
+                HapticFeedback.selectionClick();
+                _magnet(v.round() - stop.round());
+              }
               setState(() => _drag = v);
             }
           : null,
@@ -153,6 +176,16 @@ class _LoadSliderState extends State<LoadSlider>
         _settle();
       },
     );
+    return LayoutBuilder(
+      builder: (context, box) {
+        // The track is the width less the thumb's half-width each side.
+        _stepPx = last == 0 ? 0 : (box.maxWidth - 74) / last;
+        return _body(slider, still);
+      },
+    );
+  }
+
+  Widget _body(Slider slider, bool still) {
     return Listener(
       onPointerMove: (e) {
         if (still || _drag == null || e.delta.dx == 0) return;
@@ -170,7 +203,7 @@ class _LoadSliderState extends State<LoadSlider>
         child: Semantics(
           label: 'Weight slider',
           child: AnimatedBuilder(
-            animation: _tilt,
+            animation: Listenable.merge([_tilt, _pull]),
             builder: (context, _) => SliderTheme(
               data: SliderTheme.of(context).copyWith(
                 trackHeight: 12,
@@ -189,6 +222,7 @@ class _LoadSliderState extends State<LoadSlider>
                 thumbShape: DumbbellThumbShape(
                   image: _image?.image,
                   tilt: _tilt.value,
+                  pull: pullPx,
                 ),
                 overlayShape: const RoundSliderOverlayShape(overlayRadius: 32),
                 overlayColor: SupremeColors.ink900.withValues(alpha: 0.08),
@@ -206,11 +240,17 @@ class _LoadSliderState extends State<LoadSlider>
   }
 }
 
+/// 220 ms pull onto a stop: one small overshoot, no wobble.
+const magnetCurve = Cubic(0.25, 1.12, 0.4, 1);
+
 /// The dumbbell art as the thumb; a plain disc until it has decoded.
 class DumbbellThumbShape extends SliderComponentShape {
-  const DumbbellThumbShape({this.image, this.tilt = 0});
+  const DumbbellThumbShape({this.image, this.tilt = 0, this.pull = 0});
   final ui.Image? image;
   final double tilt;
+
+  /// Px the art trails the stop it is pulled to (see [magnetCurve]).
+  final double pull;
 
   /// The dumbbell inside its 160 px square, which is mostly margin.
   static const _art = Rect.fromLTRB(10, 40, 150, 119);
@@ -236,6 +276,7 @@ class DumbbellThumbShape extends SliderComponentShape {
   }) {
     final canvas = context.canvas;
     final art = image;
+    center = center.translate(pull, 0);
     if (art == null) {
       canvas.drawCircle(center, 14, Paint()..color = SupremeColors.ink900);
       return;
