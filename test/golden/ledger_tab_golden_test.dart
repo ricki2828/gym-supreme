@@ -207,7 +207,7 @@ void main() {
 
   // The everyday Today on a 360 x 640 phone: START must be fully on screen
   // above the tab bar, with the shaping row and the coach chip in the build.
-  Widget everydayHero() => RotationHeroCard(
+  Widget everydayHero({String? warning}) => RotationHeroCard(
     type: WorkoutType.push,
     title: 'Push',
     dayLine: 'ROTATION · DAY 1 OF 3',
@@ -222,6 +222,8 @@ void main() {
     minutes: 45,
     onMinutes: (_) {},
     onToggleEdit: () {},
+    warning: warning,
+    onWarningAccept: warning == null ? null : () {},
   );
   testWidgets(
     'Today everyday 360x640',
@@ -241,6 +243,30 @@ void main() {
       'ledger_tab_today_everyday_640_1_3x',
       textScale: 1.3,
       hero: everydayHero(),
+      height: 640,
+    ),
+  );
+  // The warning line sits between the title and START; START must still be
+  // fully on screen on a 360 x 640 phone.
+  const warn = 'Chest · Triceps trained yesterday — do Pull instead?';
+  testWidgets(
+    'Today everyday warning 360x640',
+    (t) => shot(
+      t,
+      'Today',
+      'ledger_tab_today_warning_640',
+      hero: everydayHero(warning: warn),
+      height: 640,
+    ),
+  );
+  testWidgets(
+    'Today everyday warning 360x640 at 1.3x',
+    (t) => shot(
+      t,
+      'Today',
+      'ledger_tab_today_warning_640_1_3x',
+      textScale: 1.3,
+      hero: everydayHero(warning: warn),
       height: 640,
     ),
   );

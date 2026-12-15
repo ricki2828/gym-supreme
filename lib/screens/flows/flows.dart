@@ -2204,7 +2204,22 @@ class _RotationHeroState extends State<RotationHero> {
       minutes: minutes,
       onMinutes: (m) => setState(() => _minutes = m),
       editing: _editing,
-      onToggleEdit: () => setState(() => _editing = !_editing),
+      onToggleEdit: () {
+        final wasEditing = _editing;
+        setState(() => _editing = !_editing);
+        // "Done shaping" sits at the bottom of the plate: bring the hero's top
+        // (and START) back into view.
+        if (wasEditing) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            Scrollable.ensureVisible(
+              context,
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+            );
+          });
+        }
+      },
       onSwapItem: (id) =>
           _swap(id, plan!.items.firstWhere((i) => i.exerciseId == id).name),
       onRemoveItem: (id) => setState(

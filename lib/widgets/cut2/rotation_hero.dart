@@ -146,21 +146,8 @@ class RotationHeroCard extends StatelessWidget {
                   style: LitType.display(64, SupremeColors.bgCard),
                 ),
               ),
-              const SizedBox(height: 12),
-              // START sits right under the title, so it is on screen at any
-              // text size; the lift list below can be as long as it likes.
-              BigButton(
-                key: const Key('today.hero.start'),
-                label: 'START ${title.toUpperCase()}',
-                colour: SupremeColors.bgCard,
-                ink: SupremeColors.ink900,
-                height: 80,
-                fontSize: 44,
-                radius: 40,
-                onTap: onStart,
-              ),
               if (warning != null) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 4),
                 Semantics(
                   button: onWarningAccept != null,
                   label: warning,
@@ -200,6 +187,19 @@ class RotationHeroCard extends StatelessWidget {
                   ),
                 ),
               ],
+              const SizedBox(height: 12),
+              // START sits right under the title, so it is on screen at any
+              // text size; the lift list below can be as long as it likes.
+              BigButton(
+                key: const Key('today.hero.start'),
+                label: 'START ${title.toUpperCase()}',
+                colour: SupremeColors.bgCard,
+                ink: SupremeColors.ink900,
+                height: 80,
+                fontSize: 44,
+                radius: 40,
+                onTap: onStart,
+              ),
               const SizedBox(height: 10),
               Container(
                 key: const Key('today.hero.plate'),
