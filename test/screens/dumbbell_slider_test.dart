@@ -144,6 +144,43 @@ void main() {
     }
   });
 
+  double pullOf(WidgetTester t) {
+    final shape = SliderTheme.of(t.element(find.byKey(slider))).thumbShape;
+    return (shape! as DumbbellThumbShape).pull;
+  }
+
+  testWidgets(
+    'magnet: crossing a stop leaves the art behind, then pulls it on',
+    (t) async {
+      await show(t, liveView());
+      expect(pullOf(t), 0);
+      final g = await t.startGesture(thumb(t, 10, 12));
+      await g.moveBy(const Offset(-20, 0));
+      await g.moveBy(const Offset(-60, 0));
+      await t.pump(const Duration(milliseconds: 40));
+      expect(
+        pullOf(t),
+        greaterThan(0),
+        reason: 'trails the stop it left; slider at ${widgetOf(t).value}',
+      );
+      await t.pump(const Duration(milliseconds: 300));
+      expect(pullOf(t), 0, reason: 'pulled onto the stop');
+      await g.up();
+      await t.pumpAndSettle();
+    },
+  );
+
+  testWidgets('magnet: reduce motion snaps, nothing trails', (t) async {
+    await show(t, liveView(), reduce: true);
+    final g = await t.startGesture(thumb(t, 10, 12));
+    await g.moveBy(const Offset(-8, 0));
+    await g.moveBy(const Offset(-40, 0));
+    await t.pump(const Duration(milliseconds: 40));
+    expect(pullOf(t), 0);
+    await g.up();
+    await t.pumpAndSettle();
+  });
+
   testWidgets('a drag sends one weight, on release', (t) async {
     await show(t, liveView());
     final g = await t.startGesture(thumb(t, 10, 12));
