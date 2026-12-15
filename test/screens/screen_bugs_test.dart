@@ -4,6 +4,7 @@ import 'package:gym_supreme/app/nl_link.dart';
 import 'package:gym_supreme/screens/coach_nl_link.dart';
 import 'package:gym_supreme/screens/picker_screen.dart';
 import 'package:gym_supreme/screens/progress_model.dart';
+import 'package:gym_supreme/screens/progress_screen.dart';
 import 'package:gym_supreme/screens/settings_profile.dart';
 import 'package:gym_supreme/screens/weight_list_screen.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
@@ -61,6 +62,37 @@ void main() {
     );
     expect(v.pbs, isNotEmpty);
     expect(v.isEmpty, isFalse);
+  });
+
+  testWidgets('Progress draws when only old bests are left', (t) async {
+    final v = buildProgressFrom(
+      ProgressInput(
+        workouts: sixWeeks(),
+        catalog: progressCatalog,
+        gymNames: gymNames,
+        profile: const Profile(),
+        nowMs: progressNow + 200 * dayMs,
+        tzOffsetMin: 0,
+      ),
+    );
+    phone(t);
+    await t.pumpWidget(
+      MaterialApp(
+        home: ProgressScreen(
+          view: v,
+          onOpenProfile: () {},
+          onOpenLift: (_) {},
+          onConfirm: (_) {},
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(
+      find.text('PERSONAL BESTS'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('PERSONAL BESTS'), findsOneWidget);
   });
 
   group('coach link', () {
