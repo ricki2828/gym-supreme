@@ -5,7 +5,6 @@ import 'package:gym_supreme/screens/starting_weights_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/screens/workout_detail_screen.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
-import 'package:gym_supreme/theme/supreme_theme.dart';
 
 import 'fixtures.dart';
 import 'summary_fixtures.dart';
@@ -23,30 +22,33 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('resume card is a soft tint of its type, not a flood', (t) async {
-    await pump(
-      t,
-      const Scaffold(
-        body: ResumeCard(
-          type: WorkoutType.legs,
-          lift: 3,
-          lifts: 6,
-          set: 2,
-          pausedWhen: 'Sunday',
-        ),
-      ),
-    );
-    final fills = t
-        .widgetList<Container>(
-          find.ancestor(
-            of: find.text('LEGS, LIFT 3 OF 6'),
-            matching: find.byType(Container),
+  testWidgets(
+    'resume card is one field in its lane colour (Gym Today design A)',
+    (t) async {
+      await pump(
+        t,
+        const Scaffold(
+          body: ResumeCard(
+            type: WorkoutType.legs,
+            lift: 3,
+            lifts: 6,
+            set: 2,
+            pausedWhen: 'Sunday',
           ),
-        )
-        .map((c) => c.decoration)
-        .whereType<BoxDecoration>();
-    expect(fills.first.color, SupremeColors.wash(WorkoutType.legs.colour));
-  });
+        ),
+      );
+      final fills = t
+          .widgetList<Container>(
+            find.ancestor(
+              of: find.text('LEGS, LIFT 3 OF 6'),
+              matching: find.byType(Container),
+            ),
+          )
+          .map((c) => c.decoration)
+          .whereType<BoxDecoration>();
+      expect(fills.first.color, WorkoutType.legs.colour);
+    },
+  );
 
   testWidgets('a long set is not shrunk at large text', (t) async {
     final long = WorkoutDetailView(

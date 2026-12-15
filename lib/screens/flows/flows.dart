@@ -649,9 +649,15 @@ class _TodayState extends State<_Today> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(r.headline.toUpperCase(), style: LedgerType.displayS()),
+          // Nothing to act on here: a wash, a big title, plain copy.
+          Text('TODAY', style: LedgerType.kicker(SupremeColors.ink700)),
+          const SizedBox(height: 6),
+          Text(
+            r.headline.toUpperCase(),
+            style: LitType.display(56, SupremeColors.ink900),
+          ),
           const SizedBox(height: 4),
-          Text(r.detail, style: LedgerType.bodyText(Ledger.text2)),
+          Text(r.detail, style: LitType.body(15, SupremeColors.ink700)),
         ],
       ),
     );
@@ -674,7 +680,6 @@ class _TodayState extends State<_Today> {
                       gym: gym,
                       onStartPlan: onStartPlan!,
                       onPickMuscles: onStart,
-                      onSwitchGym: onSwitchGym,
                       onChanged: onHistoryChanged,
                       historyEpoch: widget.historyEpoch,
                     )
@@ -686,16 +691,29 @@ class _TodayState extends State<_Today> {
           key: ValueKey('today-list-${widget.scrollEpoch}'),
           padding: const EdgeInsets.fromLTRB(side, 20, side, 20),
           children: [
-            Row(
-              children: [
-                Expanded(child: Text('GYM SUPREME', style: LedgerType.title())),
-                if (hero == null)
-                  GymChip(
-                    name: gym.name,
-                    onTap: deps.engine.gyms().length > 1 ? onSwitchGym : null,
-                    dark: true,
+            // Long gym names ellipsize inside the chip (at most 45% of the
+            // row) so nothing overflows at large text.
+            LayoutBuilder(
+              builder: (context, c) => Row(
+                children: [
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text('GYM SUPREME', style: LedgerType.title()),
+                    ),
                   ),
-              ],
+                  const SizedBox(width: 8),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: c.maxWidth * 0.45),
+                    child: GymChip(
+                      name: gym.name,
+                      onTap: deps.engine.gyms().length > 1 ? onSwitchGym : null,
+                      dark: true,
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 16),
             if (notificationsOff) ...[
@@ -1616,7 +1634,6 @@ class RotationHero extends StatefulWidget {
     required this.gym,
     required this.onStartPlan,
     required this.onPickMuscles,
-    this.onSwitchGym,
     this.onChanged,
     this.historyEpoch = 0,
   });
@@ -1625,7 +1642,6 @@ class RotationHero extends StatefulWidget {
   final eng.Gym gym;
   final Future<void> Function(eng.SessionPlan plan) onStartPlan;
   final VoidCallback onPickMuscles;
-  final VoidCallback? onSwitchGym;
   final VoidCallback? onChanged;
 
   static Widget? maybe({
@@ -1633,7 +1649,6 @@ class RotationHero extends StatefulWidget {
     required eng.Gym gym,
     required Future<void> Function(eng.SessionPlan plan) onStartPlan,
     required VoidCallback onPickMuscles,
-    VoidCallback? onSwitchGym,
     VoidCallback? onChanged,
     int historyEpoch = 0,
   }) {
@@ -1647,7 +1662,6 @@ class RotationHero extends StatefulWidget {
       gym: gym,
       onStartPlan: onStartPlan,
       onPickMuscles: onPickMuscles,
-      onSwitchGym: onSwitchGym,
       onChanged: onChanged,
       historyEpoch: historyEpoch,
     );
@@ -2181,7 +2195,6 @@ class _RotationHeroState extends State<RotationHero> {
         plan,
         muscleNames: [for (final m in plan.uncovered) names[m] ?? m],
       ),
-      gymName: widget.gym.name,
       alternatives: [
         for (final id in order)
           if (id != shown && plannable.contains(id))
@@ -2200,7 +2213,6 @@ class _RotationHeroState extends State<RotationHero> {
       onAddItem: _addLift,
       onAlternative: (id) => setState(() => _override = id),
       onPickMuscles: widget.onPickMuscles,
-      onGymTap: _engine.gyms().length > 1 ? widget.onSwitchGym : null,
       onStartingWeights:
           _engine.history(limit: 1).isEmpty && _engine.startingWeights().isEmpty
           ? () async {

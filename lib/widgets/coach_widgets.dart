@@ -76,8 +76,33 @@ class _Btn extends StatelessWidget {
 BoxDecoration _coachCard() => BoxDecoration(
   color: SupremeColors.bgCard,
   borderRadius: BorderRadius.circular(SupremeShapes.rMd),
-  border: Border.all(color: SupremeColors.gym, width: 2),
+  // No magenta outline: the coach is one calm card, marked by its kicker dot.
+  border: Border.all(color: SupremeColors.line200),
 );
+
+/// "• COACH": a gym-pink dot (a mark, 4.21:1 on white) and the label in ink700
+/// (8.19:1). The label itself was gym pink, which fails 4.5:1 for small text.
+class _CoachKicker extends StatelessWidget {
+  const _CoachKicker(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Container(
+        width: 8,
+        height: 8,
+        margin: const EdgeInsets.only(right: 8),
+        decoration: const BoxDecoration(
+          color: SupremeColors.gym,
+          shape: BoxShape.circle,
+        ),
+      ),
+      Flexible(
+        child: Text(text, style: LedgerType.kicker(SupremeColors.ink700)),
+      ),
+    ],
+  );
+}
 
 /// Today: one proposal under the next-workout card. Accept puts it in the
 /// plan (and opens the review); Skip puts it aside for the day.
@@ -102,7 +127,7 @@ class CoachChip extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('COACH', style: LedgerType.kicker(SupremeColors.gym)),
+        const _CoachKicker('COACH'),
         const SizedBox(height: 6),
         Text(
           title,
@@ -210,12 +235,7 @@ class CoachSuggestionRow extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  'COACH SUGGESTS',
-                  style: LedgerType.kicker(SupremeColors.gym),
-                ),
-              ),
+              const Expanded(child: _CoachKicker('COACH SUGGESTS')),
               DeltaChip(text: chip, tone: DeltaTone.neutral, look: look),
             ],
           ),

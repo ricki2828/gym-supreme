@@ -17,12 +17,10 @@ class RotationHeroCard extends StatelessWidget {
     required this.dayLine,
     required this.muscleLine,
     required this.plan,
-    required this.gymName,
     required this.alternatives,
     required this.onStart,
     required this.onAlternative,
     required this.onPickMuscles,
-    this.onGymTap,
     this.onRotation,
     this.onStartingWeights,
     this.minutes,
@@ -68,14 +66,12 @@ class RotationHeroCard extends StatelessWidget {
   /// "Chest · Front delts · Triceps".
   final String muscleLine;
   final SessionPlanView plan;
-  final String gymName;
 
   /// Other rotation types: (id, label).
   final List<(String, String)> alternatives;
   final VoidCallback onStart;
   final void Function(String typeId) onAlternative;
   final VoidCallback onPickMuscles;
-  final VoidCallback? onGymTap;
   final VoidCallback? onRotation;
 
   /// First run (no history, no starting weights): a pill under START, so a
@@ -91,169 +87,67 @@ class RotationHeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = supremeAccent(type);
     const ink = SupremeColors.ink900;
+    const sub = SupremeColors.ink700;
     final n = plan.items.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Design A: one flooded field in the lane colour. Only large display
+        // type (the title, the START label) sits straight on it; every small
+        // string sits on a white plate or pill (white on the Push field is
+        // 4.39:1, short of 4.5 for small text).
         Container(
           key: const Key('today.hero'),
           padding: const EdgeInsets.all(SupremeShapes.cardPad),
           decoration: BoxDecoration(
-            color: SupremeColors.wash(accent),
+            color: accent,
             borderRadius: BorderRadius.circular(SupremeShapes.rLg),
-            border: Border.all(color: accent.withValues(alpha: 0.18)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  // The split's colour: the tint alone is faint.
-                  Container(
-                    width: 10,
-                    height: 10,
-                    margin: const EdgeInsets.only(right: 8),
-                    decoration: BoxDecoration(
-                      color: accent,
-                      shape: BoxShape.circle,
-                    ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
                   ),
-                  Expanded(
-                    child: Text(
-                      dayLine,
-                      style: LitType.cap(12, SupremeColors.ink600),
-                    ),
+                  decoration: const ShapeDecoration(
+                    color: SupremeColors.bgCard,
+                    shape: StadiumBorder(),
                   ),
-                  GymChip(name: gymName, onTap: onGymTap, ink: ink),
-                ],
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        margin: const EdgeInsets.only(right: 8),
+                        decoration: BoxDecoration(
+                          color: accent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      Flexible(
+                        child: Text(dayLine, style: LitType.cap(12, sub)),
+                      ),
+                    ],
+                  ),
+                ),
               ),
+              const SizedBox(height: 8),
               // One line: a wrapped headline pushes START off the screen.
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
                   '${title.toUpperCase()} DAY',
-                  style: LitType.display(64, ink),
+                  style: LitType.display(64, SupremeColors.bgCard),
                 ),
               ),
-              Text(
-                '$muscleLine  ·  $n ${n == 1 ? 'lift' : 'lifts'} · '
-                '${plan.minutes} min',
-                style: LitType.body(15, ink, FontWeight.w700),
-              ),
-              if (readyLine != null)
-                Text(
-                  readyLine!,
-                  key: const Key('today.hero.ready'),
-                  style: LitType.body(15, ink, FontWeight.w800),
-                ),
-              const SizedBox(height: 12),
-              Container(
-                key: const Key('today.hero.lifts'),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
-                  color: SupremeColors.bgCard,
-                  borderRadius: BorderRadius.circular(SupremeShapes.rMd),
-                ),
-                child: Column(
-                  children: [
-                    for (var i = 0; i < plan.items.length; i++)
-                      Container(
-                        constraints: const BoxConstraints(minHeight: 40),
-                        decoration: BoxDecoration(
-                          border: i == 0
-                              ? null
-                              : Border(
-                                  top: BorderSide(color: SupremeColors.line200),
-                                ),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                plan.items[i].name,
-                                style: LitType.body(15, ink, FontWeight.w800),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerRight,
-                                child: Text(
-                                  prescription(plan.items[i]).toUpperCase(),
-                                  style: LitType.display(18, ink),
-                                ),
-                              ),
-                            ),
-                            if (editing && onSwapItem != null)
-                              _RowIcon(
-                                key: Key(
-                                  'today.hero.swap.${plan.items[i].exerciseId}',
-                                ),
-                                ink: ink,
-                                icon: Icons.swap_horiz,
-                                semantic: 'Swap ${plan.items[i].name}',
-                                onTap: () =>
-                                    onSwapItem!(plan.items[i].exerciseId),
-                              ),
-                            if (editing && onRemoveItem != null)
-                              _RowIcon(
-                                key: Key(
-                                  'today.hero.remove.${plan.items[i].exerciseId}',
-                                ),
-                                ink: ink,
-                                icon: Icons.close,
-                                semantic: 'Remove ${plan.items[i].name}',
-                                // A plan keeps at least one lift.
-                                onTap: plan.items.length <= 1
-                                    ? null
-                                    : () => onRemoveItem!(
-                                        plan.items[i].exerciseId,
-                                      ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    if (editing && onAddItem != null)
-                      Container(
-                        decoration: BoxDecoration(
-                          border: Border(
-                            top: BorderSide(color: SupremeColors.line200),
-                          ),
-                        ),
-                        child: InkWell(
-                          key: const Key('today.hero.add'),
-                          onTap: onAddItem,
-                          child: Semantics(
-                            button: true,
-                            label: 'Add an exercise',
-                            excludeSemantics: true,
-                            onTap: onAddItem,
-                            child: Container(
-                              constraints: const BoxConstraints(minHeight: 48),
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                '+ Add exercise',
-                                style: LitType.body(15, ink, FontWeight.w800),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              if (plan.uncovered.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'No kit here for ${plan.uncovered.join(', ')}.',
-                  key: const Key('today.hero.uncovered'),
-                  style: LitType.body(13, ink, FontWeight.w700),
-                ),
-              ],
               if (warning != null) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 4),
                 Semantics(
                   button: onWarningAccept != null,
                   label: warning,
@@ -293,96 +187,289 @@ class RotationHeroCard extends StatelessWidget {
                   ),
                 ),
               ],
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
+              // START sits right under the title, so it is on screen at any
+              // text size; the lift list below can be as long as it likes.
               BigButton(
                 key: const Key('today.hero.start'),
                 label: 'START ${title.toUpperCase()}',
-                colour: SupremeColors.ink900,
-                ink: SupremeColors.bgCard,
+                colour: SupremeColors.bgCard,
+                ink: SupremeColors.ink900,
                 height: 80,
                 fontSize: 44,
                 radius: 40,
                 onTap: onStart,
               ),
-              if (onToggleEdit != null || onMinutes != null) ...[
-                const SizedBox(height: 10),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  runSpacing: 8,
+              const SizedBox(height: 10),
+              Container(
+                key: const Key('today.hero.plate'),
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                decoration: BoxDecoration(
+                  color: SupremeColors.bgCard,
+                  borderRadius: BorderRadius.circular(SupremeShapes.rMd),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (onToggleEdit != null)
-                      HeroPill(
-                        key: const Key('today.hero.shape'),
-                        label: editing ? 'Done shaping' : 'Swap a lift',
-                        onTap: onToggleEdit!,
-                        onPastel: true,
-                        ink: ink,
+                    Text(
+                      '$muscleLine\n$n ${n == 1 ? 'lift' : 'lifts'} · '
+                      '${plan.minutes} min',
+                      style: LitType.body(15, sub, FontWeight.w700),
+                    ),
+                    if (readyLine != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          readyLine!,
+                          key: const Key('today.hero.ready'),
+                          style: LitType.body(15, ink, FontWeight.w800),
+                        ),
                       ),
-                    if (onMinutes != null)
-                      _MinutesChips(
-                        selected: minutes,
-                        onPick: onMinutes!,
-                        ink: ink,
+                    const SizedBox(height: 6),
+                    Column(
+                      key: const Key('today.hero.lifts'),
+                      children: [
+                        for (var i = 0; i < plan.items.length; i++)
+                          _LiftRow(
+                            item: plan.items[i],
+                            first: i == 0,
+                            ink: ink,
+                            trailing: [
+                              if (editing && onSwapItem != null)
+                                _RowIcon(
+                                  key: Key(
+                                    'today.hero.swap.${plan.items[i].exerciseId}',
+                                  ),
+                                  ink: ink,
+                                  icon: Icons.swap_horiz,
+                                  semantic: 'Swap ${plan.items[i].name}',
+                                  onTap: () =>
+                                      onSwapItem!(plan.items[i].exerciseId),
+                                ),
+                              if (editing && onRemoveItem != null)
+                                _RowIcon(
+                                  key: Key(
+                                    'today.hero.remove.${plan.items[i].exerciseId}',
+                                  ),
+                                  ink: ink,
+                                  icon: Icons.close,
+                                  semantic: 'Remove ${plan.items[i].name}',
+                                  // A plan keeps at least one lift.
+                                  onTap: plan.items.length <= 1
+                                      ? null
+                                      : () => onRemoveItem!(
+                                          plan.items[i].exerciseId,
+                                        ),
+                                ),
+                            ],
+                          ),
+                        if (editing && onAddItem != null)
+                          Container(
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              border: Border(
+                                top: BorderSide(color: SupremeColors.line200),
+                              ),
+                            ),
+                            child: InkWell(
+                              key: const Key('today.hero.add'),
+                              onTap: onAddItem,
+                              child: Semantics(
+                                button: true,
+                                label: 'Add an exercise',
+                                excludeSemantics: true,
+                                onTap: onAddItem,
+                                child: Container(
+                                  constraints: const BoxConstraints(
+                                    minHeight: 48,
+                                  ),
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    '+ Add exercise',
+                                    style: LitType.body(
+                                      15,
+                                      ink,
+                                      FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (plan.uncovered.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6, bottom: 4),
+                        child: Text(
+                          'No kit here for ${plan.uncovered.join(', ')}.',
+                          key: const Key('today.hero.uncovered'),
+                          style: LitType.body(13, ink, FontWeight.w700),
+                        ),
                       ),
+                    if (onToggleEdit != null || onMinutes != null) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (onToggleEdit != null)
+                            HeroPill(
+                              key: const Key('today.hero.shape'),
+                              label: editing ? 'Done shaping' : 'Swap a lift',
+                              onTap: onToggleEdit!,
+                              onPastel: true,
+                              ink: ink,
+                            ),
+                          if (onMinutes != null)
+                            _MinutesChips(
+                              selected: minutes,
+                              onPick: onMinutes!,
+                              ink: ink,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                    ],
                   ],
                 ),
-              ],
+              ),
             ],
           ),
         ),
         if (coach != null) ...[const SizedBox(height: 12), coach!],
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(16),
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: SupremeColors.bgCard,
-            borderRadius: BorderRadius.circular(SupremeShapes.rMd),
-            border: Border.all(color: SupremeColors.line200),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'NOT FEELING ${title.toUpperCase()}?',
-                style: LitType.cap(12, Lit.ink),
+        const SizedBox(height: 16),
+        // No wrapper card: the kicker and the chips sit on the page.
+        Text(
+          'NOT FEELING ${title.toUpperCase()}?',
+          style: LitType.cap(12, sub),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (id, label) in alternatives)
+              HeroPill(
+                key: Key('today.hero.alt.$id'),
+                label: 'Do $label instead',
+                onTap: () => onAlternative(id),
+                fill: SupremeColors.bgCard,
+                ink: ink,
+                edge: SupremeColors.line200,
               ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final (id, label) in alternatives)
-                    HeroPill(
-                      key: Key('today.hero.alt.$id'),
-                      label: 'Do $label instead',
-                      onTap: () => onAlternative(id),
-                    ),
-                  HeroPill(
-                    key: const Key('today.hero.pick'),
-                    label: 'Pick muscles',
-                    onTap: onPickMuscles,
-                  ),
-                  if (onStartingWeights != null)
-                    HeroPill(
-                      key: const Key('today.hero.starting_weights'),
-                      label: 'Set starting weights',
-                      onTap: onStartingWeights!,
-                    ),
-                  if (onRotation != null)
-                    HeroPill(
-                      key: const Key('today.hero.rotation'),
-                      label: 'Rotation ›',
-                      onTap: onRotation!,
-                    ),
-                ],
+            HeroPill(
+              key: const Key('today.hero.pick'),
+              label: 'Pick muscles',
+              onTap: onPickMuscles,
+              fill: SupremeColors.bgCard,
+              ink: ink,
+              edge: SupremeColors.line200,
+            ),
+            if (onStartingWeights != null)
+              HeroPill(
+                key: const Key('today.hero.starting_weights'),
+                label: 'Set starting weights',
+                onTap: onStartingWeights!,
+                fill: SupremeColors.bgCard,
+                ink: ink,
+                edge: SupremeColors.line200,
               ),
-            ],
-          ),
+            if (onRotation != null)
+              HeroPill(
+                key: const Key('today.hero.rotation'),
+                label: 'Rotation ›',
+                onTap: onRotation!,
+                fill: SupremeColors.bgCard,
+                ink: ink,
+                edge: SupremeColors.line200,
+              ),
+          ],
         ),
       ],
+    );
+  }
+}
+
+/// One lift in the plate: name and prescription on one line when they fit,
+/// stacked when they do not (long names, each-hand loads, large text), so
+/// nothing wraps into a four-line row.
+class _LiftRow extends StatelessWidget {
+  const _LiftRow({
+    required this.item,
+    required this.first,
+    required this.ink,
+    this.trailing = const [],
+  });
+  final PlanItem item;
+  final bool first;
+  final Color ink;
+  final List<Widget> trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final nameStyle = LitType.body(15, ink, FontWeight.w800);
+    final prStyle = LitType.display(18, ink);
+    final pr = prescription(item).toUpperCase();
+    final scaler = MediaQuery.textScalerOf(context);
+    double width(String text, TextStyle style) {
+      final p = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final w = p.width;
+      p.dispose();
+      return w;
+    }
+
+    return Container(
+      constraints: const BoxConstraints(minHeight: 44),
+      decoration: BoxDecoration(
+        border: first
+            ? null
+            : Border(top: BorderSide(color: SupremeColors.line200)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, c) {
+                final fits =
+                    width(item.name, nameStyle) + 12 + width(pr, prStyle) <=
+                    c.maxWidth;
+                if (fits) {
+                  return Row(
+                    children: [
+                      Expanded(child: Text(item.name, style: nameStyle)),
+                      const SizedBox(width: 12),
+                      Text(pr, style: prStyle),
+                    ],
+                  );
+                }
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(item.name, style: nameStyle),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(pr, style: prStyle),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+          ...trailing,
+        ],
+      ),
     );
   }
 }
@@ -395,6 +482,8 @@ class HeroPill extends StatelessWidget {
     required this.onTap,
     this.onPastel = false,
     this.ink,
+    this.fill,
+    this.edge,
   });
   final String label;
   final VoidCallback onTap;
@@ -404,6 +493,12 @@ class HeroPill extends StatelessWidget {
 
   /// Overrides the pastel ink (the hero's own label colour).
   final Color? ink;
+
+  /// A solid fill (white chips on the page); null = transparent.
+  final Color? fill;
+
+  /// Overrides the border colour only (the hairline of a white chip).
+  final Color? edge;
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
@@ -417,9 +512,13 @@ class HeroPill extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 48),
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: ShapeDecoration(
+          color: fill,
           shape: StadiumBorder(
             side: BorderSide(
-              color: ink ?? (onPastel ? Lit.onColour : SupremeColors.line200),
+              color:
+                  edge ??
+                  ink ??
+                  (onPastel ? Lit.onColour : SupremeColors.line200),
               width: 1.5,
             ),
           ),

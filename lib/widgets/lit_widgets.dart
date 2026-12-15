@@ -193,7 +193,14 @@ class GymChip extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(name, style: LitType.body(12, fg, FontWeight.w700)),
+                  Flexible(
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: LitType.body(12, fg, FontWeight.w700),
+                    ),
+                  ),
                   if (onTap != null)
                     Icon(Icons.arrow_drop_down, size: 16, color: fg),
                 ],
