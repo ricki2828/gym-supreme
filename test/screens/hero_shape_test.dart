@@ -127,6 +127,7 @@ void main() {
       await tester.pumpAndSettle();
       final want = [for (final i in all) i.name]..remove(all[1].name);
       expect(shown(tester), want);
+      await tester.ensureVisible(find.byKey(const Key('today.hero.start')));
       await tester.tap(find.byKey(const Key('today.hero.start')));
       await tester.pumpAndSettle();
       expect(find.byType(LiveScreen), findsOneWidget);
@@ -158,6 +159,7 @@ void main() {
       expect(names.contains(all[0].name), isFalse);
       expect(names.length, all.length);
       // Same set count as the lift it replaced.
+      await tester.ensureVisible(find.byKey(const Key('today.hero.start')));
       await tester.tap(find.byKey(const Key('today.hero.start')));
       await tester.pumpAndSettle();
       final snap = eng.SessionSnapshot.decode(
@@ -188,6 +190,7 @@ void main() {
       await tester.tap(tile);
       await tester.pumpAndSettle();
       expect(shown(tester), [for (final i in all) i.name, title]);
+      await tester.ensureVisible(find.byKey(const Key('today.hero.start')));
       await tester.ensureVisible(find.byKey(const Key('today.hero.start')));
       await tester.tap(find.byKey(const Key('today.hero.start')));
       await tester.pumpAndSettle();
@@ -229,6 +232,7 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('today.hero.minutes.30')));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('today.hero.start')));
       await tester.tap(find.byKey(const Key('today.hero.start')));
       await tester.pumpAndSettle();
       final snap = eng.SessionSnapshot.decode(
@@ -269,6 +273,7 @@ void main() {
       // stale cold-start plan would have no load at all.
       final want = warm.sets.first.loadG;
       expect(want, isNotNull);
+      await tester.ensureVisible(find.byKey(const Key('today.hero.start')));
       await tester.ensureVisible(find.byKey(const Key('today.hero.start')));
       await tester.tap(find.byKey(const Key('today.hero.start')));
       await tester.pumpAndSettle();
