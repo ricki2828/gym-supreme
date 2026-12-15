@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
@@ -587,7 +588,7 @@ class VoiceButton extends StatelessWidget {
 
 /// The result banner under the live screen: "Logged ..." with Undo for 10 s,
 /// or why nothing was logged. a card with ink text.
-class VoiceBanner extends StatelessWidget {
+class VoiceBanner extends StatefulWidget {
   const VoiceBanner({super.key, this.note, this.partial, this.onUndo});
 
   /// The result, or null.
@@ -598,6 +599,55 @@ class VoiceBanner extends StatelessWidget {
   final VoidCallback? onUndo;
 
   @override
+  State<VoiceBanner> createState() => _VoiceBannerState();
+}
+
+/// Sideways offset [t] (0..1) into the refusal shake: three swings that die
+/// away, exactly 0 at both ends.
+double voiceShakeDx(double t) =>
+    t <= 0 || t >= 1 ? 0 : math.sin(t * math.pi * 6) * 7 * (1 - t);
+
+class _VoiceBannerState extends State<VoiceBanner>
+    with SingleTickerProviderStateMixin {
+  late final _shake = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 320),
+  );
+
+  VoiceNote? get note => widget.note;
+  VoidCallback? get onUndo => widget.onUndo;
+  String? get partial => widget.partial;
+
+  /// A refusal shakes the box once, when it is a new note, never with reduce
+  /// motion. A rebuild with the same note does nothing.
+  void _maybeShake(VoiceNote? old) {
+    final n = widget.note;
+    if (n == null || n.kind != VoiceNoteKind.missed || identical(n, old)) {
+      return;
+    }
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    _shake.forward(from: 0);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_shake.isAnimating && _shake.value == 0) _maybeShake(null);
+  }
+
+  @override
+  void didUpdateWidget(VoiceBanner old) {
+    super.didUpdateWidget(old);
+    _maybeShake(old.note);
+  }
+
+  @override
+  void dispose() {
+    _shake.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final n = note;
     final p = partial;
@@ -606,33 +656,46 @@ class VoiceBanner extends StatelessWidget {
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: Material(
-        key: const Key('voice.banner'),
-        color: SupremeColors.bgCard,
-        borderRadius: BorderRadius.circular(SupremeShapes.rMd),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  text,
-                  style: LedgerType.bodyText(
-                    n == null ? SupremeColors.ink600 : SupremeColors.ink900,
-                  ).copyWith(fontSize: 15, fontWeight: FontWeight.w600),
-                ),
-              ),
-              if (n != null && n.undoable)
-                TextButton(
-                  key: const Key('voice.undo'),
-                  onPressed: onUndo,
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(64, 48),
-                    foregroundColor: SupremeColors.ink900,
+      child: AnimatedBuilder(
+        animation: _shake,
+        builder: (context, child) => Transform.translate(
+          offset: Offset(voiceShakeDx(_shake.value), 0),
+          child: child,
+        ),
+        child: Material(
+          key: const Key('voice.banner'),
+          color: SupremeColors.bgCard,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(SupremeShapes.rMd),
+            // The red line: why nothing was logged.
+            side: n?.kind == VoiceNoteKind.missed
+                ? const BorderSide(color: SupremeColors.err, width: 2)
+                : BorderSide.none,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    text,
+                    style: LedgerType.bodyText(
+                      n == null ? SupremeColors.ink600 : SupremeColors.ink900,
+                    ).copyWith(fontSize: 15, fontWeight: FontWeight.w600),
                   ),
-                  child: const Text('Undo'),
                 ),
-            ],
+                if (n != null && n.undoable)
+                  TextButton(
+                    key: const Key('voice.undo'),
+                    onPressed: onUndo,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(64, 48),
+                      foregroundColor: SupremeColors.ink900,
+                    ),
+                    child: const Text('Undo'),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
