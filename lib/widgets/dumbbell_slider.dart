@@ -337,6 +337,7 @@ class _DoneBurstState extends State<_DoneBurst>
               final fade = t < 0.7 ? 1.0 : (1 - t) / 0.3;
               return CustomPaint(
                 painter: _ChalkPainter(t, widget.rect.size),
+                foregroundPainter: _TickPainter(t, widget.rect.size),
                 child: Align(
                   alignment: const Alignment(0.7, -0.6),
                   child: Opacity(
@@ -400,4 +401,57 @@ class _ChalkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ChalkPainter old) => old.t != t;
+}
+
+/// Progress of the DONE tick, for tests.
+abstract final class DoneTick {
+  static double drawn(double t) => _TickPainter.drawn(t);
+}
+
+/// DONE turns into a tick: the button's ink pill stays a beat with a lime tick
+/// drawn into it (first 45 % of the burst), then both fade. The set is
+/// already logged when this plays.
+class _TickPainter extends CustomPainter {
+  const _TickPainter(this.t, this.button);
+  final double t;
+  final Size button;
+
+  /// How much of the tick is drawn at burst time [t]; 1 from 45 % on.
+  static double drawn(double t) =>
+      Curves.easeOutCubic.transform((t / 0.45).clamp(0.0, 1.0));
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fade = t < 0.65 ? 1.0 : ((1 - t) / 0.35).clamp(0.0, 1.0);
+    final c = size.center(Offset.zero);
+    final pill = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: c, width: button.width, height: button.height),
+      const Radius.circular(20),
+    );
+    canvas.drawRRect(
+      pill,
+      Paint()..color = SupremeColors.ink900.withValues(alpha: fade),
+    );
+    final u = min(button.height * 0.34, 36.0);
+    final tick = Path()
+      ..moveTo(c.dx - u, c.dy + u * 0.05)
+      ..lineTo(c.dx - u * 0.35, c.dy + u * 0.65)
+      ..lineTo(c.dx + u, c.dy - u * 0.6);
+    final out = Path();
+    for (final m in tick.computeMetrics()) {
+      out.addPath(m.extractPath(0, m.length * drawn(t)), Offset.zero);
+    }
+    canvas.drawPath(
+      out,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 9
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = _lime.withValues(alpha: fade),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TickPainter old) => old.t != t;
 }
