@@ -10,6 +10,15 @@ class RestTrackerTest {
     private val el = 50_000L
 
     @Test
+    fun `a long-overdue replacement cancels the previous rest's alarm`() {
+        val t = RestTracker()
+        t.onSnapshot(RestSpec("set-1", wall + 90_000, 90_000), wall, el)
+        val missed = t.onSnapshot(RestSpec("set-2", wall - 60_000, 90_000), wall, el)
+        assertIs<RestTracker.Action.Missed>(missed)
+        assertEquals(true, missed.cancelsAlarm)
+    }
+
+    @Test
     fun `arms once from the wall-clock end, re-sends keep it`() {
         val t = RestTracker()
         val r = RestSpec("set-1", wall + 90_000, 90_000)

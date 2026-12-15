@@ -22,6 +22,12 @@ object MicPermissionGate {
         ASK,
     }
 
+    /**
+     * The persisted "the user has refused" flag after a dialog answer. [cancelled]: the request
+     * was interrupted (empty results).
+     */
+    fun deniedAfter(before: Boolean, granted: Boolean, cancelled: Boolean, showRationale: Boolean): Boolean = true
+
     fun decide(
         enabled: Boolean,
         granted: Boolean,
