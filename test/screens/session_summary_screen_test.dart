@@ -40,7 +40,7 @@ void main() {
     );
     expect(find.text('was 10 × 22 kg each hand'), findsOneWidget);
     expect(find.text('+6%'), findsOneWidget);
-    expect(find.textContaining('e1RM 31.9 vs 30.2'), findsOneWidget);
+    expect(find.textContaining('e1RM 31.9 kg vs 30.2 kg'), findsOneWidget);
     expect(find.text('CHEST & FRONT DELTS'), findsOneWidget);
     expect(find.text('Other'), findsOneWidget);
     expect(find.textContaining('(you have 2)'), findsOneWidget);
