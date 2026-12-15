@@ -411,17 +411,21 @@ class NewPbBadge extends StatelessWidget {
       builder: (context, t) => CustomPaint(
         key: const Key('after.pb_badge'),
         foregroundPainter: _PbBurst(t),
-        child: Transform.scale(
-          scale: pbPopScale(t),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: Ledger.text,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              'NEW PB',
-              style: LitType.cap(11, SupremeColors.glintLime),
+        // Hidden until the pop starts (t is 0 through the delay).
+        child: Opacity(
+          opacity: t > 0 ? 1 : 0,
+          child: Transform.scale(
+            scale: pbPopScale(t),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: Ledger.text,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                'NEW PB',
+                style: LitType.cap(11, SupremeColors.glintLime),
+              ),
             ),
           ),
         ),
