@@ -130,12 +130,15 @@ void main() {
         reason: 'precondition: START has scrolled off the top',
       );
       final before = tester.getRect(start).top;
+      final pill = tester.getRect(find.byKey(const Key('today.hero.shape')));
       await tester.tap(find.byKey(const Key('today.hero.shape')));
       await tester.pumpAndSettle();
       expect(
         find.text('Swap a lift'),
         findsOneWidget,
-        reason: 'Done shaping was tapped (before: START top $before)',
+        reason:
+            'Done shaping tapped? START top before $before, pill $pill, '
+            'still editing: ${find.text('Done shaping').evaluate().length}',
       );
       final rect = tester.getRect(start);
       final h = tester.view.physicalSize.height / tester.view.devicePixelRatio;
