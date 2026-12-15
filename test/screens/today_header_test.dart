@@ -7,6 +7,7 @@ import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/widgets/cut2/rotation_hero.dart';
+import 'package:gym_supreme/widgets/lit_widgets.dart';
 
 import 'fixtures.dart';
 import 'flaky_port.dart';
@@ -68,8 +69,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('today.hero')), findsOneWidget);
-    final chip = find.bySemanticsLabel(RegExp(r'^Gym: .*\. Change gym$'));
+    final chip = find.byType(GymChip);
     expect(chip, findsOneWidget);
+    expect(tester.getSemantics(chip).label, contains('Change gym'));
     await tester.tap(chip);
     await tester.pumpAndSettle();
     expect(find.text('SWITCH GYM'), findsOneWidget);

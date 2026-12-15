@@ -405,6 +405,9 @@ void main() {
     }
 
     Future<void> startChest(WidgetTester tester) async {
+      // With the rotation hero on, the chip is below the tall hero.
+      await tester.ensureVisible(find.text(kPickEntry));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(kPickEntry));
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
