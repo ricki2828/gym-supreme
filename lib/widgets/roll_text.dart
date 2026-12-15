@@ -71,6 +71,7 @@ class _RollTextState extends State<RollText>
                 offset: Offset(0, rolling ? _dir * shift * (1 - e) : 0),
                 child: Opacity(
                   opacity: rolling ? e : 1,
+                  alwaysIncludeSemantics: true,
                   child: Text(widget.text, style: widget.style),
                 ),
               ),
