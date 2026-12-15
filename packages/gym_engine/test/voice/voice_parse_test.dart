@@ -350,4 +350,17 @@ void main() {
       expect(RegExp(r'^[A-Za-z0-9 ,.]+$').hasMatch(s), isTrue);
     });
   });
+
+  group('odd numbers', () {
+    test('a leading point is a fraction, not a whole number', () {
+      expect(parseVoice('.5 kg', cold), isNot(const VoiceSet(loadG: 5000)));
+      expect(parseVoice('22.5 kg', db), const VoiceSet(loadG: 22500));
+    });
+
+    test('a very long run of digit words is refused, not thrown', () {
+      final heard = '${List.filled(30, 'nine').join(' ')} kg';
+      expect(() => parseVoice(heard, cold), returnsNormally);
+      expect(parseVoice(heard, cold), isA<VoiceUnheard>());
+    });
+  });
 }

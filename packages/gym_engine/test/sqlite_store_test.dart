@@ -337,6 +337,24 @@ void main() {
       expect(File(dbPath).existsSync(), isFalse);
     });
 
+    test('writeSnapshot leaves a busy snapshot alone when the db is empty', () {
+      final snapPath = '${dir.path}/snap.db';
+      final full = SqliteStore.open('${dir.path}/full.db');
+      full.upsertWorkout(workout('w1'));
+      expect(full.writeSnapshot(snapPath), isTrue);
+      full.close();
+      final lock = sqlite3.open(snapPath)..execute('BEGIN EXCLUSIVE');
+      final empty = SqliteStore.open('${dir.path}/empty.db');
+      expect(empty.writeSnapshot(snapPath), isFalse);
+      empty.close();
+      lock
+        ..execute('ROLLBACK')
+        ..close();
+      final check = SqliteStore.open(snapPath);
+      expect(check.hasWorkout('w1'), isTrue);
+      check.close();
+    });
+
     test(
       'writeSnapshot never replaces a snapshot with workouts by an empty db',
       () {
