@@ -416,7 +416,8 @@ void main() {
     widgets('same with a shown load of 0: refused, never logged as 0', (
       tester,
     ) async {
-      await c.setLoad(0);
+      // A typed 0 is refused now; an old plan can still carry one.
+      await c.loadTo(0);
       expect(c.view()!.loadG, 0);
       await mount(tester);
       await holdAndRelease(tester);
@@ -533,7 +534,8 @@ void main() {
     });
 
     widgets('reps only with no weight shown: refused too', (tester) async {
-      await c.setLoad(0);
+      // A typed 0 is refused now; an old plan can still carry one.
+      await c.loadTo(0);
       await mount(tester);
       await holdAndRelease(tester);
       await say(tester, ['${shownReps + 1} reps']);

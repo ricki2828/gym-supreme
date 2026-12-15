@@ -532,14 +532,12 @@ void main() {
     await startPush();
     await c.load(1);
     // Log every set, so there is no current set, and press + meanwhile.
-    final all = <Future<void>>[];
-    for (final e in c.snapshot!.exercises) {
-      for (final _ in e.sets) {
-        all.add(c.done());
-      }
+    final total = c.snapshot!.exercises.fold(0, (n, e) => n + e.sets.length);
+    for (var i = 1; i < total; i++) {
+      await c.done();
     }
-    all.add(c.reps(1));
-    await Future.wait(all);
+    // + lands behind the last DONE, when no set is current.
+    await Future.wait([c.done(), c.reps(1)]);
     expect(c.view()!.allDone, isTrue);
     await c.reps(1); // runs with no current set
     expect(c.stepQueued, isFalse, reason: 'reset even with no set');
