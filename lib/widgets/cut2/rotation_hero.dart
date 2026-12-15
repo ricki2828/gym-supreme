@@ -162,7 +162,7 @@ class RotationHeroCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '$muscleLine  ·  $n ${n == 1 ? 'lift' : 'lifts'} · '
+                      '$muscleLine\n$n ${n == 1 ? 'lift' : 'lifts'} · '
                       '${plan.minutes} min',
                       style: LitType.body(15, sub, FontWeight.w700),
                     ),
@@ -458,7 +458,11 @@ class _LiftRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(item.name, style: nameStyle),
-                      Text(pr, style: prStyle),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(pr, style: prStyle),
+                      ),
                     ],
                   ),
                 );

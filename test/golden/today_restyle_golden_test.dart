@@ -61,7 +61,9 @@ Widget _hero({
       : 'Chest · Shoulders · Triceps',
   plan: plan,
   gymName: 'Condo gym',
-  alternatives: const [('pull', 'Pull'), ('legs', 'Legs')],
+  alternatives: type == WorkoutType.legs
+      ? const [('push', 'Push'), ('pull', 'Pull')]
+      : const [('pull', 'Pull'), ('legs', 'Legs')],
   onStart: () {},
   onAlternative: (_) {},
   onPickMuscles: () {},
