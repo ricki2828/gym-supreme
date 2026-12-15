@@ -198,6 +198,15 @@ void main() {
     expect(field.decoration!.suffixText, 'kg each hand');
   });
 
+  testWidgets('the number pad keeps room for the number at 360 dp', (t) async {
+    phone(t);
+    t.view.physicalSize = const Size(360 * 2.625, 800 * 2.625);
+    await t.pumpWidget(const MaterialApp(home: WeightListScreen(row: row)));
+    await t.tap(find.text('Fill a range'));
+    await t.pumpAndSettle();
+    expect(t.getSize(find.byType(EditableText)).width, greaterThan(90));
+  });
+
   testWidgets('a birth year of two digits is refused out loud', (t) async {
     phone(t);
     await t.pumpWidget(
