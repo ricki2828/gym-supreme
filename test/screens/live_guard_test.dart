@@ -214,8 +214,13 @@ void main() {
 
     testWidgets('tapped twice opens one live screen', (tester) async {
       await pumpPaused(tester);
+      // A slow service: the second tap lands while the first is still saving.
+      port.gate = Completer<void>();
       await tester.tap(find.text('Resume'));
+      await tester.pump(const Duration(milliseconds: 50));
       await tester.tap(find.text('Resume'), warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 50));
+      port.gate!.complete();
       await tester.pumpAndSettle();
       final open = find.byType(LiveFlow, skipOffstage: false).evaluate().length;
       for (var i = 0; i < open; i++) {
