@@ -97,7 +97,7 @@ class StartingWeightsScreen extends StatelessWidget {
             if (rows.isEmpty) ...[
               const SizedBox(height: 14),
               Text(
-                'No loaded lifts at this gym yet. Tick its kit in Gyms first.',
+                'No loaded lifts at this gym. Open Gyms and tick the equipment it has.',
                 style: LitType.body(15, SupremeColors.ink900),
               ),
               const SizedBox(height: 24),

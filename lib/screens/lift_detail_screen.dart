@@ -375,7 +375,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                'No sessions yet.',
+                'No sessions of this lift yet.',
                 style: LedgerType.bodyText(Ledger.text2),
               ),
             ),

@@ -100,7 +100,7 @@ class PickerScreen extends StatelessWidget {
         if (e.value.uncovered) e.key,
     };
     final subtitle = _firstRun
-        ? 'No history yet. Pick anything. You set each weight on its first set.'
+        ? 'No history yet, so any lift works. You set the weight on the first set.'
         : ['Tap a row or the body. Filled means in.', ?restNote].join(' ');
 
     final rows = Column(
