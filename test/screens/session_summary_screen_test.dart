@@ -166,7 +166,7 @@ void main() {
     expect(find.text('−5%'), findsOneWidget); // -4.5 rounds away from zero
     expect(find.byIcon(Icons.south_east_rounded), findsOneWidget);
     expect(find.byIcon(Icons.north_east_rounded), findsNothing);
-    expect(find.textContaining('31.4 ea'), findsOneWidget);
+    expect(find.textContaining('31.4 kg each hand'), findsOneWidget);
     expect(find.text('Volume 0% · Rest 0s'), findsOneWidget);
     expect(find.textContaining('+0'), findsNothing);
     await pump(t, fullSummary);

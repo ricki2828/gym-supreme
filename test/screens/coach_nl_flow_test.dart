@@ -564,6 +564,8 @@ void main() {
         .controller!;
     final bodyweight = find.byKey(const Key('nl.item.bodyweight'));
     final offered = bodyweight.evaluate().length;
+    await t.ensureVisible(find.byKey(const Key('nl.checklist.cancel')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('nl.checklist.cancel')));
     await t.pumpAndSettle();
     expect(offered, 0);
