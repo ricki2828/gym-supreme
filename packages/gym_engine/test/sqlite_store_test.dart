@@ -356,6 +356,22 @@ void main() {
     });
 
     test(
+      'an empty db replaces only a snapshot that is definitely unusable',
+      () {
+        final junk = '${dir.path}/junk.db';
+        File(junk).writeAsStringSync('not a database, ' * 64);
+        final other = '${dir.path}/other.db';
+        sqlite3.open(other)
+          ..execute('CREATE TABLE x (y)')
+          ..close();
+        final empty = SqliteStore.open('${dir.path}/empty.db');
+        expect(empty.writeSnapshot(junk), isTrue); // SQLITE_NOTADB
+        expect(empty.writeSnapshot(other), isFalse); // any other error
+        empty.close();
+      },
+    );
+
+    test(
       'writeSnapshot never replaces a snapshot with workouts by an empty db',
       () {
         final snapPath = '${dir.path}/snap.db';

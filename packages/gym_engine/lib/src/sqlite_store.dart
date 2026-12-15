@@ -208,9 +208,8 @@ class SqliteStore implements HistoryStore {
   static int _workoutCount(Database d) =>
       d.select('SELECT count(*) AS n FROM workout').first['n'] as int;
 
-  /// Workouts in an existing snapshot; 0 if none or definitely unusable
-  /// (corrupt, not a database, no workout table), null if it could not be
-  /// read this time (busy, locked, I/O, cannot open, out of memory).
+  /// Workouts in an existing snapshot; 0 if there is none or it is definitely
+  /// unusable (corrupt, not a database), null on any other error.
   static int? _snapshotWorkouts(String path) {
     if (!File(path).existsSync()) return 0;
     try {
@@ -221,8 +220,8 @@ class SqliteStore implements HistoryStore {
         d.close();
       }
     } on SqliteException catch (e) {
-      const transient = {5, 6, 7, 10, 14}; // BUSY LOCKED NOMEM IOERR CANTOPEN
-      return transient.contains(e.resultCode & 0xff) ? null : 0;
+      final code = e.resultCode & 0xff;
+      return code == 11 || code == 26 ? 0 : null; // CORRUPT NOTADB
     }
   }
 

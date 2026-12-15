@@ -353,7 +353,7 @@ void main() {
 
   group('odd numbers', () {
     test('a leading point is a fraction, not a whole number', () {
-      expect(parseVoice('.5 kg', cold), isNot(const VoiceSet(loadG: 5000)));
+      expect(parseVoice('.5 kg', cold), const VoiceSet(loadG: 500));
       expect(parseVoice('22.5 kg', db), const VoiceSet(loadG: 22500));
     });
 
