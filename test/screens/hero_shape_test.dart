@@ -129,8 +129,14 @@ void main() {
         lessThan(0),
         reason: 'precondition: START has scrolled off the top',
       );
+      final before = tester.getRect(start).top;
       await tester.tap(find.byKey(const Key('today.hero.shape')));
       await tester.pumpAndSettle();
+      expect(
+        find.text('Swap a lift'),
+        findsOneWidget,
+        reason: 'Done shaping was tapped (before: START top $before)',
+      );
       final rect = tester.getRect(start);
       final h = tester.view.physicalSize.height / tester.view.devicePixelRatio;
       expect(rect.top, greaterThanOrEqualTo(0));
