@@ -336,8 +336,8 @@ class _DoneBurstState extends State<_DoneBurst>
               final frame = min(3, (t * 4).floor());
               final fade = t < 0.7 ? 1.0 : (1 - t) / 0.3;
               return CustomPaint(
-                painter: _ChalkPainter(t, widget.rect.size),
-                foregroundPainter: _TickPainter(t, widget.rect.size),
+                painter: _TickPainter(t, widget.rect.size),
+                foregroundPainter: _ChalkPainter(t, widget.rect.size),
                 child: Align(
                   alignment: const Alignment(0.7, -0.6),
                   child: Opacity(
