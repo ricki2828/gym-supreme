@@ -39,17 +39,21 @@ wait_for() { # wait_for <grep -E pattern> <seconds>: prints the newest matching 
   return 1
 }
 restore() {
-  adb shell dumpsys deviceidle unforce > /dev/null 2>&1 || true
-  adb shell dumpsys battery reset > /dev/null 2>&1 || true
-  adb shell input keyevent KEYCODE_WAKEUP || true
-  adb shell wm dismiss-keyguard > /dev/null 2>&1 || true
+  # Runs from the EXIT trap too, so each call is short: a wedged device must not add minutes.
+  phase "restore"
+  ADB_T=15 adb shell dumpsys deviceidle unforce > /dev/null 2>&1 || true
+  ADB_T=15 adb shell dumpsys battery reset > /dev/null 2>&1 || true
+  ADB_T=15 adb shell input keyevent KEYCODE_WAKEUP || true
+  ADB_T=15 adb shell wm dismiss-keyguard > /dev/null 2>&1 || true
 }
 trap restore EXIT
 
+phase "grant notifications"
 if [ "$sdk" -ge 33 ]; then adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS || true; fi
 # 16 MB ring buffer: the 20-minute nightly reads every line back at the end (review P2, PR #56).
 adb logcat -G 16M || true
 adb logcat -c || true
+phase "start emom session"
 adb shell am start -W -n "$PKG/app.gymsupreme.MainActivity" --es gym_selftest_session "emom:$ROUNDS:$PERIOD:$LEAD" > /dev/null
 st="$(wait_for '"event":"selftest_session".*"step":"emom:' 40)" || { echo "::error::T1: emom step did not run" >&2; svc_lines | tail -n 20 >&2; exit 1; }
 echo "T1 emom start: $st"
@@ -57,6 +61,7 @@ grep -q '"ok":true' <<< "$st" || { echo "::error::T1: emom step failed: $st" >&2
 uuid="$(sed -n 's/.*"uuid":"\([^"]*\)".*/\1/p' <<< "$st" | head -1)"
 [ -n "$uuid" ] || { echo "::error::T1: no uuid in the emom step line" >&2; exit 1; }
 # Screen off (explicit sleep, not the power toggle), on battery, forced into deep idle (Doze).
+phase "screen off + force-idle"
 sleep 2
 adb shell input keyevent KEYCODE_SLEEP
 adb shell dumpsys battery unplug || true
@@ -69,6 +74,7 @@ echo "T1 idle state: deep=$deep screen=$wake"
 [ "$deep" = "IDLE" ] || { echo "::error::T1: device not in deep idle (deep=$deep)" >&2; exit 1; }
 case "$wake" in mWakefulness=Asleep|mWakefulness=Dozing) ;; *) echo "::error::T1: screen not off ($wake)" >&2; exit 1 ;; esac
 
+phase "wait for cues"
 total=$((ROUNDS + 1))
 end_s=$(( (LEAD + ROUNDS * PERIOD) / 1000 ))
 cue_lines() { svc_lines | grep -F '"event":"cue"' | grep -F "\"set_id\":\"$uuid:0\"" || true; }
@@ -82,6 +88,7 @@ if [ "$timers" = 1 ]; then
 else
   sleep $(( (LEAD + PERIOD) / 1000 + 10 ))
 fi
+phase "read idle state and logs"
 deep_end="$(adb shell dumpsys deviceidle get deep | tr -d '\r')"
 echo "T1 idle state at end: deep=$deep_end"
 [ "$deep_end" = "IDLE" ] || { echo "::error::T1: device left deep idle during the block (deep=$deep_end)" >&2; exit 1; }
@@ -102,9 +109,12 @@ else
 fi
 
 # Clean up as the session smoke does: kill, relaunch, finish + delete the selftest journal.
+phase "cleanup: force-stop"
 adb shell am force-stop "$PKG"
 sleep 2
+phase "cleanup: relaunch"
 launch "$PKG" || { echo "::error::T1: relaunch for clean-up failed" >&2; exit 1; }
+phase "cleanup: finish session"
 adb shell am start -W -n "$PKG/app.gymsupreme.MainActivity" --es gym_selftest_session finish > /dev/null
 fin="$(wait_for '"event":"selftest_session".*"step":"finish".*"finished":true,"deleted":true' 30)" || {
   echo "::error::T1: finish + delete after the emom run failed" >&2; svc_lines | grep -E 'selftest_session|journal' | tail -n 10 >&2; exit 1; }

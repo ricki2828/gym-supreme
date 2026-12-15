@@ -43,6 +43,7 @@ e2e_wait() { # e2e_wait <step> <seconds>
 str_of() { sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\1/p" | head -1 || true; }
 step() { e2e_lines | grep "\"step\":\"$1\"" | tail -1 || true; }
 
+phase "Startup: HealthApi (and with it the Health Connect clie"
 # Startup: HealthApi (and with it the Health Connect client classes) is registered only with the
 # flag on (review P2, PR #61).
 adb shell am force-stop "$PKG"
