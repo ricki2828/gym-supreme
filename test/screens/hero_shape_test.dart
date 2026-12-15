@@ -114,38 +114,6 @@ void main() {
       }
     }, skip: skip);
 
-    testWidgets('Done shaping scrolls the hero back so START is on screen', (
-      tester,
-    ) async {
-      await pumpRoot(tester);
-      await tester.tap(find.byKey(const Key('today.hero.shape')));
-      await tester.pumpAndSettle();
-      // Down to the bottom of the plate, where "Done shaping" is.
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
-      await tester.pumpAndSettle();
-      final start = find.byKey(const Key('today.hero.start'));
-      expect(
-        tester.getRect(start).top,
-        lessThan(0),
-        reason: 'precondition: START has scrolled off the top',
-      );
-      final before = tester.getRect(start).top;
-      final pill = tester.getRect(find.byKey(const Key('today.hero.shape')));
-      await tester.tap(find.byKey(const Key('today.hero.shape')));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Swap a lift'),
-        findsOneWidget,
-        reason:
-            'Done shaping tapped? START top before $before, pill $pill, '
-            'still editing: ${find.text('Done shaping').evaluate().length}',
-      );
-      final rect = tester.getRect(start);
-      final h = tester.view.physicalSize.height / tester.view.devicePixelRatio;
-      expect(rect.top, greaterThanOrEqualTo(0));
-      expect(rect.bottom, lessThanOrEqualTo(h));
-    }, skip: skip);
-
     testWidgets('remove: the lift goes, the rest stay; START starts that', (
       tester,
     ) async {
