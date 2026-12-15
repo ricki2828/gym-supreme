@@ -24,31 +24,34 @@ import 'session_summary_fixtures.dart';
 import 'summary_fixtures.dart';
 
 void main() {
-  testWidgets('the rotation hero is one field in its lane colour (Gym Today design A)', (tester) async {
-    phone(tester);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: RotationHeroCard(
-              type: WorkoutType.push,
-              title: 'Push',
-              dayLine: 'ROTATION · DAY 1 OF 3',
-              muscleLine: 'Chest',
-              plan: pushPlan,
-              gymName: 'Condo gym',
-              alternatives: const [('pull', 'Pull')],
-              onStart: () {},
-              onAlternative: (_) {},
-              onPickMuscles: () {},
+  testWidgets(
+    'the rotation hero is one field in its lane colour (Gym Today design A)',
+    (tester) async {
+      phone(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: RotationHeroCard(
+                type: WorkoutType.push,
+                title: 'Push',
+                dayLine: 'ROTATION · DAY 1 OF 3',
+                muscleLine: 'Chest',
+                plan: pushPlan,
+                gymName: 'Condo gym',
+                alternatives: const [('pull', 'Pull')],
+                onStart: () {},
+                onAlternative: (_) {},
+                onPickMuscles: () {},
+              ),
             ),
           ),
         ),
-      ),
-    );
-    final box = tester.widget<Container>(find.byKey(const Key('today.hero')));
-    expect((box.decoration! as BoxDecoration).color, WorkoutType.push.colour);
-  });
+      );
+      final box = tester.widget<Container>(find.byKey(const Key('today.hero')));
+      expect((box.decoration! as BoxDecoration).color, WorkoutType.push.colour);
+    },
+  );
 
   testWidgets('cold Today: mascot, and the tabs use the system icons', (
     tester,

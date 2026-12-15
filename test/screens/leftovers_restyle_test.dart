@@ -22,30 +22,33 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('resume card is one field in its lane colour (Gym Today design A)', (t) async {
-    await pump(
-      t,
-      const Scaffold(
-        body: ResumeCard(
-          type: WorkoutType.legs,
-          lift: 3,
-          lifts: 6,
-          set: 2,
-          pausedWhen: 'Sunday',
-        ),
-      ),
-    );
-    final fills = t
-        .widgetList<Container>(
-          find.ancestor(
-            of: find.text('LEGS, LIFT 3 OF 6'),
-            matching: find.byType(Container),
+  testWidgets(
+    'resume card is one field in its lane colour (Gym Today design A)',
+    (t) async {
+      await pump(
+        t,
+        const Scaffold(
+          body: ResumeCard(
+            type: WorkoutType.legs,
+            lift: 3,
+            lifts: 6,
+            set: 2,
+            pausedWhen: 'Sunday',
           ),
-        )
-        .map((c) => c.decoration)
-        .whereType<BoxDecoration>();
-    expect(fills.first.color, WorkoutType.legs.colour);
-  });
+        ),
+      );
+      final fills = t
+          .widgetList<Container>(
+            find.ancestor(
+              of: find.text('LEGS, LIFT 3 OF 6'),
+              matching: find.byType(Container),
+            ),
+          )
+          .map((c) => c.decoration)
+          .whereType<BoxDecoration>();
+      expect(fills.first.color, WorkoutType.legs.colour);
+    },
+  );
 
   testWidgets('a long set is not shrunk at large text', (t) async {
     final long = WorkoutDetailView(
