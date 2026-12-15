@@ -442,11 +442,8 @@ class PlanList extends StatelessWidget {
       physics: maxHeight == null ? const NeverScrollableScrollPhysics() : null,
       buildDefaultDragHandles: false,
       onReorderItem: (from, to) => onReorder!(from, to),
-      proxyDecorator: (child, _, _) => Material(
-        color: dark ? Lit.card2 : Lit.ink,
-        elevation: 4,
-        child: child,
-      ),
+      proxyDecorator: (child, _, a) =>
+          liftProxy(context, child, a, color: dark ? Lit.card2 : Lit.ink),
       children: [for (var i = 0; i < items.length; i++) row(i)],
     );
     return capped(list);
@@ -463,4 +460,36 @@ class _HandleDrag extends ReorderableDragStartListener {
         delay: const Duration(milliseconds: 120),
         debugOwner: this,
       );
+}
+
+/// How lifted a row being dragged is [t] (0..1) into the pick-up: size 1 ->
+/// 1.02 and shadow 0 -> 8, easing out so there is no overshoot.
+double liftAmount(double t) => Curves.easeOutCubic.transform(t.clamp(0.0, 1.0));
+
+/// The row under the finger while reordering: it lifts (a slightly bigger
+/// size, a deeper shadow) as the others slide apart. With reduce motion it is
+/// simply lifted. [color] null leaves the row's own background showing.
+Widget liftProxy(
+  BuildContext context,
+  Widget child,
+  Animation<double> animation, {
+  Color? color,
+}) {
+  final still = MediaQuery.disableAnimationsOf(context);
+  return AnimatedBuilder(
+    animation: animation,
+    builder: (context, child) {
+      final t = still ? 1.0 : liftAmount(animation.value);
+      return Transform.scale(
+        scale: 1 + 0.02 * t,
+        child: Material(
+          key: const Key('lift.proxy'),
+          color: color ?? Colors.transparent,
+          elevation: 8 * t,
+          child: child,
+        ),
+      );
+    },
+    child: child,
+  );
 }

@@ -56,6 +56,7 @@ class RotationScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               itemCount: r.order.length,
               buildDefaultDragHandles: false,
+              proxyDecorator: (child, _, a) => liftProxy(context, child, a),
               // onReorderItem gives the final index (already adjusted).
               onReorderItem: (from, to) => onChanged(r.move(from, to)),
               itemBuilder: (context, i) {
