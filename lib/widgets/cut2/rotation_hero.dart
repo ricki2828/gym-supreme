@@ -146,7 +146,61 @@ class RotationHeroCard extends StatelessWidget {
                   style: LitType.display(64, SupremeColors.bgCard),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
+              // START sits right under the title, so it is on screen at any
+              // text size; the lift list below can be as long as it likes.
+              BigButton(
+                key: const Key('today.hero.start'),
+                label: 'START ${title.toUpperCase()}',
+                colour: SupremeColors.bgCard,
+                ink: SupremeColors.ink900,
+                height: 80,
+                fontSize: 44,
+                radius: 40,
+                onTap: onStart,
+              ),
+              if (warning != null) ...[
+                const SizedBox(height: 10),
+                Semantics(
+                  button: onWarningAccept != null,
+                  label: warning,
+                  excludeSemantics: true,
+                  onTap: onWarningAccept,
+                  child: InkWell(
+                    key: const Key('today.hero.warning'),
+                    onTap: onWarningAccept,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: SupremeColors.bgCard,
+                        border: Border.all(
+                          color: SupremeColors.warn,
+                          width: 1.5,
+                        ),
+                        borderRadius: BorderRadius.circular(SupremeShapes.rSm),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.warning_amber_rounded, color: ink),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              warning!,
+                              style: LitType.body(15, ink, FontWeight.w800),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 10),
               Container(
                 key: const Key('today.hero.plate'),
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
@@ -253,99 +307,35 @@ class RotationHeroCard extends StatelessWidget {
                           style: LitType.body(13, ink, FontWeight.w700),
                         ),
                       ),
+                    if (onToggleEdit != null || onMinutes != null) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (onToggleEdit != null)
+                            HeroPill(
+                              key: const Key('today.hero.shape'),
+                              label: editing ? 'Done shaping' : 'Swap a lift',
+                              onTap: onToggleEdit!,
+                              onPastel: true,
+                              ink: ink,
+                            ),
+                          if (onMinutes != null)
+                            _MinutesChips(
+                              selected: minutes,
+                              onPick: onMinutes!,
+                              ink: ink,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                    ],
                   ],
                 ),
               ),
-              if (warning != null) ...[
-                const SizedBox(height: 10),
-                Semantics(
-                  button: onWarningAccept != null,
-                  label: warning,
-                  excludeSemantics: true,
-                  onTap: onWarningAccept,
-                  child: InkWell(
-                    key: const Key('today.hero.warning'),
-                    onTap: onWarningAccept,
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: SupremeColors.bgCard,
-                        border: Border.all(
-                          color: SupremeColors.warn,
-                          width: 1.5,
-                        ),
-                        borderRadius: BorderRadius.circular(SupremeShapes.rSm),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.warning_amber_rounded, color: ink),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              warning!,
-                              style: LitType.body(15, ink, FontWeight.w800),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 14),
-              BigButton(
-                key: const Key('today.hero.start'),
-                label: 'START ${title.toUpperCase()}',
-                colour: SupremeColors.bgCard,
-                ink: SupremeColors.ink900,
-                height: 80,
-                fontSize: 44,
-                radius: 40,
-                onTap: onStart,
-              ),
-              if (onToggleEdit != null || onMinutes != null) ...[
-                const SizedBox(height: 10),
-                // Under START, as before, so START keeps its place on the
-                // screen; the controls' small text sits on its own plate.
-                Container(
-                  key: const Key('today.hero.shaping'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: SupremeColors.bgCard,
-                    borderRadius: BorderRadius.circular(SupremeShapes.rMd),
-                  ),
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      if (onToggleEdit != null)
-                        HeroPill(
-                          key: const Key('today.hero.shape'),
-                          label: editing ? 'Done shaping' : 'Swap a lift',
-                          onTap: onToggleEdit!,
-                          onPastel: true,
-                          ink: ink,
-                        ),
-                      if (onMinutes != null)
-                        _MinutesChips(
-                          selected: minutes,
-                          onPick: onMinutes!,
-                          ink: ink,
-                        ),
-                    ],
-                  ),
-                ),
-              ],
             ],
           ),
         ),
