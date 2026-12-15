@@ -84,8 +84,9 @@ void main() {
     double textScale = 1.0,
     bool reduce = false,
     Widget? hero,
+    double height = 800,
   }) async {
-    ledgerPhone(tester, textScale: textScale);
+    ledgerPhone(tester, textScale: textScale, height: height);
     await tester.pumpWidget(
       ledgerWrap(
         GymRoot(deps: deps, onOpenDiagnostics: () async {}, todayHero: hero),
@@ -161,14 +162,17 @@ void main() {
     dayLine: 'ROTATION · DAY 1 OF 3',
     muscleLine: 'Chest · Shoulders · Triceps',
     plan: pushPlan,
-    gymName: 'Condo gym',
     alternatives: const [('pull', 'Pull'), ('legs', 'Legs')],
     onStart: () {},
     onAlternative: (_) {},
     onPickMuscles: () {},
-    onGymTap: () {},
     onRotation: () {},
     readyLine: 'Rested: last trained 5 days ago.',
+    // The live app always passes these, so the default Today shows the
+    // shaping row; not editing.
+    minutes: 45,
+    onMinutes: (_) {},
+    onToggleEdit: () {},
   );
 
   testWidgets(
@@ -198,6 +202,46 @@ void main() {
       'ledger_tab_today_rotation_reduce',
       reduce: true,
       hero: rotationHero(),
+    ),
+  );
+
+  // The everyday Today on a 360 x 640 phone: START must be fully on screen
+  // above the tab bar, with the shaping row and the coach chip in the build.
+  Widget everydayHero() => RotationHeroCard(
+    type: WorkoutType.push,
+    title: 'Push',
+    dayLine: 'ROTATION · DAY 1 OF 3',
+    muscleLine: 'Chest · Shoulders · Triceps',
+    plan: pushPlan,
+    alternatives: const [('pull', 'Pull'), ('legs', 'Legs')],
+    onStart: () {},
+    onAlternative: (_) {},
+    onPickMuscles: () {},
+    onRotation: () {},
+    readyLine: 'Rested: last trained 5 days ago.',
+    minutes: 45,
+    onMinutes: (_) {},
+    onToggleEdit: () {},
+  );
+  testWidgets(
+    'Today everyday 360x640',
+    (t) => shot(
+      t,
+      'Today',
+      'ledger_tab_today_everyday_640',
+      hero: everydayHero(),
+      height: 640,
+    ),
+  );
+  testWidgets(
+    'Today everyday 360x640 at 1.3x',
+    (t) => shot(
+      t,
+      'Today',
+      'ledger_tab_today_everyday_640_1_3x',
+      textScale: 1.3,
+      hero: everydayHero(),
+      height: 640,
     ),
   );
 }

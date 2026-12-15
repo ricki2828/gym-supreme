@@ -235,7 +235,7 @@ class CoachSuggestionRow extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: const _CoachKicker('COACH SUGGESTS')),
+              const Expanded(child: _CoachKicker('COACH SUGGESTS')),
               DeltaChip(text: chip, tone: DeltaTone.neutral, look: look),
             ],
           ),

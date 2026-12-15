@@ -60,7 +60,6 @@ Widget _hero({
       ? 'Quads · Hamstrings · Glutes'
       : 'Chest · Shoulders · Triceps',
   plan: plan,
-  gymName: 'Condo gym',
   alternatives: type == WorkoutType.legs
       ? const [('push', 'Push'), ('pull', 'Pull')]
       : const [('pull', 'Pull'), ('legs', 'Legs')],

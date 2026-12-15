@@ -38,7 +38,6 @@ void main() {
                 dayLine: 'ROTATION · DAY 1 OF 3',
                 muscleLine: 'Chest',
                 plan: pushPlan,
-                gymName: 'Condo gym',
                 alternatives: const [('pull', 'Pull')],
                 onStart: () {},
                 onAlternative: (_) {},

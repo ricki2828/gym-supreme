@@ -155,12 +155,10 @@ void main() {
     dayLine: 'ROTATION · DAY 1 OF 3',
     muscleLine: 'Chest · Shoulders · Triceps',
     plan: pushPlan,
-    gymName: 'Condo gym',
     alternatives: const [('pull', 'Pull'), ('legs', 'Legs')],
     onStart: () {},
     onAlternative: (_) {},
     onPickMuscles: () {},
-    onGymTap: () {},
     onRotation: () {},
     readyLine: 'Rested: last trained 5 days ago.',
   );

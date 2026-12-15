@@ -44,7 +44,14 @@ Color? _fillOf(Widget w) {
   return null;
 }
 
-const _lanes = [Lit.push, Lit.pull, Lit.legs, SupremeColors.gym];
+const _lanes = [
+  Lit.push,
+  Lit.pull,
+  Lit.legs,
+  Lit.core,
+  Lit.engine,
+  SupremeColors.gym,
+];
 
 /// (text, fg, bg, size, large) for every Text under [root].
 List<(String, Color, Color, bool)> _pairs(WidgetTester t, Finder root) {
@@ -114,7 +121,6 @@ RotationHeroCard _hero(WorkoutType type, {bool busy = false}) =>
       dayLine: 'ROTATION · DAY 1 OF 3',
       muscleLine: 'Chest · Shoulders · Triceps',
       plan: pushPlan,
-      gymName: 'Condo gym',
       alternatives: const [('pull', 'Pull'), ('legs', 'Legs')],
       onStart: () {},
       onAlternative: (_) {},
@@ -141,7 +147,7 @@ RotationHeroCard _hero(WorkoutType type, {bool busy = false}) =>
 
 void main() {
   group('hero', () {
-    for (final type in [WorkoutType.push, WorkoutType.pull, WorkoutType.legs]) {
+    for (final type in WorkoutType.values) {
       for (final busy in [false, true]) {
         testWidgets('${type.label} busy=$busy', (t) async {
           await t.pumpWidget(_app(_hero(type, busy: busy)));
@@ -149,7 +155,7 @@ void main() {
         });
       }
     }
-    testWidgets('title and START sit on the field, small copy does not', (
+    testWidgets('only the title sits on the field, small copy does not', (
       t,
     ) async {
       await t.pumpWidget(_app(_hero(WorkoutType.push)));
@@ -162,7 +168,7 @@ void main() {
   });
 
   group('resume card', () {
-    for (final type in [WorkoutType.push, WorkoutType.pull, WorkoutType.legs]) {
+    for (final type in WorkoutType.values) {
       testWidgets(type.label, (t) async {
         await t.pumpWidget(
           _app(
@@ -186,6 +192,8 @@ void main() {
     expect(ratio(Colors.white, Lit.push), closeTo(4.39, 0.01));
     expect(ratio(SupremeColors.ink900, Lit.push), closeTo(4.23, 0.01));
     expect(ratio(Colors.white, Lit.legs), closeTo(4.15, 0.01));
+    // Core is white-on-3.33: large display type only.
+    expect(ratio(Colors.white, Lit.core), closeTo(3.33, 0.02));
     expect(ratio(SupremeColors.ink700, SupremeColors.bgCard), greaterThan(8));
   });
 }

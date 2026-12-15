@@ -17,12 +17,10 @@ class RotationHeroCard extends StatelessWidget {
     required this.dayLine,
     required this.muscleLine,
     required this.plan,
-    required this.gymName,
     required this.alternatives,
     required this.onStart,
     required this.onAlternative,
     required this.onPickMuscles,
-    this.onGymTap,
     this.onRotation,
     this.onStartingWeights,
     this.minutes,
@@ -68,14 +66,12 @@ class RotationHeroCard extends StatelessWidget {
   /// "Chest · Front delts · Triceps".
   final String muscleLine;
   final SessionPlanView plan;
-  final String gymName;
 
   /// Other rotation types: (id, label).
   final List<(String, String)> alternatives;
   final VoidCallback onStart;
   final void Function(String typeId) onAlternative;
   final VoidCallback onPickMuscles;
-  final VoidCallback? onGymTap;
   final VoidCallback? onRotation;
 
   /// First run (no history, no starting weights): a pill under START, so a
@@ -257,32 +253,6 @@ class RotationHeroCard extends StatelessWidget {
                           style: LitType.body(13, ink, FontWeight.w700),
                         ),
                       ),
-                    if (onToggleEdit != null || onMinutes != null) ...[
-                      const SizedBox(height: 6),
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          if (onToggleEdit != null)
-                            HeroPill(
-                              key: const Key('today.hero.shape'),
-                              label: editing ? 'Done shaping' : 'Swap a lift',
-                              onTap: onToggleEdit!,
-                              onPastel: true,
-                              ink: ink,
-                            ),
-                          if (onMinutes != null)
-                            _MinutesChips(
-                              selected: minutes,
-                              onPick: onMinutes!,
-                              ink: ink,
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                    ],
                   ],
                 ),
               ),
@@ -338,6 +308,44 @@ class RotationHeroCard extends StatelessWidget {
                 radius: 40,
                 onTap: onStart,
               ),
+              if (onToggleEdit != null || onMinutes != null) ...[
+                const SizedBox(height: 10),
+                // Under START, as before, so START keeps its place on the
+                // screen; the controls' small text sits on its own plate.
+                Container(
+                  key: const Key('today.hero.shaping'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: SupremeColors.bgCard,
+                    borderRadius: BorderRadius.circular(SupremeShapes.rMd),
+                  ),
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (onToggleEdit != null)
+                        HeroPill(
+                          key: const Key('today.hero.shape'),
+                          label: editing ? 'Done shaping' : 'Swap a lift',
+                          onTap: onToggleEdit!,
+                          onPastel: true,
+                          ink: ink,
+                        ),
+                      if (onMinutes != null)
+                        _MinutesChips(
+                          selected: minutes,
+                          onPick: onMinutes!,
+                          ink: ink,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ],
           ),
         ),
