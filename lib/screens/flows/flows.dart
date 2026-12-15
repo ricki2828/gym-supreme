@@ -649,9 +649,15 @@ class _TodayState extends State<_Today> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(r.headline.toUpperCase(), style: LedgerType.displayS()),
+          // Nothing to act on here: a wash, a big title, plain copy.
+          Text('NEXT UP', style: LedgerType.kicker(SupremeColors.ink700)),
+          const SizedBox(height: 6),
+          Text(
+            r.headline.toUpperCase(),
+            style: LitType.display(56, SupremeColors.ink900),
+          ),
           const SizedBox(height: 4),
-          Text(r.detail, style: LedgerType.bodyText(Ledger.text2)),
+          Text(r.detail, style: LitType.body(15, SupremeColors.ink700)),
         ],
       ),
     );
@@ -689,12 +695,13 @@ class _TodayState extends State<_Today> {
             Row(
               children: [
                 Expanded(child: Text('GYM SUPREME', style: LedgerType.title())),
-                if (hero == null)
-                  GymChip(
-                    name: gym.name,
-                    onTap: deps.engine.gyms().length > 1 ? onSwitchGym : null,
-                    dark: true,
-                  ),
+                // Always here: the flooded hero holds no small text, so the
+                // gym chip lives in the header beside the title.
+                GymChip(
+                  name: gym.name,
+                  onTap: deps.engine.gyms().length > 1 ? onSwitchGym : null,
+                  dark: true,
+                ),
               ],
             ),
             const SizedBox(height: 16),

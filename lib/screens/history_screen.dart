@@ -265,58 +265,112 @@ class ResumeCard extends StatelessWidget {
     final accent = supremeAccent(type);
     const ink = SupremeColors.ink900;
     final name = (type?.label ?? 'Session').toUpperCase();
+    // Design A: the session's lane colour as one field. Only the large title
+    // and the Resume label sit on it; the small copy and the lift strip sit on
+    // a white plate (white on the field is under 4.5:1 for small text).
     return Semantics(
       container: true,
-      child: SupremeHeroCard(
-        accent: accent,
-        margin: EdgeInsets.zero,
-        padding: const EdgeInsets.fromLTRB(20, 16, 14, 16),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            key: const Key('today.resume'),
+            padding: const EdgeInsets.all(SupremeShapes.cardPad),
+            decoration: BoxDecoration(
+              color: accent,
+              borderRadius: BorderRadius.circular(SupremeShapes.rLg),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
                     '$name, LIFT $lift OF $lifts',
-                    style: LitType.display(36, ink),
+                    style: LitType.display(40, SupremeColors.bgCard),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    finishedUnsaved
-                        ? 'Finished but not saved yet. Resume to save it.'
-                        : 'Paused $pausedWhen. Pick it up at set $set.',
-                    style: LitType.body(15, ink, FontWeight.w600),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  key: const Key('today.resume.plate'),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: SupremeColors.bgCard,
+                    borderRadius: BorderRadius.circular(SupremeShapes.rMd),
                   ),
-                  if (onDiscard != null)
-                    TextButton(
-                      onPressed: onDiscard,
-                      style: TextButton.styleFrom(
-                        foregroundColor: ink,
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(48, 40),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        finishedUnsaved
+                            ? 'Finished but not saved yet. Resume to save it.'
+                            : 'Paused $pausedWhen. Pick it up at set $set.',
+                        style: LitType.body(15, ink, FontWeight.w700),
                       ),
-                      child: Text(
-                        'Discard workout',
-                        style: LitType.body(14, ink, FontWeight.w700),
-                      ),
-                    ),
-                ],
+                      if (lifts > 1 && !finishedUnsaved) ...[
+                        const SizedBox(height: 10),
+                        ExcludeSemantics(
+                          child: Row(
+                            key: const Key('today.resume.strip'),
+                            children: [
+                              for (var i = 1; i <= lifts; i++)
+                                Expanded(
+                                  child: Container(
+                                    height: 8,
+                                    margin: EdgeInsets.only(
+                                      right: i == lifts ? 0 : 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: i < lift
+                                          ? ink
+                                          : SupremeColors.bgCard,
+                                      borderRadius: BorderRadius.circular(4),
+                                      border: Border.all(
+                                        color: i <= lift
+                                            ? (i == lift ? accent : ink)
+                                            : SupremeColors.line200,
+                                        width: 2,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                BigButton(
+                  label: 'Resume',
+                  colour: SupremeColors.bgCard,
+                  ink: ink,
+                  height: 64,
+                  fontSize: 30,
+                  radius: 32,
+                  onTap: onResume,
+                ),
+              ],
+            ),
+          ),
+          if (onDiscard != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: onDiscard,
+                style: TextButton.styleFrom(
+                  foregroundColor: ink,
+                  minimumSize: const Size(48, 48),
+                ),
+                child: Text(
+                  'Discard workout',
+                  style: LitType.body(14, ink, FontWeight.w700),
+                ),
               ),
             ),
-            const SizedBox(width: 10),
-            BigButton(
-              label: 'Resume',
-              colour: SupremeColors.ink900,
-              ink: SupremeColors.bgCard,
-              width: 120,
-              height: 56,
-              fontSize: 26,
-              onTap: onResume,
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }

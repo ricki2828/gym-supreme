@@ -137,6 +137,6 @@ void main() {
         onSkip: () {},
       ),
     ),
-    height: 1300,
+    height: 1900,
   );
 }
