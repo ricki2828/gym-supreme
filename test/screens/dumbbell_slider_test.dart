@@ -133,6 +133,17 @@ void main() {
     });
   }
 
+  test('the DONE tick is drawn in full by 45 % of the burst, never undone', () {
+    expect(DoneTick.drawn(0), 0);
+    expect(DoneTick.drawn(0.45), 1);
+    expect(DoneTick.drawn(1), 1);
+    var last = 0.0;
+    for (var t = 0.0; t <= 1; t += 0.05) {
+      expect(DoneTick.drawn(t), greaterThanOrEqualTo(last));
+      last = DoneTick.drawn(t);
+    }
+  });
+
   double pullOf(WidgetTester t) {
     final shape = SliderTheme.of(t.element(find.byKey(slider))).thumbShape;
     return (shape! as DumbbellThumbShape).pull;
