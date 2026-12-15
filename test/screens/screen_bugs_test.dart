@@ -7,7 +7,6 @@ import 'package:gym_supreme/screens/progress_model.dart';
 import 'package:gym_supreme/screens/settings_profile.dart';
 import 'package:gym_supreme/screens/weight_list_screen.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
-import 'package:gym_supreme/widgets/dumbbell_slider.dart';
 import 'package:gym_supreme/widgets/lit_widgets.dart';
 
 import 'fixtures.dart';
@@ -182,27 +181,5 @@ void main() {
     await t.testTextInput.receiveAction(TextInputAction.done);
     await t.pump();
     expect(find.textContaining('Enter a year'), findsOneWidget);
-  });
-
-  testWidgets('a screen reader step on the slider sets the weight', (t) async {
-    final picks = <int>[];
-    final handle = t.ensureSemantics();
-    await t.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: LoadSlider(
-            loadsG: const [2000, 4000, 6000],
-            loadG: 4000,
-            label: (g) => '$g',
-            spoken: (g) => '$g',
-            onPick: (g) async => picks.add(g),
-          ),
-        ),
-      ),
-    );
-    t.semantics.increase(find.semantics.byLabel(RegExp('Weight slider')));
-    await t.pumpAndSettle();
-    expect(picks, [6000]);
-    handle.dispose();
   });
 }

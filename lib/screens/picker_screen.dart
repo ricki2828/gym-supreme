@@ -342,6 +342,16 @@ class PickerScreen extends StatelessWidget {
               ),
             ],
           ),
+          // With no plan there is no sheet to open: the gym and rotation
+          // chips it carries are here.
+          if (!has) ...[
+            const SizedBox(height: 8),
+            ?sheetExtra,
+            Align(
+              alignment: Alignment.centerLeft,
+              child: GymChip(name: gym.name, onTap: onGymTap, dark: true),
+            ),
+          ],
         ],
       ),
     );
