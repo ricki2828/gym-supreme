@@ -911,7 +911,13 @@ class LiveScreen extends StatelessWidget {
   /// DONE, then the chalk burst: the set is logged before anything is drawn.
   VoidCallback? _doneTap(BuildContext button) {
     final done = onDone;
-    if (done == null || (view.coldStart && view.loadG == null)) return null;
+    final loaded = view.unit == LoadUnit.kg || view.unit == LoadUnit.kgEach;
+    final g = view.loadG;
+    if (done == null ||
+        (view.coldStart && g == null) ||
+        (loaded && g != null && g <= 0)) {
+      return null;
+    }
     return () {
       // Measured before the log swaps the screen; shown once it is accepted.
       final burst = doneBurst(button);

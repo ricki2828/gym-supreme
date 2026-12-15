@@ -397,8 +397,12 @@ class VoiceHold extends ChangeNotifier {
       case eng.VoiceSame():
         await _log(target);
       case eng.VoiceSkip():
-        await controller.skipSet();
+        final skipped = await controller.skipSet(setId: target.setId);
         if (_disposed) return;
+        if (!skipped) {
+          _fail("Couldn't skip that. Try again");
+          return;
+        }
         unawaited(_buzzLogged());
         _show(
           VoiceNote(
@@ -414,8 +418,12 @@ class VoiceHold extends ChangeNotifier {
           _fail('Nothing to undo');
           return;
         }
-        await controller.undoLast();
+        final undone = await controller.undoLast();
         if (_disposed) return;
+        if (!undone) {
+          _fail("Couldn't undo that. Try again");
+          return;
+        }
         unawaited(_buzzLogged());
         _show(
           const VoiceNote(VoiceNoteKind.undone, 'Undid the last set'),
