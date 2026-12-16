@@ -136,16 +136,24 @@ void main() {
     ledgerPhone(t, height: 500);
     await t.pumpWidget(ledgerWrap(const _Host(), live: true));
     await t.pumpAndSettle();
-    await t.ensureVisible(find.byKey(const Key('rest.change_set')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('rest.change_set')));
-    await t.pumpAndSettle();
     final list = find.byKey(const Key('rest.planner'));
+    final change = find.byKey(const Key('rest.change_set'));
+    // The card is below the fold on a short screen, so not built yet.
+    await t.scrollUntilVisible(
+      change,
+      100,
+      scrollable: find
+          .descendant(of: list, matching: find.byType(Scrollable))
+          .first,
+    );
+    await t.pumpAndSettle();
+    await t.tap(change);
+    await t.pumpAndSettle();
     await t.drag(list, const Offset(0, -3000));
     await t.pumpAndSettle();
     await t.drag(list, const Offset(0, 3000));
     await t.pumpAndSettle();
-    expect(find.text('Done'), findsOneWidget);
+    expect(find.text('Done', skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('first time and no-estimate lifts', (t) async {
