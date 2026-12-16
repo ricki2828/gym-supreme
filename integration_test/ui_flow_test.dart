@@ -321,13 +321,13 @@ Future<void> _tap(WidgetTester tester, Finder f) async {
   // Not built yet (low in a lazy list): scroll it in first. Check the plain
   // finder: `.first` on an empty finder throws instead of matching nothing.
   if (f.evaluate().isEmpty) {
-    try {
-      await tester.scrollUntilVisible(
-        f,
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-    } on Object {
+    // By hand: scrollUntilVisible throws when one scroll builds several matches at once.
+    final list = find.byType(Scrollable).first;
+    for (var i = 0; i < 50 && f.evaluate().isEmpty; i++) {
+      await tester.drag(list, const Offset(0, -200));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    if (f.evaluate().isEmpty) {
       fail('ui-e2e: nothing matches $f; on screen: ${_texts()}');
     }
   }
