@@ -75,6 +75,7 @@ class GymDeps {
        tzOffsetMin =
            tzOffsetMin ?? (() => DateTime.now().timeZoneOffset.inMinutes);
 
+  final restStatsSide = RestStatsSide();
   final eng.GymApi engine;
   final WorkoutPort port;
   final eng.Catalog catalog;
@@ -125,6 +126,7 @@ class GymDeps {
     awake: screenAwake,
     plateMath: Features.plateMath,
     restStatsCatalog: Features.restStats ? catalog : null,
+    restStatsSide: restStatsSide,
     store: store,
     engine: engine,
     port: port,

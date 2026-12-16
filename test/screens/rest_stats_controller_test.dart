@@ -53,8 +53,9 @@ void main() {
     made.clear();
   });
 
-  Future<LiveController> start({bool on = true}) async {
+  LiveController make({bool on = true, RestStatsSide? side}) {
     final c = LiveController(
+      restStatsSide: side,
       engine: engine,
       port: FlakyPort(),
       nowMs: () => now,
@@ -64,6 +65,11 @@ void main() {
       restStatsCatalog: on ? catalog : null,
     );
     made.add(c);
+    return c;
+  }
+
+  Future<LiveController> start({bool on = true, RestStatsSide? side}) async {
+    final c = make(on: on, side: side);
     await c.start(
       engine.suggest(
         gymId: gymId,
@@ -118,11 +124,13 @@ void main() {
   });
 
   test('resuming the same workout keeps STATS', () async {
-    final c = await start();
+    final side = RestStatsSide();
+    final c = await start(side: side);
     await logOne(c);
     c.showRestStats(true);
-    await c.resume(c.snapshot!);
-    expect(c.restStatsOpen, isTrue);
+    final again = make(side: side);
+    await again.resume(c.snapshot!);
+    expect(again.restStatsOpen, isTrue);
   });
 
   test('undo takes the set back out', () async {
