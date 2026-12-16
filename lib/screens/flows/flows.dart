@@ -51,6 +51,7 @@ import '../../widgets/gym_home_hero.dart';
 import '../../widgets/ledger/ledger_widgets.dart';
 import '../../widgets/lit_widgets.dart';
 import '../../widgets/rest_planner.dart';
+import '../../widgets/rest_stats_card.dart';
 
 /// What every flow needs. Built once by the app shell (lib/app, t5t).
 class GymDeps {
@@ -2679,6 +2680,22 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
     );
   }
 
+  /// The trend card; null with the flag off or nothing done yet.
+  Widget? _restStats() {
+    final stats = c.restStats();
+    final ex = c.snapshot?.exercises
+        .where((e) => e.exerciseId == stats?.exerciseId)
+        .firstOrNull;
+    if (stats == null || ex == null) return null;
+    return RestStatsCard(
+      stats: stats,
+      name: ex.name,
+      unit: unitOfKind(ex.loadKind),
+      nowMs: c.nowMs(),
+      tzOffsetMin: c.tzOffsetMin,
+    );
+  }
+
   /// DONE on a timer set: start an armed block, else log it (AMRAP asks for
   /// rounds). Any other set: a plain Done.
   bool _doneBusy = false;
@@ -2924,6 +2941,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
                   onOpenLog: Features.sessionLog && c.active ? _openLog : null,
                   setExtra: _setExtra(),
                   restPlanner: _restPlanner(),
+                  restStats: _restStats(),
                   zones: Features.zones,
                   voiceButton: _voiceButton(),
                   onAddTimer:
