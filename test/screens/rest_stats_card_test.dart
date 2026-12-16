@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/screens/view_models.dart';
 
 import '../golden/ledger_fixture.dart';
@@ -76,5 +77,48 @@ void main() {
   testWidgets('1.3x text: the headline is not shrunk away', (t) async {
     await pump(t, statsCard(statsBest), textScale: 1.3);
     expect(t.getSize(find.text('31.2')).height, greaterThan(36));
+  });
+
+  testWidgets('after an exercise change the card names its lift', (t) async {
+    await pump(t, statsCard(statsBest, named: true));
+    expect(find.text('DUMBBELL BENCH PRESS'), findsOneWidget);
+    expect(find.text('was 29.3 kg each hand'), findsOneWidget);
+  });
+
+  testWidgets('sets pair by their number, not their count', (t) async {
+    await pump(
+      t,
+      statsCard(
+        const eng.RestStats(
+          exerciseId: 'db-bench',
+          seenBefore: true,
+          todaySets: [eng.RestSet(reps: 9, loadG: 22000, no: 2)],
+          lastSets: [
+            eng.RestSet(reps: 10, loadG: 22000, no: 1),
+            eng.RestSet(reps: 8, loadG: 22000, no: 2),
+          ],
+        ),
+      ),
+    );
+    expect(
+      find.textContaining('Set 2: 9×22 kg · last time 8×22 kg (+1 rep)'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('done elsewhere before is not a first time', (t) async {
+    await pump(
+      t,
+      statsCard(
+        const eng.RestStats(
+          exerciseId: 'push-up',
+          seenBefore: true,
+          todaySets: [eng.RestSet(reps: 14)],
+        ),
+        name: 'Push-up',
+        unit: LoadUnit.bodyweight,
+      ),
+    );
+    expect(find.textContaining('FIRST TIME'), findsNothing);
   });
 }

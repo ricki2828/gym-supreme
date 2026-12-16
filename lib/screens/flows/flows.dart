@@ -2683,8 +2683,13 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
   /// The trend card; null with the flag off or nothing done yet.
   Widget? _restStats() {
     final stats = c.restStats();
+    // A timer block is its own entry under the same exercise id.
     final ex = c.snapshot?.exercises
-        .where((e) => e.exerciseId == stats?.exerciseId)
+        .where(
+          (e) =>
+              e.exerciseId == stats?.exerciseId &&
+              !e.sets.any((x) => x.kind == eng.SetKind.timed),
+        )
         .firstOrNull;
     if (stats == null || ex == null) return null;
     return RestStatsCard(
@@ -2693,7 +2698,16 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
       unit: unitOfKind(ex.loadKind),
       nowMs: c.nowMs(),
       tzOffsetMin: c.tzOffsetMin,
+      named: _movedOn(stats),
     );
+  }
+
+  /// The screen's current lift is no longer the one [stats] is about.
+  bool _movedOn(eng.RestStats stats) {
+    final s = c.snapshot;
+    final at = s?.current;
+    return at != null &&
+        s!.exercises[at.exercise].exerciseId != stats.exerciseId;
   }
 
   /// DONE on a timer set: start an armed block, else log it (AMRAP asks for
