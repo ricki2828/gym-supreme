@@ -2846,12 +2846,158 @@ class _RestScreen extends StatelessWidget {
         MediaQuery.sizeOf(context).height < 620 ||
         MediaQuery.textScalerOf(context).scale(10) > 11.5;
     final full = statsOpen ? statsFull : null;
-    final clockSize = full == null
-        ? (small ? 72.0 : 96.0)
-        : (small ? 64.0 : 80.0);
-    Widget screen(ValueChanged<bool> onEditing) => Scaffold(
+    final canSwitch = statsFull != null && onStatsOpen != null;
+    // One side of the rest screen; [full] null is the plan.
+    Widget list(Widget? full, ValueChanged<bool>? onEditing) {
+      final clockSize = full == null
+          ? (small ? 72.0 : 96.0)
+          : (small ? 64.0 : 80.0);
+      return ListView(
+        // Each side keeps its own scroll position.
+        key: Key(full == null ? 'rest.planner' : 'rest.stats'),
+        padding: EdgeInsets.fromLTRB(side, 12, side, 16),
+        children: [
+          _Hero(
+            pad: 16,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'REST · ${clock(view.elapsedS)}',
+                            style: _clock(13, SupremeColors.ink600),
+                          ),
+                          _drainUnder(
+                            Semantics(
+                              liveRegion: true,
+                              label: restAnnounce(left),
+                              excludeSemantics: true,
+                              child: RestKick(
+                                total: view.restTotalS,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    clock(left),
+                                    style: _num(
+                                      clockSize,
+                                      SupremeColors.ink900,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              _Pill(
+                                '\u221215',
+                                SupremeColors.ink900,
+                                onRestDelta == null
+                                    ? null
+                                    : () => onRestDelta!(-15),
+                                onHero: true,
+                              ),
+                              _Pill(
+                                '+15',
+                                SupremeColors.ink900,
+                                onRestDelta == null
+                                    ? null
+                                    : () => onRestDelta!(15),
+                                onHero: true,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          _skip(choose: false, fontSize: 24, height: 52),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                if (full == null && view.doneSets + view.leftSets > 0) ...[
+                  const SizedBox(height: 10),
+                  _RestSetsProgress(done: view.doneSets, left: view.leftSets),
+                ],
+                if (full == null && view.justDone != null) ...[
+                  const SizedBox(height: 8),
+                  // The check is an Icon, not the character: the Ledger
+                  // body font has no glyph for it (it drew a box).
+                  Semantics(
+                    label: 'Just done: ${view.justDone}',
+                    excludeSemantics: true,
+                    child: Text.rich(
+                      TextSpan(
+                        text: 'Just done: ${view.justDone} ',
+                        children: const [
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Icon(
+                              Icons.check_rounded,
+                              size: 16,
+                              color: SupremeColors.ink600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      key: const Key('rest.just_done'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: _body(14, SupremeColors.ink600, FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          ?full,
+          if (full == null) ?stats,
+          if (full == null)
+            _UpNextCard(
+              onEditing: onEditing,
+              view: view,
+              next: next,
+              inPlan: true,
+              small: small,
+              nextEdit: nextEdit,
+              onChangeOrder: view.queue.length > 1 ? onChangeOrder : null,
+              onDoLater: view.queue.length > 1 && !view.atExerciseEnd
+                  ? onDoLater
+                  : null,
+            ),
+          if (full == null) planner!,
+          if (full == null && view.undoLabel != null && onUndo != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: _SetLinks(
+                ink: SupremeColors.ink600,
+                undoLabel: view.undoLabel,
+                onUndo: onUndo,
+              ),
+            ),
+        ],
+      );
+    }
+
+    Widget screen(ValueChanged<bool>? onEditing) => Scaffold(
       backgroundColor: SupremeColors.bgPaper,
-      bottomNavigationBar: statsFull == null || onStatsOpen == null
+      bottomNavigationBar: !canSwitch
           ? finishBar
           : Column(
               mainAxisSize: MainAxisSize.min,
@@ -2862,150 +3008,16 @@ class _RestScreen extends StatelessWidget {
             ),
       body: SafeArea(
         bottom: false,
-        child: ListView(
-          // Each side keeps its own scroll position.
-          key: Key(full == null ? 'rest.planner' : 'rest.stats'),
-          padding: EdgeInsets.fromLTRB(side, 12, side, 16),
-          children: [
-            _Hero(
-              pad: 16,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        flex: 5,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'REST · ${clock(view.elapsedS)}',
-                              style: _clock(13, SupremeColors.ink600),
-                            ),
-                            _drainUnder(
-                              Semantics(
-                                liveRegion: true,
-                                label: restAnnounce(left),
-                                excludeSemantics: true,
-                                child: RestKick(
-                                  total: view.restTotalS,
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: Text(
-                                      clock(left),
-                                      style: _num(
-                                        clockSize,
-                                        SupremeColors.ink900,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        flex: 5,
-                        child: Column(
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                _Pill(
-                                  '\u221215',
-                                  SupremeColors.ink900,
-                                  onRestDelta == null
-                                      ? null
-                                      : () => onRestDelta!(-15),
-                                  onHero: true,
-                                ),
-                                _Pill(
-                                  '+15',
-                                  SupremeColors.ink900,
-                                  onRestDelta == null
-                                      ? null
-                                      : () => onRestDelta!(15),
-                                  onHero: true,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            _skip(choose: false, fontSize: 24, height: 52),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (full == null && view.doneSets + view.leftSets > 0) ...[
-                    const SizedBox(height: 10),
-                    _RestSetsProgress(done: view.doneSets, left: view.leftSets),
-                  ],
-                  if (full == null && view.justDone != null) ...[
-                    const SizedBox(height: 8),
-                    // The check is an Icon, not the character: the Ledger
-                    // body font has no glyph for it (it drew a box).
-                    Semantics(
-                      label: 'Just done: ${view.justDone}',
-                      excludeSemantics: true,
-                      child: Text.rich(
-                        TextSpan(
-                          text: 'Just done: ${view.justDone} ',
-                          children: const [
-                            WidgetSpan(
-                              alignment: PlaceholderAlignment.middle,
-                              child: Icon(
-                                Icons.check_rounded,
-                                size: 16,
-                                color: SupremeColors.ink600,
-                              ),
-                            ),
-                          ],
-                        ),
-                        key: const Key('rest.just_done'),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: _body(14, SupremeColors.ink600, FontWeight.w600),
-                      ),
-                    ),
-                  ],
-                ],
+        child: !canSwitch
+            ? list(null, null)
+            : IndexedStack(
+                index: full == null ? 0 : 1,
+                sizing: StackFit.expand,
+                children: [list(null, onEditing), list(statsFull, onEditing)],
               ),
-            ),
-            ?full,
-            if (full == null) ?stats,
-            if (full == null)
-              _UpNextCard(
-                onEditing: onEditing,
-                view: view,
-                next: next,
-                inPlan: true,
-                small: small,
-                nextEdit: nextEdit,
-                onChangeOrder: view.queue.length > 1 ? onChangeOrder : null,
-                onDoLater: view.queue.length > 1 && !view.atExerciseEnd
-                    ? onDoLater
-                    : null,
-              ),
-            if (full == null) planner!,
-            if (full == null && view.undoLabel != null && onUndo != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: _SetLinks(
-                  ink: SupremeColors.ink600,
-                  undoLabel: view.undoLabel,
-                  onUndo: onUndo,
-                ),
-              ),
-          ],
-        ),
       ),
     );
-    if (statsFull == null || onStatsOpen == null) return screen((_) {});
+    if (!canSwitch) return screen(null);
     return _StatsSwipe(
       open: full != null,
       onChanged: onStatsOpen!,
@@ -3034,14 +3046,9 @@ class _StatsSwipeState extends State<_StatsSwipe> {
   bool _editing = false;
 
   @override
-  void didUpdateWidget(_StatsSwipe old) {
-    super.didUpdateWidget(old);
-    // The editor closes with its card when the stats side takes over.
-    if (widget.open) _editing = false;
-  }
-
-  @override
   Widget build(BuildContext context) => GestureDetector(
+    // A shortcut for the switch; a screen reader uses the switch.
+    excludeFromSemantics: true,
     onHorizontalDragEnd: _editing && !widget.open
         ? null
         : (d) {
@@ -3201,8 +3208,13 @@ class _UpNextCard extends StatefulWidget {
   State<_UpNextCard> createState() => _UpNextCardState();
 }
 
-class _UpNextCardState extends State<_UpNextCard> {
+class _UpNextCardState extends State<_UpNextCard>
+    with AutomaticKeepAliveClientMixin {
   bool _open = false;
+
+  // An open editor is not lost to a long scroll while the swipe is off for it.
+  @override
+  bool get wantKeepAlive => _open && widget.onEditing != null;
 
   Widget _btn(
     String label,
@@ -3245,6 +3257,7 @@ class _UpNextCardState extends State<_UpNextCard> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final v = widget.view;
     const ink = SupremeColors.ink900;
     final edit = widget.nextEdit;
@@ -3254,6 +3267,7 @@ class _UpNextCardState extends State<_UpNextCard> {
           _open ? 'Done' : 'Change set',
           () {
             setState(() => _open = !_open);
+            updateKeepAlive();
             widget.onEditing?.call(_open);
           },
           key: const Key('rest.change_set'),

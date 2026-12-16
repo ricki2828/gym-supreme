@@ -1046,7 +1046,9 @@ class LiveController extends ChangeNotifier {
   (int, eng.RestStats?)? _restStats;
 
   void _readHistory(String runningUuid) {
-    restStatsOpen = false;
+    // The side stays for this workout, also through a resume.
+    if (_statsWorkout != runningUuid) restStatsOpen = false;
+    _statsWorkout = runningUuid;
     _history = null;
     _liftHistories.clear();
     _restStats = null;
@@ -1076,6 +1078,7 @@ class LiveController extends ChangeNotifier {
   /// The STATS side of the rest screen: opened by him, kept for the rest of
   /// this workout.
   bool restStatsOpen = false;
+  String? _statsWorkout;
 
   void showRestStats(bool open) {
     if (restStatsOpen == open) return;
