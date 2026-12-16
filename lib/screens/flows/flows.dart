@@ -2683,6 +2683,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
   bool _doneBusy = false;
 
   Future<bool> _onDone(String? setId) async {
+    if (_doneBusy) return false;
     _doneBusy = true;
     try {
       return await _onDoneOnce(setId);
@@ -2902,7 +2903,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
                   onLoad: (d) => c.load(d, setId: v.setId),
                   onTypeReps: (v, id) => c.setReps(v, setId: id),
                   onTypeLoad: (g, id) => c.setLoad(g, setId: id),
-                  onDone: () => _onDone(null),
+                  onDone: () => _onDone(v.setId),
                   onSlideLoad: (g, id) => c.loadTo(g, setId: id),
                   onSkipSet: () => c.skipSet(setId: v.setId),
                   onRestDelta: c.restDelta,
