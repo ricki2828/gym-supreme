@@ -1078,7 +1078,7 @@ class LiveController extends ChangeNotifier {
   bool restStatsOpen = false;
 
   void showRestStats(bool open) {
-    if (restStatsOpen == open) return;
+    if (restStatsOpen == open || open) return;
     restStatsOpen = open;
     notifyListeners();
   }
