@@ -653,7 +653,7 @@ class LiveScreen extends StatelessWidget {
         : view.coldStart
         ? 'First time here. Pick a starting weight; '
               'the app remembers it.'
-        : (view.lastTime ?? 'No history at this gym yet.');
+        : (view.lastTime ?? 'No history for this lift at this gym yet.');
     final slider = blockUi ? null : _loadSlider();
     final beside = _sliderBesideStepper(context);
     return Scaffold(
@@ -954,7 +954,7 @@ class LiveScreen extends StatelessWidget {
               '${loadLabel(view.startingWeightG, view.unit)}.'
         : view.coldStart
         ? 'First time here. Pick a starting weight.'
-        : (view.lastTime ?? 'No history at this gym yet.');
+        : (view.lastTime ?? 'No history for this lift at this gym yet.');
     // Short phone and big text together: smaller steppers and DONE keep DONE
     // fully above the NEXT strip.
     final tight =
