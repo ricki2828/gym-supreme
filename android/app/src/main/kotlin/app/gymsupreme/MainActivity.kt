@@ -12,6 +12,7 @@ import android.provider.Settings
 import android.os.Bundle
 import android.util.Log
 import androidx.health.connect.client.PermissionController
+import app.gymsupreme.core.guard.SelfTestGate
 import app.gymsupreme.health.HealthApiImpl
 import app.gymsupreme.voice.MicPermissionGate
 import app.gymsupreme.voice.VoiceApiImpl
@@ -93,8 +94,11 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        spike?.onPermissionsResult(requestCode)
         if (requestCode == MIC_REQUEST_CODE) {
-            resolveMic(grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED)
+            val micGranted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            rememberMicAnswer(micGranted, grantResults.isEmpty())
+            resolveMic(micGranted)
             return
         }
         if (requestCode == HEALTH_REQUEST_CODE) {
@@ -152,7 +156,7 @@ class MainActivity : FlutterActivity() {
     private var micCallback: ((Result<Boolean>) -> Unit)? = null
 
     /**
-     * RECORD_AUDIO for voice logging. Flag off: false, nothing asked. Asks once; if Android will no
+     * RECORD_AUDIO for voice logging. Flag off: false, nothing asked. If Android will no
      * longer show the dialog (refused before and no rationale to show) it answers false without
      * asking, so the UI points to settings and never loops.
      */
@@ -164,21 +168,35 @@ class MainActivity : FlutterActivity() {
             MicPermissionGate.decide(
                 enabled = Features.voice,
                 granted = granted,
-                askedBefore = prefs.getBoolean(MIC_ASKED, false),
+                askedBefore = prefs.getBoolean(MIC_DENIED, false),
                 showRationale = Features.voice && shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO),
                 requestOpen = micCallback != null,
             )
         ) {
             MicPermissionGate.Action.DENY_FLAG_OFF, MicPermissionGate.Action.BLOCKED -> callback(Result.success(false))
-            MicPermissionGate.Action.GRANTED -> callback(Result.success(true))
+            MicPermissionGate.Action.GRANTED -> {
+                prefs.edit().remove(MIC_DENIED).apply()
+                callback(Result.success(true))
+            }
             MicPermissionGate.Action.PENDING ->
                 callback(Result.failure(FlutterError("already_pending", "a microphone permission request is open", null)))
             MicPermissionGate.Action.ASK -> {
                 micCallback = callback
-                prefs.edit().putBoolean(MIC_ASKED, true).apply()
                 requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), MIC_REQUEST_CODE)
             }
         }
+    }
+
+    /** Only an explicit refusal is remembered (a one-time grant expiring must ask again). */
+    private fun rememberMicAnswer(granted: Boolean, cancelled: Boolean) {
+        val prefs = getSharedPreferences(VOICE_PREFS, Context.MODE_PRIVATE)
+        val denied = MicPermissionGate.deniedAfter(
+            prefs.getBoolean(MIC_DENIED, false),
+            granted,
+            cancelled,
+            shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO),
+        )
+        prefs.edit().putBoolean(MIC_DENIED, denied).apply()
     }
 
     private fun resolveMic(granted: Boolean) {
@@ -294,9 +312,9 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    /** CI self-tests (S5 and the session path): dogfood and debug builds only, never play. */
+    /** CI self-tests (S5, session path, e2e): dogfood and debug only, and only from adb ([SelfTestGate]). */
     private fun noteSelftest(i: Intent?) {
-        if (i == null || !SessionSelfTest.allowed(this)) return
+        if (i == null || !SelfTestGate.honours(packageName, i.component?.className)) return
         if (i.getBooleanExtra(EXTRA_SELFTEST, false)) {
             i.removeExtra(EXTRA_SELFTEST)
             selftestPending = true
@@ -352,7 +370,7 @@ class MainActivity : FlutterActivity() {
     }
 
     companion object {
-        /** `am start -n <pkg>/app.gymsupreme.MainActivity --ez gym_selftest true` (tools/emulator_smoke.sh). */
+        /** `am start -n <pkg>/app.gymsupreme.SelfTest --ez gym_selftest true` (tools/emulator_smoke.sh). */
         const val EXTRA_SELFTEST = "gym_selftest"
 
         /** `am start ... --es gym_e2e run|start_only|resume`: read by Dart via GymHostApi.takeLaunchCommand. */
@@ -370,7 +388,7 @@ class MainActivity : FlutterActivity() {
         /** Microphone permission (voice). Distinct from 7301-7304. */
         private const val MIC_REQUEST_CODE = 7305
         private const val VOICE_PREFS = "gymsupreme.voice"
-        private const val MIC_ASKED = "mic_asked"
+        private const val MIC_DENIED = "mic_denied"
 
         /** pickImportFile refuses anything bigger with `too_large`. */
         const val IMPORT_MAX_BYTES = 8 * 1024 * 1024

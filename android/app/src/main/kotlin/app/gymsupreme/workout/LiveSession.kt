@@ -166,6 +166,7 @@ class LiveSession private constructor(private val context: Context) {
         val cur = current() ?: throw Refused("not_running", "no workout in progress")
         val line = recorder.lastLine() ?: throw Refused("not_running", "journal unreadable")
         if (cur.finished) {
+            WorkoutService.cancelPendingStart()
             WorkoutService.instance?.endSession("finish")
             onSnapshot?.invoke(line)
             return line
@@ -176,6 +177,7 @@ class LiveSession private constructor(private val context: Context) {
         store.append(out)
         recorder.remember(out)
         head = (r as Journal.Submit.Accepted).head
+        WorkoutService.cancelPendingStart()
         WorkoutService.instance?.endSession("finish")
         SpikeLog.write(context, SpikeLog.line("session_finish").put("uuid", cur.uuid).put("rev", cur.rev + 1))
         onSnapshot?.invoke(out)

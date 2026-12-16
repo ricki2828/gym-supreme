@@ -22,6 +22,7 @@ import android.os.Looper
 import android.os.ParcelUuid
 import android.os.SystemClock
 import android.util.Log
+import app.gymsupreme.core.ble.resolveDevice
 import app.gymsupreme.core.ble.BleReconnectPolicy
 import app.gymsupreme.core.ble.HeartRateMeasurement
 import app.gymsupreme.core.ble.HrReading
@@ -76,6 +77,7 @@ class BleHrClient(context: Context) {
     private var huntEnd: Runnable? = null
     private var huntTick: Runnable? = null
     private val huntDevices = HashMap<String, BluetoothDevice>() // this hunt's scan results, connected by object (keeps the address type)
+    private val scannedDevices = HashMap<String, BluetoothDevice>() // the last pairing scan's, for the same reason
     private val owners = HashSet<String>()
     private var linger: Runnable? = null
     private var pairHold: Runnable? = null
@@ -137,6 +139,7 @@ class BleHrClient(context: Context) {
             return
         }
         val found = LinkedHashMap<String, Found>()
+        scannedDevices.clear()
         policy.noteScanStart(now)
         var finished = false
         lateinit var cb: ScanCallback
@@ -158,6 +161,7 @@ class BleHrClient(context: Context) {
                 main.post {
                     if (finished) return@post
                     found[d.address] = Found(d.address, name)
+                    scannedDevices[d.address] = d
                     if (name != null) {
                         if (seenNames.size >= MAX_SEEN_NAMES) seenNames.clear()
                         seenNames[d.address] = name
@@ -207,6 +211,7 @@ class BleHrClient(context: Context) {
     }
 
     fun forget() {
+        scannedDevices.clear()
         prefs.edit().remove(KEY_ADDRESS).remove(KEY_NAME).apply()
         deviceName = null
         trail.note("forget")
@@ -317,14 +322,14 @@ class BleHrClient(context: Context) {
             if (!autoConnect) apply(policy.onConnectFailed(now()))
             return
         }
-        val device: BluetoothDevice = huntDevices[address] ?: try {
-            a.getRemoteDevice(address)
+        val device: BluetoothDevice = try {
+            resolveDevice(huntDevices[address], scannedDevices[address]) { a.getRemoteDevice(address) }
         } catch (_: IllegalArgumentException) {
             if (!autoConnect) apply(policy.onConnectFailed(now()))
             return
         }
         Log.i(TAG, "connectGatt autoConnect=$autoConnect addressType=${addressType(address)}")
-        trail.note("connectGatt ${addr(address)} auto=$autoConnect fromScan=${huntDevices.containsKey(address)}")
+        trail.note("connectGatt ${addr(address)} auto=$autoConnect fromScan=${huntDevices.containsKey(address) || scannedDevices.containsKey(address)}")
         setupRetried = false
         // A direct connect goes to an address a scan (or pairing) just saw: it must deliver within seconds.
         if (!autoConnect) armConnectWindow()

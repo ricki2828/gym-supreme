@@ -43,6 +43,9 @@ class RestTracker(
 
         /** The rest ended long ago (resumed hours later): do not buzz, just record it. */
         data class Missed(val spec: RestSpec, val lateMs: Long) : Action()
+
+        /** Whether an alarm armed earlier must be cancelled. */
+        val cancelsAlarm: Boolean get() = this is Cancel || this is Arm || this is FireNow || this is Missed
     }
 
     private var armed: RestSpec? = null
