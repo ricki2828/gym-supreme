@@ -76,6 +76,36 @@ void main() {
     expect(r.lastAtMs, t0 + 3 * day);
   });
 
+  test('a lift entered twice today keeps its sets in order', () {
+    final first = d('t', 7, [(10, 22), (10, 22)]);
+    final again = d('u', 7, [(6, 24)]).sets.single;
+    final r = run(
+      history,
+      WorkoutRecord(
+        uuid: 't',
+        gymId: 'g',
+        startedAtMs: first.startedAtMs,
+        tzOffsetMin: 0,
+        endedAtMs: first.endedAtMs,
+        sets: [
+          ...first.sets,
+          SetRecord(
+            setId: 't-again',
+            exerciseId: dumbbell,
+            exerciseName: dumbbell,
+            exercisePosition: 3,
+            setOrdinal: again.setOrdinal,
+            completion: again.completion,
+            reps: again.reps,
+            loadG: again.loadG,
+          ),
+        ],
+      ),
+    );
+    expect(r.todaySets.last, const RestSet(reps: 6, loadG: 24000));
+    expect(r.todaySets.map((s) => s.no), [1, 2, 3]);
+  });
+
   test('last time is this gym only', () {
     final r = run([
       ...history,
