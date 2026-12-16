@@ -28,7 +28,10 @@ class RestPoint {
 
 /// One done set (reps, load).
 class RestSet {
-  const RestSet({this.reps, this.loadG});
+  const RestSet({this.reps, this.loadG, this.no});
+
+  /// The set's number in the exercise; not part of equality.
+  final int? no;
   final int? reps;
   final int? loadG;
 
@@ -134,14 +137,38 @@ RestStats restStats({
   final offsets = {
     for (final w in [...earlier, today]) w.uuid: w.tzOffsetMin,
   };
+  List<RestSet> done(WorkoutRecord w) {
+    final sets = [
+      for (final s in w.sets)
+        if (s.exerciseId == exerciseId && !s.skipped) s,
+    ]..sort((a, b) => a.setOrdinal.compareTo(b.setOrdinal));
+    return [
+      for (final s in sets)
+        RestSet(reps: s.reps, loadG: s.loadG, no: s.setOrdinal),
+    ];
+  }
+
+  // "Last time" is this gym's (the live screen's own last-time line).
+  final last = earlier.reversed
+      .where((w) => w.gymId == today.gymId && done(w).isNotEmpty)
+      .firstOrNull;
+  // The analysis can only call a set a warm-up once a heavier one follows it.
+  // Until then, today's sets all under that share of last time's heaviest load
+  // are not drawn.
+  int heaviest(List<RestSet> sets) =>
+      sets.fold(0, (m, s) => (s.loadG ?? 0) > m ? s.loadG! : m);
+  final warmingUp =
+      last != null &&
+      heaviest(done(today)) < warmUpShare * heaviest(done(last));
   final all = [
     for (final p in detail?.points ?? const <StrengthPoint>[])
-      RestPoint(
-        atMs: p.startedAtMs,
-        tzOffsetMin: offsets[p.workoutUuid] ?? today.tzOffsetMin,
-        e1rmG: p.e1rm.grams,
-        today: p.workoutUuid == today.uuid,
-      ),
+      if (!(warmingUp && p.workoutUuid == today.uuid))
+        RestPoint(
+          atMs: p.startedAtMs,
+          tzOffsetMin: offsets[p.workoutUuid] ?? today.tzOffsetMin,
+          e1rmG: p.e1rm.grams,
+          today: p.workoutUuid == today.uuid,
+        ),
   ];
   final points = all.length > restChartPoints
       ? all.sublist(all.length - restChartPoints)
@@ -152,18 +179,6 @@ RestStats restStats({
       .firstOrNull;
   final newBest = pb?.previousG != null;
 
-  List<RestSet> done(WorkoutRecord w) {
-    final sets = [
-      for (final s in w.sets)
-        if (s.exerciseId == exerciseId && !s.skipped) s,
-    ]..sort((a, b) => a.setOrdinal.compareTo(b.setOrdinal));
-    return [for (final s in sets) RestSet(reps: s.reps, loadG: s.loadG)];
-  }
-
-  // "Last time" is this gym's (the live screen's own last-time line).
-  final last = earlier.reversed
-      .where((w) => w.gymId == today.gymId && done(w).isNotEmpty)
-      .firstOrNull;
   return RestStats(
     exerciseId: exerciseId,
     points: points,
