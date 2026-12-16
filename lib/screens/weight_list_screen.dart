@@ -101,15 +101,16 @@ class _WeightListScreenState extends State<WeightListScreen> {
       unit: _unit,
       decimals: true,
     );
-    if (v == null || v <= 0) return;
-    setState(() => _w.add((v * 1000).round()));
+    final g = v == null ? 0 : (v * 1000).round();
+    if (g <= 0) return;
+    setState(() => _w.add(g));
   }
 
   Future<void> _fill() async {
     final from = await askNumber(
       context,
       title: 'From',
-      unit: 'kg',
+      unit: _unit,
       decimals: true,
       initial: widget.row.perHand ? 2 : 5,
     );
@@ -117,7 +118,7 @@ class _WeightListScreenState extends State<WeightListScreen> {
     final to = await askNumber(
       context,
       title: 'To',
-      unit: 'kg',
+      unit: _unit,
       decimals: true,
       initial: widget.row.perHand ? 24 : 100,
     );
@@ -125,7 +126,7 @@ class _WeightListScreenState extends State<WeightListScreen> {
     final step = await askNumber(
       context,
       title: 'Step',
-      unit: 'kg',
+      unit: _unit,
       decimals: true,
       initial: widget.row.perHand ? 2 : 5,
       max: 50,
@@ -214,7 +215,6 @@ class _WeightListScreenState extends State<WeightListScreen> {
                                   minHeight: 48,
                                   minWidth: 64,
                                 ),
-                                alignment: Alignment.center,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 14,
                                 ),
@@ -222,11 +222,17 @@ class _WeightListScreenState extends State<WeightListScreen> {
                                   color: Colors.transparent,
                                   shape: StadiumBorder(),
                                 ),
-                                child: Text(
-                                  kg(g),
-                                  style: LitType.display(
-                                    26,
-                                    SupremeColors.ink900,
+                                // Not Container.alignment: that fills
+                                // the Wrap's whole row.
+                                child: Center(
+                                  widthFactor: 1,
+                                  heightFactor: 1,
+                                  child: Text(
+                                    kg(g),
+                                    style: LitType.display(
+                                      26,
+                                      SupremeColors.ink900,
+                                    ),
                                   ),
                                 ),
                               ),

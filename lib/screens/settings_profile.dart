@@ -237,6 +237,12 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
                 errorText: _yearError,
               ),
               onChanged: (_) => _saveYear(),
+              // Short years are quiet while typing, not once he is done.
+              onSubmitted: (t) {
+                if (t.trim().isNotEmpty && t.trim().length < 4) {
+                  setState(() => _yearError = 'Enter a year like 1990');
+                }
+              },
             ),
             const SizedBox(height: 14),
             Text('SEX', style: LitType.display(22)),
