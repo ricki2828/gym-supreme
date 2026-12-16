@@ -52,6 +52,7 @@ import '../../widgets/ledger/ledger_widgets.dart';
 import '../../widgets/lit_widgets.dart';
 import '../../widgets/rest_planner.dart';
 import '../../widgets/rest_stats_card.dart';
+import '../../widgets/rest_stats_full.dart';
 
 /// What every flow needs. Built once by the app shell (lib/app, t5t).
 class GymDeps {
@@ -2681,19 +2682,37 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
   }
 
   /// The trend card; null with the flag off or nothing done yet.
-  Widget? _restStats() {
+  Widget? _restStats() => _statsOf(
+    (stats, name, unit) => RestStatsCard(
+      stats: stats,
+      name: name,
+      unit: unit,
+      nowMs: c.nowMs(),
+      tzOffsetMin: c.tzOffsetMin,
+      // STATS lives on the planner layout only.
+      onTap: Features.planner ? () => c.showRestStats(true) : null,
+    ),
+  );
+
+  Widget? _restStatsFull() => _statsOf(
+    (stats, name, unit) => RestStatsFull(
+      stats: stats,
+      name: name,
+      unit: unit,
+      nowMs: c.nowMs(),
+      tzOffsetMin: c.tzOffsetMin,
+    ),
+  );
+
+  Widget? _statsOf(
+    Widget Function(eng.RestStats stats, String name, LoadUnit unit) build,
+  ) {
     final stats = c.restStats();
     final ex = c.snapshot?.exercises
         .where((e) => e.exerciseId == stats?.exerciseId)
         .firstOrNull;
     if (stats == null || ex == null) return null;
-    return RestStatsCard(
-      stats: stats,
-      name: ex.name,
-      unit: unitOfKind(ex.loadKind),
-      nowMs: c.nowMs(),
-      tzOffsetMin: c.tzOffsetMin,
-    );
+    return build(stats, ex.name, unitOfKind(ex.loadKind));
   }
 
   /// DONE on a timer set: start an armed block, else log it (AMRAP asks for
@@ -2942,6 +2961,9 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
                   setExtra: _setExtra(),
                   restPlanner: _restPlanner(),
                   restStats: _restStats(),
+                  restStatsFull: _restStatsFull(),
+                  restStatsOpen: c.restStatsOpen,
+                  onRestStatsOpen: c.showRestStats,
                   zones: Features.zones,
                   voiceButton: _voiceButton(),
                   onAddTimer:

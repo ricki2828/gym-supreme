@@ -106,6 +106,17 @@ void main() {
     },
   );
 
+  test('STATS stays on for this workout and starts off', () async {
+    final c = await start();
+    expect(c.restStatsOpen, isFalse);
+    await logOne(c);
+    c.showRestStats(true);
+    await c.skipRest();
+    await logOne(c);
+    expect(c.restStatsOpen, isTrue);
+    expect((await start()).restStatsOpen, isFalse);
+  });
+
   test('undo takes the set back out', () async {
     final c = await start();
     await logOne(c);

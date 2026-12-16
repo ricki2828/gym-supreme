@@ -370,6 +370,9 @@ class LiveScreen extends StatelessWidget {
     this.actions = const [],
     this.restPlanner,
     this.restStats,
+    this.restStatsFull,
+    this.restStatsOpen = false,
+    this.onRestStatsOpen,
     this.zones = false,
     this.onAddTimer,
     this.voiceButton,
@@ -384,6 +387,12 @@ class LiveScreen extends StatelessWidget {
 
   /// Features.restStats: the trend card on the rest screen, above NEXT.
   final Widget? restStats;
+
+  /// The full-screen stats of the planner rest screen; non-null shows the
+  /// PLAN | STATS switch. [restStatsOpen] picks the side.
+  final Widget? restStatsFull;
+  final bool restStatsOpen;
+  final ValueChanged<bool>? onRestStatsOpen;
 
   /// F4 (Features.zones): the set screen as clear one-job zones (top bar,
   /// stage, NEXT strip). False keeps the classic layout.
@@ -617,6 +626,9 @@ class LiveScreen extends StatelessWidget {
         onUndo: onUndo,
         planner: restPlanner,
         stats: restStats,
+        statsFull: restStatsFull,
+        statsOpen: restStatsOpen,
+        onStatsOpen: onRestStatsOpen,
         // Edit the next set while resting (X1): the current set is the next
         // one, so the same steppers apply. Not for a timer block.
         nextEdit: view.timerBlock || (onReps == null && onLoad == null)
@@ -2553,6 +2565,9 @@ class _RestScreen extends StatelessWidget {
     this.nextEdit,
     this.planner,
     this.stats,
+    this.statsFull,
+    this.statsOpen = false,
+    this.onStatsOpen,
   });
 
   /// F2: the planner section; non-null switches to [_plannerLayout].
@@ -2560,6 +2575,11 @@ class _RestScreen extends StatelessWidget {
 
   /// [LiveScreen.restStats].
   final Widget? stats;
+
+  /// [LiveScreen.restStatsFull]; the planner layout only.
+  final Widget? statsFull;
+  final bool statsOpen;
+  final ValueChanged<bool>? onStatsOpen;
 
   /// Steppers for the next set's reps and load; null hides them.
   final Widget? nextEdit;
@@ -2825,13 +2845,26 @@ class _RestScreen extends StatelessWidget {
     final small =
         MediaQuery.sizeOf(context).height < 620 ||
         MediaQuery.textScalerOf(context).scale(10) > 11.5;
-    return Scaffold(
+    final full = statsOpen ? statsFull : null;
+    final clockSize = full == null
+        ? (small ? 72.0 : 96.0)
+        : (small ? 64.0 : 80.0);
+    Widget screen(ValueChanged<bool> onEditing) => Scaffold(
       backgroundColor: SupremeColors.bgPaper,
-      bottomNavigationBar: finishBar,
+      bottomNavigationBar: statsFull == null || onStatsOpen == null
+          ? finishBar
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _PlanStats(stats: full != null, onChanged: onStatsOpen!),
+                ?finishBar,
+              ],
+            ),
       body: SafeArea(
         bottom: false,
         child: ListView(
-          key: const Key('rest.planner'),
+          // Each side keeps its own scroll position.
+          key: Key(full == null ? 'rest.planner' : 'rest.stats'),
           padding: EdgeInsets.fromLTRB(side, 12, side, 16),
           children: [
             _Hero(
@@ -2864,7 +2897,7 @@ class _RestScreen extends StatelessWidget {
                                     child: Text(
                                       clock(left),
                                       style: _num(
-                                        small ? 72 : 96,
+                                        clockSize,
                                         SupremeColors.ink900,
                                       ),
                                     ),
@@ -2908,11 +2941,11 @@ class _RestScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (view.doneSets + view.leftSets > 0) ...[
+                  if (full == null && view.doneSets + view.leftSets > 0) ...[
                     const SizedBox(height: 10),
                     _RestSetsProgress(done: view.doneSets, left: view.leftSets),
                   ],
-                  if (view.justDone != null) ...[
+                  if (full == null && view.justDone != null) ...[
                     const SizedBox(height: 8),
                     // The check is an Icon, not the character: the Ledger
                     // body font has no glyph for it (it drew a box).
@@ -2943,20 +2976,23 @@ class _RestScreen extends StatelessWidget {
                 ],
               ),
             ),
-            ?stats,
-            _UpNextCard(
-              view: view,
-              next: next,
-              inPlan: true,
-              small: small,
-              nextEdit: nextEdit,
-              onChangeOrder: view.queue.length > 1 ? onChangeOrder : null,
-              onDoLater: view.queue.length > 1 && !view.atExerciseEnd
-                  ? onDoLater
-                  : null,
-            ),
-            planner!,
-            if (view.undoLabel != null && onUndo != null)
+            ?full,
+            if (full == null) ?stats,
+            if (full == null)
+              _UpNextCard(
+                onEditing: onEditing,
+                view: view,
+                next: next,
+                inPlan: true,
+                small: small,
+                nextEdit: nextEdit,
+                onChangeOrder: view.queue.length > 1 ? onChangeOrder : null,
+                onDoLater: view.queue.length > 1 && !view.atExerciseEnd
+                    ? onDoLater
+                    : null,
+              ),
+            if (full == null) planner!,
+            if (full == null && view.undoLabel != null && onUndo != null)
               Align(
                 alignment: Alignment.centerLeft,
                 child: _SetLinks(
@@ -2969,7 +3005,108 @@ class _RestScreen extends StatelessWidget {
         ),
       ),
     );
+    if (statsFull == null || onStatsOpen == null) return screen((_) {});
+    return _StatsSwipe(
+      open: full != null,
+      onChanged: onStatsOpen!,
+      builder: screen,
+    );
   }
+}
+
+/// A sideways swipe moves between PLAN and STATS. Off on the plan side while
+/// the next set's editor is open, so an edit is never swiped away.
+class _StatsSwipe extends StatefulWidget {
+  const _StatsSwipe({
+    required this.open,
+    required this.onChanged,
+    required this.builder,
+  });
+  final bool open;
+  final ValueChanged<bool> onChanged;
+  final Widget Function(ValueChanged<bool> onEditing) builder;
+
+  @override
+  State<_StatsSwipe> createState() => _StatsSwipeState();
+}
+
+class _StatsSwipeState extends State<_StatsSwipe> {
+  bool _editing = false;
+
+  @override
+  void didUpdateWidget(_StatsSwipe old) {
+    super.didUpdateWidget(old);
+    // The editor closes with its card when the stats side takes over.
+    if (widget.open) _editing = false;
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onHorizontalDragEnd: _editing && !widget.open
+        ? null
+        : (d) {
+            final v = d.primaryVelocity ?? 0;
+            if (v < -300 && !widget.open) widget.onChanged(true);
+            if (v > 300 && widget.open) widget.onChanged(false);
+          },
+    child: widget.builder((e) => setState(() => _editing = e)),
+  );
+}
+
+/// The PLAN | STATS switch, in thumb reach above Finish.
+class _PlanStats extends StatelessWidget {
+  const _PlanStats({required this.stats, required this.onChanged});
+  final bool stats;
+  final ValueChanged<bool> onChanged;
+
+  Widget _side(String label, bool value, Key key) => Expanded(
+    child: Semantics(
+      button: true,
+      selected: stats == value,
+      child: InkWell(
+        key: key,
+        borderRadius: BorderRadius.circular(SupremeShapes.rPill),
+        onTap: () => onChanged(value),
+        child: Ink(
+          decoration: BoxDecoration(
+            color: stats == value ? SupremeColors.ink900 : null,
+            borderRadius: BorderRadius.circular(SupremeShapes.rPill),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Center(
+              heightFactor: 1,
+              child: Text(
+                label,
+                style: _cap(
+                  14,
+                  stats == value ? SupremeColors.bgCard : SupremeColors.ink900,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.symmetric(horizontal: ledgerSide(context)),
+    child: Material(
+      color: SupremeColors.bgStone,
+      borderRadius: BorderRadius.circular(SupremeShapes.rPill),
+      child: Padding(
+        padding: const EdgeInsets.all(3),
+        child: Row(
+          children: [
+            _side('PLAN', false, const Key('reststats.plan')),
+            _side('STATS', true, const Key('reststats.stats')),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 /// Overall workout set progress on the rest hero tile ("6 OF 15 SETS DONE",
@@ -3044,6 +3181,7 @@ class _UpNextCard extends StatefulWidget {
     required this.next,
     required this.small,
     this.inPlan = false,
+    this.onEditing,
     this.nextEdit,
     this.onChangeOrder,
     this.onDoLater,
@@ -3055,6 +3193,7 @@ class _UpNextCard extends StatefulWidget {
   final bool inPlan;
   final bool small;
   final Widget? nextEdit;
+  final ValueChanged<bool>? onEditing;
   final VoidCallback? onChangeOrder;
   final VoidCallback? onDoLater;
 
@@ -3113,7 +3252,10 @@ class _UpNextCardState extends State<_UpNextCard> {
       if (edit != null)
         _btn(
           _open ? 'Done' : 'Change set',
-          () => setState(() => _open = !_open),
+          () {
+            setState(() => _open = !_open);
+            widget.onEditing?.call(_open);
+          },
           key: const Key('rest.change_set'),
           semantic: _open ? 'Close the set editor' : 'Change the next set',
           on: _open,

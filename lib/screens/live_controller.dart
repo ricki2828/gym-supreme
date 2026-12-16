@@ -1046,6 +1046,7 @@ class LiveController extends ChangeNotifier {
   (int, eng.RestStats?)? _restStats;
 
   void _readHistory(String runningUuid) {
+    restStatsOpen = false;
     _history = null;
     _liftHistories.clear();
     _restStats = null;
@@ -1070,6 +1071,16 @@ class LiveController extends ChangeNotifier {
     } on Object {
       // Stats are extra: a failed read hides them, never blocks the workout.
     }
+  }
+
+  /// The STATS side of the rest screen: opened by him, kept for the rest of
+  /// this workout.
+  bool restStatsOpen = false;
+
+  void showRestStats(bool open) {
+    if (restStatsOpen == open) return;
+    restStatsOpen = open;
+    notifyListeners();
   }
 
   /// Stats for the lift of the last done set (at an exercise boundary that is

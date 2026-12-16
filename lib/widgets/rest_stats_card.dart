@@ -49,7 +49,11 @@ class RestStatsCard extends StatelessWidget {
     required this.unit,
     required this.nowMs,
     required this.tzOffsetMin,
+    this.onTap,
   });
+
+  /// Opens the full view; null hides the hint.
+  final VoidCallback? onTap;
 
   final eng.RestStats stats;
 
@@ -69,6 +73,7 @@ class RestStatsCard extends StatelessWidget {
     final kicker = LedgerType.kicker(SupremeColors.ink600);
     if (s.firstTrend && s.lastSets.isEmpty) {
       return LedgerCard(
+        onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -88,6 +93,7 @@ class RestStatsCard extends StatelessWidget {
       );
     }
     return LedgerCard(
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -103,6 +109,15 @@ class RestStatsCard extends StatelessWidget {
           if (s.todaySets.isNotEmpty) ...[
             const SizedBox(height: 8),
             _setLine(body),
+          ],
+          if (onTap != null) ...[
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(child: Text('Tap for all stats', style: muted)),
+                const Icon(Icons.chevron_right, color: SupremeColors.ink600),
+              ],
+            ),
           ],
         ],
       ),
