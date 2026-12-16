@@ -192,4 +192,36 @@ void main() {
     expect(r.lastSets.map((x) => x.no), [2]);
     expect(r.todaySets.map((x) => x.no), [1, 2]);
   });
+
+  test('timer blocks of the same lift are not sets to compare', () {
+    final timed = WorkoutRecord(
+      uuid: 't',
+      gymId: 'g',
+      startedAtMs: t0 + 7 * day,
+      tzOffsetMin: 0,
+      endedAtMs: t0 + 7 * day + 1,
+      sets: [
+        SetRecord(
+          setId: 'block',
+          exerciseId: dumbbell,
+          exerciseName: dumbbell,
+          exercisePosition: 0,
+          setOrdinal: 1,
+          kind: SetKind.timed,
+          completion: Completion.tapUnchanged,
+        ),
+        ...d('t', 7, [(10, 22)]).sets,
+      ],
+    );
+    final r = run(history, timed);
+    expect(r.todaySets, const [RestSet(reps: 10, loadG: 22000)]);
+  });
+
+  test('seen before: any earlier session, also at another gym', () {
+    expect(run(const [], d('t', 7, [(10, 22)])).seenBefore, isFalse);
+    final r = run([
+      d('c', 1, [(10, 20)], gym: 'other'),
+    ], d('t', 7, [(10, 22)]));
+    expect(r.seenBefore, isTrue);
+  });
 }
