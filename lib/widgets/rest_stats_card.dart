@@ -116,7 +116,7 @@ class RestStatsCard extends StatelessWidget {
             const SizedBox(height: 8),
             _setLine(body),
           ],
-          if (onTap == null) ...[
+          if (onTap != null) ...[
             const SizedBox(height: 6),
             Row(
               children: [

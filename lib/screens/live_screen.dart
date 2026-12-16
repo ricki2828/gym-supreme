@@ -2845,13 +2845,13 @@ class _RestScreen extends StatelessWidget {
     final small =
         MediaQuery.sizeOf(context).height < 620 ||
         MediaQuery.textScalerOf(context).scale(10) > 11.5;
-    const Widget? full = null;
+    final full = statsOpen ? statsFull : null;
     final clockSize = full == null
         ? (small ? 72.0 : 96.0)
         : (small ? 64.0 : 80.0);
     Widget screen(ValueChanged<bool> onEditing) => Scaffold(
       backgroundColor: SupremeColors.bgPaper,
-      bottomNavigationBar: true
+      bottomNavigationBar: statsFull == null || onStatsOpen == null
           ? finishBar
           : Column(
               mainAxisSize: MainAxisSize.min,
@@ -3005,7 +3005,7 @@ class _RestScreen extends StatelessWidget {
         ),
       ),
     );
-    if (true) return screen((_) {});
+    if (statsFull == null || onStatsOpen == null) return screen((_) {});
     return _StatsSwipe(
       open: full != null,
       onChanged: onStatsOpen!,

@@ -31,7 +31,58 @@ class RestStatsFull extends StatelessWidget {
       restDate(atMs, offset, nowMs, tzOffsetMin);
 
   @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
+  Widget build(BuildContext context) {
+    final kicker = LedgerType.kicker(SupremeColors.ink600);
+    final muted = LedgerType.caption(SupremeColors.ink600);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LedgerCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(name.toUpperCase(), style: kicker),
+              const SizedBox(height: 4),
+              if (!stats.firstTrend)
+                ..._trend(kicker, muted)
+              else if (stats.lastSets.isEmpty) ...[
+                Text(
+                  'FIRST TIME',
+                  style: LedgerType.displayXL(SupremeColors.ink900)
+                      .copyWith(fontSize: 30),
+                ),
+                Text(
+                  'A trend starts after your 2nd session of this lift.',
+                  style: muted,
+                ),
+              ] else
+                Text(
+                  stats.points.isEmpty
+                      ? 'No est. 1RM for this lift.'
+                      : 'A trend starts next time.',
+                  style: muted,
+                ),
+            ],
+          ),
+        ),
+        if (stats.todaySets.isNotEmpty || stats.lastSets.isNotEmpty)
+          _table(kicker),
+        if (stats.repMaxesG.isNotEmpty) ...[
+          Text('HEAVIEST FOR AT LEAST$_each', style: kicker),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              for (final n in eng.restRepMaxLadder) ...[
+                if (n != eng.restRepMaxLadder.first) const SizedBox(width: 6),
+                Expanded(child: _max(n)),
+              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+        ],
+      ],
+    );
+  }
 
   List<Widget> _trend(TextStyle kicker, TextStyle muted) {
     final s = stats;
