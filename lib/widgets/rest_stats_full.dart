@@ -45,7 +45,7 @@ class RestStatsFull extends StatelessWidget {
               const SizedBox(height: 4),
               if (!stats.firstTrend)
                 ..._trend(kicker, muted)
-              else if (stats.lastSets.isEmpty) ...[
+              else if (!stats.seenBefore && stats.lastSets.isEmpty) ...[
                 Text(
                   'FIRST TIME',
                   style: LedgerType.displayXL(SupremeColors.ink900)
@@ -163,12 +163,14 @@ class RestStatsFull extends StatelessWidget {
 
   Widget _table(TextStyle kicker) {
     final s = stats;
-    final rows = s.todaySets.length > s.lastSets.length
-        ? s.todaySets.length
-        : s.lastSets.length;
+    Map<int, eng.RestSet> byNumber(List<eng.RestSet> sets) => {
+      for (final (i, x) in sets.indexed) x.no ?? i + 1: x,
+    };
+    final last = byNumber(s.lastSets), today = byNumber(s.todaySets);
+    final rows = {...last.keys, ...today.keys}.toList()..sort();
     final cell = LedgerType.displayXL(SupremeColors.ink900)
         .copyWith(fontSize: 20);
-    Widget set(List<eng.RestSet> from, int i, Color colour) => Padding(
+    Widget set(eng.RestSet? x, Color colour) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Text(
         i < from.length ? restSetText(from[i]) : '—',
