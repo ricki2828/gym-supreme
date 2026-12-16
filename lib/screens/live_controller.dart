@@ -9,6 +9,7 @@ import '../app/feature_flags.dart';
 import '../app/workout_port.dart';
 import 'engine_adapter.dart';
 import 'live_screen.dart';
+import 'progress_model.dart' show loadConfirmed;
 import 'screen_awake.dart';
 import 'view_models.dart' show LoadUnit;
 
@@ -86,12 +87,16 @@ class LiveController extends ChangeNotifier {
     this.onStored,
     this.awake,
     this.plateMath = false,
+    this.restStatsCatalog,
   }) {
     _foreign = port.snapshots.listen(_onSnapshot, onError: (Object _) {});
   }
 
   /// 0.3 P1 (Features.plateMath): a per-side plate line under barbell loads.
   final bool plateMath;
+
+  /// Set when Features.restStats is on: keep the history [restStats] needs.
+  final eng.Catalog? restStatsCatalog;
 
   /// History for the cut-2 ghost and rotation; null hides both.
   final eng.HistoryStore? store;
@@ -157,6 +162,7 @@ class LiveController extends ChangeNotifier {
       appVersion: appVersion,
     );
     await port.startSession(s.encode());
+    _readHistory(s.workoutUuid);
     _set(s);
     _keepAwake(true);
   });
@@ -169,6 +175,7 @@ class LiveController extends ChangeNotifier {
     var ok = true;
     await _enqueue(() async {
       _s = pending;
+      _readHistory(pending.workoutUuid);
       _keepAwake(true);
       // TimerSession.resume re-anchors a paused timer block; with no block it
       // is byte-identical to Session.resume.
@@ -1027,6 +1034,78 @@ class LiveController extends ChangeNotifier {
     lastError = null;
     _keepAwake(false);
     _set(done);
+  }
+
+  // ---- stats between sets ---------------------------------------------------
+
+  /// Finished workouts, read once at [start] / [resume]: history cannot
+  /// change during a session, so nothing is read while resting.
+  List<eng.WorkoutRecord>? _history;
+  Set<String> _confirmed = const {};
+  final Map<String, List<eng.WorkoutRecord>> _liftHistories = {};
+  (int, eng.RestStats?)? _restStats;
+
+  void _readHistory(String runningUuid) {
+    _history = null;
+    _liftHistories.clear();
+    _restStats = null;
+    final st = store;
+    if (restStatsCatalog == null || st == null) return;
+    try {
+      final all = [
+        for (final w in st.workouts())
+          if (w.uuid != runningUuid) w,
+      ];
+      final sets = {
+        for (final w in all)
+          for (final x in w.sets) x.setId: x,
+      };
+      // A confirmed typo flag holds only while the set is as confirmed.
+      _confirmed = {
+        for (final k in loadConfirmed(st))
+          if (sets[k.setId]?.loadG == k.loadG && sets[k.setId]?.reps == k.reps)
+            k.setId,
+      };
+      _history = all;
+    } on Object {
+      // Stats are extra: a failed read hides them, never blocks the workout.
+    }
+  }
+
+  /// Stats for the lift of the last done set (at an exercise boundary that is
+  /// the finished lift, not the next one). Null when off or nothing is done.
+  /// Computed once per snapshot rev, so clock ticks return the same object.
+  eng.RestStats? restStats() {
+    final s = _s;
+    final history = _history;
+    if (s == null || history == null) return null;
+    final cached = _restStats;
+    if (cached != null && cached.$1 == s.rev) return cached.$2;
+    String? lift;
+    var latest = 0;
+    for (final e in s.exercises) {
+      for (final set in e.sets) {
+        final at = set.endedAtMs ?? 0;
+        if (set.state == eng.SetState.done && at >= latest) {
+          lift = e.exerciseId;
+          latest = at;
+        }
+      }
+    }
+    final out = lift == null
+        ? null
+        : eng.restStats(
+            exerciseId: lift,
+            history: _liftHistories.putIfAbsent(
+              lift,
+              () => eng.liftHistory(history, lift!),
+            ),
+            today: s.toRecord(),
+            catalog: restStatsCatalog!,
+            confirmedSetIds: _confirmed,
+          );
+    _restStats = (s.rev, out);
+    return out;
   }
 
   // ---- view ----------------------------------------------------------------

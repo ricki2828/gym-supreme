@@ -77,6 +77,11 @@ abstract final class Features {
   /// pinned Finish bar and name it in GS_FEATURES (e.g. `...,zones`).
   static bool get zones =>
       _features.split(',').map((s) => s.trim()).contains('zones');
+
+  /// Stats for the lift on the rest screen. Opt-in only: `all` does not turn
+  /// it on, because it moves everything below the card on the rest screen.
+  static bool get restStats =>
+      _features.split(',').map((s) => s.trim()).contains('reststats');
 }
 
 /// One startup log line (`GymSupreme/features ghost=1 ...`); the CI emulator

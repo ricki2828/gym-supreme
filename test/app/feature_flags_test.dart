@@ -23,6 +23,10 @@ void main() {
       Features.zones,
       _features.split(',').map((s) => s.trim()).contains('zones'),
     );
+    expect(
+      Features.restStats,
+      _features.split(',').map((s) => s.trim()).contains('reststats'),
+    );
     expect(Features.planner, _want('planner'));
     expect(Features.sessionLog, _want('sessionlog'));
     expect(Features.liftPage, _want('liftpage'));

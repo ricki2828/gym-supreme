@@ -122,6 +122,7 @@ class GymDeps {
   LiveController liveController() => LiveController(
     awake: screenAwake,
     plateMath: Features.plateMath,
+    restStatsCatalog: Features.restStats ? catalog : null,
     store: store,
     engine: engine,
     port: port,
