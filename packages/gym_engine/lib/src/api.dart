@@ -384,7 +384,8 @@ sealed class WorkoutEdit {
   const WorkoutEdit(this.setId);
 
   /// New load and reps for a done reps set. [reps] >= 1; [loadG] >= 0 or
-  /// null (bodyweight / no load). `completion` and `source` stay as logged.
+  /// null (bodyweight / no load). A loaded lift's load cannot be cleared or
+  /// zeroed. `completion` and `source` stay as logged.
   /// Refused for timed and skipped sets.
   const factory WorkoutEdit.setValues(
     String setId, {
