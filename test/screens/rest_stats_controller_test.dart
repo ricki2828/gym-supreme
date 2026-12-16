@@ -117,6 +117,14 @@ void main() {
     expect((await start()).restStatsOpen, isFalse);
   });
 
+  test('resuming the same workout keeps STATS', () async {
+    final c = await start();
+    await logOne(c);
+    c.showRestStats(true);
+    await c.resume(c.snapshot!);
+    expect(c.restStatsOpen, isTrue);
+  });
+
   test('undo takes the set back out', () async {
     final c = await start();
     await logOne(c);

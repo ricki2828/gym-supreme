@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/widgets/rest_stats_card.dart';
@@ -12,7 +13,9 @@ import 'rest_stats_fixtures.dart';
 
 /// PLAN | STATS on the rest screen.
 class _Host extends StatefulWidget {
-  const _Host();
+  const _Host({this.calls});
+
+  final List<eng.PlanNextFilter>? calls;
 
   @override
   State<_Host> createState() => _HostState();
@@ -31,7 +34,7 @@ class _HostState extends State<_Host> {
     onRestDelta: (_) {},
     onSkipRest: () {},
     onFinish: () {},
-    restPlanner: fakePlanner(),
+    restPlanner: fakePlanner(calls: widget.calls),
     restStats: RestStatsCard(
       stats: statsNormal,
       name: 'Dumbbell bench press',
@@ -114,6 +117,35 @@ void main() {
     await t.tap(find.byKey(const Key('reststats.stats')));
     await t.pumpAndSettle();
     expect(full, findsOneWidget);
+  });
+
+  testWidgets('switching sides does not rebuild the planner', (t) async {
+    final calls = <eng.PlanNextFilter>[];
+    ledgerPhone(t);
+    await t.pumpWidget(ledgerWrap(_Host(calls: calls), live: true));
+    await t.pumpAndSettle();
+    final reads = calls.length;
+    await t.tap(find.byKey(const Key('reststats.stats')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('reststats.plan')));
+    await t.pumpAndSettle();
+    expect(calls.length, reads);
+  });
+
+  testWidgets('the open set editor survives a long scroll', (t) async {
+    ledgerPhone(t, height: 500);
+    await t.pumpWidget(ledgerWrap(const _Host(), live: true));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('rest.change_set')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('rest.change_set')));
+    await t.pumpAndSettle();
+    final list = find.byKey(const Key('rest.planner'));
+    await t.drag(list, const Offset(0, -3000));
+    await t.pumpAndSettle();
+    await t.drag(list, const Offset(0, 3000));
+    await t.pumpAndSettle();
+    expect(find.text('Done'), findsOneWidget);
   });
 
   testWidgets('first time and no-estimate lifts', (t) async {
