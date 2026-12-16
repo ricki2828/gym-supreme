@@ -142,15 +142,30 @@ RestStats restStats({
     for (final w in [...earlier, today]) w.uuid: w.tzOffsetMin,
   };
   List<RestSet> done(WorkoutRecord w) {
-    final sets = [
-      for (final s in w.sets)
-        if (s.exerciseId == exerciseId && !s.skipped && s.kind == SetKind.reps)
-          s,
-    ]..sort((a, b) => a.setOrdinal.compareTo(b.setOrdinal));
-    return [
-      for (final s in sets)
-        RestSet(reps: s.reps, loadG: s.loadG, no: s.setOrdinal),
-    ];
+    final sets =
+        [
+          for (final s in w.sets)
+            if (s.exerciseId == exerciseId) s,
+        ]..sort((a, b) {
+          final at = a.exercisePosition.compareTo(b.exercisePosition);
+          return at != 0 ? at : a.setOrdinal.compareTo(b.setOrdinal);
+        });
+    // A lift entered twice in one workout numbers on from its first entry.
+    final out = <RestSet>[];
+    int? position;
+    var before = 0;
+    var highest = 0;
+    for (final s in sets) {
+      if (s.exercisePosition != position) {
+        position = s.exercisePosition;
+        before = highest;
+      }
+      final no = before + s.setOrdinal;
+      if (no > highest) highest = no;
+      if (s.skipped || s.kind != SetKind.reps) continue;
+      out.add(RestSet(reps: s.reps, loadG: s.loadG, no: no));
+    }
+    return out;
   }
 
   // "Last time" is this gym's (the live screen's own last-time line).
