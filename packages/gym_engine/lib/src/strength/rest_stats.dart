@@ -59,6 +59,7 @@ class RestStats {
     this.lastSets = const [],
     this.lastAtMs,
     this.lastTzOffsetMin = 0,
+    this.seenBefore = false,
   });
 
   final String exerciseId;
@@ -83,6 +84,9 @@ class RestStats {
   final List<RestSet> todaySets, lastSets;
   final int? lastAtMs;
   final int lastTzOffsetMin;
+
+  /// An earlier session, at any gym, holds this lift.
+  final bool seenBefore;
 
   /// No earlier session has an est. 1RM to draw a trend from.
   bool get firstTrend => !points.any((p) => !p.today);
@@ -140,7 +144,8 @@ RestStats restStats({
   List<RestSet> done(WorkoutRecord w) {
     final sets = [
       for (final s in w.sets)
-        if (s.exerciseId == exerciseId && !s.skipped) s,
+        if (s.exerciseId == exerciseId && !s.skipped && s.kind == SetKind.reps)
+          s,
     ]..sort((a, b) => a.setOrdinal.compareTo(b.setOrdinal));
     return [
       for (final s in sets)
@@ -193,5 +198,6 @@ RestStats restStats({
     lastSets: last == null ? const [] : done(last),
     lastAtMs: last?.startedAtMs,
     lastTzOffsetMin: last?.tzOffsetMin ?? 0,
+    seenBefore: earlier.isNotEmpty,
   );
 }

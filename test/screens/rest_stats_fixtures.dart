@@ -65,7 +65,9 @@ RestStatsCard statsCard(
   eng.RestStats stats, {
   String name = 'Dumbbell bench press',
   LoadUnit unit = LoadUnit.kgEach,
+  bool named = false,
 }) => RestStatsCard(
+  named: named,
   stats: stats,
   name: name,
   unit: unit,

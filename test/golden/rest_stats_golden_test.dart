@@ -96,7 +96,7 @@ void main() {
     (t) => shot(
       t,
       'reststats_boundary',
-      statsCard(statsBest),
+      statsCard(statsBest, named: true),
       atExerciseEnd: true,
     ),
   );

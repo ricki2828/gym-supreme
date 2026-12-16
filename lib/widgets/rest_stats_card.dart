@@ -51,10 +51,14 @@ class RestStatsCard extends StatelessWidget {
     required this.nowMs,
     required this.tzOffsetMin,
     this.onTap,
+    this.named = false,
   });
 
   /// Opens the full view; null hides the hint.
   final VoidCallback? onTap;
+
+  /// Say which lift: the screen has moved on to another one.
+  final bool named;
 
   final eng.RestStats stats;
 
@@ -72,7 +76,7 @@ class RestStatsCard extends StatelessWidget {
     final body = LedgerType.caption(SupremeColors.ink700);
     final muted = LedgerType.caption(SupremeColors.ink600);
     final kicker = LedgerType.kicker(SupremeColors.ink600);
-    if (s.firstTrend && s.lastSets.isEmpty) {
+    if (s.firstTrend && !s.seenBefore && s.lastSets.isEmpty) {
       return LedgerCard(
         onTap: onTap,
         child: Column(
@@ -98,9 +102,10 @@ class RestStatsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (!s.firstTrend)
-            ..._trend(kicker, muted)
-          else ...[
+          if (!s.firstTrend) ...[
+            if (named) Text(name.toUpperCase(), style: kicker),
+            ..._trend(kicker, muted),
+          ] else ...[
             Text(name.toUpperCase(), style: kicker),
             if (s.points.isNotEmpty) ...[
               const SizedBox(height: 4),
@@ -126,9 +131,13 @@ class RestStatsCard extends StatelessWidget {
   }
 
   Widget _setLine(TextStyle style) {
-    final n = stats.todaySets.length;
     final now = stats.todaySets.last;
-    final was = n <= stats.lastSets.length ? stats.lastSets[n - 1] : null;
+    // By the set's own number, so a skipped set does not shift the pairing.
+    final n = now.no ?? stats.todaySets.length;
+    final was = stats.lastSets.indexed
+        .where((e) => (e.$2.no ?? e.$1 + 1) == n)
+        .firstOrNull
+        ?.$2;
     final head = 'Set $n: ${restSetText(now)}';
     if (was == null) {
       return Text('$head · no set $n last time', style: style);
@@ -158,7 +167,7 @@ class RestStatsCard extends StatelessWidget {
     final since = restDate(first.atMs, first.tzOffsetMin, nowMs, tzOffsetMin);
     final pct = ((s.changePct ?? 0) * 100).round();
     final change = s.newBest
-        ? 'was ${oneDecimalKg(s.previousBestG!)} kg'
+        ? 'was ${oneDecimalKg(s.previousBestG!)} kg$_each'
         : s.changePct == null
         ? '1 session, $since'
         : pct == 0

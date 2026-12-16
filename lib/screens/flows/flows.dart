@@ -2691,6 +2691,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
       tzOffsetMin: c.tzOffsetMin,
       // STATS lives on the planner layout only.
       onTap: Features.planner ? () => c.showRestStats(true) : null,
+      named: _movedOn(stats),
     ),
   );
 
@@ -2708,11 +2709,24 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
     Widget Function(eng.RestStats stats, String name, LoadUnit unit) build,
   ) {
     final stats = c.restStats();
+    // A timer block is its own entry under the same exercise id.
     final ex = c.snapshot?.exercises
-        .where((e) => e.exerciseId == stats?.exerciseId)
+        .where(
+          (e) =>
+              e.exerciseId == stats?.exerciseId &&
+              !e.sets.any((x) => x.kind == eng.SetKind.timed),
+        )
         .firstOrNull;
     if (stats == null || ex == null) return null;
     return build(stats, ex.name, unitOfKind(ex.loadKind));
+  }
+
+  /// The screen's current lift is no longer the one [stats] is about.
+  bool _movedOn(eng.RestStats stats) {
+    final s = c.snapshot;
+    final at = s?.current;
+    return at != null &&
+        s!.exercises[at.exercise].exerciseId != stats.exerciseId;
   }
 
   /// DONE on a timer set: start an armed block, else log it (AMRAP asks for
