@@ -285,7 +285,7 @@ class _NlSessionScreenState extends State<NlSessionScreen> {
 
   List<(String, String)> _equipItems(Set<String> skip) => [
     for (final e in widget.deps.catalog.equipment)
-      if (!skip.contains(e.id)) (e.id, e.name),
+      if (!skip.contains(e.id) && e.id != eng.bodyweight) (e.id, e.name),
   ];
 
   Future<void> _gymEquipment() => _sheet(
@@ -341,30 +341,33 @@ class _NlSessionScreenState extends State<NlSessionScreen> {
         if (e is eng.NlAddGym) e.name.toLowerCase(),
     };
     return _sheet(
-      (ctx) => ListenableBuilder(
-        listenable: name,
-        builder: (ctx, _) => StatefulBuilder(
-          builder: (ctx, set) {
-            final n = name.text.trim();
-            return NlChecklistBody(
-              title: n.isEmpty ? 'New gym' : n,
-              badge: 'new',
-              nameController: name,
-              items: _equipItems(const {}),
-              ticked: ticked,
-              onToggle: (id, on) =>
-                  set(() => on ? ticked.add(id) : ticked.remove(id)),
-              onSave: n.isEmpty || taken.contains(n.toLowerCase())
-                  ? null
-                  : () {
-                      setState(
-                        () => _mine.add(eng.NlAddGym(n, ticked.toList())),
-                      );
-                      Navigator.of(ctx).pop();
-                    },
-              onCancel: () => Navigator.of(ctx).pop(),
-            );
-          },
+      (ctx) => _Owns(
+        controller: name,
+        child: ListenableBuilder(
+          listenable: name,
+          builder: (ctx, _) => StatefulBuilder(
+            builder: (ctx, set) {
+              final n = name.text.trim();
+              return NlChecklistBody(
+                title: n.isEmpty ? 'New gym' : n,
+                badge: 'new',
+                nameController: name,
+                items: _equipItems(const {}),
+                ticked: ticked,
+                onToggle: (id, on) =>
+                    set(() => on ? ticked.add(id) : ticked.remove(id)),
+                onSave: n.isEmpty || taken.contains(n.toLowerCase())
+                    ? null
+                    : () {
+                        setState(
+                          () => _mine.add(eng.NlAddGym(n, ticked.toList())),
+                        );
+                        Navigator.of(ctx).pop();
+                      },
+                onCancel: () => Navigator.of(ctx).pop(),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -432,4 +435,25 @@ class _NlSessionScreenState extends State<NlSessionScreen> {
       ),
     );
   }
+}
+
+/// Disposes [controller] with the sheet, after its closing animation.
+class _Owns extends StatefulWidget {
+  const _Owns({required this.controller, required this.child});
+  final TextEditingController controller;
+  final Widget child;
+
+  @override
+  State<_Owns> createState() => _OwnsState();
+}
+
+class _OwnsState extends State<_Owns> {
+  @override
+  void dispose() {
+    widget.controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
