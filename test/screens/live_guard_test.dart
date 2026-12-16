@@ -164,6 +164,32 @@ void main() {
     expect(done, 0);
   });
 
+  testWidgets('two DONE taps before the screen redraws log one set', (
+    tester,
+  ) async {
+    // Made inside the test body, so its microtasks run under fake async.
+    final c = await started(autoDispose: false);
+    phone(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LiveFlow(controller: c, catalog: catalog),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final done = find.text('DONE');
+    await tester.tap(done);
+    // Saved, but no frame yet: the button still belongs to the first set.
+    await tester.idle();
+    expect(count(c, eng.SetState.done), 1);
+    await tester.tap(done);
+    await tester.idle();
+    final logged = count(c, eng.SetState.done);
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+    expect(logged, 1);
+  });
+
   group('Resume', () {
     Future<void> pumpPaused(WidgetTester tester) async {
       phone(tester);
