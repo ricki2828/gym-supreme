@@ -209,13 +209,16 @@ ProgramDay? planProgramDay({
     if (repeat) repeatStepTag,
   ];
   ProgramMain? main;
+  // One calibration per lift per block: after it, a target still below the
+  // gym's lightest weight is a normal session (not tagged below_range).
+  var calibrated = false;
   final slot = program.slots[key];
   if (slot != null) {
     final loads = loadsFor(slot.exerciseId);
     if (v == Variant.heavy && loads.isNotEmpty) {
       // The slot's last exposure in this block decides two things: after a
       // second miss it repeats that step (plan 1.3), and after a below-range
-      // set today is a calibration set (plan 1.3 rule 6; TM frozen).
+      // set today is a calibration set (plan 1.3 rule 6; TM frozen), once.
       LedgerEntry? lastOfSlot;
       for (final o in ordered.reversed) {
         if (o.entry.blockNo == program.blockNo &&
@@ -224,12 +227,20 @@ ProgramDay? planProgramDay({
           break;
         }
       }
+      calibrated = ordered.any(
+        (o) =>
+            o.entry.blockNo == program.blockNo &&
+            o.entry.slots.containsKey(key) &&
+            o.entry.hasTag(LedgerTags.calibration),
+      );
       var slotStep = step;
       if (lastOfSlot != null && lastOfSlot.hasTag(repeatSlotTag(key))) {
         final s = lastOfSlot.step.clamp(1, accumulationSteps);
         if (s < slotStep) slotStep = s;
       }
-      if (lastOfSlot != null && lastOfSlot.hasTag(LedgerTags.belowRange)) {
+      if (!calibrated &&
+          lastOfSlot != null &&
+          lastOfSlot.hasTag(LedgerTags.belowRange)) {
         tags.add(LedgerTags.calibration);
       }
       final tm = reentry ? gap.reentryTmG(slot.tmG) : slot.tmG;
@@ -239,7 +250,15 @@ ProgramDay? planProgramDay({
         gymLoads: loads,
         deload: deload,
       );
-      tags.addAll(rx.tags(key).where((t) => !tags.contains(t)));
+      final normal = calibrated || tags.contains(LedgerTags.calibration);
+      tags.addAll(
+        rx
+            .tags(key)
+            .where(
+              (t) =>
+                  !tags.contains(t) && !(normal && t == LedgerTags.belowRange),
+            ),
+      );
       main = ProgramMain(
         slotId: key,
         exerciseId: slot.exerciseId,
@@ -444,7 +463,8 @@ List<String> warmupSetIdsOf(
 /// Earlier top sets of [exerciseId] for the TM set rule (plan 1.3, W7):
 /// each ledger entry's recorded top set (its `top_rir` id) that was done
 /// with a load and at least one rep, at its stored RIR; `below_range`
-/// entries are marked so the rule skips them.
+/// entries are marked so the rule skips them, except calibrations (they
+/// count, including ones saved with both tags).
 List<TmExposure> tmExposuresFor(
   String exerciseId,
   List<OrderedEntry> ordered,
@@ -469,7 +489,9 @@ List<TmExposure> tmExposuresFor(
           loadG: set.loadG!,
           reps: set.reps!,
           rirTenths: t.value < 0 ? 0 : t.value,
-          belowRange: o.entry.hasTag(LedgerTags.belowRange),
+          belowRange:
+              o.entry.hasTag(LedgerTags.belowRange) &&
+              !o.entry.hasTag(LedgerTags.calibration),
         ),
       );
     }
