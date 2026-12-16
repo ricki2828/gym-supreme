@@ -3013,7 +3013,7 @@ class _RestScreen extends StatelessWidget {
                               ),
                             ],
                           ),
-                          if (onRestDelta != null) ...[
+                          if (full == null && onRestDelta != null) ...[
                             const SizedBox(height: 8),
                             _PresetRow(
                               keyPrefix: 'rest.preset',
