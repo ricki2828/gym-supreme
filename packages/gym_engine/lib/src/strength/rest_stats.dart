@@ -145,7 +145,7 @@ RestStats restStats({
     final sets =
         [
           for (final s in w.sets)
-            if (s.exerciseId == exerciseId) s,
+            if (s.exerciseId == exerciseId && s.kind == SetKind.reps) s,
         ]..sort((a, b) {
           final at = a.exercisePosition.compareTo(b.exercisePosition);
           return at != 0 ? at : a.setOrdinal.compareTo(b.setOrdinal);
@@ -162,7 +162,7 @@ RestStats restStats({
       }
       final no = before + s.setOrdinal;
       if (no > highest) highest = no;
-      if (s.skipped || s.kind != SetKind.reps) continue;
+      if (s.skipped) continue;
       out.add(RestSet(reps: s.reps, loadG: s.loadG, no: no));
     }
     return out;
