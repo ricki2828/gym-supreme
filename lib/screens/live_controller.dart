@@ -145,6 +145,7 @@ class LiveController extends ChangeNotifier {
 
   /// Starts a session from [plan] at rev 0.
   Future<void> start(eng.SessionPlan plan) => _enqueue(() async {
+    _closing = false;
     final loadKinds = <String, String>{
       for (final i in plan.items) i.exerciseId: ?_barKind(plan.gymId, i),
     };
@@ -162,18 +163,27 @@ class LiveController extends ChangeNotifier {
 
   /// Resumes a pending journal (found on open; plan 7). The service accepts a
   /// submit against the journal head and runs again.
-  Future<void> resume(eng.SessionSnapshot pending) => _enqueue(() async {
-    _s = pending;
-    _keepAwake(true);
-    // TimerSession.resume re-anchors a paused timer block; with no block it
-    // is byte-identical to Session.resume.
-    final next = c2.TimerSession.resume(pending, nowMs: nowMs());
-    if (identical(next, pending)) {
-      _set(pending);
-      return;
-    }
-    await _submit(next);
-  });
+  /// False when the resume was not saved (see [lastError]).
+  Future<bool> resume(eng.SessionSnapshot pending) async {
+    _closing = false;
+    var ok = true;
+    await _enqueue(() async {
+      _s = pending;
+      _keepAwake(true);
+      // TimerSession.resume re-anchors a paused timer block; with no block it
+      // is byte-identical to Session.resume.
+      final next = c2.TimerSession.resume(pending, nowMs: nowMs());
+      if (identical(next, pending)) {
+        _set(pending);
+        return;
+      }
+      // A newer head of this workout that is running is fine to show too.
+      ok =
+          await _submit(next) ||
+          (_caughtUp && _s?.state != eng.SessionState.paused);
+    });
+    return ok;
+  }
 
   // ---- intents from LiveScreen --------------------------------------------
 
@@ -187,18 +197,21 @@ class LiveController extends ChangeNotifier {
   @visibleForTesting
   bool get stepQueued => _batch != null;
 
-  Future<void> reps(int delta) => _step(reps: delta);
+  Future<void> reps(int delta, {String? setId}) =>
+      _step(reps: delta, setId: setId);
 
   /// Steps along the gym's real weight list (plan 5.6). A lift with no weight
   /// yet (first time here) starts partway up the list, not at the lightest:
   /// mid-list for dumbbells (about 12 kg, not a dozen taps from 2 kg; P1-1),
   /// a third of the way for machine stacks (about 35 kg, not 50).
-  Future<void> load(int delta) => _step(load: delta);
+  Future<void> load(int delta, {String? setId}) =>
+      _step(load: delta, setId: setId);
 
   /// The slider's weight, in grams, for the set it was dragged on: a weight
   /// rather than a count of steps, so taps still queued can't shift it. Does
   /// nothing once another set is current. Not `typed`, like - / +.
   Future<void> loadTo(int grams, {String? setId}) {
+    if (_closing) return _queue;
     // Taps from here on land after this, not in an earlier batch.
     _batch = null;
     return _enqueue(() async {
@@ -212,21 +225,20 @@ class LiveController extends ChangeNotifier {
   }
 
   /// Done; false when nothing was logged (refused, or a lock-screen tap won).
-  Future<bool> logDone() async {
-    final rev = _s?.rev;
-    await done();
-    return lastError == null && !_caughtUp && _s?.rev != rev;
-  }
+  Future<bool> logDone({String? setId}) => _done(setId);
 
-  Future<void> _step({int reps = 0, int load = 0}) {
+  Future<void> _step({int reps = 0, int load = 0, String? setId}) {
+    if (_closing) return _queue;
+    // The set on screen now; a DONE queued ahead must not pass the tap on.
+    final id = setId ?? _s?.currentSet?.setId;
     final waiting = _batch;
-    if (waiting != null) {
+    if (waiting != null && waiting.setId == id) {
       waiting
         ..reps += reps
         ..load += load;
       return _queue;
     }
-    final batch = _batch = _Steps()
+    final batch = _batch = _Steps(id)
       ..reps = reps
       ..load = load;
     return _enqueue(() async {
@@ -238,7 +250,7 @@ class LiveController extends ChangeNotifier {
       final s = _s;
       if (s == null || s.finished) return;
       final set = s.currentSet;
-      if (set == null) return;
+      if (set == null || set.setId != batch.setId) return;
       int? reps;
       int? loadG;
       if (dr != 0) {
@@ -307,6 +319,8 @@ class LiveController extends ChangeNotifier {
   /// what he lifted (P1-2); the list only drives +/- and progression.
   Future<void> setLoad(int grams, {String? setId}) => _onSet(setId, (s, set) {
     if (grams < 0 || grams == set.targetLoadG) return s;
+    // 0 kg is no weight on a lift that is loaded (as in history edits).
+    if (grams == 0 && _isLoaded(s, set.setId)) return s;
     return eng.Session.retarget(s, set.setId, loadG: grams, typed: true);
   });
 
@@ -330,6 +344,12 @@ class LiveController extends ChangeNotifier {
     return s;
   });
 
+  bool _isLoaded(eng.SessionSnapshot s, String setId) => s.exercises.any(
+    (e) =>
+        const {'dumbbell', 'stack', 'barbell'}.contains(e.loadKind) &&
+        e.sets.any((x) => x.setId == setId),
+  );
+
   /// `typed` when he typed this set's value, except a first-time set, which
   /// stays a cold start (the one-tap rate leaves those out).
   eng.Completion? _completionFor(eng.SessionSnapshot s, eng.SnapshotSet set) {
@@ -343,7 +363,10 @@ class LiveController extends ChangeNotifier {
 
   /// Done on a timer block logs the block (TimerSession.finish); any other
   /// set is a plain Done.
-  Future<void> done() => _onCurrent((s, set) {
+  Future<void> done({String? setId}) => _done(setId);
+
+  /// True when this call logged the set and it was saved.
+  Future<bool> _done(String? setId) => _onShown(setId, (s, set) {
     final now = nowMs();
     final f = c2.TimerSession.finish(s, set.setId, nowMs: now);
     return identical(f, s)
@@ -426,11 +449,15 @@ class LiveController extends ChangeNotifier {
 
   /// Undo the most recently logged set (P1-6): it goes back to pending with
   /// its plan, and its rest is cleared. One path with timers (TimerSession).
-  Future<void> undoLast() => _transition((s) {
-    final last = lastDoneSet(s);
-    if (last == null) return s;
-    return c2.TimerSession.undo(s, last.setId);
-  });
+  /// True when this call undid it and it was saved.
+  Future<bool> undoLast() {
+    final shown = _s == null ? null : lastDoneSet(_s!)?.setId;
+    return _applied((s) {
+      final last = lastDoneSet(s);
+      if (last == null || last.setId != shown) return s;
+      return c2.TimerSession.undo(s, last.setId);
+    });
+  }
 
   /// One more set on the current exercise, copying its last set's targets.
   Future<void> addSet() => _transition((s) {
@@ -553,9 +580,24 @@ class LiveController extends ChangeNotifier {
 
   /// One path for skip (and undo): the TimerSession versions stop or re-arm a
   /// timer block; for any other set they equal the Session versions.
-  Future<void> skipSet() => _onCurrent(
+  Future<bool> skipSet({String? setId}) => _onShown(
+    setId,
     (s, set) => c2.TimerSession.skip(s, set.setId, nowMs: nowMs()),
   );
+
+  /// [_onCurrent], but only while the current set is still [setId] (by
+  /// default the one current when called): a second tap made before the
+  /// first saved must not act on the next set.
+  Future<bool> _onShown(
+    String? setId,
+    eng.SessionSnapshot Function(eng.SessionSnapshot, eng.SnapshotSet) f,
+  ) {
+    final id = setId ?? _s?.currentSet?.setId;
+    return _applied((s) {
+      final set = s.currentSet;
+      return set == null || set.setId != id ? s : f(s, set);
+    });
+  }
 
   // ---- cut 2: timer blocks (entry points gated by Features.timers) ---------
 
@@ -848,10 +890,13 @@ class LiveController extends ChangeNotifier {
   /// True when the journal holds the paused snapshot (safe to leave). The
   /// service is told to stop only after that snapshot was accepted.
   Future<bool> pause() async {
+    // Set at the tap: nothing tapped after it may restart the workout.
+    _closing = true;
     var ok = false;
     await _enqueue(() async {
       ok = await _pauseNow();
     });
+    if (!ok) _closing = false;
     return ok;
   }
 
@@ -907,6 +952,7 @@ class LiveController extends ChangeNotifier {
   /// submitSnapshot can follow the delete (and the service would refuse it
   /// with not_running anyway).
   Future<bool> discard() async {
+    _closing = true;
     var ok = false;
     await _enqueue(() async {
       final s = _s;
@@ -932,6 +978,9 @@ class LiveController extends ChangeNotifier {
       notifyListeners();
       ok = true;
     });
+    // Still paused with its journal (the delete failed) or still running:
+    // the screen decides whether to stay; taps count again if it does.
+    if (!ok && _s?.state != eng.SessionState.paused) _closing = false;
     return ok;
   }
 
@@ -1054,13 +1103,15 @@ class LiveController extends ChangeNotifier {
 
   Future<void> _transition(
     eng.SessionSnapshot Function(eng.SessionSnapshot) f,
-  ) => _enqueue(() async {
-    final s = _s;
-    if (s == null || s.finished) return;
-    final next = f(s);
-    if (identical(next, s)) return;
-    await _submit(next);
-  });
+  ) => _closing
+      ? _queue
+      : _enqueue(() async {
+          final s = _s;
+          if (s == null || s.finished) return;
+          final next = f(s);
+          if (identical(next, s)) return;
+          await _submit(next);
+        });
 
   /// Finish and pause (discard pauses first): a lock-screen tap that landed
   /// just before must not swallow them. [f] is applied to the current
@@ -1219,9 +1270,18 @@ class LiveController extends ChangeNotifier {
   }
 
   Future<void> _enqueue(Future<void> Function() job) {
-    final run = _queue.then((_) => job());
+    // A job still waiting when the screen is gone never runs.
+    final run = _queue.then((_) => _disposed ? null : job());
     _queue = run.catchError((Object _) {});
     return run;
+  }
+
+  /// Pausing or discarding: intents made from now on are dropped.
+  bool _closing = false;
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
   }
 
   void _set(eng.SessionSnapshot s) {
@@ -1233,6 +1293,7 @@ class LiveController extends ChangeNotifier {
 
   /// Ticks the clock and rest countdown once a second while a session runs.
   void _syncTimer() {
+    if (_disposed) return;
     final running =
         _s != null && !_s!.finished && _s!.state == eng.SessionState.active;
     if (running && _timer == null) {
@@ -1271,6 +1332,8 @@ eng.SnapshotSet? lastDoneSet(eng.SessionSnapshot s) {
 
 /// +/- taps not yet submitted.
 class _Steps {
+  _Steps(this.setId);
+  final String? setId;
   int reps = 0;
   int load = 0;
 }

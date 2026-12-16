@@ -352,12 +352,24 @@ class _GymRootState extends State<GymRoot> {
     await _runLive(c);
   }
 
+  bool _resuming = false;
+
   Future<void> _resume() async {
+    if (_resuming) return;
+    _resuming = true;
+    try {
+      await _resumeOnce();
+    } finally {
+      _resuming = false;
+    }
+  }
+
+  Future<void> _resumeOnce() async {
     final p = _pending;
     if (p == null) return;
     final c = widget.deps.liveController();
     try {
-      await c.resume(p);
+      if (!await c.resume(p)) throw c.lastError ?? 'not saved';
     } on Object catch (e) {
       c.dispose();
       _say('Could not resume: ${_reason(e)}. Your sets are still saved.');
@@ -2668,9 +2680,21 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
 
   /// DONE on a timer set: start an armed block, else log it (AMRAP asks for
   /// rounds). Any other set: a plain Done.
-  Future<bool> _onDone() async {
+  bool _doneBusy = false;
+
+  Future<bool> _onDone(String? setId) async {
+    if (_doneBusy) return false;
+    _doneBusy = true;
+    try {
+      return await _onDoneOnce(setId);
+    } finally {
+      _doneBusy = false;
+    }
+  }
+
+  Future<bool> _onDoneOnce(String? setId) async {
     final block = c.currentTimer;
-    if (block == null) return c.logDone();
+    if (block == null) return c.logDone(setId: setId);
     if (!c.timerRunning && c.timerElapsedMs(c.nowMs()) == 0) {
       await c.startTimer();
     } else {
@@ -2875,13 +2899,13 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
                 removeBottom: showErr,
                 child: LiveScreen(
                   view: v,
-                  onReps: c.reps,
-                  onLoad: c.load,
+                  onReps: (d) => c.reps(d, setId: v.setId),
+                  onLoad: (d) => c.load(d, setId: v.setId),
                   onTypeReps: (v, id) => c.setReps(v, setId: id),
                   onTypeLoad: (g, id) => c.setLoad(g, setId: id),
-                  onDone: _onDone,
+                  onDone: () => _onDone(v.setId),
                   onSlideLoad: (g, id) => c.loadTo(g, setId: id),
-                  onSkipSet: c.skipSet,
+                  onSkipSet: () => c.skipSet(setId: v.setId),
                   onRestDelta: c.restDelta,
                   onRestPlanDelta: c.restPlanDelta,
                   onSkipRest: c.skipRest,
