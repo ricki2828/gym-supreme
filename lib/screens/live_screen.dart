@@ -3214,7 +3214,7 @@ class _UpNextCardState extends State<_UpNextCard>
 
   // An open editor is not lost to a long scroll while the swipe is off for it.
   @override
-  bool get wantKeepAlive => false;
+  bool get wantKeepAlive => _open && widget.onEditing != null;
 
   Widget _btn(
     String label,
