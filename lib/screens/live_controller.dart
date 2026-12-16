@@ -69,6 +69,13 @@ enum SwapResult {
   failed,
 }
 
+/// PLAN or STATS on the rest screen, and the workout it was chosen in. Held
+/// outside the controller: leaving and resuming a workout builds a new one.
+class RestStatsSide {
+  String? workout;
+  bool open = false;
+}
+
 /// Runs one live workout: gym_engine's Session transitions in Dart, each new
 /// snapshot sent whole to the WorkoutService through [WorkoutPort], which
 /// writes the journal and owns `rev` (integration rulings 1-2, t3x 23-Nov).
@@ -88,7 +95,8 @@ class LiveController extends ChangeNotifier {
     this.awake,
     this.plateMath = false,
     this.restStatsCatalog,
-  }) {
+    RestStatsSide? restStatsSide,
+  }) : _side = restStatsSide ?? RestStatsSide() {
     _foreign = port.snapshots.listen(_onSnapshot, onError: (Object _) {});
   }
 
@@ -97,6 +105,7 @@ class LiveController extends ChangeNotifier {
 
   /// Set when Features.restStats is on: keep the history [restStats] needs.
   final eng.Catalog? restStatsCatalog;
+  final RestStatsSide _side;
 
   /// History for the cut-2 ghost and rotation; null hides both.
   final eng.HistoryStore? store;
@@ -1046,6 +1055,9 @@ class LiveController extends ChangeNotifier {
   (int, eng.RestStats?)? _restStats;
 
   void _readHistory(String runningUuid) {
+    // The side stays for this workout, also through a resume.
+    if (_side.workout != runningUuid) _side.open = false;
+    _side.workout = runningUuid;
     _history = null;
     _liftHistories.clear();
     _restStats = null;
@@ -1070,6 +1082,16 @@ class LiveController extends ChangeNotifier {
     } on Object {
       // Stats are extra: a failed read hides them, never blocks the workout.
     }
+  }
+
+  /// The STATS side of the rest screen: opened by him, kept for the rest of
+  /// this workout.
+  bool get restStatsOpen => _side.open;
+
+  void showRestStats(bool open) {
+    if (restStatsOpen == open) return;
+    _side.open = open;
+    notifyListeners();
   }
 
   /// Stats for the lift of the last done set (at an exercise boundary that is

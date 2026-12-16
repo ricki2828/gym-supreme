@@ -7,6 +7,27 @@ import '../golden/ledger_fixture.dart';
 import 'rest_stats_fixtures.dart';
 
 void main() {
+  testWidgets('no last session here: no "last time" line', (t) async {
+    ledgerPhone(t);
+    await t.pumpWidget(
+      ledgerWrap(
+        Scaffold(
+          body: statsCard(
+            eng.RestStats(
+              exerciseId: 'db-bench',
+              points: statsNormal.points,
+              seenBefore: true,
+              todaySets: statsNormal.todaySets,
+            ),
+          ),
+        ),
+        live: true,
+      ),
+    );
+    expect(find.textContaining('last time'), findsNothing);
+    expect(find.textContaining('Set 2: '), findsOneWidget);
+  });
+
   Future<void> pump(
     WidgetTester tester,
     Widget card, {

@@ -7,6 +7,7 @@ import '../screens/live_fixtures.dart';
 import '../screens/planner_fixtures.dart';
 import '../screens/rest_stats_fixtures.dart';
 import '../support/dumbbell_art.dart';
+import '../screens/rest_stats_full_test.dart' show statsFull;
 import 'ledger_fixture.dart';
 
 /// The rest screen with the trend card (flag `reststats`), planner layout.
@@ -18,6 +19,7 @@ void main() {
     double textScale = 1,
     double height = 1400,
     bool atExerciseEnd = false,
+    Widget? full,
   }) async {
     ledgerPhone(tester, textScale: textScale, height: height);
     final home = LiveScreen(
@@ -40,12 +42,15 @@ void main() {
       onUndo: () {},
       restPlanner: fakePlanner(nextExerciseId: 'incline-db'),
       restStats: card,
+      restStatsFull: full,
+      restStatsOpen: full != null,
+      onRestStatsOpen: full == null ? null : (_) {},
     );
     await tester.pumpWidget(ledgerWrap(home, live: true));
     await loadDumbbell(tester);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.byWidget(card), findsOneWidget);
+    expect(find.byWidget(full ?? card), findsOneWidget);
     await expectLater(
       find.byWidget(home),
       matchesGoldenFile('goldens/$name.png'),
@@ -95,4 +100,25 @@ void main() {
       atExerciseEnd: true,
     ),
   );
+
+  for (final (name, stats, scale, height) in [
+    ('reststats_full', statsNormal, 1.0, 800.0),
+    ('reststats_full_best', statsBest, 1.0, 800.0),
+    ('reststats_full_first', statsFirst, 1.0, 800.0),
+    ('reststats_full_1_3x', statsBest, 1.3, 800.0),
+    ('reststats_full_1_3x_tall', statsBest, 1.3, 1200.0),
+    ('reststats_full_360x640', statsNormal, 1.0, 640.0),
+  ]) {
+    testWidgets(
+      name,
+      (t) => shot(
+        t,
+        name,
+        statsCard(stats),
+        full: statsFull(stats),
+        textScale: scale,
+        height: height,
+      ),
+    );
+  }
 }

@@ -52,6 +52,7 @@ import '../../widgets/ledger/ledger_widgets.dart';
 import '../../widgets/lit_widgets.dart';
 import '../../widgets/rest_planner.dart';
 import '../../widgets/rest_stats_card.dart';
+import '../../widgets/rest_stats_full.dart';
 
 /// What every flow needs. Built once by the app shell (lib/app, t5t).
 class GymDeps {
@@ -74,6 +75,7 @@ class GymDeps {
        tzOffsetMin =
            tzOffsetMin ?? (() => DateTime.now().timeZoneOffset.inMinutes);
 
+  final restStatsSide = RestStatsSide();
   final eng.GymApi engine;
   final WorkoutPort port;
   final eng.Catalog catalog;
@@ -124,6 +126,7 @@ class GymDeps {
     awake: screenAwake,
     plateMath: Features.plateMath,
     restStatsCatalog: Features.restStats ? catalog : null,
+    restStatsSide: restStatsSide,
     store: store,
     engine: engine,
     port: port,
@@ -2703,7 +2706,32 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
   }
 
   /// The trend card; null with the flag off or nothing done yet.
-  Widget? _restStats() {
+  Widget? _restStats() => _statsOf(
+    (stats, name, unit) => RestStatsCard(
+      stats: stats,
+      name: name,
+      unit: unit,
+      nowMs: c.nowMs(),
+      tzOffsetMin: c.tzOffsetMin,
+      // STATS lives on the planner layout only.
+      onTap: Features.planner ? () => c.showRestStats(true) : null,
+      named: _movedOn(stats),
+    ),
+  );
+
+  Widget? _restStatsFull() => _statsOf(
+    (stats, name, unit) => RestStatsFull(
+      stats: stats,
+      name: name,
+      unit: unit,
+      nowMs: c.nowMs(),
+      tzOffsetMin: c.tzOffsetMin,
+    ),
+  );
+
+  Widget? _statsOf(
+    Widget Function(eng.RestStats stats, String name, LoadUnit unit) build,
+  ) {
     final stats = c.restStats();
     // A timer block is its own entry under the same exercise id.
     final ex = c.snapshot?.exercises
@@ -2714,14 +2742,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
         )
         .firstOrNull;
     if (stats == null || ex == null) return null;
-    return RestStatsCard(
-      stats: stats,
-      name: ex.name,
-      unit: unitOfKind(ex.loadKind),
-      nowMs: c.nowMs(),
-      tzOffsetMin: c.tzOffsetMin,
-      named: _movedOn(stats),
-    );
+    return build(stats, ex.name, unitOfKind(ex.loadKind));
   }
 
   /// The screen's current lift is no longer the one [stats] is about.
@@ -2978,6 +2999,9 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
                   setExtra: _setExtra(),
                   restPlanner: _restPlanner(),
                   restStats: _restStats(),
+                  restStatsFull: _restStatsFull(),
+                  restStatsOpen: c.restStatsOpen,
+                  onRestStatsOpen: c.showRestStats,
                   zones: Features.zones,
                   voiceButton: _voiceButton(),
                   onAddTimer:
