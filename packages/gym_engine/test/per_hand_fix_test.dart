@@ -63,7 +63,13 @@ void main() {
       expect(halveLoadG(45000, const []), 22500);
       expect(halveLoadG(22500, const []), 11000, reason: '11.25 ties low');
       expect(halveLoadG(1000, const []), 500);
-      expect(halveLoadG(500, const []), 500, reason: 'floor, never 0');
+      expect(halveLoadG(500, const []), isNull, reason: 'nothing to halve');
+    });
+
+    test('never offers the same load or a heavier one', () {
+      expect(halveLoadG(2000, steps('x')), isNull);
+      expect(halveLoadG(1000, steps('x')), isNull);
+      expect(halveLoadG(4000, steps('x')), 2000);
     });
   });
 

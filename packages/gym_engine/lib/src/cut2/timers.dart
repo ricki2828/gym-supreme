@@ -183,11 +183,12 @@ class TimerBlock {
     warnMs: 0,
   );
 
-  /// One block capped at [capMs]; optional warning [warnMs] before the cap.
+  /// One block capped at [capMs]; optional warning [warnMs] before the cap
+  /// (default: a minute, none when the cap is a minute or less).
   factory TimerBlock.amrap({
     required int capMs,
     int leadInMs = 0,
-    int warnMs = 60000,
+    int? warnMs,
   }) => TimerBlock._validated(
     type: TimerType.amrap,
     workMs: 0,
@@ -195,7 +196,7 @@ class TimerBlock {
     rounds: 0,
     capMs: capMs,
     leadInMs: leadInMs,
-    warnMs: warnMs,
+    warnMs: warnMs ?? (capMs > 60000 ? 60000 : 0),
   );
 
   /// [rounds] of [workMs] work then [restMs] rest; the last round has no rest.

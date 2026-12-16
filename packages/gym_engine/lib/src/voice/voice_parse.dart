@@ -257,6 +257,11 @@ List<String> _tokens(String heard) {
       (m) => m[1] != null ? '${m[1]} ${m[2]}' : '${m[3]} ${m[4]}',
     );
   }
+  // ".5" is half a unit, not 5.
+  t = t.replaceAllMapped(
+    RegExp(r'(^|[^\d])\.(\d)'),
+    (m) => '${m[1]} 0.${m[2]}',
+  );
   // Keep digits and a point between digits; everything else is a space.
   t = t.replaceAllMapped(RegExp(r'(\d)\.(\d)'), (m) => '${m[1]}\u0001${m[2]}');
   t = t.replaceAll(RegExp(r'[^a-z0-9\u0001]+'), ' ');
@@ -314,6 +319,8 @@ _Num? _readNumber(List<String> t, int i) {
     k++;
   }
   if (k - i >= 2) {
+    // Same limit as typed digits; a longer run would overflow int.parse.
+    if (digits.length > 6) return null;
     whole = int.parse(digits);
     j = k;
   } else {

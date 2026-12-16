@@ -144,8 +144,14 @@ extension HalveLineText on HalveLine {
 /// with none, the nearest 0.5 kg. A tie takes the lower one. Never below the
 /// smallest step (an edit to 0 is refused by the engine). Null when half is
 /// off the gym's list by more than one step (40 kg with weights from 30 kg:
-/// the nearest, 30, is not half): that line is left off the card.
+/// the nearest, 30, is not half): that line is left off the card. Null too
+/// when the pick is not lighter than [loadG] (the lightest dumbbells).
 int? halveLoadG(int loadG, List<int> stepsG) {
+  final half = _nearestHalfG(loadG, stepsG);
+  return half == null || half >= loadG ? null : half;
+}
+
+int? _nearestHalfG(int loadG, List<int> stepsG) {
   final target = loadG / 2;
   if (stepsG.isEmpty) {
     final k = (target / halveFallbackStepG).floor();
