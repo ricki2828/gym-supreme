@@ -92,9 +92,11 @@ List<HomePage> homePagesOf(ProgressView v) {
         id: 'streak',
         kicker: 'STREAK',
         title: streak.weeks == 0
-            ? 'No streak yet'
+            ? 'No streak yet.'
             : '${streak.weeks} ${streak.weeks == 1 ? 'week' : 'weeks'}',
-        line: streakLine(streak),
+        line: streak.weeks == 0
+            ? 'A streak counts weeks with two sessions.'
+            : streakLine(streak),
         visual: (play) => Align(
           alignment: Alignment.centerLeft,
           child: SizedBox(

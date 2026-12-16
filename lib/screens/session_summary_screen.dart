@@ -715,8 +715,8 @@ class _TopSetCard extends StatelessWidget {
     final signed = '${_signed(pct)}%';
     final ea = t.unit == LoadUnit.kgEach ? ' each hand' : '';
     final line =
-        '${t.exerciseName} e1RM ${t.e1rmKg.toStringAsFixed(1)}$ea vs '
-        '${t.usualKg.toStringAsFixed(1)}$ea (90-day best)';
+        '${t.exerciseName} e1RM ${t.e1rmKg.toStringAsFixed(1)} kg$ea vs '
+        '${t.usualKg.toStringAsFixed(1)} kg$ea (90-day best)';
     return _Card(
       semantics: 'Top set versus usual, $signed. $line',
       child: _InsightRow(

@@ -588,7 +588,8 @@ class ProgressView {
     return prev.fold<double>(0, (a, w) => a + w.kgReps) / k;
   }
 
-  bool get isEmpty => cards.isEmpty && sessions == 0;
+  /// All-time bests count: after a long break they are all there is.
+  bool get isEmpty => cards.isEmpty && sessions == 0 && pbs.isEmpty;
 
   /// One or two sessions: trends and bests are still thin.
   bool get firstData => !isEmpty && sessions < 3;

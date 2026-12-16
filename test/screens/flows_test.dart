@@ -206,6 +206,8 @@ void main() {
     for (final row in ['Chest', 'Shoulders', 'Triceps']) {
       final f = find.bySemanticsLabel(RegExp('^$row, '));
       await tester.ensureVisible(f.first);
+      // The sheet grows after a pick: settle the scroll before tapping.
+      await tester.pumpAndSettle();
       await tester.tap(f.first);
       await tester.pumpAndSettle();
     }
@@ -219,6 +221,8 @@ void main() {
     for (final row in ['Back', 'Biceps, forearms']) {
       final f = find.bySemanticsLabel(RegExp('^${RegExp.escape(row)}, '));
       await tester.ensureVisible(f.first);
+      // The sheet grows after a pick: settle the scroll before tapping.
+      await tester.pumpAndSettle();
       await tester.tap(f.first);
       await tester.pumpAndSettle();
     }
