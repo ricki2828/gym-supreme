@@ -369,6 +369,7 @@ class LiveScreen extends StatelessWidget {
     this.setExtra,
     this.actions = const [],
     this.restPlanner,
+    this.restStats,
     this.zones = false,
     this.onAddTimer,
     this.voiceButton,
@@ -380,6 +381,9 @@ class LiveScreen extends StatelessWidget {
   /// ([RestPlanner]). When set, the rest screen is the planner layout; null
   /// keeps the classic one.
   final Widget? restPlanner;
+
+  /// Features.restStats: the trend card on the rest screen, above NEXT.
+  final Widget? restStats;
 
   /// F4 (Features.zones): the set screen as clear one-job zones (top bar,
   /// stage, NEXT strip). False keeps the classic layout.
@@ -612,6 +616,7 @@ class LiveScreen extends StatelessWidget {
         onChangeOrder: onChangeOrder,
         onUndo: onUndo,
         planner: restPlanner,
+        stats: restStats,
         // Edit the next set while resting (X1): the current set is the next
         // one, so the same steppers apply. Not for a timer block.
         nextEdit: view.timerBlock || (onReps == null && onLoad == null)
@@ -2552,10 +2557,14 @@ class _RestScreen extends StatelessWidget {
     this.finishBar,
     this.nextEdit,
     this.planner,
+    this.stats,
   });
 
   /// F2: the planner section; non-null switches to [_plannerLayout].
   final Widget? planner;
+
+  /// [LiveScreen.restStats].
+  final Widget? stats;
 
   /// Steppers for the next set's reps and load; null hides them.
   final Widget? nextEdit;
@@ -2698,6 +2707,7 @@ class _RestScreen extends StatelessWidget {
                 ],
               ),
             ),
+            ?stats,
             if (choose)
               // Zero extra taps: this card is the default, and it starts by
               // itself when the rest ends (SKIP REST starts it now).
@@ -2938,6 +2948,7 @@ class _RestScreen extends StatelessWidget {
                 ],
               ),
             ),
+            ?stats,
             _UpNextCard(
               view: view,
               next: next,

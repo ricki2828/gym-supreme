@@ -1086,10 +1086,9 @@ class LiveController extends ChangeNotifier {
     for (final e in s.exercises) {
       for (final set in e.sets) {
         final at = set.endedAtMs ?? 0;
-        if (set.state == eng.SetState.done &&
-            set.kind == eng.SetKind.reps &&
-            at >= latest) {
-          lift = e.exerciseId;
+        if (set.state == eng.SetState.done && at >= latest) {
+          // Resting after a timed set: no card, not the lift before it.
+          lift = set.kind == eng.SetKind.reps ? e.exerciseId : null;
           latest = at;
         }
       }
