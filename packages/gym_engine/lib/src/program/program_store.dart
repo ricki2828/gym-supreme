@@ -231,7 +231,8 @@ ProgramDay? planProgramDay({
         (o) =>
             o.entry.blockNo == program.blockNo &&
             o.entry.slots.containsKey(key) &&
-            o.entry.hasTag(LedgerTags.calibration),
+            o.entry.hasTag(LedgerTags.calibration) &&
+            o.entry.main.containsKey(key),
       );
       var slotStep = step;
       if (lastOfSlot != null && lastOfSlot.hasTag(repeatSlotTag(key))) {
@@ -363,6 +364,8 @@ List<String> warmupSetIdsOf(
   final results = <String, MainResult>{};
   final slots = <String, String>{};
   final repeat = <String>[];
+  // A calibration only happened if its top set was done for 1+ reps.
+  var calibrationRan = false;
   final main = day.main;
   if (main != null) {
     slots[main.slotId] = main.exerciseId;
@@ -413,6 +416,7 @@ List<String> warmupSetIdsOf(
         // none. No usable exposure keeps the TM.
         var tm = r.tmG;
         if (day.tags.contains(LedgerTags.calibration) && top.reps! >= 1) {
+          calibrationRan = true;
           tm =
               tmFromExposures([
                 ...tmHistory,
@@ -439,6 +443,8 @@ List<String> warmupSetIdsOf(
       }
     }
   }
+  // One that did not run is still owed: the entry reads as below range.
+  final owed = day.tags.contains(LedgerTags.calibration) && !calibrationRan;
   final entry = LedgerEntry(
     type: day.type,
     variant: day.variant,
@@ -446,7 +452,10 @@ List<String> warmupSetIdsOf(
     step: day.step,
     blockNo: day.blockNo,
     tags: [
-      ...day.tags,
+      for (final t in day.tags)
+        if (!owed || t != LedgerTags.calibration) t,
+      if (owed && !day.tags.contains(LedgerTags.belowRange))
+        LedgerTags.belowRange,
       if (input.timeCapped && !day.tags.contains(LedgerTags.timeCapped))
         LedgerTags.timeCapped,
       ...repeat,
