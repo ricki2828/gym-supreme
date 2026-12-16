@@ -124,7 +124,7 @@ void main() {
             exerciseName: dumbbell,
             exercisePosition: 0,
             setOrdinal: 1,
-            kind: SetKind.time,
+            kind: SetKind.timed,
             completion: reps.completion,
           ),
           SetRecord(
