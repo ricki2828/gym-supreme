@@ -173,7 +173,7 @@ class RestStatsFull extends StatelessWidget {
     Widget set(eng.RestSet? x, Color colour) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Text(
-        i < from.length ? restSetText(from[i]) : '—',
+        x == null ? '\u2014' : restSetText(x),
         style: cell.copyWith(color: colour),
       ),
     );
@@ -197,12 +197,12 @@ class RestStatsFull extends StatelessWidget {
               Text('TODAY', style: kicker),
             ],
           ),
-          for (var i = 0; i < rows; i++)
+          for (final n in rows)
             TableRow(
               children: [
-                Text('${i + 1}', style: kicker),
-                set(s.lastSets, i, SupremeColors.ink600),
-                set(s.todaySets, i, SupremeColors.ink900),
+                Text('$n', style: kicker),
+                set(last[n], SupremeColors.ink600),
+                set(today[n], SupremeColors.ink900),
               ],
             ),
         ],
