@@ -160,4 +160,36 @@ void main() {
     ], dumbbell);
     expect(cut.map((x) => x.uuid), ['a', 'b']);
   });
+
+  test('a lone light set is a warm-up: no point for today yet', () {
+    final r = run(history, d('t', 7, [(8, 10)]));
+    expect(r.points.any((p) => p.today), isFalse);
+    expect(r.points.length, 2);
+    expect(r.todaySets.single, const RestSet(reps: 8, loadG: 10000));
+  });
+
+  test('a skipped set does not shift the set numbers', () {
+    final last = w('b', 3, [(10, 22), (9, 22)], ex: dumbbell);
+    final skipped = WorkoutRecord(
+      uuid: last.uuid,
+      gymId: last.gymId,
+      startedAtMs: last.startedAtMs,
+      tzOffsetMin: 0,
+      endedAtMs: last.endedAtMs,
+      sets: [
+        SetRecord(
+          setId: 'skip',
+          exerciseId: dumbbell,
+          exerciseName: dumbbell,
+          exercisePosition: 0,
+          setOrdinal: 1,
+          skipped: true,
+        ),
+        last.sets[1],
+      ],
+    );
+    final r = run([skipped], d('t', 7, [(10, 22), (10, 22)]));
+    expect(r.lastSets.map((x) => x.no), [2]);
+    expect(r.todaySets.map((x) => x.no), [1, 2]);
+  });
 }

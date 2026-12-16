@@ -1092,18 +1092,23 @@ class LiveController extends ChangeNotifier {
         }
       }
     }
-    final out = lift == null
-        ? null
-        : eng.restStats(
-            exerciseId: lift,
-            history: _liftHistories.putIfAbsent(
-              lift,
-              () => eng.liftHistory(history, lift!),
-            ),
-            today: s.toRecord(),
-            catalog: restStatsCatalog!,
-            confirmedSetIds: _confirmed,
-          );
+    eng.RestStats? out;
+    try {
+      if (lift != null) {
+        out = eng.restStats(
+          exerciseId: lift,
+          history: _liftHistories.putIfAbsent(
+            lift,
+            () => eng.liftHistory(history, lift!),
+          ),
+          today: s.toRecord(),
+          catalog: restStatsCatalog!,
+          confirmedSetIds: _confirmed,
+        );
+      }
+    } on Object {
+      // Stats are extra: a bad record hides them, never breaks the screen.
+    }
     _restStats = (s.rev, out);
     return out;
   }
