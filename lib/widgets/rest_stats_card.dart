@@ -140,7 +140,9 @@ class RestStatsCard extends StatelessWidget {
         ?.$2;
     final head = 'Set $n: ${restSetText(now)}';
     if (was == null) {
-      return Text('$head · no set $n last time', style: style);
+      // Nothing from here to compare with: say nothing about last time.
+      final none = stats.lastSets.isEmpty;
+      return Text(none ? head : '$head · no set $n last time', style: style);
     }
     final d = restDelta(now, was);
     return Text.rich(
