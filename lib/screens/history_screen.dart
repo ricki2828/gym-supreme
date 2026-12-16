@@ -4,6 +4,8 @@ import 'package:supreme_ui/supreme_ui.dart';
 
 import '../widgets/lit_widgets.dart';
 import 'view_models.dart';
+import '../theme/supreme_theme.dart';
+import '../theme/supreme_widgets.dart';
 
 class HistoryRowView {
   const HistoryRowView({
@@ -55,11 +57,11 @@ class HistoryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Lit.ground,
+      backgroundColor: SupremeColors.bgPaper,
       body: SafeArea(
         child: rows.isEmpty
             ? Padding(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(SupremeShapes.gutter),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -68,13 +70,15 @@ class HistoryScreen extends StatelessWidget {
                     Text(
                       'Nothing logged yet. Your first session shows up here '
                       'when you finish it.',
-                      style: LitType.body(16, Lit.inkSecondary),
+                      style: LitType.body(16, SupremeColors.ink600),
                     ),
+                    const SizedBox(height: 24),
+                    const Center(child: SupremeSpotArt(SupremeArt.gymMascot)),
                   ],
                 ),
               )
             : ListView.builder(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+                padding: const EdgeInsets.all(SupremeShapes.gutter),
                 itemCount: rows.length + 1,
                 itemBuilder: (context, i) {
                   if (i == 0) {
@@ -83,7 +87,11 @@ class HistoryScreen extends StatelessWidget {
                       child: Text('HISTORY', style: LitType.display(48)),
                     );
                   }
-                  return HistoryRowTile(row: rows[i - 1], onOpen: onOpen);
+                  return HistoryRowTile(
+                    row: rows[i - 1],
+                    onOpen: onOpen,
+                    carded: true,
+                  );
                 },
               ),
       ),
@@ -97,8 +105,12 @@ class HistoryRowTile extends StatelessWidget {
     required this.row,
     this.onOpen,
     this.onDelete,
+    this.carded = false,
   });
   final HistoryRowView row;
+
+  /// A flat bordered card (the history lists); else a ruled row (Today).
+  final bool carded;
   final ValueChanged<String>? onOpen;
 
   /// Long-press: delete this workout (the caller confirms, then offers Undo).
@@ -122,79 +134,103 @@ class HistoryRowTile extends StatelessWidget {
           const CustomSemanticsAction(label: 'Delete workout'): () =>
               onDelete!(row.uuid),
       },
-      child: InkWell(
-        onTap: onOpen == null ? null : () => onOpen!(row.uuid),
-        onLongPress: onDelete == null ? null : () => onDelete!(row.uuid),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 72),
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: Lit.hair)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 12,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: type?.colour ?? Lit.ink,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-              const SizedBox(width: 14),
-              // Two lines: type and volume, then date / gym on the left and
-              // sets / time on the right. The left side wraps (max 2 lines)
-              // and keeps 8 px from the right; the numbers never shrink.
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            label.toUpperCase(),
-                            style: LitType.display(28),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${thousands(volume)} KG',
-                          style: LitType.display(24),
-                        ),
-                      ],
+      child: _frame(
+        InkWell(
+          onTap: onOpen == null ? null : () => onOpen!(row.uuid),
+          onLongPress: onDelete == null ? null : () => onDelete!(row.uuid),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 72),
+            padding: EdgeInsets.symmetric(
+              vertical: 10,
+              horizontal: carded ? 12 : 0,
+            ),
+            decoration: carded
+                ? null
+                : const BoxDecoration(
+                    border: Border(
+                      top: BorderSide(color: SupremeColors.line200),
                     ),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '${shortDate(row.startedAt)} · ${row.gymName}',
-                            key: const Key('history.row.where'),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                  ),
+            child: Row(
+              children: [
+                Container(
+                  width: 12,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: type?.colour ?? Lit.ink,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                // Two lines: type and volume, then date / gym on the left and
+                // sets / time on the right. The left side wraps (max 2 lines)
+                // and keeps 8 px from the right; the numbers never shrink.
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              label.toUpperCase(),
+                              style: LitType.display(28),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${thousands(volume)} KG',
+                            style: LitType.display(24),
+                          ),
+                        ],
+                      ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${shortDate(row.startedAt)} · ${row.gymName}',
+                              key: const Key('history.row.where'),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: LitType.body(14, Lit.inkSecondary),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${row.setCount} sets · ${clock(row.durationS)}',
+                            key: const Key('history.row.sets'),
                             style: LitType.body(14, Lit.inkSecondary),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${row.setCount} sets · ${clock(row.durationS)}',
-                          key: const Key('history.row.sets'),
-                          style: LitType.body(14, Lit.inkSecondary),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+
+  Widget _frame(Widget child) => !carded
+      ? child
+      : Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Material(
+            color: SupremeColors.bgCard,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(SupremeShapes.rMd),
+              side: const BorderSide(color: SupremeColors.line200),
+            ),
+            child: child,
+          ),
+        );
 }
 
 /// "LEGS, LIFT 3 OF 6 · Paused Sunday. Pick it up at set 2." (b-home).
@@ -226,63 +262,115 @@ class ResumeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colour = type?.colour ?? Lit.hair;
-    final ink = type?.onColour ?? Lit.ink;
+    final accent = supremeAccent(type);
+    const ink = SupremeColors.ink900;
     final name = (type?.label ?? 'Session').toUpperCase();
+    // Design A: the session's lane colour as one field. Only the large title
+    // and the Resume label sit on it; the small copy and the lift strip sit on
+    // a white plate (white on the field is under 4.5:1 for small text).
     return Semantics(
       container: true,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(20, 16, 14, 16),
-        decoration: BoxDecoration(
-          color: colour,
-          borderRadius: BorderRadius.circular(28),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            key: const Key('today.resume'),
+            padding: const EdgeInsets.all(SupremeShapes.cardPad),
+            decoration: BoxDecoration(
+              color: accent,
+              borderRadius: BorderRadius.circular(SupremeShapes.rLg),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
                     '$name, LIFT $lift OF $lifts',
-                    style: LitType.display(36, ink),
+                    style: LitType.display(40, SupremeColors.bgCard),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    finishedUnsaved
-                        ? 'Finished but not saved yet. Resume to save it.'
-                        : 'Paused $pausedWhen. Pick it up at set $set.',
-                    style: LitType.body(15, ink, FontWeight.w600),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  key: const Key('today.resume.plate'),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: SupremeColors.bgCard,
+                    borderRadius: BorderRadius.circular(SupremeShapes.rMd),
                   ),
-                  if (onDiscard != null)
-                    TextButton(
-                      onPressed: onDiscard,
-                      style: TextButton.styleFrom(
-                        foregroundColor: ink,
-                        padding: EdgeInsets.zero,
-                        minimumSize: const Size(48, 40),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        finishedUnsaved
+                            ? 'Finished but not saved yet. Resume to save it.'
+                            : 'Paused $pausedWhen. Pick it up at set $set.',
+                        style: LitType.body(15, ink, FontWeight.w700),
                       ),
-                      child: Text(
-                        'Discard workout',
-                        style: LitType.body(14, ink, FontWeight.w700),
-                      ),
-                    ),
-                ],
+                      if (lifts > 1 && !finishedUnsaved) ...[
+                        const SizedBox(height: 10),
+                        ExcludeSemantics(
+                          child: Row(
+                            key: const Key('today.resume.strip'),
+                            children: [
+                              for (var i = 1; i <= lifts; i++)
+                                Expanded(
+                                  child: Container(
+                                    height: 8,
+                                    margin: EdgeInsets.only(
+                                      right: i == lifts ? 0 : 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: i < lift
+                                          ? ink
+                                          : SupremeColors.bgCard,
+                                      borderRadius: BorderRadius.circular(4),
+                                      border: Border.all(
+                                        color: i <= lift
+                                            ? (i == lift ? accent : ink)
+                                            : SupremeColors.line200,
+                                        width: 2,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                BigButton(
+                  label: 'Resume',
+                  colour: SupremeColors.bgCard,
+                  ink: ink,
+                  height: 64,
+                  fontSize: 30,
+                  radius: 32,
+                  onTap: onResume,
+                ),
+              ],
+            ),
+          ),
+          if (onDiscard != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: onDiscard,
+                style: TextButton.styleFrom(
+                  foregroundColor: ink,
+                  minimumSize: const Size(48, 48),
+                ),
+                child: Text(
+                  'Discard workout',
+                  style: LitType.body(14, ink, FontWeight.w700),
+                ),
               ),
             ),
-            const SizedBox(width: 10),
-            BigButton(
-              label: 'Resume',
-              colour: Lit.onColour,
-              ink: Ledger.bg,
-              width: 120,
-              height: 56,
-              fontSize: 26,
-              onTap: onResume,
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }

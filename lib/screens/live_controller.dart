@@ -9,6 +9,7 @@ import '../app/feature_flags.dart';
 import '../app/workout_port.dart';
 import 'engine_adapter.dart';
 import 'live_screen.dart';
+import 'progress_model.dart' show loadConfirmed;
 import 'screen_awake.dart';
 import 'view_models.dart' show LoadUnit;
 
@@ -68,6 +69,13 @@ enum SwapResult {
   failed,
 }
 
+/// PLAN or STATS on the rest screen, and the workout it was chosen in. Held
+/// outside the controller: leaving and resuming a workout builds a new one.
+class RestStatsSide {
+  String? workout;
+  bool open = false;
+}
+
 /// Runs one live workout: gym_engine's Session transitions in Dart, each new
 /// snapshot sent whole to the WorkoutService through [WorkoutPort], which
 /// writes the journal and owns `rev` (integration rulings 1-2, t3x 23-Nov).
@@ -86,12 +94,18 @@ class LiveController extends ChangeNotifier {
     this.onStored,
     this.awake,
     this.plateMath = false,
-  }) {
+    this.restStatsCatalog,
+    RestStatsSide? restStatsSide,
+  }) : _side = restStatsSide ?? RestStatsSide() {
     _foreign = port.snapshots.listen(_onSnapshot, onError: (Object _) {});
   }
 
   /// 0.3 P1 (Features.plateMath): a per-side plate line under barbell loads.
   final bool plateMath;
+
+  /// Set when Features.restStats is on: keep the history [restStats] needs.
+  final eng.Catalog? restStatsCatalog;
+  final RestStatsSide _side;
 
   /// History for the cut-2 ghost and rotation; null hides both.
   final eng.HistoryStore? store;
@@ -145,6 +159,7 @@ class LiveController extends ChangeNotifier {
 
   /// Starts a session from [plan] at rev 0.
   Future<void> start(eng.SessionPlan plan) => _enqueue(() async {
+    _closing = false;
     final loadKinds = <String, String>{
       for (final i in plan.items) i.exerciseId: ?_barKind(plan.gymId, i),
     };
@@ -156,67 +171,102 @@ class LiveController extends ChangeNotifier {
       appVersion: appVersion,
     );
     await port.startSession(s.encode());
+    _readHistory(s.workoutUuid);
     _set(s);
     _keepAwake(true);
   });
 
   /// Resumes a pending journal (found on open; plan 7). The service accepts a
   /// submit against the journal head and runs again.
-  Future<void> resume(eng.SessionSnapshot pending) => _enqueue(() async {
-    _s = pending;
-    _keepAwake(true);
-    // TimerSession.resume re-anchors a paused timer block; with no block it
-    // is byte-identical to Session.resume.
-    final next = c2.TimerSession.resume(pending, nowMs: nowMs());
-    if (identical(next, pending)) {
-      _set(pending);
-      return;
-    }
-    await _submit(next);
-  });
+  /// False when the resume was not saved (see [lastError]).
+  Future<bool> resume(eng.SessionSnapshot pending) async {
+    _closing = false;
+    var ok = true;
+    await _enqueue(() async {
+      _s = pending;
+      _readHistory(pending.workoutUuid);
+      _keepAwake(true);
+      // TimerSession.resume re-anchors a paused timer block; with no block it
+      // is byte-identical to Session.resume.
+      final next = c2.TimerSession.resume(pending, nowMs: nowMs());
+      if (identical(next, pending)) {
+        _set(pending);
+        return;
+      }
+      // A newer head of this workout that is running is fine to show too.
+      ok =
+          await _submit(next) ||
+          (_caughtUp && _s?.state != eng.SessionState.paused);
+    });
+    return ok;
+  }
 
   // ---- intents from LiveScreen --------------------------------------------
 
   // Held +/- (8 a second) add up here while one submit is in flight, so a
   // long hold writes a few journal lines, not one per tick, and the steps
   // never run on after he lets go (review of #36, P2).
-  int _pendingReps = 0;
-  int _pendingLoad = 0;
-  bool _stepQueued = false;
+  /// The step job queued and not yet run; later taps add to it.
+  _Steps? _batch;
 
   /// A step job is queued and not yet run (tests: it must never stick).
   @visibleForTesting
-  bool get stepQueued => _stepQueued;
+  bool get stepQueued => _batch != null;
 
-  Future<void> reps(int delta) {
-    _pendingReps += delta;
-    return _flushSteps();
-  }
+  Future<void> reps(int delta, {String? setId}) =>
+      _step(reps: delta, setId: setId);
 
   /// Steps along the gym's real weight list (plan 5.6). A lift with no weight
   /// yet (first time here) starts partway up the list, not at the lightest:
   /// mid-list for dumbbells (about 12 kg, not a dozen taps from 2 kg; P1-1),
   /// a third of the way for machine stacks (about 35 kg, not 50).
-  Future<void> load(int delta) {
-    _pendingLoad += delta;
-    return _flushSteps();
-  }
+  Future<void> load(int delta, {String? setId}) =>
+      _step(load: delta, setId: setId);
 
-  Future<void> _flushSteps() {
-    if (_stepQueued) return _queue;
-    _stepQueued = true;
+  /// The slider's weight, in grams, for the set it was dragged on: a weight
+  /// rather than a count of steps, so taps still queued can't shift it. Does
+  /// nothing once another set is current. Not `typed`, like - / +.
+  Future<void> loadTo(int grams, {String? setId}) {
+    if (_closing) return _queue;
+    // Taps from here on land after this, not in an earlier batch.
+    _batch = null;
     return _enqueue(() async {
-      // Reset first, whatever happens below (no current set, finished...),
-      // so the steppers can never stay dead (review of #36 fixes).
-      _stepQueued = false;
-      final dr = _pendingReps;
-      final dl = _pendingLoad;
-      _pendingReps = 0;
-      _pendingLoad = 0;
       final s = _s;
       if (s == null || s.finished) return;
       final set = s.currentSet;
-      if (set == null) return;
+      if (set == null || (setId != null && set.setId != setId)) return;
+      if (grams == set.targetLoadG) return;
+      await _submit(eng.Session.retarget(s, set.setId, loadG: grams));
+    });
+  }
+
+  /// Done; false when nothing was logged (refused, or a lock-screen tap won).
+  Future<bool> logDone({String? setId}) => _done(setId);
+
+  Future<void> _step({int reps = 0, int load = 0, String? setId}) {
+    if (_closing) return _queue;
+    // The set on screen now; a DONE queued ahead must not pass the tap on.
+    final id = setId ?? _s?.currentSet?.setId;
+    final waiting = _batch;
+    if (waiting != null && waiting.setId == id) {
+      waiting
+        ..reps += reps
+        ..load += load;
+      return _queue;
+    }
+    final batch = _batch = _Steps(id)
+      ..reps = reps
+      ..load = load;
+    return _enqueue(() async {
+      // Let go of it first, whatever happens below (no current set,
+      // finished...), so the steppers can never stay dead (#36 review).
+      if (identical(_batch, batch)) _batch = null;
+      final dr = batch.reps;
+      final dl = batch.load;
+      final s = _s;
+      if (s == null || s.finished) return;
+      final set = s.currentSet;
+      if (set == null || set.setId != batch.setId) return;
       int? reps;
       int? loadG;
       if (dr != 0) {
@@ -285,6 +335,8 @@ class LiveController extends ChangeNotifier {
   /// what he lifted (P1-2); the list only drives +/- and progression.
   Future<void> setLoad(int grams, {String? setId}) => _onSet(setId, (s, set) {
     if (grams < 0 || grams == set.targetLoadG) return s;
+    // 0 kg is no weight on a lift that is loaded (as in history edits).
+    if (grams == 0 && _isLoaded(s, set.setId)) return s;
     return eng.Session.retarget(s, set.setId, loadG: grams, typed: true);
   });
 
@@ -308,6 +360,12 @@ class LiveController extends ChangeNotifier {
     return s;
   });
 
+  bool _isLoaded(eng.SessionSnapshot s, String setId) => s.exercises.any(
+    (e) =>
+        const {'dumbbell', 'stack', 'barbell'}.contains(e.loadKind) &&
+        e.sets.any((x) => x.setId == setId),
+  );
+
   /// `typed` when he typed this set's value, except a first-time set, which
   /// stays a cold start (the one-tap rate leaves those out).
   eng.Completion? _completionFor(eng.SessionSnapshot s, eng.SnapshotSet set) {
@@ -321,7 +379,10 @@ class LiveController extends ChangeNotifier {
 
   /// Done on a timer block logs the block (TimerSession.finish); any other
   /// set is a plain Done.
-  Future<void> done() => _onCurrent((s, set) {
+  Future<void> done({String? setId}) => _done(setId);
+
+  /// True when this call logged the set and it was saved.
+  Future<bool> _done(String? setId) => _onShown(setId, (s, set) {
     final now = nowMs();
     final f = c2.TimerSession.finish(s, set.setId, nowMs: now);
     return identical(f, s)
@@ -404,11 +465,15 @@ class LiveController extends ChangeNotifier {
 
   /// Undo the most recently logged set (P1-6): it goes back to pending with
   /// its plan, and its rest is cleared. One path with timers (TimerSession).
-  Future<void> undoLast() => _transition((s) {
-    final last = lastDoneSet(s);
-    if (last == null) return s;
-    return c2.TimerSession.undo(s, last.setId);
-  });
+  /// True when this call undid it and it was saved.
+  Future<bool> undoLast() {
+    final shown = _s == null ? null : lastDoneSet(_s!)?.setId;
+    return _applied((s) {
+      final last = lastDoneSet(s);
+      if (last == null || last.setId != shown) return s;
+      return c2.TimerSession.undo(s, last.setId);
+    });
+  }
 
   /// One more set on the current exercise, copying its last set's targets.
   Future<void> addSet() => _transition((s) {
@@ -531,9 +596,24 @@ class LiveController extends ChangeNotifier {
 
   /// One path for skip (and undo): the TimerSession versions stop or re-arm a
   /// timer block; for any other set they equal the Session versions.
-  Future<void> skipSet() => _onCurrent(
+  Future<bool> skipSet({String? setId}) => _onShown(
+    setId,
     (s, set) => c2.TimerSession.skip(s, set.setId, nowMs: nowMs()),
   );
+
+  /// [_onCurrent], but only while the current set is still [setId] (by
+  /// default the one current when called): a second tap made before the
+  /// first saved must not act on the next set.
+  Future<bool> _onShown(
+    String? setId,
+    eng.SessionSnapshot Function(eng.SessionSnapshot, eng.SnapshotSet) f,
+  ) {
+    final id = setId ?? _s?.currentSet?.setId;
+    return _applied((s) {
+      final set = s.currentSet;
+      return set == null || set.setId != id ? s : f(s, set);
+    });
+  }
 
   // ---- cut 2: timer blocks (entry points gated by Features.timers) ---------
 
@@ -833,10 +913,13 @@ class LiveController extends ChangeNotifier {
   /// True when the journal holds the paused snapshot (safe to leave). The
   /// service is told to stop only after that snapshot was accepted.
   Future<bool> pause() async {
+    // Set at the tap: nothing tapped after it may restart the workout.
+    _closing = true;
     var ok = false;
     await _enqueue(() async {
       ok = await _pauseNow();
     });
+    if (!ok) _closing = false;
     return ok;
   }
 
@@ -892,6 +975,7 @@ class LiveController extends ChangeNotifier {
   /// submitSnapshot can follow the delete (and the service would refuse it
   /// with not_running anyway).
   Future<bool> discard() async {
+    _closing = true;
     var ok = false;
     await _enqueue(() async {
       final s = _s;
@@ -917,6 +1001,9 @@ class LiveController extends ChangeNotifier {
       notifyListeners();
       ok = true;
     });
+    // Still paused with its journal (the delete failed) or still running:
+    // the screen decides whether to stay; taps count again if it does.
+    if (!ok && _s?.state != eng.SessionState.paused) _closing = false;
     return ok;
   }
 
@@ -965,6 +1052,97 @@ class LiveController extends ChangeNotifier {
     _set(done);
   }
 
+  // ---- stats between sets ---------------------------------------------------
+
+  /// Finished workouts, read once at [start] / [resume]: history cannot
+  /// change during a session, so nothing is read while resting.
+  List<eng.WorkoutRecord>? _history;
+  Set<String> _confirmed = const {};
+  final Map<String, List<eng.WorkoutRecord>> _liftHistories = {};
+  (int, eng.RestStats?)? _restStats;
+
+  void _readHistory(String runningUuid) {
+    // The side stays for this workout, also through a resume.
+    if (_side.workout != runningUuid) _side.open = false;
+    _side.workout = runningUuid;
+    _history = null;
+    _liftHistories.clear();
+    _restStats = null;
+    final st = store;
+    if (restStatsCatalog == null || st == null) return;
+    try {
+      final all = [
+        for (final w in st.workouts())
+          if (w.uuid != runningUuid) w,
+      ];
+      final sets = {
+        for (final w in all)
+          for (final x in w.sets) x.setId: x,
+      };
+      // A confirmed typo flag holds only while the set is as confirmed.
+      _confirmed = {
+        for (final k in loadConfirmed(st))
+          if (sets[k.setId]?.loadG == k.loadG && sets[k.setId]?.reps == k.reps)
+            k.setId,
+      };
+      _history = all;
+    } on Object {
+      // Stats are extra: a failed read hides them, never blocks the workout.
+    }
+  }
+
+  /// The STATS side of the rest screen: opened by him, kept for the rest of
+  /// this workout.
+  bool get restStatsOpen => _side.open;
+
+  void showRestStats(bool open) {
+    if (restStatsOpen == open) return;
+    _side.open = open;
+    notifyListeners();
+  }
+
+  /// Stats for the lift of the last done set (at an exercise boundary that is
+  /// the finished lift, not the next one). Null when off or nothing is done.
+  /// Computed once per snapshot rev, so clock ticks return the same object.
+  eng.RestStats? restStats() {
+    final s = _s;
+    final history = _history;
+    if (s == null || history == null) return null;
+    final cached = _restStats;
+    if (cached != null && cached.$1 == s.rev) return cached.$2;
+    String? lift;
+    var latest = 0;
+    for (final e in s.exercises) {
+      for (final set in e.sets) {
+        final at = set.endedAtMs ?? 0;
+        if (set.state == eng.SetState.done && at >= latest) {
+          // Resting after a timed set: no card, not the lift before it.
+          lift = set.kind == eng.SetKind.reps ? e.exerciseId : null;
+          latest = at;
+        }
+      }
+    }
+    eng.RestStats? out;
+    try {
+      if (lift != null) {
+        out = eng.restStats(
+          exerciseId: lift,
+          history: _liftHistories.putIfAbsent(
+            lift,
+            () => eng.liftHistory(history, lift!),
+          ),
+          today: s.toRecord(),
+          catalog: restStatsCatalog!,
+          confirmedSetIds: _confirmed,
+        );
+      }
+    } on Object {
+      // Stats are extra: a bad record hides them, never breaks the screen.
+    }
+    _restStats = (s.rev, out);
+    return out;
+  }
+
   // ---- view ----------------------------------------------------------------
 
   /// Null before start and once the workout is stored. A finished snapshot
@@ -983,7 +1161,14 @@ class LiveController extends ChangeNotifier {
         () => engine.lastTime(gymId: s.gymId, exerciseId: exerciseId),
       ),
       plateLine: plateMath
-          ? (exerciseId, loadG) => _plateLine(s.gymId, exerciseId, loadG)
+          ? (exerciseId, loadG) {
+              final r = _plates(s.gymId, exerciseId, loadG);
+              return r == null ? null : c2.plateText(r);
+            }
+          : null,
+      plates: plateMath
+          ? (exerciseId, loadG) =>
+                _plates(s.gymId, exerciseId, loadG)?.exact?.perSideG
           : null,
       startingWeight: (exerciseId) => _start.putIfAbsent(
         exerciseId,
@@ -1001,18 +1186,16 @@ class LiveController extends ChangeNotifier {
 
   /// Per gym, lift and load: the view rebuilds every second and the plate
   /// search is not free.
-  final Map<String, String?> _plateText = {};
+  final Map<String, c2.PlateResult?> _loadings = {};
 
-  String? _plateLine(String gymId, String exerciseId, int loadG) =>
-      _plateText.putIfAbsent('$gymId/$exerciseId/$loadG', () {
+  c2.PlateResult? _plates(String gymId, String exerciseId, int loadG) =>
+      _loadings.putIfAbsent('$gymId/$exerciseId/$loadG', () {
         final bar = _bars.putIfAbsent(
           '$gymId/$exerciseId',
           () => engine.barSetup(gymId: gymId, exerciseId: exerciseId),
         );
         if (bar == null) return null;
-        return c2.plateText(
-          c2.loadBar(loadG, barG: bar.barG, pairs: bar.pairs),
-        );
+        return c2.loadBar(loadG, barG: bar.barG, pairs: bar.pairs);
       });
 
   eng.LoadSteps? _stepsFor(eng.SessionSnapshot s) {
@@ -1034,13 +1217,15 @@ class LiveController extends ChangeNotifier {
 
   Future<void> _transition(
     eng.SessionSnapshot Function(eng.SessionSnapshot) f,
-  ) => _enqueue(() async {
-    final s = _s;
-    if (s == null || s.finished) return;
-    final next = f(s);
-    if (identical(next, s)) return;
-    await _submit(next);
-  });
+  ) => _closing
+      ? _queue
+      : _enqueue(() async {
+          final s = _s;
+          if (s == null || s.finished) return;
+          final next = f(s);
+          if (identical(next, s)) return;
+          await _submit(next);
+        });
 
   /// Finish and pause (discard pauses first): a lock-screen tap that landed
   /// just before must not swallow them. [f] is applied to the current
@@ -1199,9 +1384,18 @@ class LiveController extends ChangeNotifier {
   }
 
   Future<void> _enqueue(Future<void> Function() job) {
-    final run = _queue.then((_) => job());
+    // A job still waiting when the screen is gone never runs.
+    final run = _queue.then((_) => _disposed ? null : job());
     _queue = run.catchError((Object _) {});
     return run;
+  }
+
+  /// Pausing or discarding: intents made from now on are dropped.
+  bool _closing = false;
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
   }
 
   void _set(eng.SessionSnapshot s) {
@@ -1213,6 +1407,7 @@ class LiveController extends ChangeNotifier {
 
   /// Ticks the clock and rest countdown once a second while a session runs.
   void _syncTimer() {
+    if (_disposed) return;
     final running =
         _s != null && !_s!.finished && _s!.state == eng.SessionState.active;
     if (running && _timer == null) {
@@ -1247,4 +1442,12 @@ eng.SnapshotSet? lastDoneSet(eng.SessionSnapshot s) {
     }
   }
   return best;
+}
+
+/// +/- taps not yet submitted.
+class _Steps {
+  _Steps(this.setId);
+  final String? setId;
+  int reps = 0;
+  int load = 0;
 }

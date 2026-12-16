@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../../screens/view_models.dart' show WorkoutType;
+import '../../theme/supreme_theme.dart';
 
 /// Small Ledger building blocks shared by the Progress family of screens
 /// (spec: docs/design/ledger-spec.md, sections 1-4). Styling comes from the
@@ -39,28 +40,38 @@ class LedgerCard extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: margin,
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(LedgerRadius.card),
-        boxShadow: Ledger.shadowCard,
-      ),
-      child: Material(
-        color: color,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(LedgerRadius.card),
+  Widget build(BuildContext context) {
+    // In a SupremeSurface: flat, a 1 dp line instead of the shadow.
+    final supreme = SupremeTheme.maybeOf(context) != null;
+    final radius = BorderRadius.circular(
+      supreme ? SupremeShapes.rMd : LedgerRadius.card,
+    );
+    return Padding(
+      padding: margin,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: supreme ? null : Ledger.shadowCard,
         ),
-        child: onTap == null
-            ? Padding(padding: padding, child: child)
-            : InkWell(
-                onTap: onTap,
-                child: Padding(padding: padding, child: child),
-              ),
+        child: Material(
+          color: color,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: radius,
+            side: supreme
+                ? const BorderSide(color: SupremeColors.line200)
+                : BorderSide.none,
+          ),
+          child: onTap == null
+              ? Padding(padding: padding, child: child)
+              : InkWell(
+                  onTap: onTap,
+                  child: Padding(padding: padding, child: child),
+                ),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Hero tile: the app pastel, 24 px radius, 22 px padding. One per screen.
@@ -146,8 +157,13 @@ class LedgerQuiet extends StatelessWidget {
 class LedgerDivider extends StatelessWidget {
   const LedgerDivider({super.key});
   @override
-  Widget build(BuildContext context) =>
-      const Divider(height: 1, thickness: 1, color: Ledger.divider);
+  Widget build(BuildContext context) => Divider(
+    height: 1,
+    thickness: 1,
+    color: SupremeTheme.maybeOf(context) != null
+        ? SupremeColors.line200
+        : Ledger.divider,
+  );
 }
 
 /// Secondary button: `card2`, `text` label, 48 px minimum, 16 px radius. The
@@ -165,8 +181,14 @@ class LedgerButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Ledger.card2,
-    borderRadius: BorderRadius.circular(LedgerRadius.button),
+    color: SupremeTheme.maybeOf(context) != null
+        ? SupremeColors.bgStone
+        : Ledger.card2,
+    borderRadius: BorderRadius.circular(
+      SupremeTheme.maybeOf(context) != null
+          ? SupremeShapes.rPill
+          : LedgerRadius.button,
+    ),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onTap,

@@ -4,14 +4,16 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/supreme_theme.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_engine/cut2.dart' as c2;
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/app/feature_flags.dart';
+import 'package:gym_supreme/app/workout_port.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/live_controller.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/screens/voice_hold.dart';
-import 'package:supreme_ui/supreme_ui.dart';
 
 import '../support/fake_voice_api.dart';
 import 'fixtures.dart';
@@ -125,7 +127,7 @@ void main() {
     }
     await tester.pumpWidget(
       MaterialApp(
-        theme: gymTheme(),
+        theme: gymLiveTheme(),
         home: LiveFlow(
           controller: controller ?? c,
           catalog: catalog,
@@ -414,7 +416,8 @@ void main() {
     widgets('same with a shown load of 0: refused, never logged as 0', (
       tester,
     ) async {
-      await c.setLoad(0);
+      // A typed 0 is refused now; an old plan can still carry one.
+      await c.loadTo(0);
       expect(c.view()!.loadG, 0);
       await mount(tester);
       await holdAndRelease(tester);
@@ -531,7 +534,8 @@ void main() {
     });
 
     widgets('reps only with no weight shown: refused too', (tester) async {
-      await c.setLoad(0);
+      // A typed 0 is refused now; an old plan can still carry one.
+      await c.loadTo(0);
       await mount(tester);
       await holdAndRelease(tester);
       await say(tester, ['${shownReps + 1} reps']);
@@ -564,6 +568,30 @@ void main() {
       await say(tester, ['undo']);
       expect(first().state, eng.SetState.pending);
       await tester.pump(const Duration(seconds: 11));
+      await end(tester);
+    });
+
+    widgets('a skip that does not save: no "logged" buzz', (tester) async {
+      await mount(tester);
+      port.failNext['submitSnapshot'] = WorkoutPortException('io');
+      await holdAndRelease(tester);
+      await say(tester, ['skip']);
+      expect(first().state, eng.SetState.pending);
+      expect(api.logged, 0);
+      expect(find.textContaining('Skipped this set'), findsNothing);
+      await end(tester);
+    });
+
+    widgets('an undo that does not save: no "logged" buzz', (tester) async {
+      await c.done();
+      await c.skipRest();
+      await mount(tester);
+      port.failNext['submitSnapshot'] = WorkoutPortException('io');
+      await holdAndRelease(tester);
+      await say(tester, ['undo']);
+      expect(first().state, eng.SetState.done);
+      expect(api.logged, 0);
+      expect(find.textContaining('Undid'), findsNothing);
       await end(tester);
     });
 
@@ -871,7 +899,7 @@ void main() {
         }
         return true;
       });
-      var bg = Ledger.bg;
+      var bg = SupremeColors.bgPaper;
       for (final f in fills.reversed) {
         bg = Color.alphaBlend(f, bg);
       }

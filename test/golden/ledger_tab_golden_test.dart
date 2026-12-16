@@ -84,8 +84,9 @@ void main() {
     double textScale = 1.0,
     bool reduce = false,
     Widget? hero,
+    double height = 800,
   }) async {
-    ledgerPhone(tester, textScale: textScale);
+    ledgerPhone(tester, textScale: textScale, height: height);
     await tester.pumpWidget(
       ledgerWrap(
         GymRoot(deps: deps, onOpenDiagnostics: () async {}, todayHero: hero),
@@ -94,6 +95,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     if (tab != 'Today') await openTab(tester, tab);
+    // Asset art decodes outside fake time; without this it is a blank box.
+    await tester.runAsync(() async {
+      for (final e in find.byType(Image).evaluate()) {
+        await precacheImage((e.widget as Image).image, e);
+      }
+    });
+    if (!reduce) await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await expectLater(
       find.byType(MaterialApp),
@@ -121,6 +129,30 @@ void main() {
     );
   }
 
+  // A new install: nothing logged, so the mascot and the starting weights.
+  testWidgets('Today cold', (t) async {
+    final store = eng.MemoryStore();
+    final engine = eng.GymEngine(
+      catalog: progressCatalog,
+      store: store,
+      nowMs: () => progressNow,
+      tzOffsetMin: () => 0,
+      random: Random(5),
+    );
+    engine.saveGym(engine.gymFromPreset('condo'));
+    deps = GymDeps(
+      engine: engine,
+      port: FlakyPort(),
+      catalog: progressCatalog,
+      appVersion: 'test',
+      nowMs: () => progressNow,
+      tzOffsetMin: () => 0,
+      store: store,
+      notifications: _Notifications(),
+    );
+    await shot(t, 'Today', 'ledger_tab_today_cold');
+  });
+
   // Ricki's build has rotation on, so his Today leads with the hero. The flag
   // is compile-time (goldens are drawn flags-off), so the hero card is
   // injected, as the today_hero_* goldens do.
@@ -130,13 +162,17 @@ void main() {
     dayLine: 'ROTATION · DAY 1 OF 3',
     muscleLine: 'Chest · Shoulders · Triceps',
     plan: pushPlan,
-    gymName: 'Condo gym',
     alternatives: const [('pull', 'Pull'), ('legs', 'Legs')],
     onStart: () {},
     onAlternative: (_) {},
     onPickMuscles: () {},
-    onGymTap: () {},
     onRotation: () {},
+    readyLine: 'Rested: last trained 5 days ago.',
+    // The live app always passes these, so the default Today shows the
+    // shaping row; not editing.
+    minutes: 45,
+    onMinutes: (_) {},
+    onToggleEdit: () {},
   );
 
   testWidgets(
@@ -166,6 +202,72 @@ void main() {
       'ledger_tab_today_rotation_reduce',
       reduce: true,
       hero: rotationHero(),
+    ),
+  );
+
+  // The everyday Today on a 360 x 640 phone: START must be fully on screen
+  // above the tab bar, with the shaping row and the coach chip in the build.
+  Widget everydayHero({String? warning}) => RotationHeroCard(
+    type: WorkoutType.push,
+    title: 'Push',
+    dayLine: 'ROTATION · DAY 1 OF 3',
+    muscleLine: 'Chest · Shoulders · Triceps',
+    plan: pushPlan,
+    alternatives: const [('pull', 'Pull'), ('legs', 'Legs')],
+    onStart: () {},
+    onAlternative: (_) {},
+    onPickMuscles: () {},
+    onRotation: () {},
+    readyLine: 'Rested: last trained 5 days ago.',
+    minutes: 45,
+    onMinutes: (_) {},
+    onToggleEdit: () {},
+    warning: warning,
+    onWarningAccept: warning == null ? null : () {},
+  );
+  testWidgets(
+    'Today everyday 360x640',
+    (t) => shot(
+      t,
+      'Today',
+      'ledger_tab_today_everyday_640',
+      hero: everydayHero(),
+      height: 640,
+    ),
+  );
+  testWidgets(
+    'Today everyday 360x640 at 1.3x',
+    (t) => shot(
+      t,
+      'Today',
+      'ledger_tab_today_everyday_640_1_3x',
+      textScale: 1.3,
+      hero: everydayHero(),
+      height: 640,
+    ),
+  );
+  // The warning line sits between the title and START; START must still be
+  // fully on screen on a 360 x 640 phone.
+  const warn = 'Chest · Triceps trained yesterday — do Pull instead?';
+  testWidgets(
+    'Today everyday warning 360x640',
+    (t) => shot(
+      t,
+      'Today',
+      'ledger_tab_today_warning_640',
+      hero: everydayHero(warning: warn),
+      height: 640,
+    ),
+  );
+  testWidgets(
+    'Today everyday warning 360x640 at 1.3x',
+    (t) => shot(
+      t,
+      'Today',
+      'ledger_tab_today_warning_640_1_3x',
+      textScale: 1.3,
+      hero: everydayHero(warning: warn),
+      height: 640,
     ),
   );
 }

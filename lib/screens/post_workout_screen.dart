@@ -1,8 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../theme/supreme_theme.dart';
+import '../theme/supreme_widgets.dart';
+import '../widgets/after_reveal.dart';
 import '../widgets/body_map.dart';
 import '../widgets/lit_widgets.dart';
 import 'view_models.dart';
@@ -83,8 +84,7 @@ class PostWorkoutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = view.type;
-    final colour = type?.colour ?? Lit.ink;
-    final onColour = type?.onColour ?? Lit.onInk;
+    final colour = supremeAccent(type);
     final title = '${type?.label ?? 'Session'}, done'.toUpperCase();
     final lit = view.musclesLit.length;
     final delta = view.volumeDeltaPct;
@@ -95,136 +95,178 @@ class PostWorkoutScreen extends StatelessWidget {
         : 'volume, ${delta > 0 ? 'up' : 'down'} ${delta.abs().round()}%';
 
     return Scaffold(
-      backgroundColor: Lit.ground,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-                children: [
-                  Row(
-                    children: [
-                      Expanded(child: Text(title, style: LitType.display(44))),
-                      if (view.weeklyStreak > 0)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
+      backgroundColor: SupremeColors.bgPaper,
+      body: AfterReveal(
+        child: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(title, style: LitType.display(44)),
+                        ),
+                        if (view.weeklyStreak > 0)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: SupremeColors.bgStone,
+                              borderRadius: BorderRadius.circular(
+                                SupremeShapes.rPill,
+                              ),
+                            ),
+                            child: Text(
+                              '${view.weeklyStreak} WK STREAK',
+                              style: LitType.body(14, Lit.ink, FontWeight.w800),
+                            ),
                           ),
-                          decoration: BoxDecoration(
-                            color: Lit.card2,
-                            borderRadius: BorderRadius.circular(999),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    _LitCard(
+                      colour: colour,
+                      caption:
+                          '${view.gymName.toUpperCase()} · ${clock(view.durationS)}',
+                      musclesLit: view.musclesLit,
+                      // Under 2 weighted sets a muscle is not lit (as on the
+                      // Body tab): say so instead of "0 MUSCLES LIT".
+                      headline: lit == 0
+                          ? 'LIGHT SESSION'
+                          : lit == 1
+                          ? '1 MUSCLE LIT'
+                          : '$lit MUSCLES LIT',
+                    ),
+                    for (final (i, pb) in view.pbs.indexed) ...[
+                      const SizedBox(height: 8),
+                      StackIn(
+                        id: 'pb$i',
+                        delay: Duration(milliseconds: 400 + 60 * i),
+                        // One ring for the session, on the first best.
+                        child: i == 0
+                            ? BestRing(
+                                delay: const Duration(milliseconds: 620),
+                                child: _PbCard(pb: pb, index: i),
+                              )
+                            : _PbCard(pb: pb, index: i),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 28,
+                      runSpacing: 12,
+                      children: [
+                        StackIn(
+                          id: 'volume',
+                          child: _Stat(
+                            value: '${thousands(view.volumeKg.round())} KG',
+                            count: view.volumeKg.round(),
+                            label: volumeNote,
+                          ),
+                        ),
+                        StackIn(
+                          id: 'sets',
+                          delay: const Duration(milliseconds: 60),
+                          child: _Stat(
+                            value: '${view.setCount}',
+                            label: 'sets',
+                          ),
+                        ),
+                        if (view.setsPerGroup.isNotEmpty)
+                          StackIn(
+                            id: 'groups',
+                            delay: const Duration(milliseconds: 120),
+                            child: _Stat(
+                              value: view.setsPerGroup
+                                  .take(3)
+                                  .map((g) => '${g.$2}')
+                                  .join(' · '),
+                              label:
+                                  'sets: ${view.setsPerGroup.take(3).map((g) => g.$1.toLowerCase()).join(', ')}',
+                            ),
+                          ),
+                      ],
+                    ),
+                    ?totalExtra,
+                    const SizedBox(height: 12),
+                    Text(
+                      _weekLine(),
+                      style: LitType.body(
+                        15,
+                        Lit.inkSecondary,
+                        FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        for (final t in WorkoutType.values) ...[
+                          if (t != WorkoutType.values.first)
+                            const SizedBox(width: 8),
+                          Expanded(
+                            child: StackIn(
+                              id: t,
+                              delay: Duration(milliseconds: 60 * t.index),
+                              child: _TypeChip(
+                                type: t,
+                                on: view.weekTypes.contains(t),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Row(
+                  children: [
+                    if (onShare != null) ...[
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: onShare,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: SupremeColors.ink900,
+                            minimumSize: const Size.fromHeight(
+                              SupremeShapes.cta,
+                            ),
+                            side: const BorderSide(
+                              color: SupremeColors.line200,
+                              width: 1.5,
+                            ),
+                            shape: const StadiumBorder(),
                           ),
                           child: Text(
-                            '${view.weeklyStreak} WK STREAK',
-                            style: LitType.body(14, Lit.ink, FontWeight.w800),
+                            'Share',
+                            style: LitType.body(17, Lit.ink, FontWeight.w700),
                           ),
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  _LitCard(
-                    colour: colour,
-                    ink: onColour,
-                    caption:
-                        '${view.gymName.toUpperCase()} · ${clock(view.durationS)}',
-                    musclesLit: view.musclesLit,
-                    // Under 2 weighted sets a muscle is not lit (as on the
-                    // Body tab): say so instead of "0 MUSCLES LIT".
-                    headline: lit == 0
-                        ? 'LIGHT SESSION'
-                        : lit == 1
-                        ? '1 MUSCLE LIT'
-                        : '$lit MUSCLES LIT',
-                  ),
-                  for (final pb in view.pbs) ...[
-                    const SizedBox(height: 8),
-                    _PbCard(pb: pb),
-                  ],
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 28,
-                    runSpacing: 12,
-                    children: [
-                      _Stat(
-                        value: '${thousands(view.volumeKg.round())} KG',
-                        label: volumeNote,
                       ),
-                      _Stat(value: '${view.setCount}', label: 'sets'),
-                      if (view.setsPerGroup.isNotEmpty)
-                        _Stat(
-                          value: view.setsPerGroup
-                              .take(3)
-                              .map((g) => '${g.$2}')
-                              .join(' · '),
-                          label:
-                              'sets: ${view.setsPerGroup.take(3).map((g) => g.$1.toLowerCase()).join(', ')}',
-                        ),
+                      const SizedBox(width: 12),
                     ],
-                  ),
-                  ?totalExtra,
-                  const SizedBox(height: 12),
-                  Text(
-                    _weekLine(),
-                    style: LitType.body(15, Lit.inkSecondary, FontWeight.w600),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      for (final t in WorkoutType.values) ...[
-                        if (t != WorkoutType.values.first)
-                          const SizedBox(width: 8),
-                        Expanded(
-                          child: _TypeChip(
-                            type: t,
-                            on: view.weekTypes.contains(t),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-              child: Row(
-                children: [
-                  if (onShare != null) ...[
                     Expanded(
-                      child: OutlinedButton(
-                        onPressed: onShare,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(60),
-                          side: const BorderSide(color: Lit.ink, width: 2),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                        ),
-                        child: Text(
-                          'Share',
-                          style: LitType.body(17, Lit.ink, FontWeight.w700),
-                        ),
+                      child: BigButton(
+                        label: 'DONE',
+                        colour: SupremeColors.ink900,
+                        ink: SupremeColors.bgCard,
+                        height: SupremeShapes.cta,
+                        fontSize: 36,
+                        radius: SupremeShapes.rPill,
+                        onTap: onDone,
                       ),
                     ),
-                    const SizedBox(width: 12),
                   ],
-                  Expanded(
-                    child: BigButton(
-                      label: 'DONE',
-                      colour: Lit.ink,
-                      ink: Ledger.bg,
-                      height: 60,
-                      fontSize: 36,
-                      radius: 18,
-                      onTap: onDone,
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -244,85 +286,63 @@ class PostWorkoutScreen extends StatelessWidget {
   }
 }
 
+/// The hero: the muscles just worked, lit in the session's accent.
 class _LitCard extends StatelessWidget {
   const _LitCard({
     required this.colour,
-    required this.ink,
     required this.caption,
     required this.musclesLit,
     required this.headline,
   });
   final Color colour;
-  final Color ink;
   final String caption;
   final List<String> musclesLit;
   final String headline;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: '$headline. ${musclesLit.join(', ')}',
-    excludeSemantics: true,
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(32),
-      child: CustomPaint(
-        painter: _Rays(colour),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(caption, style: LitType.cap(14, ink)),
-              const SizedBox(height: 8),
-              Center(
-                child: BodyMap(
-                  fills: {for (final m in musclesLit) m: ink},
-                  unlit: ink.withValues(alpha: 0.35),
+  Widget build(BuildContext context) {
+    final unlit = colour.withValues(alpha: 0.18);
+    return Semantics(
+      label: '$headline. ${musclesLit.join(', ')}',
+      excludeSemantics: true,
+      child: SupremeHeroCard(
+        accent: colour,
+        margin: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(caption, style: LitType.cap(14, SupremeColors.ink600)),
+            const SizedBox(height: 8),
+            Center(
+              child: LightUp(
+                fills: {for (final m in musclesLit) m: colour},
+                unlit: unlit,
+                builder: (lit) => BodyMap(
+                  fills: lit,
+                  unlit: unlit,
                   outline: Colors.transparent,
                   width: 260,
                 ),
               ),
-              const SizedBox(height: 8),
-              Center(child: Text(headline, style: LitType.display(64, ink))),
-            ],
-          ),
+            ),
+            const SizedBox(height: 8),
+            Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(headline, style: LitType.display(56)),
+              ),
+            ),
+          ],
         ),
       ),
-    ),
-  );
-}
-
-/// The sunburst behind the lit body (b-post).
-class _Rays extends CustomPainter {
-  _Rays(this.colour);
-  final Color colour;
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = colour);
-    final c = Offset(size.width / 2, size.height * 0.48);
-    final r = size.longestSide;
-    final p = Paint()..color = Ledger.text.withValues(alpha: 0.16);
-    const n = 16;
-    for (var i = 0; i < n; i++) {
-      final a = i * 2 * math.pi / n;
-      final path = Path()
-        ..moveTo(c.dx, c.dy)
-        ..lineTo(c.dx + r * math.cos(a), c.dy + r * math.sin(a))
-        ..lineTo(
-          c.dx + r * math.cos(a + math.pi / n),
-          c.dy + r * math.sin(a + math.pi / n),
-        )
-        ..close();
-      canvas.drawPath(path, p);
-    }
+    );
   }
-
-  @override
-  bool shouldRepaint(_Rays old) => old.colour != colour;
 }
 
 class _PbCard extends StatelessWidget {
-  const _PbCard({required this.pb});
+  const _PbCard({required this.pb, required this.index});
   final PbView pb;
+  final int index;
   @override
   Widget build(BuildContext context) {
     // The one set notation (U40): "10 × 24 kg each hand", "0:45", "15 reps".
@@ -333,15 +353,23 @@ class _PbCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
       decoration: BoxDecoration(
-        color: Lit.pb,
-        borderRadius: BorderRadius.circular(28),
+        color: SupremeColors.glintLime,
+        borderRadius: BorderRadius.circular(SupremeShapes.rMd),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'PB · ${pb.exercise.toUpperCase()}',
-            style: LitType.cap(14, Lit.pbInk),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'PB · ${pb.exercise.toUpperCase()}',
+                  style: LitType.cap(14, SupremeColors.ink900),
+                ),
+              ),
+              const SizedBox(width: 8),
+              NewPbBadge(index: index),
+            ],
           ),
           const SizedBox(height: 4),
           // Full width: the set text is long ("10 × 24 kg each hand"), so the
@@ -349,10 +377,13 @@ class _PbCard extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(big, style: LitType.display(60, Lit.pbInk)),
+            child: Text(big, style: LitType.display(60, SupremeColors.ink900)),
           ),
           const SizedBox(height: 2),
-          Text(was, style: LitType.body(16, Lit.pbInk, FontWeight.w700)),
+          Text(
+            was,
+            style: LitType.body(16, SupremeColors.ink900, FontWeight.w700),
+          ),
         ],
       ),
     );
@@ -360,16 +391,22 @@ class _PbCard extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label});
+  const _Stat({required this.value, required this.label, this.count});
   final String value;
   final String label;
+
+  /// Set on the total weight: [value] counts up to it.
+  final int? count;
   @override
   Widget build(BuildContext context) => ConstrainedBox(
     constraints: const BoxConstraints(maxWidth: 200),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(value, style: LitType.display(48)),
+        if (count == null)
+          Text(value, style: LitType.display(48))
+        else
+          CountUp(value: count!, suffix: ' KG', style: LitType.display(48)),
         const SizedBox(height: 2),
         Text(label, style: LitType.body(15, Lit.inkSecondary)),
       ],
@@ -391,12 +428,12 @@ class _TypeChip extends StatelessWidget {
       decoration: on
           ? BoxDecoration(
               color: type.colour,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(SupremeShapes.rSm),
             )
           : null,
       foregroundDecoration: on
           ? null
-          : _DashedBox(radius: 14, colour: Lit.inkQuiet),
+          : _DashedBox(radius: SupremeShapes.rSm, colour: SupremeColors.ink600),
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(

@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../theme/supreme_theme.dart';
+import '../theme/supreme_widgets.dart';
 import '../widgets/body_map.dart';
 import '../widgets/lit_widgets.dart';
 import 'view_models.dart';
@@ -72,8 +74,8 @@ class PickerScreen extends StatelessWidget {
       days.isNotEmpty &&
       days.values.where((d) => d.resting).length * 4 >= days.length * 3;
 
-  Color get _pickColour => plan?.type?.colour ?? Lit.ink;
-  Color get _onPick => plan?.type?.onColour ?? Lit.onInk;
+  Color get _pickColour => supremeAccent(plan?.type);
+  Color get _onPick => Ledger.labelOn(_pickColour);
 
   MuscleGroup? _groupOf(String muscleId) {
     for (final g in MuscleGroup.picker) {
@@ -87,7 +89,7 @@ class PickerScreen extends StatelessWidget {
     final big = MediaQuery.textScalerOf(context).scale(10) > 12.5;
     // A Mixed pick has no type colour: draw it mid-light so it reads against
     // the unlit figure on the dark canvas.
-    final mapPick = plan?.type?.colour ?? Ledger.text2;
+    final mapPick = plan?.type == null ? SupremeColors.ink600 : _pickColour;
     final fills = {for (final m in selected) m: mapPick};
     final resting = {
       for (final e in days.entries)
@@ -98,7 +100,7 @@ class PickerScreen extends StatelessWidget {
         if (e.value.uncovered) e.key,
     };
     final subtitle = _firstRun
-        ? 'No history yet. Pick anything. You set each weight on its first set.'
+        ? 'No history yet. You set each weight on its first set.'
         : ['Tap a row or the body. Filled means in.', ?restNote].join(' ');
 
     final rows = Column(
@@ -122,8 +124,8 @@ class PickerScreen extends StatelessWidget {
       fills: fills,
       resting: resting,
       noKit: noKit,
-      unlit: Lit.card2,
-      outline: Lit.inkQuiet,
+      unlit: SupremeColors.bgStone,
+      outline: SupremeColors.ink600,
       width: big ? 150 : 176,
       onTapMuscle: onToggleGroup == null
           ? null
@@ -139,7 +141,7 @@ class PickerScreen extends StatelessWidget {
     );
 
     return Scaffold(
-      backgroundColor: Lit.ground,
+      backgroundColor: SupremeColors.bgPaper,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -149,7 +151,7 @@ class PickerScreen extends StatelessWidget {
                 // The plan sheet is a sibling below this list, not an overlay,
                 // so nothing hides under it; 24 dp keeps the last muscle
                 // row clear of the sheet's top edge (U15).
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
                 children: [
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -330,15 +332,26 @@ class PickerScreen extends StatelessWidget {
               ),
               BigButton(
                 label: 'START',
-                colour: has ? _pickColour : Lit.card2,
-                ink: has ? _onPick : Lit.inkQuiet,
+                colour: SupremeColors.ink900,
+                ink: SupremeColors.bgCard,
                 onTap: has ? onStart : null,
-                height: 56,
+                height: SupremeShapes.cta,
                 width: 100,
                 fontSize: 28,
+                radius: SupremeShapes.rPill,
               ),
             ],
           ),
+          // With no plan there is no sheet to open: the gym and rotation
+          // chips it carries are here.
+          if (!has) ...[
+            const SizedBox(height: 8),
+            ?sheetExtra,
+            Align(
+              alignment: Alignment.centerLeft,
+              child: GymChip(name: gym.name, onTap: onGymTap, dark: true),
+            ),
+          ],
         ],
       ),
     );
@@ -368,9 +381,10 @@ class PickerScreen extends StatelessWidget {
             const SizedBox(height: 14),
             const BigButton(
               label: 'PICK A MUSCLE',
-              colour: Lit.card2,
-              ink: Lit.inkQuiet,
+              colour: SupremeColors.ink900,
+              ink: SupremeColors.bgCard,
               onTap: null,
+              radius: SupremeShapes.rPill,
             ),
           ],
         ),
@@ -415,8 +429,10 @@ class PickerScreen extends StatelessWidget {
     ];
     final start = BigButton(
       label: p.type == null ? 'START' : 'START ${p.type!.label.toUpperCase()}',
-      colour: _pickColour,
-      ink: _onPick,
+      colour: SupremeColors.ink900,
+      ink: SupremeColors.bgCard,
+      height: SupremeShapes.cta,
+      radius: SupremeShapes.rPill,
       onTap: readOnly ? onStartHere : onStart,
     );
     return DarkSheet(
@@ -456,8 +472,8 @@ class _InkNote extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     decoration: BoxDecoration(
-      color: Lit.card2,
-      borderRadius: BorderRadius.circular(10),
+      color: SupremeColors.bgStone,
+      borderRadius: BorderRadius.circular(SupremeShapes.rSm),
     ),
     child: Text(text, style: LitType.body(13, Lit.ink, FontWeight.w600)),
   );
@@ -495,11 +511,7 @@ class _GroupRow extends StatelessWidget {
         ? '${daysLabel(since).toUpperCase()} · RESTING'
         : daysLabel(since).toUpperCase();
     final fg = on ? onPick : (quiet ? Lit.inkQuiet : Lit.ink);
-    final border = on
-        ? Lit.ink
-        : quiet
-        ? Lit.hair
-        : Lit.ink;
+    final border = on ? pickColour : SupremeColors.line200;
 
     final semantics = [
       group.label,
@@ -520,14 +532,16 @@ class _GroupRow extends StatelessWidget {
       excludeSemantics: true,
       onTap: noKit && !on ? null : onTap,
       child: Material(
-        color: on ? pickColour : (noKit ? Lit.ground : Lit.card),
+        color: on
+            ? pickColour
+            : (noKit ? SupremeColors.bgPaper : SupremeColors.bgCard),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(SupremeShapes.rSm),
           side: BorderSide(color: border, width: 1.5),
         ),
         child: InkWell(
           onTap: noKit && !on ? null : onTap,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(SupremeShapes.rSm),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
             child: Padding(

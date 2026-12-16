@@ -50,7 +50,7 @@ if [ "$sdk" -ge 33 ]; then adb shell pm grant "$PKG" android.permission.POST_NOT
 # 16 MB ring buffer: the 20-minute nightly reads every line back at the end (review P2, PR #56).
 adb logcat -G 16M || true
 adb logcat -c || true
-adb shell am start -W -n "$PKG/app.gymsupreme.MainActivity" --es gym_selftest_session "emom:$ROUNDS:$PERIOD:$LEAD" > /dev/null
+adb shell am start -W -n "$PKG/app.gymsupreme.SelfTest" --es gym_selftest_session "emom:$ROUNDS:$PERIOD:$LEAD" > /dev/null
 st="$(wait_for '"event":"selftest_session".*"step":"emom:' 40)" || { echo "::error::T1: emom step did not run" >&2; svc_lines | tail -n 20 >&2; exit 1; }
 echo "T1 emom start: $st"
 grep -q '"ok":true' <<< "$st" || { echo "::error::T1: emom step failed: $st" >&2; exit 1; }
@@ -105,7 +105,7 @@ fi
 adb shell am force-stop "$PKG"
 sleep 2
 launch "$PKG" || { echo "::error::T1: relaunch for clean-up failed" >&2; exit 1; }
-adb shell am start -W -n "$PKG/app.gymsupreme.MainActivity" --es gym_selftest_session finish > /dev/null
+adb shell am start -W -n "$PKG/app.gymsupreme.SelfTest" --es gym_selftest_session finish > /dev/null
 fin="$(wait_for '"event":"selftest_session".*"step":"finish".*"finished":true,"deleted":true' 30)" || {
   echo "::error::T1: finish + delete after the emom run failed" >&2; svc_lines | grep -E 'selftest_session|journal' | tail -n 10 >&2; exit 1; }
 echo "T1 finish: $fin"

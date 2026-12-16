@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/supreme_theme.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/widgets/session_log_sheet.dart';
 import 'package:gym_supreme/screens/view_models.dart';
-import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/fixtures.dart';
 import '../screens/live_fixtures.dart';
 import '../screens/planner_fixtures.dart';
+import '../support/dumbbell_art.dart';
 
 /// Live logging goldens against b-live.png (condo kit: dumbbells, no plate
 /// line; plate math is phase 2).
@@ -24,32 +26,36 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: gymTheme(),
-        home: LiveScreen(
-          view: v,
-          onReps: (_) {},
-          onLoad: (_) {},
-          onDone: () {},
-          onRestDelta: (_) {},
-          onSkipRest: () {},
-          onReorder: (_, _) {},
-          onDoLater: () {},
-          onPickNext: (_) {},
-          onChangeOrder: () {},
-          onPause: () {},
-          onFinish: () {},
-          restPlanner: planner,
-          onDiscard: () {},
-          onRestPlanDelta: (_) {},
-          // Zones shots show the stage links the app always wires (Swap,
-          // Skip, Add a set); classic shots keep their existing images.
-          onSwap: zones ? () {} : null,
-          onSkipSet: zones ? () {} : null,
-          onAddSet: zones ? () {} : null,
-          zones: zones,
+        theme: gymAppTheme(),
+        home: LiveTheme(
+          child: LiveScreen(
+            view: v,
+            onReps: (_) {},
+            onLoad: (_) {},
+            onSlideLoad: (_, _) async {},
+            onDone: () {},
+            onRestDelta: (_) {},
+            onSkipRest: () {},
+            onReorder: (_, _) {},
+            onDoLater: () {},
+            onPickNext: (_) {},
+            onChangeOrder: () {},
+            onPause: () {},
+            onFinish: () {},
+            restPlanner: planner,
+            onDiscard: () {},
+            onRestPlanDelta: (_) {},
+            // Zones shots show the stage links the app always wires (Swap,
+            // Skip, Add a set); classic shots keep their existing images.
+            onSwap: zones ? () {} : null,
+            onSkipSet: zones ? () {} : null,
+            onAddSet: zones ? () {} : null,
+            zones: zones,
+          ),
         ),
       ),
     );
+    await loadDumbbell(tester);
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(LiveScreen),
@@ -74,11 +80,29 @@ void main() {
         name: 'Barbell bench press',
         loadG: 62500,
         targetLoadG: 62500,
+        loadStepsG: [for (var g = 20000; g <= 300000; g += 2500) g],
         plateLine: 'Per side 20 + 1.25',
+        platesG: [20000, 1250],
       ),
     ),
   );
   testWidgets('rest', (t) => shot(t, 'rest', liveView(restLeftS: 75)));
+  testWidgets(
+    'rest, last seconds, on a bar',
+    (t) => shot(
+      t,
+      'rest_plates',
+      liveView(
+        name: 'Barbell bench press',
+        unit: LoadUnit.kg,
+        loadG: 112500,
+        targetLoadG: 112500,
+        restLeftS: 4,
+        plateLine: 'Per side 25 + 20 + 1.25',
+        platesG: [25000, 20000, 1250],
+      ),
+    ),
+  );
   // X1: rest used to be the Pull blue, so on a Pull day it looked like the
   // set screen it follows.
   testWidgets(
@@ -181,20 +205,22 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: gymTheme(),
-        home: Builder(
-          builder: (ctx) => LiveScreen(
-            view: liveView(),
-            onDone: () {},
-            onChangeOrder: () => showReorderSheet(
-              ctx,
-              listenable: ValueNotifier(0),
-              view: () => liveView(),
-              onMove: (_, _) {},
+        theme: gymAppTheme(),
+        home: LiveTheme(
+          child: Builder(
+            builder: (ctx) => LiveScreen(
+              view: liveView(),
+              onDone: () {},
+              onChangeOrder: () => showReorderSheet(
+                ctx,
+                listenable: ValueNotifier(0),
+                view: () => liveView(),
+                onMove: (_, _) {},
+              ),
+              onDoLater: () {},
+              onReorder: (_, _) {},
+              onFinish: () {},
             ),
-            onDoLater: () {},
-            onReorder: (_, _) {},
-            onFinish: () {},
           ),
         ),
       ),
@@ -223,7 +249,7 @@ void main() {
   Future<void> logShot(WidgetTester tester, String name, Widget sheet) async {
     phone(tester);
     final home = Scaffold(
-      backgroundColor: Ledger.bg,
+      backgroundColor: SupremeColors.bgPaper,
       body: Stack(
         children: [
           Positioned(
@@ -231,7 +257,7 @@ void main() {
             right: 0,
             bottom: 0,
             child: Material(
-              color: Lit.card,
+              color: SupremeColors.bgCard,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(28),
               ),
@@ -244,8 +270,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: gymTheme(),
-        home: home,
+        theme: gymAppTheme(),
+        home: LiveTheme(child: home),
       ),
     );
     await tester.pumpAndSettle();
@@ -324,7 +350,7 @@ void main() {
       t,
       'live_session_log_edit',
       Container(
-        color: Lit.card,
+        color: SupremeColors.bgCard,
         child: EditSetSheet(
           group: logView.groups.first,
           set: logView.groups.first.sets[2],

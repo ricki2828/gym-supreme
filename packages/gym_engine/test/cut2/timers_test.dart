@@ -227,6 +227,7 @@ void main() {
     });
 
     test('AMRAP done state keeps round 1', () {
+      expect(() => TimerBlock.amrap(capMs: 60000), returnsNormally);
       final b = TimerBlock.amrap(capMs: 60000, warnMs: 0);
       expect(b.stateAt(60000).phase, TimerPhase.done);
       expect(b.stateAt(60000).round, 1);

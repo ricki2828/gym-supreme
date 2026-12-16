@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/picker_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
-import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/fixtures.dart';
 
@@ -10,7 +10,7 @@ import '../screens/fixtures.dart';
 /// (gym-supreme-jam/png). The Linux CI runner is the reference renderer.
 Widget _app(Widget home) => MaterialApp(
   debugShowCheckedModeBanner: false,
-  theme: gymTheme(),
+  theme: gymAppTheme(),
   home: home,
 );
 

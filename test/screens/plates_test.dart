@@ -101,6 +101,16 @@ void main() {
       rig();
       final c = await start(true);
       expect(c.view()!.plateLine, 'Per side 20 + 1.25');
+      expect(c.view()!.platesG, [20000, 1250]);
+    });
+
+    test('the rest total is the running rest, and follows +15', () async {
+      rig();
+      final c = await start(true);
+      await c.done();
+      expect(c.view()!.restTotalS, 120);
+      await c.restDelta(15);
+      expect(c.view()!.restTotalS, 135);
     });
 
     test('flag on, his bar and pairs: the line comes from them', () async {
@@ -116,6 +126,7 @@ void main() {
       final line = c.view()!.plateLine!;
       expect(line, startsWith('Can’t make it exactly'));
       expect(line, contains('Nearest'));
+      expect(c.view()!.platesG, isNull);
     });
 
     test('+/- only ever lands on a load the bar makes', () async {

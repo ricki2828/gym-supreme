@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/view_models.dart';
+import '../theme/supreme_theme.dart';
 
-/// LIT type helpers: Saira Extra Condensed caps for display, Schibsted for
+/// LIT type helpers: Barlow Condensed caps for display, Plus Jakarta Sans for
 /// text. Sizes are the mockups' CSS px (412-wide frame), used as dp.
 abstract final class LitType {
   static TextStyle display(double size, [Color colour = Lit.ink]) => TextStyle(
@@ -30,17 +31,22 @@ abstract final class LitType {
   );
 
   /// Small caps label ("LIFT 1 OF 5 · SET 3 OF 4").
-  static TextStyle cap(double size, [Color colour = Lit.ink]) => TextStyle(
-    fontFamily: RunSoloType.ui,
-    fontSize: size,
-    fontWeight: FontWeight.w700,
-    letterSpacing: size * 0.08,
-    height: 1.2,
-    color: colour,
-  );
+  /// The mono label face shared with Run (spec v2.1 section 10), never under
+  /// 12 sp: smaller, its thin strokes fail the pixel contrast check.
+  static TextStyle cap(double size, [Color colour = Lit.ink]) {
+    final used = size < 12 ? 12.0 : size;
+    return TextStyle(
+      fontFamily: 'JetBrains Mono',
+      fontSize: used,
+      fontWeight: FontWeight.w500,
+      letterSpacing: used * 0.06,
+      height: 1.2,
+      color: colour,
+    );
+  }
 }
 
-/// The ink sheet at the foot of the picker (rounded top).
+/// The sheet at the foot of the picker (rounded top).
 class DarkSheet extends StatelessWidget {
   const DarkSheet({super.key, required this.child});
   final Widget child;
@@ -55,7 +61,9 @@ class DarkSheet extends StatelessWidget {
     ),
     decoration: const BoxDecoration(
       color: Ledger.card,
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(SupremeShapes.rLg),
+      ),
     ),
     child: child,
   );
@@ -185,7 +193,14 @@ class GymChip extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(name, style: LitType.body(12, fg, FontWeight.w700)),
+                  Flexible(
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: LitType.body(12, fg, FontWeight.w700),
+                    ),
+                  ),
                   if (onTap != null)
                     Icon(Icons.arrow_drop_down, size: 16, color: fg),
                 ],
@@ -379,9 +394,19 @@ class PlanList extends StatelessWidget {
                 handle,
               Expanded(child: text),
               const SizedBox(width: 8),
-              Text(
-                prescription(p).toUpperCase(),
-                style: LitType.display(22, fg),
+              // Capped so a long load wraps instead of squeezing the name.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+                ),
+                child: Text(
+                  // "EACH HAND" wraps as one phrase, never a lone "HAND".
+                  prescription(p)
+                      .toUpperCase()
+                      .replaceAll('EACH HAND', 'EACH\u00a0HAND'),
+                  textAlign: TextAlign.end,
+                  style: LitType.display(20, fg),
+                ),
               ),
             ],
           ),
@@ -417,11 +442,8 @@ class PlanList extends StatelessWidget {
       physics: maxHeight == null ? const NeverScrollableScrollPhysics() : null,
       buildDefaultDragHandles: false,
       onReorderItem: (from, to) => onReorder!(from, to),
-      proxyDecorator: (child, _, _) => Material(
-        color: dark ? Lit.card2 : Lit.ink,
-        elevation: 4,
-        child: child,
-      ),
+      proxyDecorator: (child, _, a) =>
+          liftProxy(context, child, a, color: dark ? Lit.card2 : Lit.ink),
       children: [for (var i = 0; i < items.length; i++) row(i)],
     );
     return capped(list);
@@ -438,4 +460,36 @@ class _HandleDrag extends ReorderableDragStartListener {
         delay: const Duration(milliseconds: 120),
         debugOwner: this,
       );
+}
+
+/// How lifted a row being dragged is [t] (0..1) into the pick-up: size 1 ->
+/// 1.02 and shadow 0 -> 8, easing out so there is no overshoot.
+double liftAmount(double t) => Curves.easeOutCubic.transform(t.clamp(0.0, 1.0));
+
+/// The row under the finger while reordering: it lifts (a slightly bigger
+/// size, a deeper shadow) as the others slide apart. With reduce motion it is
+/// simply lifted. [color] null leaves the row's own background showing.
+Widget liftProxy(
+  BuildContext context,
+  Widget child,
+  Animation<double> animation, {
+  Color? color,
+}) {
+  final still = MediaQuery.disableAnimationsOf(context);
+  return AnimatedBuilder(
+    animation: animation,
+    builder: (context, child) {
+      final t = still ? 1.0 : liftAmount(animation.value);
+      return Transform.scale(
+        scale: 1 + 0.02 * t,
+        child: Material(
+          key: const Key('lift.proxy'),
+          color: color ?? Colors.transparent,
+          elevation: 8 * t,
+          child: child,
+        ),
+      );
+    },
+    child: child,
+  );
 }

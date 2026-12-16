@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/supreme_theme.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:supreme_ui/supreme_ui.dart';
@@ -119,7 +120,7 @@ void main() {
     expect(find.textContaining('starting weight,'), findsNothing);
   });
 
-  testWidgets('rest and set are on the Ledger canvas, never a type colour', (
+  testWidgets('rest and set are on the paper canvas, never a type colour', (
     tester,
   ) async {
     phone(tester);
@@ -137,7 +138,7 @@ void main() {
             .backgroundColor;
         expect(Lit.sessionTypes, isNot(contains(bg)), reason: type.name);
         expect(bg, isNot(Lit.pb));
-        expect(bg, Ledger.bg, reason: '${type.name} rest=$rest');
+        expect(bg, SupremeColors.bgPaper, reason: '${type.name} rest=$rest');
       }
     }
   });

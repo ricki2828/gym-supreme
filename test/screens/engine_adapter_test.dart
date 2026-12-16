@@ -45,6 +45,7 @@ void main() {
     );
     var v = liveViewOf(s, nowMs: now, steps: steps)!;
     expect(v.coldStart, isTrue);
+    expect(v.loadStepsG, steps.loadsG);
     expect(v.canLoadUp, isTrue);
     expect(v.canLoadDown, isFalse);
     s = eng.Session.retarget(s, s.currentSet!.setId, loadG: steps.next(null));

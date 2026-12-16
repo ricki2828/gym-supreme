@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:supreme_ui/supreme_ui.dart';
 
 import '../widgets/lit_widgets.dart';
 import 'live_screen.dart' show askNumber;
 import 'view_models.dart';
+import '../theme/supreme_theme.dart';
+import '../theme/supreme_widgets.dart';
 
 /// One loaded kit item's weights at a gym, for the gym setup list.
 class WeightRow {
@@ -100,15 +101,16 @@ class _WeightListScreenState extends State<WeightListScreen> {
       unit: _unit,
       decimals: true,
     );
-    if (v == null || v <= 0) return;
-    setState(() => _w.add((v * 1000).round()));
+    final g = v == null ? 0 : (v * 1000).round();
+    if (g <= 0) return;
+    setState(() => _w.add(g));
   }
 
   Future<void> _fill() async {
     final from = await askNumber(
       context,
       title: 'From',
-      unit: 'kg',
+      unit: _unit,
       decimals: true,
       initial: widget.row.perHand ? 2 : 5,
     );
@@ -116,7 +118,7 @@ class _WeightListScreenState extends State<WeightListScreen> {
     final to = await askNumber(
       context,
       title: 'To',
-      unit: 'kg',
+      unit: _unit,
       decimals: true,
       initial: widget.row.perHand ? 24 : 100,
     );
@@ -124,7 +126,7 @@ class _WeightListScreenState extends State<WeightListScreen> {
     final step = await askNumber(
       context,
       title: 'Step',
-      unit: 'kg',
+      unit: _unit,
       decimals: true,
       initial: widget.row.perHand ? 2 : 5,
       max: 50,
@@ -154,10 +156,8 @@ class _WeightListScreenState extends State<WeightListScreen> {
   Widget build(BuildContext context) {
     final sorted = _w.toList()..sort();
     return Scaffold(
-      backgroundColor: Lit.ground,
+      backgroundColor: SupremeColors.bgPaper,
       appBar: AppBar(
-        backgroundColor: Lit.ground,
-        foregroundColor: Lit.ink,
         title: Text(widget.row.name.toUpperCase(), style: LitType.display(30)),
       ),
       body: SafeArea(
@@ -172,20 +172,24 @@ class _WeightListScreenState extends State<WeightListScreen> {
                         ? 'The pairs on the rack. Tap one to drop it.'
                         : 'The weights it really has (pin steps). Tap one to '
                               'drop it.',
-                    style: LitType.body(15, Lit.inkSecondary),
+                    style: LitType.body(15, SupremeColors.ink600),
                   ),
                   if (widget.row.fromDefaults) ...[
                     const SizedBox(height: 6),
                     Text(
                       'These are the app\'s guesses until you set yours.',
-                      style: LitType.body(14, Lit.inkQuiet, FontWeight.w600),
+                      style: LitType.body(
+                        14,
+                        SupremeColors.ink600,
+                        FontWeight.w600,
+                      ),
                     ),
                   ],
                   const SizedBox(height: 14),
                   if (sorted.isEmpty)
                     Text(
                       'None yet. Add weights or fill a range.',
-                      style: LitType.body(15, Lit.ink),
+                      style: LitType.body(15, SupremeColors.ink900),
                     ),
                   Wrap(
                     spacing: 8,
@@ -199,8 +203,10 @@ class _WeightListScreenState extends State<WeightListScreen> {
                           excludeSemantics: true,
                           onTap: () => _remove(g),
                           child: Material(
-                            color: Lit.card2,
-                            shape: const StadiumBorder(),
+                            color: SupremeColors.bgCard,
+                            shape: const StadiumBorder(
+                              side: BorderSide(color: SupremeColors.line200),
+                            ),
                             child: InkWell(
                               onTap: () => _remove(g),
                               customBorder: const StadiumBorder(),
@@ -209,7 +215,6 @@ class _WeightListScreenState extends State<WeightListScreen> {
                                   minHeight: 48,
                                   minWidth: 64,
                                 ),
-                                alignment: Alignment.center,
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 14,
                                 ),
@@ -217,9 +222,18 @@ class _WeightListScreenState extends State<WeightListScreen> {
                                   color: Colors.transparent,
                                   shape: StadiumBorder(),
                                 ),
-                                child: Text(
-                                  kg(g),
-                                  style: LitType.display(26, Lit.ink),
+                                // Not Container.alignment: that fills
+                                // the Wrap's whole row.
+                                child: Center(
+                                  widthFactor: 1,
+                                  heightFactor: 1,
+                                  child: Text(
+                                    kg(g),
+                                    style: LitType.display(
+                                      26,
+                                      SupremeColors.ink900,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -261,8 +275,9 @@ class _WeightListScreenState extends State<WeightListScreen> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
               child: BigButton(
                 label: 'SAVE · ${sorted.length}',
-                colour: Lit.ink,
-                ink: Ledger.bg,
+                colour: SupremeColors.ink900,
+                ink: SupremeColors.bgCard,
+                radius: SupremeShapes.rPill,
                 height: 60,
                 fontSize: 32,
                 onTap: sorted.isEmpty
@@ -278,10 +293,7 @@ class _WeightListScreenState extends State<WeightListScreen> {
   }
 
   static final ButtonStyle _outline = OutlinedButton.styleFrom(
-    foregroundColor: Lit.ink,
     minimumSize: const Size.fromHeight(52),
-    side: const BorderSide(color: Lit.ink, width: 2),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
   );
 }
 
@@ -355,12 +367,8 @@ class _PlatePairsScreenState extends State<PlatePairsScreen> {
   Widget build(BuildContext context) {
     final total = _list.length;
     return Scaffold(
-      backgroundColor: Lit.ground,
-      appBar: AppBar(
-        backgroundColor: Lit.ground,
-        foregroundColor: Lit.ink,
-        title: Text('PLATES', style: LitType.display(30)),
-      ),
+      backgroundColor: SupremeColors.bgPaper,
+      appBar: AppBar(title: Text('PLATES', style: LitType.display(30))),
       body: SafeArea(
         child: Column(
           children: [
@@ -371,7 +379,7 @@ class _PlatePairsScreenState extends State<PlatePairsScreen> {
                   Text(
                     'How many pairs of each plate the rack has. Barbell loads '
                     'only use what you set.',
-                    style: LitType.body(15, Lit.inkSecondary),
+                    style: LitType.body(15, SupremeColors.ink600),
                   ),
                   const SizedBox(height: 10),
                   for (final s in _sizes)
@@ -388,8 +396,9 @@ class _PlatePairsScreenState extends State<PlatePairsScreen> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
               child: BigButton(
                 label: total == 0 ? 'SAVE · STANDARD' : 'SAVE · $total PAIRS',
-                colour: Lit.ink,
-                ink: Ledger.bg,
+                colour: SupremeColors.ink900,
+                ink: SupremeColors.bgCard,
+                radius: SupremeShapes.rPill,
                 height: 60,
                 fontSize: 32,
                 onTap: () => Navigator.of(context).pop(_list),
@@ -422,15 +431,15 @@ class _PairRow extends StatelessWidget {
     final name = '${kg(size)} kg';
     return Container(
       constraints: const BoxConstraints(minHeight: 56),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Lit.hair)),
-      ),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(left: 16, right: 4),
+      decoration: supremeCard(),
       child: Row(
         children: [
           Expanded(
             child: Text(
               name,
-              style: LitType.body(18, Lit.ink, FontWeight.w700),
+              style: LitType.body(18, SupremeColors.ink900, FontWeight.w700),
             ),
           ),
           IconButton(
@@ -442,7 +451,7 @@ class _PairRow extends StatelessWidget {
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           ),
           SizedBox(
-            width: 36,
+            width: 44,
             child: Text(
               '$pairs',
               key: Key('plates.count.$size'),

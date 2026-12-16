@@ -13,6 +13,9 @@
 # - Voice (0.5, flag `voice`): with `voice` in GS_FEATURES exactly android.permission.RECORD_AUDIO is
 #   added to the allowlist and required; without it, it is forbidden like any other extra (no
 #   microphone permission may ever ship in a flag-off build). Never INTERNET: speech is on the phone.
+# - Sentence box (flag `coach_nl`): with `coach_nl` NAMED in GS_FEATURES (`all` does not count: it is
+#   opt-in, like Gradle's nlManifest) exactly android.permission.INTERNET is added to the allowlist and
+#   required; without it, INTERNET is forbidden like any other extra. Only this feature talks to a server.
 # Usage: GS_FEATURES=... tools/check_manifest_permissions.sh <apk> <build-tools-dir> <package>
 set -euo pipefail
 APK="${1:?apk}"; BT="${2:?build-tools dir}"; PKG="${3:?package}"
@@ -28,6 +31,13 @@ android.permission.WAKE_LOCK"
 flag_on() {
   local raw="${GS_FEATURES:-}" x
   [ "$raw" = "all" ] && return 0
+  IFS=',' read -ra xs <<< "$raw"
+  for x in "${xs[@]}"; do x="${x#"${x%%[![:space:]]*}"}"; x="${x%"${x##*[![:space:]]}"}"; [ "$x" = "$1" ] && return 0; done
+  return 1
+}
+# Opt-in flags: only when named, never through `all` (same rule as Features.coach / Gradle nlManifest).
+flag_named() {
+  local raw="${GS_FEATURES:-}" x
   IFS=',' read -ra xs <<< "$raw"
   for x in "${xs[@]}"; do x="${x#"${x%%[![:space:]]*}"}"; x="${x%"${x##*[![:space:]]}"}"; [ "$x" = "$1" ] && return 0; done
   return 1
@@ -48,6 +58,13 @@ android.permission.RECORD_AUDIO"
   echo "voice flag on: RECORD_AUDIO required"
 else
   echo "voice flag off: no microphone permission allowed"
+fi
+if flag_named coach_nl; then
+  allowed="$allowed
+android.permission.INTERNET"
+  echo "coach_nl flag on: INTERNET required"
+else
+  echo "coach_nl flag off: no INTERNET allowed"
 fi
 # Allowed but not required: androidx.core adds it when a dependency registers receivers.
 optional="$PKG.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
@@ -90,4 +107,11 @@ scan = [b for b in blocks if b.startswith("uses-permission") and "android.permis
 ok = len(scan) == 1 and re.search(r"usesPermissionFlags\([^)]*\)=(65536|0x0*10000)\b", scan[0])
 print("\n".join(scan) or "no BLUETOOTH_SCAN element")
 sys.exit(0 if ok else "::error::BLUETOOTH_SCAN lacks usesPermissionFlags=neverForLocation (0x10000)")'
+# B-01: the CI self-test alias is exported, so it must stay guarded by a permission apps cannot hold.
+printf '%s\n' "$xml" | python3 -c '
+import re, sys
+blocks = re.split(r"\n\s*E: ", sys.stdin.read())
+alias = [b for b in blocks if b.startswith("activity-alias") and "\"app.gymsupreme.SelfTest\"" in b]
+ok = len(alias) == 1 and re.search(r":permission\([^)]*\)=\"android\.permission\.DUMP\"", alias[0])
+sys.exit(0 if ok else "::error::the .SelfTest alias is missing or not guarded by android.permission.DUMP")'
 echo "permission gate ok"

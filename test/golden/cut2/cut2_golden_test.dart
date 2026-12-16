@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/supreme_theme.dart';
 import 'package:gym_engine/cut2.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/cut2/rotation_screen.dart';
 import 'package:gym_supreme/screens/cut2/timer_picker_screen.dart';
 import 'package:gym_supreme/widgets/cut2/ghost_lines.dart';
@@ -32,7 +34,7 @@ Future<void> shot(
   await tester.pumpWidget(
     MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: gymTheme(),
+      theme: gymAppTheme(),
       home: home,
     ),
   );
@@ -67,7 +69,7 @@ Widget panels() {
   );
   // The live set screen is the Ledger canvas; panels are cards on it.
   return Scaffold(
-    backgroundColor: Ledger.bg,
+    backgroundColor: SupremeColors.bgPaper,
     body: SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(20),
@@ -92,7 +94,7 @@ Widget ghosts() => Scaffold(
         children: [
           // Ghost lines sit inside the set screen's gym hero tile.
           Container(
-            color: Ledger.hero,
+            color: SupremeColors.gymSoft,
             padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -168,7 +170,7 @@ Widget ghosts() => Scaffold(
 void main() {
   testWidgets(
     'timer panels',
-    (t) => shot(t, 'timer_panels', panels(), settle: false),
+    (t) => shot(t, 'timer_panels', LiveTheme(child: panels()), settle: false),
   );
 
   testWidgets(
@@ -200,5 +202,8 @@ void main() {
     ),
   );
 
-  testWidgets('ghost lines', (t) => shot(t, 'ghost_lines', ghosts()));
+  testWidgets(
+    'ghost lines',
+    (t) => shot(t, 'ghost_lines', LiveTheme(child: ghosts())),
+  );
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/widgets/cut2/rotation_hero.dart';
 import 'package:supreme_ui/supreme_ui.dart';
@@ -84,12 +85,10 @@ void main() {
               dayLine: 'ROTATION · DAY 1 OF 3',
               muscleLine: muscles,
               plan: plan,
-              gymName: 'Condo gym',
               alternatives: alternatives,
               onStart: () {},
               onAlternative: (_) {},
               onPickMuscles: () {},
-              onGymTap: () {},
               onRotation: () {},
               minutes: shaped ? 45 : null,
               onMinutes: shaped ? (_) {} : null,
@@ -108,7 +107,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: gymTheme(),
+        theme: gymAppTheme(),
         home: home,
       ),
     );

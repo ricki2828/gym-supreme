@@ -374,6 +374,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Progress'));
       await tester.pumpAndSettle();
+      // The lifts sit under the body map.
+      await tester.scrollUntilVisible(
+        find.byKey(Key('progress.lift.$bench')),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(Key('progress.lift.$bench')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('lift.page')), findsOneWidget);

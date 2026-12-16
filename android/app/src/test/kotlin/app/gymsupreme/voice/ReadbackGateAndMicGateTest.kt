@@ -90,6 +90,22 @@ class ReadbackGateAndMicGateTest {
     }
 
     @Test
+    fun `a request still open is pending, not blocked`() {
+        assertEquals(MicPermissionGate.Action.PENDING, decide(askedBefore = true, requestOpen = true))
+    }
+
+    @Test
+    fun `only an explicit refusal is remembered`() {
+        fun after(before: Boolean = false, granted: Boolean = false, cancelled: Boolean = false, rationale: Boolean = false) =
+            MicPermissionGate.deniedAfter(before, granted, cancelled, rationale)
+        assertEquals("Don't allow", true, after(rationale = true))
+        assertEquals("second Don't allow: no rationale any more", true, after(before = true))
+        assertEquals("dialog dismissed on the first ask", false, after())
+        assertEquals("interrupted", false, after(cancelled = true))
+        assertEquals("a grant, one-time included, clears it", false, after(before = true, granted = true))
+    }
+
+    @Test
     fun `a request already open fails already_pending`() {
         assertEquals(MicPermissionGate.Action.PENDING, decide(requestOpen = true))
     }

@@ -68,7 +68,7 @@ wait_for() { # wait_for <grep -E pattern> <seconds>: prints the newest matching 
 }
 # e2e helpers (lib/app/e2e_driver.dart), used by the ask check and the e2e flows below.
 e2e_lines() { timeout 30 adb logcat -d -s flutter:I | sed -n 's/.*GymSupreme\/e2e //p' | grep -F "\"nonce\":\"$NONCE\"" || true; }
-e2e_cmd() { NONCE="$1-$RANDOM$RANDOM"; adb shell am start -W -n "$PKG/app.gymsupreme.MainActivity" --es gym_e2e "$1:$NONCE" > /dev/null; }
+e2e_cmd() { NONCE="$1-$RANDOM$RANDOM"; adb shell am start -W -n "$PKG/app.gymsupreme.SelfTest" --es gym_e2e "$1:$NONCE" > /dev/null; }
 e2e_field() { sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\1/p" | head -1; }
 e2e_wait() { # e2e_wait <step> <seconds>: fails fast on an error or refused step
   local i
@@ -112,7 +112,7 @@ fi
 ask_lines | sed 's/^/ask: /'
 
 if [ "$sdk" -ge 33 ]; then adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS; fi
-adb shell am start -W -n "$PKG/app.gymsupreme.MainActivity" --ez gym_selftest true > /dev/null
+adb shell am start -W -n "$PKG/app.gymsupreme.SelfTest" --ez gym_selftest true > /dev/null
 started="$(wait_for '"event":"service_started".*"mode":"selftest"' 30)" || {
   echo "S5: no service_started line within 30 s" >&2; svc_lines | tail -n 20 >&2; timeout 60 adb logcat -d | tail -n 100 >&2; exit 1; }
 echo "S5 start: $started"
@@ -134,7 +134,13 @@ fatal_check "$PKG" service
 # Session path (phase-1 exit: rest alert covered, crash-safe resume). A schema-v1 snapshot goes
 # through LiveSession as Dart sends it: journal line, service start, 3 s rest, alert. Then the
 # process is killed and relaunched: the journal must be found. Then finish + delete.
-session_step() { adb shell am start -W -n "$PKG/app.gymsupreme.MainActivity" --es gym_selftest_session "$1" > /dev/null; }
+session_step() { adb shell am start -W -n "$PKG/app.gymsupreme.SelfTest" --es gym_selftest_session "$1" > /dev/null; }
+# B-01: the exported MainActivity must ignore the extras; only the DUMP-guarded alias takes them.
+adb shell am start -W -n "$PKG/app.gymsupreme.MainActivity" --es gym_selftest_session start > /dev/null
+sleep 5
+if svc_lines | grep -q '"event":"selftest_session"'; then
+  echo "::error::B-01: MainActivity acted on a self-test extra" >&2; exit 1
+fi
 session_step start
 s_start="$(wait_for '"event":"selftest_session".*"step":"start".*"ok":true' 30)" || {
   echo "session: start refused" >&2; svc_lines | grep -E 'selftest_session|session_|journal' | tail -n 10 >&2; exit 1; }

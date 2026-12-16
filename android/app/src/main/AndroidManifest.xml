@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- Plan 7 and R1. No INTERNET, no location: CI fails the dogfood build if its merged manifest
-         gains any of them (tools/check_manifest_permissions.sh). Health Connect WRITE_EXERCISE and READ_WEIGHT
+    <!-- Plan 7 and R1. No INTERNET (except src/nl, flag `coach_nl`), no location: CI fails the dogfood
+         build if its merged manifest gains any of them (tools/check_manifest_permissions.sh). Health Connect WRITE_EXERCISE and READ_WEIGHT
          only from src/health/AndroidManifest.xml, merged into dogfood builds with the `health`
          flag (0.3 H1); the gate requires it then and forbids it otherwise. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -43,6 +43,19 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- The only door for the CI extras (gym_selftest*, gym_e2e): DUMP is held by adb shell
+             and the system; an installed app cannot get it without an adb grant (core/guard/SelfTestGate). -->
+        <activity-alias
+            android:name=".SelfTest"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <!-- FlutterActivity reads its meta-data from the component it was started as. -->
+            <meta-data
+              android:name="io.flutter.embedding.android.NormalTheme"
+              android:resource="@style/NormalTheme"
+              />
+        </activity-alias>
         <!-- Live workout service (plan 6.2, R1): specialUse at start, connectedDevice added once a
              strap is linked. Started only from the visible activity; actions are broadcasts. -->
         <service

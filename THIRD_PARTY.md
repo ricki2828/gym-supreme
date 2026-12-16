@@ -1,6 +1,6 @@
 # Third-party material
 
-- Fonts in `assets/fonts`: Saira Extra Condensed and Schibsted Grotesk, SIL Open Font License 1.1.
+- Fonts in `assets/fonts`: Barlow Condensed, Plus Jakarta Sans and JetBrains Mono, SIL Open Font License 1.1.
   Licence texts: `assets/fonts/OFL-*.txt`.
 - Exercise data (lane C): `yuhonas/free-exercise-db`, https://github.com/yuhonas/free-exercise-db, Unlicense (public domain).
   Only data fields are used (names, muscles, force, mechanic, level), trimmed copy at `tools/data/free-exercise-db.trim.json`.
@@ -30,4 +30,7 @@
   > OTHER DEALINGS IN THE SOFTWARE.
   >
   > For more information, please refer to <https://unlicense.org>
-
+- Sentence box (flag `coach_nl`, opt-in): sends the typed sentence, gym names and the app's block and equipment lists to the
+  Gym Supreme coach service (`POST /v1/gym/edit`), which uses an AI model provider to read it. No workout,
+  date, weight or body data is sent. Provider and its terms: to be filled in by the server lane
+  (placeholder, unverified). Off until the user taps Allow.

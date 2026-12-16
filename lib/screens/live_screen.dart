@@ -2,29 +2,39 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../widgets/dumbbell_slider.dart';
 import '../widgets/ledger/ledger_widgets.dart';
 import '../widgets/lit_widgets.dart';
+import '../widgets/roll_text.dart';
+import '../widgets/plate_sleeve.dart';
+import '../widgets/rest_drain.dart';
 import 'view_models.dart';
+import '../theme/supreme_theme.dart';
 
 /// Ledger text for the live screens (spec section 2): display numerals are
-/// Saira with tabular figures; body and kickers are Schibsted with no tnum.
-TextStyle _num(double size, [Color colour = Ledger.text]) =>
+/// Barlow with tabular figures; body and kickers are Jakarta with no tnum.
+TextStyle _num(double size, [Color colour = SupremeColors.ink900]) =>
     LedgerType.displayXL(colour).copyWith(fontSize: size);
 
 TextStyle _body(
   double size, [
-  Color colour = Ledger.text,
+  Color colour = SupremeColors.ink900,
   FontWeight weight = FontWeight.w400,
 ]) =>
     LedgerType.bodyText(colour)
         .copyWith(fontSize: size, fontWeight: weight, height: 1.35);
 
-TextStyle _cap(double size, [Color colour = Ledger.text3]) =>
+TextStyle _cap(double size, [Color colour = SupremeColors.ink600]) =>
     LedgerType.kicker(colour).copyWith(fontSize: size);
 
-/// The gym hero tile: blush, 24 px radius. One per live screen. [pad] is 22
+/// [_cap] for a running clock: equal-width digits so it does not jitter.
+TextStyle _clock(double size, [Color colour = SupremeColors.ink600]) =>
+    _cap(size, colour).copyWith(fontFeatures: RunSoloType.tabular);
+
+/// The gym hero tile: the gym wash with a faint edge, 28 px radius. One per live screen. [pad] is 22
 /// (spec) except where a short phone needs the room back.
 class _Hero extends StatelessWidget {
   const _Hero({required this.child, this.pad = LedgerSpace.heroPad});
@@ -34,10 +44,11 @@ class _Hero extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: LedgerSpace.cardGap),
     child: Material(
-      color: Ledger.hero,
+      color: SupremeColors.gymSoft,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(LedgerRadius.hero),
+        borderRadius: BorderRadius.circular(SupremeShapes.rLg),
+        side: BorderSide(color: SupremeColors.gym.withValues(alpha: 0.18)),
       ),
       child: Padding(padding: EdgeInsets.all(pad), child: child),
     ),
@@ -65,8 +76,8 @@ class _EachHand extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
           decoration: BoxDecoration(
-            color: Ledger.heroInk,
-            borderRadius: BorderRadius.circular(LedgerRadius.chip),
+            color: SupremeColors.ink900,
+            borderRadius: BorderRadius.circular(SupremeShapes.rSm),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -75,13 +86,21 @@ class _EachHand extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.fitness_center, size: 14, color: Ledger.hero),
-                    Icon(Icons.fitness_center, size: 14, color: Ledger.hero),
+                    Icon(
+                      Icons.fitness_center,
+                      size: 14,
+                      color: SupremeColors.gymSoft,
+                    ),
+                    Icon(
+                      Icons.fitness_center,
+                      size: 14,
+                      color: SupremeColors.gymSoft,
+                    ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              Text('EACH HAND', style: _cap(12, Ledger.hero)),
+              Text('EACH HAND', style: _cap(12, SupremeColors.gymSoft)),
             ],
           ),
         ),
@@ -91,7 +110,7 @@ class _EachHand extends StatelessWidget {
             'Weight of one dumbbell · ${kg(g * 2)} kg both hands together',
             key: const Key('live.both_hands'),
             textAlign: TextAlign.center,
-            style: _body(13, Ledger.heroInkMuted, FontWeight.w600),
+            style: _body(13, SupremeColors.ink600, FontWeight.w600),
           ),
         ],
       ],
@@ -119,7 +138,10 @@ class _TypeKicker extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Flexible(
-            child: Text(t.label.toUpperCase(), style: _cap(12, Ledger.text2)),
+            child: Text(
+              t.label.toUpperCase(),
+              style: _cap(12, SupremeColors.ink600),
+            ),
           ),
         ],
       ),
@@ -156,6 +178,8 @@ class LiveView {
     this.canLoadUp = true,
     this.canLoadDown = true,
     this.restLeftS,
+    this.restTotalS,
+    this.platesG,
     this.paused = false,
     this.allDone = false,
     this.timerBlock = false,
@@ -168,7 +192,12 @@ class LiveView {
     this.volumeKg = 0,
     this.leftSets = 0,
     this.plateLine,
+    this.loadStepsG = const [],
   });
+
+  /// The gym's loads for this lift in grams, ascending: what - / + walk, and
+  /// the stops of the dumbbell slider. Empty: no slider.
+  final List<int> loadStepsG;
 
   /// Per-side plates for the current barbell load ("Per side 20 + 1.25"), or
   /// null: not a barbell lift, or plate math is off (0.3 P1).
@@ -223,6 +252,14 @@ class LiveView {
 
   /// Seconds left in the running rest; null = not resting.
   final int? restLeftS;
+
+  /// The running rest's whole length, seconds (±15 moves it): what the
+  /// draining bar is a share of. Null when not resting.
+  final int? restTotalS;
+
+  /// The plates [plateLine] names, one side, heaviest first (empty = bare
+  /// bar). Null when there is no exact load to draw.
+  final List<int>? platesG;
   final int elapsedS;
   final bool paused;
 
@@ -312,6 +349,7 @@ class LiveScreen extends StatelessWidget {
     this.onTypeReps,
     this.onTypeLoad,
     this.onDone,
+    this.onSlideLoad,
     this.onSkipSet,
     this.onRestDelta,
     this.onRestPlanDelta,
@@ -332,6 +370,10 @@ class LiveScreen extends StatelessWidget {
     this.setExtra,
     this.actions = const [],
     this.restPlanner,
+    this.restStats,
+    this.restStatsFull,
+    this.restStatsOpen = false,
+    this.onRestStatsOpen,
     this.zones = false,
     this.onAddTimer,
     this.voiceButton,
@@ -343,6 +385,15 @@ class LiveScreen extends StatelessWidget {
   /// ([RestPlanner]). When set, the rest screen is the planner layout; null
   /// keeps the classic one.
   final Widget? restPlanner;
+
+  /// Features.restStats: the trend card on the rest screen, above NEXT.
+  final Widget? restStats;
+
+  /// The full-screen stats of the planner rest screen; non-null shows the
+  /// PLAN | STATS switch. [restStatsOpen] picks the side.
+  final Widget? restStatsFull;
+  final bool restStatsOpen;
+  final ValueChanged<bool>? onRestStatsOpen;
 
   /// F4 (Features.zones): the set screen as clear one-job zones (top bar,
   /// stage, NEXT strip). False keeps the classic layout.
@@ -376,7 +427,12 @@ class LiveScreen extends StatelessWidget {
 
   /// A typed load in grams (any value, on the gym's list or not).
   final void Function(int grams, String? setId)? onTypeLoad;
-  final VoidCallback? onDone;
+
+  /// May answer a `Future<bool>`: false when the log was refused (no burst).
+  final FutureOr<void> Function()? onDone;
+
+  /// The slider's weight for the set [setId], in grams.
+  final Future<void> Function(int grams, String? setId)? onSlideLoad;
   final VoidCallback? onSkipSet;
 
   /// ±15 s on the planned or running rest.
@@ -511,17 +567,17 @@ class LiveScreen extends StatelessWidget {
         key: const Key('live.finish'),
         onPressed: onFinish == null ? null : () => _confirmFinish(context),
         style: OutlinedButton.styleFrom(
-          foregroundColor: Ledger.text,
-          backgroundColor: Ledger.card2,
+          foregroundColor: SupremeColors.ink900,
+          backgroundColor: SupremeColors.bgStone,
           minimumSize: const Size.fromHeight(LedgerSpace.secondaryButtonMin),
           side: BorderSide.none,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(LedgerRadius.button),
+            borderRadius: BorderRadius.circular(SupremeShapes.rPill),
           ),
         ),
         child: Text(
           'Finish workout',
-          style: _body(17, Ledger.text, FontWeight.w700),
+          style: _body(17, SupremeColors.ink900, FontWeight.w700),
         ),
       ),
     ),
@@ -574,6 +630,10 @@ class LiveScreen extends StatelessWidget {
         onChangeOrder: onChangeOrder,
         onUndo: onUndo,
         planner: restPlanner,
+        stats: restStats,
+        statsFull: restStatsFull,
+        statsOpen: restStatsOpen,
+        onStatsOpen: onRestStatsOpen,
         // Edit the next set while resting (X1): the current set is the next
         // one, so the same steppers apply. Not for a timer block.
         nextEdit: view.timerBlock || (onReps == null && onLoad == null)
@@ -583,8 +643,8 @@ class LiveScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   _repsStepper(
                     context,
-                    ink: Ledger.text,
-                    bg: Ledger.card,
+                    ink: SupremeColors.ink900,
+                    bg: SupremeColors.bgCard,
                     size: 56,
                   ),
                   if (view.unit == LoadUnit.kg ||
@@ -592,8 +652,8 @@ class LiveScreen extends StatelessWidget {
                     const SizedBox(height: 6),
                     _loadStepper(
                       context,
-                      ink: Ledger.text,
-                      bg: Ledger.card,
+                      ink: SupremeColors.ink900,
+                      bg: SupremeColors.bgCard,
                       size: 56,
                     ),
                   ],
@@ -603,7 +663,7 @@ class LiveScreen extends StatelessWidget {
       );
     }
     if (zones) return _zonesSet(context);
-    const ink = Ledger.text;
+    const ink = SupremeColors.ink900;
     final side = ledgerSide(context);
     final loaded = view.unit == LoadUnit.kg || view.unit == LoadUnit.kgEach;
     // Hand the set to the timer panel only when one is given: a block opened
@@ -615,9 +675,11 @@ class LiveScreen extends StatelessWidget {
         : view.coldStart
         ? 'First time here. Pick a starting weight; '
               'the app remembers it.'
-        : (view.lastTime ?? 'No history at this gym yet.');
+        : (view.lastTime ?? 'No history for this lift at this gym yet.');
+    final slider = blockUi ? null : _loadSlider();
+    final beside = _sliderBesideStepper(context);
     return Scaffold(
-      backgroundColor: Ledger.bg,
+      backgroundColor: SupremeColors.bgPaper,
       bottomNavigationBar: _finishBar(context),
       body: SafeArea(
         bottom: false,
@@ -626,7 +688,7 @@ class LiveScreen extends StatelessWidget {
           children: [
             _Header(
               view: view,
-              ink: Ledger.text2,
+              ink: SupremeColors.ink600,
               onPause: onPause,
               onOpenLog: onOpenLog,
             ),
@@ -635,7 +697,7 @@ class LiveScreen extends StatelessWidget {
             // on the right edge that collided with the content).
             _SetRail(
               rail: view.rail,
-              accent: view.type?.colour ?? Ledger.text,
+              accent: view.type?.colour ?? SupremeColors.ink900,
               onTap: onOpenLog,
               label: _logLabel(view),
             ),
@@ -657,16 +719,16 @@ class LiveScreen extends StatelessWidget {
                   children: [
                     _repsStepper(
                       context,
-                      ink: Ledger.heroInk,
-                      bg: Ledger.hero,
+                      ink: SupremeColors.ink900,
+                      bg: SupremeColors.gymSoft,
                       size: 64,
                     ),
                     if (loaded) ...[
                       const SizedBox(height: 8),
                       _loadStepper(
                         context,
-                        ink: Ledger.heroInk,
-                        bg: Ledger.hero,
+                        ink: SupremeColors.ink900,
+                        bg: SupremeColors.gymSoft,
                         size: 84,
                       ),
                       if (view.unit == LoadUnit.kgEach) ...[
@@ -680,37 +742,44 @@ class LiveScreen extends StatelessWidget {
                       ],
                       if (view.plateLine != null) ...[
                         const SizedBox(height: 6),
-                        Text(
-                          view.plateLine!,
-                          key: const Key('live.plates'),
-                          style: _body(16, Ledger.heroInk, FontWeight.w800),
+                        PlateLine(
+                          text: view.plateLine!,
+                          platesG: view.platesG,
+                          textKey: const Key('live.plates'),
+                          style: _body(
+                            16,
+                            SupremeColors.ink900,
+                            FontWeight.w800,
+                          ),
                         ),
                       ],
+                      if (beside) ?slider,
                     ],
                     const SizedBox(height: 10),
                     Text(
                       lastLine,
-                      style: _body(15, Ledger.heroInkMuted, FontWeight.w600),
+                      style: _body(15, SupremeColors.ink600, FontWeight.w600),
                     ),
                     ?setExtra,
                     const SizedBox(height: 14),
                     _withVoice(
                       context,
                       96,
-                      BigButton(
-                        label: 'DONE',
-                        sub: _doneSub(),
-                        colour: Ledger.heroInk,
-                        ink: Ledger.hero,
-                        subColour: Ledger.hero,
-                        height: 96,
-                        fontSize: 64,
-                        radius: LedgerRadius.button,
-                        onTap: view.coldStart && view.loadG == null
-                            ? null
-                            : onDone,
+                      Builder(
+                        builder: (button) => BigButton(
+                          label: 'DONE',
+                          sub: _doneSub(),
+                          colour: SupremeColors.ink900,
+                          ink: SupremeColors.gymSoft,
+                          subColour: SupremeColors.gymSoft,
+                          height: 96,
+                          fontSize: 64,
+                          radius: SupremeShapes.rLg,
+                          onTap: _doneTap(button),
+                        ),
                       ),
                     ),
+                    if (!beside) ?slider,
                   ],
                 ),
               ),
@@ -733,7 +802,7 @@ class LiveScreen extends StatelessWidget {
               ),
             ],
             _SetLinks(
-              ink: Ledger.text2,
+              ink: SupremeColors.ink600,
               undoLabel: view.undoLabel,
               onUndo: onUndo,
               onSwap: view.canSwap ? onSwap : null,
@@ -757,7 +826,7 @@ class LiveScreen extends StatelessWidget {
                   dark: true,
                   onReorder: onReorder,
                   onMoveItem: onMoveItem,
-                  ruleColour: Ledger.divider,
+                  ruleColour: SupremeColors.line200,
                 ),
               ),
             ],
@@ -838,6 +907,58 @@ class LiveScreen extends StatelessWidget {
           },
   );
 
+  /// The dumbbell slider for the current set, wherever the weight stepper is;
+  /// null with fewer than two weights to slide between.
+  Widget? _loadSlider() {
+    final loaded = view.unit == LoadUnit.kg || view.unit == LoadUnit.kgEach;
+    final slide = onSlideLoad;
+    if (!loaded || onLoad == null || slide == null) return null;
+    if (view.loadStepsG.length < 2) return null;
+    final each = view.unit == LoadUnit.kgEach ? ' each hand' : '';
+    return LoadSlider(
+      // A new set starts a new slider: a drag never carries over.
+      key: ValueKey('slider ${view.setId} ${view.exerciseName}'),
+      loadsG: view.loadStepsG,
+      loadG: view.loadG,
+      label: (g) => '${kg(g)} kg',
+      spoken: (g) => '${kg(g)} kilograms$each',
+      onPick: (g) => slide(g, view.setId),
+    );
+  }
+
+  /// A tall phone has room for the slider under the stepper. On a short one
+  /// or with big text it goes under DONE, so DONE stays where it was.
+  static bool _sliderBesideStepper(BuildContext context) =>
+      MediaQuery.sizeOf(context).height -
+              MediaQuery.paddingOf(context).vertical >=
+          740 &&
+      MediaQuery.textScalerOf(context).scale(10) <= 11.5;
+
+  /// DONE, then the chalk burst: the set is logged before anything is drawn.
+  VoidCallback? _doneTap(BuildContext button) {
+    final done = onDone;
+    final loaded = view.unit == LoadUnit.kg || view.unit == LoadUnit.kgEach;
+    final g = view.loadG;
+    if (done == null ||
+        (view.coldStart && g == null) ||
+        (loaded && g != null && g <= 0)) {
+      return null;
+    }
+    return () {
+      // Measured before the log swaps the screen; shown once it is accepted.
+      final burst = doneBurst(button);
+      final FutureOr<void> logged = done();
+      HapticFeedback.mediumImpact();
+      if (logged is Future<bool>) {
+        logged.then((ok) {
+          if (ok) burst?.call();
+        });
+      } else {
+        burst?.call();
+      }
+    };
+  }
+
   // ---- F4: the set screen in zones -----------------------------------------
 
   Future<void> _discardFromMenu(BuildContext context) async {
@@ -850,7 +971,7 @@ class LiveScreen extends StatelessWidget {
   /// last time, THIS SET, DONE, rest pill, set segments, small links), and a
   /// NEXT strip pinned under it. Finish lives in the menu (and on All done).
   Widget _zonesSet(BuildContext context) {
-    const ink = Ledger.text;
+    const ink = SupremeColors.ink900;
     final side = ledgerSide(context);
     final blockUi = view.timerBlock && setExtra != null;
     final loaded = view.unit == LoadUnit.kg || view.unit == LoadUnit.kgEach;
@@ -859,17 +980,19 @@ class LiveScreen extends StatelessWidget {
               '${loadLabel(view.startingWeightG, view.unit)}.'
         : view.coldStart
         ? 'First time here. Pick a starting weight.'
-        : (view.lastTime ?? 'No history at this gym yet.');
+        : (view.lastTime ?? 'No history for this lift at this gym yet.');
     // Short phone and big text together: smaller steppers and DONE keep DONE
     // fully above the NEXT strip.
     final tight =
         MediaQuery.sizeOf(context).height < 620 &&
         MediaQuery.textScalerOf(context).scale(10) > 11.5;
+    final slider = blockUi ? null : _loadSlider();
+    final beside = _sliderBesideStepper(context);
     final nameSize = view.exerciseName.length > 18
         ? (tight ? 28.0 : 32.0)
         : (tight ? 34.0 : 44.0);
     return Scaffold(
-      backgroundColor: Ledger.bg,
+      backgroundColor: SupremeColors.bgPaper,
       bottomNavigationBar: _NextStrip(view: view, onChangeOrder: onChangeOrder),
       body: SafeArea(
         bottom: false,
@@ -913,7 +1036,7 @@ class LiveScreen extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     lastLine,
-                    style: _body(14, Ledger.text2, FontWeight.w600),
+                    style: _body(14, SupremeColors.ink600, FontWeight.w600),
                   ),
                   const SizedBox(height: 10),
                   if (blockUi) ...[
@@ -927,20 +1050,20 @@ class LiveScreen extends StatelessWidget {
                         children: [
                           Text(
                             'THIS SET',
-                            style: _cap(12, Ledger.heroInkMuted),
+                            style: _cap(12, SupremeColors.ink600),
                           ),
                           _repsStepper(
                             context,
-                            ink: Ledger.heroInk,
-                            bg: Ledger.hero,
+                            ink: SupremeColors.ink900,
+                            bg: SupremeColors.gymSoft,
                             size: tight ? 44 : 60,
                           ),
                           if (loaded) ...[
                             const SizedBox(height: 4),
                             _loadStepper(
                               context,
-                              ink: Ledger.heroInk,
-                              bg: Ledger.hero,
+                              ink: SupremeColors.ink900,
+                              bg: SupremeColors.gymSoft,
                               size: tight ? 44 : 60,
                             ),
                             // Short phone at big text: DONE's caption says
@@ -955,35 +1078,38 @@ class LiveScreen extends StatelessWidget {
                               ),
                             ],
                             if (view.plateLine != null)
-                              Text(
-                                view.plateLine!,
-                                key: const Key('live.plates'),
+                              PlateLine(
+                                text: view.plateLine!,
+                                platesG: view.platesG,
+                                textKey: const Key('live.plates'),
                                 style: _body(
                                   15,
-                                  Ledger.heroInk,
+                                  SupremeColors.ink900,
                                   FontWeight.w800,
                                 ),
                               ),
+                            if (beside) ?slider,
                           ],
                           ?setExtra,
                           SizedBox(height: tight ? 8 : 12),
                           _withVoice(
                             context,
                             tight ? 72 : 96,
-                            BigButton(
-                              label: 'DONE',
-                              sub: _doneSub(),
-                              colour: Ledger.heroInk,
-                              ink: Ledger.hero,
-                              subColour: Ledger.hero,
-                              height: tight ? 72 : 96,
-                              fontSize: tight ? 48 : 64,
-                              radius: LedgerRadius.button,
-                              onTap: view.coldStart && view.loadG == null
-                                  ? null
-                                  : onDone,
+                            Builder(
+                              builder: (button) => BigButton(
+                                label: 'DONE',
+                                sub: _doneSub(),
+                                colour: SupremeColors.ink900,
+                                ink: SupremeColors.gymSoft,
+                                subColour: SupremeColors.gymSoft,
+                                height: tight ? 72 : 96,
+                                fontSize: tight ? 48 : 64,
+                                radius: SupremeShapes.rLg,
+                                onTap: _doneTap(button),
+                              ),
                             ),
                           ),
+                          if (!beside) ?slider,
                         ],
                       ),
                     ),
@@ -993,7 +1119,11 @@ class LiveScreen extends StatelessWidget {
                         Expanded(
                           child: Text(
                             'Then rest',
-                            style: _body(14, Ledger.text2, FontWeight.w600),
+                            style: _body(
+                              14,
+                              SupremeColors.ink600,
+                              FontWeight.w600,
+                            ),
                           ),
                         ),
                         _RestPill(
@@ -1010,7 +1140,7 @@ class LiveScreen extends StatelessWidget {
                     _WhatsNext(view: view, ink: ink, onPick: onPickNext),
                   ],
                   _SetLinks(
-                    ink: Ledger.text2,
+                    ink: SupremeColors.ink600,
                     undoLabel: view.undoLabel,
                     onUndo: onUndo,
                     onAddSet: onAddSet,
@@ -1029,7 +1159,7 @@ class LiveScreen extends StatelessWidget {
   Widget _menu(BuildContext context) => PopupMenuButton<String>(
     key: const Key('live.menu'),
     tooltip: 'Menu',
-    icon: const Icon(Icons.more_vert, color: Ledger.text),
+    icon: const Icon(Icons.more_vert, color: SupremeColors.ink900),
     onSelected: (v) {
       switch (v) {
         case 'pause':
@@ -1122,7 +1252,7 @@ class _TopBar extends StatelessWidget {
         ? 'SET ${view.set}/${view.sets}'
         : 'LIFT ${view.lift}/${view.lifts} · SET ${view.set}/${view.sets}';
     return Container(
-      color: Ledger.bg,
+      color: SupremeColors.bgPaper,
       constraints: const BoxConstraints(minHeight: 52),
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Row(
@@ -1135,7 +1265,7 @@ class _TopBar extends StatelessWidget {
             child: IconButton(
               key: const Key('live.pause'),
               onPressed: onPause,
-              icon: const Icon(Icons.chevron_left, color: Ledger.text),
+              icon: const Icon(Icons.chevron_left, color: SupremeColors.ink900),
               iconSize: 30,
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             ),
@@ -1147,14 +1277,14 @@ class _TopBar extends StatelessWidget {
                 line,
                 semanticsLabel:
                     'Lift ${view.lift} of ${view.lifts}, set ${view.set} of ${view.sets}',
-                style: _cap(13, Ledger.text2),
+                style: _cap(13, SupremeColors.ink600),
               ),
             ),
           ),
           const SizedBox(width: 8),
           Text(
             clock(view.elapsedS),
-            style: _cap(13, Ledger.text2),
+            style: _clock(13, SupremeColors.ink600),
             semanticsLabel: '${view.elapsedS ~/ 60} minutes in',
           ),
           if (onOpenLog != null) ...[
@@ -1169,7 +1299,7 @@ class _TopBar extends StatelessWidget {
                 key: const Key('live.log'),
                 onTap: onOpenLog,
                 customBorder: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(LedgerRadius.button),
+                  borderRadius: BorderRadius.circular(SupremeShapes.rPill),
                 ),
                 child: Container(
                   constraints: const BoxConstraints(
@@ -1179,14 +1309,14 @@ class _TopBar extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   alignment: Alignment.center,
                   decoration: ShapeDecoration(
-                    color: Ledger.card2,
+                    color: SupremeColors.bgStone,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(LedgerRadius.button),
+                      borderRadius: BorderRadius.circular(SupremeShapes.rPill),
                     ),
                   ),
                   child: Text(
                     'LOG $logCount',
-                    style: _body(13, Ledger.text, FontWeight.w800),
+                    style: _body(13, SupremeColors.ink900, FontWeight.w800),
                   ),
                 ),
               ),
@@ -1229,11 +1359,11 @@ class _ZoneButton extends StatelessWidget {
       label: Text(label, style: _body(14, ink, FontWeight.w800)),
       style: OutlinedButton.styleFrom(
         foregroundColor: ink,
-        backgroundColor: Ledger.card2,
+        backgroundColor: SupremeColors.bgStone,
         minimumSize: const Size(0, 48),
         side: BorderSide.none,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(LedgerRadius.button),
+          borderRadius: BorderRadius.circular(SupremeShapes.rPill),
         ),
       ),
     ),
@@ -1292,11 +1422,11 @@ class _RestPillState extends State<_RestPill> {
         onPressed: onDelta == null ? null : () => _open(context),
         style: OutlinedButton.styleFrom(
           foregroundColor: ink,
-          backgroundColor: Ledger.card2,
+          backgroundColor: SupremeColors.bgStone,
           minimumSize: const Size(0, 48),
           side: BorderSide.none,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(LedgerRadius.button),
+            borderRadius: BorderRadius.circular(SupremeShapes.rPill),
           ),
         ),
         child: Row(
@@ -1341,7 +1471,7 @@ class _RestSheet extends StatelessWidget {
                 Expanded(
                   child: _Pill(
                     '\u221215',
-                    Ledger.text,
+                    SupremeColors.ink900,
                     s <= 0 ? null : () => onDelta(-15),
                   ),
                 ),
@@ -1349,7 +1479,7 @@ class _RestSheet extends StatelessWidget {
                 Expanded(
                   child: _Pill(
                     '+15',
-                    Ledger.text,
+                    SupremeColors.ink900,
                     s >= 600 ? null : () => onDelta(15),
                   ),
                 ),
@@ -1404,7 +1534,7 @@ class _NextStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final next = view.queue.length > 1 ? view.queue[1] : null;
     return Container(
-      decoration: const BoxDecoration(color: Ledger.card),
+      decoration: const BoxDecoration(color: SupremeColors.bgCard),
       child: SafeArea(
         top: false,
         child: Padding(
@@ -1416,20 +1546,20 @@ class _NextStrip extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('NEXT', style: _cap(12, Ledger.text3)),
+                    Text('NEXT', style: _cap(12, SupremeColors.ink600)),
                     Text(
                       next?.name ?? 'Last lift',
                       key: const Key('live.up_next'),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: _body(16, Ledger.text, FontWeight.w800),
+                      style: _body(16, SupremeColors.ink900, FontWeight.w800),
                     ),
                     if (next != null)
                       Text(
                         prescription(next),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: _body(13, Ledger.text2),
+                        style: _body(13, SupremeColors.ink600),
                       ),
                   ],
                 ),
@@ -1445,19 +1575,19 @@ class _NextStrip extends StatelessWidget {
                     key: const Key('live.change_order'),
                     onPressed: onChangeOrder,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Ledger.text,
-                      backgroundColor: Ledger.card2,
+                      foregroundColor: SupremeColors.ink900,
+                      backgroundColor: SupremeColors.bgStone,
                       minimumSize: const Size(0, 48),
                       side: BorderSide.none,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(
-                          LedgerRadius.button,
+                          SupremeShapes.rPill,
                         ),
                       ),
                     ),
                     child: Text(
                       'Order \u00b7 ${view.queue.length - 1} left',
-                      style: _body(14, Ledger.text, FontWeight.w800),
+                      style: _body(14, SupremeColors.ink900, FontWeight.w800),
                     ),
                   ),
                 ),
@@ -1522,7 +1652,7 @@ class _Header extends StatelessWidget {
       const SizedBox(width: 10),
       Text(
         clock(view.elapsedS),
-        style: _cap(14, ink),
+        style: _clock(14, ink),
         semanticsLabel: '${view.elapsedS ~/ 60} minutes in',
       ),
       if (onOpenLog != null) ...[
@@ -1546,14 +1676,14 @@ class _Header extends StatelessWidget {
                   vertical: 5,
                 ),
                 decoration: ShapeDecoration(
-                  color: Ledger.card2,
+                  color: SupremeColors.bgStone,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(LedgerRadius.chip),
+                    borderRadius: BorderRadius.circular(SupremeShapes.rSm),
                   ),
                 ),
                 child: Text(
                   'LOG ${view.doneSets}',
-                  style: _cap(12, Ledger.text),
+                  style: _cap(12, SupremeColors.ink900),
                 ),
               ),
             ),
@@ -1695,12 +1825,12 @@ class _OrderActions extends StatelessWidget {
       onPressed: onTap,
       style: OutlinedButton.styleFrom(
         foregroundColor: ink,
-        backgroundColor: Ledger.card2,
+        backgroundColor: SupremeColors.bgStone,
         minimumSize: const Size.fromHeight(52),
         padding: const EdgeInsets.symmetric(horizontal: 8),
         side: BorderSide.none,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(LedgerRadius.button),
+          borderRadius: BorderRadius.circular(SupremeShapes.rPill),
         ),
       ),
       child: FittedBox(
@@ -1801,7 +1931,7 @@ class _WhatsNext extends StatelessWidget {
           Text(
             "WHAT'S NEXT?",
             key: const Key('whatsnext.title'),
-            style: _cap(14, Ledger.text2),
+            style: _cap(14, SupremeColors.ink600),
           ),
           const SizedBox(height: 8),
         ],
@@ -1813,17 +1943,17 @@ class _WhatsNext extends StatelessWidget {
               children: [
                 Text(
                   'STARTS WHEN THE REST ENDS',
-                  style: _cap(12, Ledger.text3),
+                  style: _cap(12, SupremeColors.ink600),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   def.name.toUpperCase(),
-                  style: _num(36, Ledger.text),
+                  style: _num(36, SupremeColors.ink900),
                   semanticsLabel: def.name,
                 ),
                 Text(
                   view.blockTitle ?? prescription(def),
-                  style: _body(15, Ledger.text2, FontWeight.w600),
+                  style: _body(15, SupremeColors.ink600, FontWeight.w600),
                 ),
               ],
             ),
@@ -1833,14 +1963,14 @@ class _WhatsNext extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 4),
             child: Text(
               'Machine taken? Start one of these now instead.',
-              style: _body(15, Ledger.text2, FontWeight.w600),
+              style: _body(15, SupremeColors.ink600, FontWeight.w600),
             ),
           ),
         if (rows && view.queue.length > 1) ...[
           SizedBox(height: onRest ? 0 : 8),
           Text(
             onRest ? 'OR DO ONE OF THESE NOW' : 'DO ONE OF THESE NOW',
-            style: _cap(12, Ledger.text3),
+            style: _cap(12, SupremeColors.ink600),
           ),
           const SizedBox(height: 8),
           LedgerCard(
@@ -1865,7 +1995,7 @@ class _WhatsNext extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 12),
               child: Text(
                 'A timer block is next and cannot be moved.',
-                style: _body(14, Ledger.text2, FontWeight.w600),
+                style: _body(14, SupremeColors.ink600, FontWeight.w600),
               ),
             ),
         ],
@@ -1906,7 +2036,7 @@ class _PickRow extends StatelessWidget {
           decoration: BoxDecoration(
             border: first
                 ? null
-                : const Border(top: BorderSide(color: Ledger.divider)),
+                : const Border(top: BorderSide(color: SupremeColors.line200)),
           ),
           child: Row(
             children: [
@@ -1920,7 +2050,7 @@ class _PickRow extends StatelessWidget {
                       prescription(item),
                       style: _body(
                         13,
-                        onTap == null ? c : Ledger.text2,
+                        onTap == null ? c : SupremeColors.ink600,
                         FontWeight.w600,
                       ),
                     ),
@@ -1951,7 +2081,7 @@ Future<void> showReorderSheet(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  backgroundColor: Ledger.card,
+  backgroundColor: SupremeColors.bgCard,
   builder: (ctx) => ListenableBuilder(
     listenable: listenable,
     builder: (ctx, _) =>
@@ -1986,18 +2116,21 @@ class ReorderSheet extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text('CHANGE ORDER', style: _num(30, Ledger.text)),
+                  child: Text(
+                    'CHANGE ORDER',
+                    style: _num(30, SupremeColors.ink900),
+                  ),
                 ),
                 TextButton(
                   key: const Key('order.close'),
                   onPressed: () => Navigator.of(context).maybePop(),
                   style: TextButton.styleFrom(
-                    foregroundColor: Ledger.text,
+                    foregroundColor: SupremeColors.ink900,
                     minimumSize: const Size(64, 48),
                   ),
                   child: Text(
                     'Done',
-                    style: _body(16, Ledger.text, FontWeight.w800),
+                    style: _body(16, SupremeColors.ink900, FontWeight.w800),
                   ),
                 ),
               ],
@@ -2005,7 +2138,7 @@ class ReorderSheet extends StatelessWidget {
             Text(
               'Hold a row and drag it, or open its menu to move it up or down. '
               'NOW is the exercise on screen.',
-              style: _body(14, Ledger.text, FontWeight.w600),
+              style: _body(14, SupremeColors.ink900, FontWeight.w600),
             ),
             const SizedBox(height: 8),
             if (v == null || v.queue.length < 2)
@@ -2013,7 +2146,7 @@ class ReorderSheet extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Text(
                   'Nothing else to reorder.',
-                  style: _body(15, Ledger.text, FontWeight.w700),
+                  style: _body(15, SupremeColors.ink900, FontWeight.w700),
                 ),
               )
             else
@@ -2026,7 +2159,7 @@ class ReorderSheet extends StatelessWidget {
                 onReorder: onMove,
                 onMoveItem: onMoveItem,
                 dark: true,
-                ruleColour: Ledger.text.withValues(alpha: 0.25),
+                ruleColour: SupremeColors.ink900.withValues(alpha: 0.25),
               ),
           ],
         ),
@@ -2086,7 +2219,7 @@ class _Stepper extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
-                  Text(value, style: _num(size, ink)),
+                  RollText(value, style: _num(size, ink)),
                   if (unit.isNotEmpty) ...[
                     const SizedBox(width: 8),
                     Text(unit, style: _num(size * 0.42, ink)),
@@ -2221,7 +2354,12 @@ Future<num?> askNumber(
         autofocus: true,
         keyboardType: TextInputType.numberWithOptions(decimal: decimals),
         style: _num(48),
-        decoration: InputDecoration(suffixText: unit),
+        decoration: InputDecoration(
+          suffixText: unit,
+          // Unstyled it takes the 48 px input style and squeezes the number
+          // out ('kg each hand' left it no width on a 360 dp phone).
+          suffixStyle: _body(16, SupremeColors.ink600, FontWeight.w700),
+        ),
         onSubmitted: (_) {
           final v = parse();
           if (v != null) Navigator.of(ctx).pop(v);
@@ -2272,15 +2410,16 @@ class _RestPanel extends StatelessWidget {
                 child: Text('THEN REST ${clock(seconds)}', style: _num(30)),
               ),
             ),
+            const SizedBox(width: 8),
             _Pill(
               '\u221215',
-              Ledger.text,
+              SupremeColors.ink900,
               onDelta == null ? null : () => onDelta!(-15),
             ),
             const SizedBox(width: 6),
             _Pill(
               '+15',
-              Ledger.text,
+              SupremeColors.ink900,
               onDelta == null ? null : () => onDelta!(15),
             ),
           ],
@@ -2290,7 +2429,7 @@ class _RestPanel extends StatelessWidget {
           _PresetRow(
             keyPrefix: 'rest.plan.preset',
             current: seconds,
-            ink: Ledger.text,
+            ink: SupremeColors.ink900,
             onPick: onPreset!,
           ),
         ],
@@ -2306,13 +2445,11 @@ class _PresetRow extends StatelessWidget {
     required this.ink,
     required this.onPick,
     this.current,
-    this.onHero = false,
   });
   static const presets = [60, 90, 120, 180];
   final String keyPrefix;
   final int? current;
   final Color ink;
-  final bool onHero;
   final ValueChanged<int> onPick;
   @override
   Widget build(BuildContext context) => Wrap(
@@ -2328,12 +2465,8 @@ class _PresetRow extends StatelessWidget {
           onTap: () => onPick(p),
           child: Material(
             key: Key('$keyPrefix.$p'),
-            color: current == p
-                ? (onHero ? Ledger.heroInk : Ledger.text)
-                : (onHero
-                      ? Ledger.heroInk.withValues(alpha: 0.12)
-                      : Ledger.card2),
-            borderRadius: BorderRadius.circular(LedgerRadius.button),
+            color: current == p ? SupremeColors.ink900 : SupremeColors.bgStone,
+            borderRadius: BorderRadius.circular(SupremeShapes.rPill),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () => onPick(p),
@@ -2345,7 +2478,7 @@ class _PresetRow extends StatelessWidget {
                   clock(p),
                   style: _body(
                     15,
-                    current == p ? (onHero ? Ledger.hero : Colors.white) : ink,
+                    current == p ? SupremeColors.bgPaper : ink,
                     FontWeight.w700,
                   ),
                 ),
@@ -2367,7 +2500,7 @@ class _Pill extends StatelessWidget {
   final bool onHero;
   @override
   Widget build(BuildContext context) {
-    final fg = onHero ? Ledger.hero : ink;
+    final fg = onHero ? SupremeColors.gymSoft : ink;
     return Semantics(
       button: true,
       // No callback: announced as disabled, not as a button that does nothing.
@@ -2378,8 +2511,8 @@ class _Pill extends StatelessWidget {
       excludeSemantics: true,
       onTap: onTap,
       child: Material(
-        color: onHero ? Ledger.heroInk : Ledger.card2,
-        borderRadius: BorderRadius.circular(LedgerRadius.button),
+        color: onHero ? SupremeColors.ink900 : SupremeColors.bgStone,
+        borderRadius: BorderRadius.circular(SupremeShapes.rPill),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -2451,17 +2584,29 @@ class _SetRail extends StatelessWidget {
 
   Widget _tile(int number, SetTile t) {
     final (Color fill, Color border, Color text) = switch (t) {
-      SetTile.done => (Ledger.card2, Ledger.card2, Ledger.text),
+      SetTile.done => (
+        SupremeColors.bgStone,
+        SupremeColors.bgStone,
+        SupremeColors.ink900,
+      ),
       SetTile.current => (accent, accent, Ledger.labelOn(accent)),
-      SetTile.pending => (Colors.transparent, Ledger.text3, Ledger.text2),
-      SetTile.skipped => (Colors.transparent, Ledger.divider, Ledger.text3),
+      SetTile.pending => (
+        Colors.transparent,
+        SupremeColors.ink600,
+        SupremeColors.ink700,
+      ),
+      SetTile.skipped => (
+        Colors.transparent,
+        SupremeColors.line200,
+        SupremeColors.ink600,
+      ),
     };
     return Container(
       height: 36,
       decoration: BoxDecoration(
         color: fill,
         border: Border.all(color: border, width: 1.5),
-        borderRadius: BorderRadius.circular(LedgerRadius.chip),
+        borderRadius: BorderRadius.circular(SupremeShapes.rSm),
       ),
       alignment: Alignment.center,
       child: FittedBox(
@@ -2500,10 +2645,22 @@ class _RestScreen extends StatelessWidget {
     this.finishBar,
     this.nextEdit,
     this.planner,
+    this.stats,
+    this.statsFull,
+    this.statsOpen = false,
+    this.onStatsOpen,
   });
 
   /// F2: the planner section; non-null switches to [_plannerLayout].
   final Widget? planner;
+
+  /// [LiveScreen.restStats].
+  final Widget? stats;
+
+  /// [LiveScreen.restStatsFull]; the planner layout only.
+  final Widget? statsFull;
+  final bool statsOpen;
+  final ValueChanged<bool>? onStatsOpen;
 
   /// Steppers for the next set's reps and load; null hides them.
   final Widget? nextEdit;
@@ -2529,15 +2686,36 @@ class _RestScreen extends StatelessWidget {
   }) => BigButton(
     key: choose ? const Key('whatsnext.start') : null,
     label: 'SKIP REST',
-    colour: Ledger.heroInk,
-    ink: Ledger.hero,
+    colour: SupremeColors.ink900,
+    ink: SupremeColors.gymSoft,
     fontSize: fontSize,
     height: height,
-    radius: LedgerRadius.button,
+    radius: SupremeShapes.rPill,
     semanticLabel: choose && view.queue.isNotEmpty
         ? 'Skip rest and start ${view.queue.first.name} now'
         : null,
     onTap: onSkipRest,
+  );
+
+  /// The draining bar sits in the clock's descender space, so it adds no
+  /// height: SKIP REST and the rows below stay where they were.
+  Widget _drainUnder(Widget clockText) => Stack(
+    // Barlow's figures sit low in their line: the bar hangs 3 dp under it.
+    clipBehavior: Clip.none,
+    children: [
+      SizedBox(width: double.infinity, child: clockText),
+      if (view.restTotalS case final total?)
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: -3,
+          child: RestDrain(
+            left: view.restLeftS!,
+            total: total,
+            ink: SupremeColors.ink900,
+          ),
+        ),
+    ],
   );
 
   @override
@@ -2548,7 +2726,7 @@ class _RestScreen extends StatelessWidget {
     if (planner != null) return _plannerLayout(context, next);
     final side = ledgerSide(context);
     return Scaffold(
-      backgroundColor: Ledger.bg,
+      backgroundColor: SupremeColors.bgPaper,
       bottomNavigationBar: finishBar,
       body: SafeArea(
         bottom: false,
@@ -2564,46 +2742,51 @@ class _RestScreen extends StatelessWidget {
                       Expanded(
                         child: Text(
                           'REST',
-                          style: _cap(13, Ledger.heroInkMuted),
+                          style: _cap(13, SupremeColors.ink600),
                         ),
                       ),
                       Text(
                         clock(view.elapsedS),
-                        style: _cap(13, Ledger.heroInkMuted),
+                        style: _clock(13, SupremeColors.ink600),
                       ),
                     ],
                   ),
-                  Semantics(
-                    liveRegion: true,
-                    label: restAnnounce(left),
-                    excludeSemantics: true,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        clock(left),
-                        style: _num(128, Ledger.heroInk),
+                  _drainUnder(
+                    Semantics(
+                      liveRegion: true,
+                      label: restAnnounce(left),
+                      excludeSemantics: true,
+                      child: RestKick(
+                        total: view.restTotalS,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            clock(left),
+                            style: _num(128, SupremeColors.ink900),
+                          ),
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Buzz and a tone when it ends, even locked.',
-                    style: LedgerType.caption(Ledger.heroInkMuted),
+                    style: LedgerType.caption(SupremeColors.ink600),
                   ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
                       _Pill(
                         '\u221215',
-                        Ledger.heroInk,
+                        SupremeColors.ink900,
                         onRestDelta == null ? null : () => onRestDelta!(-15),
                         onHero: true,
                       ),
                       const SizedBox(width: 8),
                       _Pill(
                         '+15',
-                        Ledger.heroInk,
+                        SupremeColors.ink900,
                         onRestDelta == null ? null : () => onRestDelta!(15),
                         onHero: true,
                       ),
@@ -2617,8 +2800,7 @@ class _RestScreen extends StatelessWidget {
                     const SizedBox(height: 10),
                     _PresetRow(
                       keyPrefix: 'rest.preset',
-                      ink: Ledger.heroInk,
-                      onHero: true,
+                      ink: SupremeColors.ink900,
                       onPick: (p) => onRestDelta!(p - left),
                     ),
                   ],
@@ -2629,12 +2811,13 @@ class _RestScreen extends StatelessWidget {
                 ],
               ),
             ),
+            ?stats,
             if (choose)
               // Zero extra taps: this card is the default, and it starts by
               // itself when the rest ends (SKIP REST starts it now).
               _WhatsNext(
                 view: view,
-                ink: Ledger.text,
+                ink: SupremeColors.ink900,
                 onRest: true,
                 rows: false,
               )
@@ -2645,30 +2828,34 @@ class _RestScreen extends StatelessWidget {
                   children: [
                     Text(
                       'NEXT · SET ${view.set} OF ${view.sets}',
-                      style: _cap(13, Ledger.text3),
+                      style: _cap(13, SupremeColors.ink600),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       view.exerciseName.toUpperCase(),
-                      style: _num(36, Ledger.text),
+                      style: _num(36, SupremeColors.ink900),
                     ),
-                    Text(next.toUpperCase(), style: _num(36, Ledger.text2)),
+                    Text(
+                      next.toUpperCase(),
+                      style: _num(36, SupremeColors.ink600),
+                    ),
                   ],
                 ),
               ),
             if (view.plateLine != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  view.plateLine!,
-                  key: const Key('rest.plates'),
-                  style: _body(18, Ledger.text, FontWeight.w800),
+                child: PlateLine(
+                  text: view.plateLine!,
+                  platesG: view.platesG,
+                  textKey: const Key('rest.plates'),
+                  style: _body(18, SupremeColors.ink900, FontWeight.w800),
                 ),
               ),
             if (choose)
               _WhatsNext(
                 view: view,
-                ink: Ledger.text,
+                ink: SupremeColors.ink900,
                 onRest: true,
                 card: false,
                 onPick: onPickNext,
@@ -2689,7 +2876,7 @@ class _RestScreen extends StatelessWidget {
               Align(
                 alignment: Alignment.centerLeft,
                 child: _SetLinks(
-                  ink: Ledger.text2,
+                  ink: SupremeColors.ink600,
                   undoLabel: view.undoLabel,
                   onUndo: onUndo,
                 ),
@@ -2699,7 +2886,7 @@ class _RestScreen extends StatelessWidget {
               const SizedBox(height: 6),
               _OrderActions(
                 view: view,
-                ink: Ledger.text,
+                ink: SupremeColors.ink900,
                 onChangeOrder: onChangeOrder,
                 onDoLater: choose ? null : onDoLater,
               ),
@@ -2721,7 +2908,7 @@ class _RestScreen extends StatelessWidget {
                   dark: true,
                   onReorder: onReorder,
                   onMoveItem: onMoveItem,
-                  ruleColour: Ledger.divider,
+                  ruleColour: SupremeColors.line200,
                 ),
               ),
             ],
@@ -2747,126 +2934,140 @@ class _RestScreen extends StatelessWidget {
     final small =
         MediaQuery.sizeOf(context).height < 620 ||
         MediaQuery.textScalerOf(context).scale(10) > 11.5;
-    return Scaffold(
-      backgroundColor: Ledger.bg,
-      bottomNavigationBar: finishBar,
-      body: SafeArea(
-        bottom: false,
-        child: ListView(
-          key: const Key('rest.planner'),
-          padding: EdgeInsets.fromLTRB(side, 12, side, 16),
-          children: [
-            _Hero(
-              pad: 16,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        flex: 5,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'REST · ${clock(view.elapsedS)}',
-                              style: _cap(13, Ledger.heroInkMuted),
-                            ),
+    final full = statsOpen ? statsFull : null;
+    final canSwitch = statsFull != null && onStatsOpen != null;
+    // One side of the rest screen; [full] null is the plan.
+    Widget list(Widget? full, ValueChanged<bool>? onEditing) {
+      final clockSize = full == null
+          ? (small ? 72.0 : 96.0)
+          : (small ? 64.0 : 80.0);
+      return ListView(
+        // Each side keeps its own scroll position.
+        key: Key(full == null ? 'rest.planner' : 'rest.stats'),
+        padding: EdgeInsets.fromLTRB(side, 12, side, 16),
+        children: [
+          _Hero(
+            pad: 16,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'REST · ${clock(view.elapsedS)}',
+                            style: _clock(13, SupremeColors.ink600),
+                          ),
+                          _drainUnder(
                             Semantics(
                               liveRegion: true,
                               label: restAnnounce(left),
                               excludeSemantics: true,
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  clock(left),
-                                  style: _num(small ? 72 : 96, Ledger.heroInk),
+                              child: RestKick(
+                                total: view.restTotalS,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    clock(left),
+                                    style: _num(
+                                      clockSize,
+                                      SupremeColors.ink900,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        flex: 5,
-                        child: Column(
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                _Pill(
-                                  '\u221215',
-                                  Ledger.heroInk,
-                                  onRestDelta == null
-                                      ? null
-                                      : () => onRestDelta!(-15),
-                                  onHero: true,
-                                ),
-                                _Pill(
-                                  '+15',
-                                  Ledger.heroInk,
-                                  onRestDelta == null
-                                      ? null
-                                      : () => onRestDelta!(15),
-                                  onHero: true,
-                                ),
-                              ],
-                            ),
-                            if (onRestDelta != null) ...[
-                              const SizedBox(height: 8),
-                              _PresetRow(
-                                keyPrefix: 'rest.preset',
-                                ink: Ledger.heroInk,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              _Pill(
+                                '\u221215',
+                                SupremeColors.ink900,
+                                onRestDelta == null
+                                    ? null
+                                    : () => onRestDelta!(-15),
                                 onHero: true,
-                                onPick: (p) => onRestDelta!(p - left),
+                              ),
+                              _Pill(
+                                '+15',
+                                SupremeColors.ink900,
+                                onRestDelta == null
+                                    ? null
+                                    : () => onRestDelta!(15),
+                                onHero: true,
                               ),
                             ],
+                          ),
+                          if (onRestDelta != null) ...[
                             const SizedBox(height: 8),
-                            _skip(choose: false, fontSize: 24, height: 52),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (view.doneSets + view.leftSets > 0) ...[
-                    const SizedBox(height: 10),
-                    _RestSetsProgress(done: view.doneSets, left: view.leftSets),
-                  ],
-                  if (view.justDone != null) ...[
-                    const SizedBox(height: 8),
-                    // The check is an Icon, not the character: the Ledger
-                    // body font has no glyph for it (it drew a box).
-                    Semantics(
-                      label: 'Just done: ${view.justDone}',
-                      excludeSemantics: true,
-                      child: Text.rich(
-                        TextSpan(
-                          text: 'Just done: ${view.justDone} ',
-                          children: const [
-                            WidgetSpan(
-                              alignment: PlaceholderAlignment.middle,
-                              child: Icon(
-                                Icons.check_rounded,
-                                size: 16,
-                                color: Ledger.heroInkMuted,
-                              ),
+                            _PresetRow(
+                              keyPrefix: 'rest.preset',
+                              ink: SupremeColors.ink900,
+                              onPick: (p) => onRestDelta!(p - left),
                             ),
                           ],
-                        ),
-                        key: const Key('rest.just_done'),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: _body(14, Ledger.heroInkMuted, FontWeight.w600),
+                          const SizedBox(height: 8),
+                          _skip(choose: false, fontSize: 24, height: 52),
+                        ],
                       ),
                     ),
                   ],
+                ),
+                if (full == null && view.doneSets + view.leftSets > 0) ...[
+                  const SizedBox(height: 10),
+                  _RestSetsProgress(done: view.doneSets, left: view.leftSets),
                 ],
-              ),
+                if (full == null && view.justDone != null) ...[
+                  const SizedBox(height: 8),
+                  // The check is an Icon, not the character: the Ledger
+                  // body font has no glyph for it (it drew a box).
+                  Semantics(
+                    label: 'Just done: ${view.justDone}',
+                    excludeSemantics: true,
+                    child: Text.rich(
+                      TextSpan(
+                        text: 'Just done: ${view.justDone} ',
+                        children: const [
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Icon(
+                              Icons.check_rounded,
+                              size: 16,
+                              color: SupremeColors.ink600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      key: const Key('rest.just_done'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: _body(14, SupremeColors.ink600, FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ],
             ),
+          ),
+          ?full,
+          if (full == null) ?stats,
+          if (full == null)
             _UpNextCard(
+              onEditing: onEditing,
               view: view,
               next: next,
               inPlan: true,
@@ -2877,21 +3078,139 @@ class _RestScreen extends StatelessWidget {
                   ? onDoLater
                   : null,
             ),
-            planner!,
-            if (view.undoLabel != null && onUndo != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: _SetLinks(
-                  ink: Ledger.text2,
-                  undoLabel: view.undoLabel,
-                  onUndo: onUndo,
+          if (full == null) planner!,
+          if (full == null && view.undoLabel != null && onUndo != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: _SetLinks(
+                ink: SupremeColors.ink600,
+                undoLabel: view.undoLabel,
+                onUndo: onUndo,
+              ),
+            ),
+        ],
+      );
+    }
+
+    Widget screen(ValueChanged<bool>? onEditing) => Scaffold(
+      backgroundColor: SupremeColors.bgPaper,
+      bottomNavigationBar: !canSwitch
+          ? finishBar
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _PlanStats(stats: full != null, onChanged: onStatsOpen!),
+                ?finishBar,
+              ],
+            ),
+      body: SafeArea(
+        bottom: false,
+        child: !canSwitch
+            ? list(null, null)
+            : IndexedStack(
+                index: full == null ? 0 : 1,
+                sizing: StackFit.expand,
+                children: [list(null, onEditing), list(statsFull, onEditing)],
+              ),
+      ),
+    );
+    if (!canSwitch) return screen(null);
+    return _StatsSwipe(
+      open: full != null,
+      onChanged: onStatsOpen!,
+      builder: screen,
+    );
+  }
+}
+
+/// A sideways swipe moves between PLAN and STATS. Off on the plan side while
+/// the next set's editor is open, so an edit is never swiped away.
+class _StatsSwipe extends StatefulWidget {
+  const _StatsSwipe({
+    required this.open,
+    required this.onChanged,
+    required this.builder,
+  });
+  final bool open;
+  final ValueChanged<bool> onChanged;
+  final Widget Function(ValueChanged<bool> onEditing) builder;
+
+  @override
+  State<_StatsSwipe> createState() => _StatsSwipeState();
+}
+
+class _StatsSwipeState extends State<_StatsSwipe> {
+  bool _editing = false;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    // A shortcut for the switch; a screen reader uses the switch.
+    excludeFromSemantics: true,
+    onHorizontalDragEnd: _editing && !widget.open
+        ? null
+        : (d) {
+            final v = d.primaryVelocity ?? 0;
+            if (v < -300 && !widget.open) widget.onChanged(true);
+            if (v > 300 && widget.open) widget.onChanged(false);
+          },
+    child: widget.builder((e) => setState(() => _editing = e)),
+  );
+}
+
+/// The PLAN | STATS switch, in thumb reach above Finish.
+class _PlanStats extends StatelessWidget {
+  const _PlanStats({required this.stats, required this.onChanged});
+  final bool stats;
+  final ValueChanged<bool> onChanged;
+
+  Widget _side(String label, bool value, Key key) => Expanded(
+    child: Semantics(
+      button: true,
+      selected: stats == value,
+      child: InkWell(
+        key: key,
+        borderRadius: BorderRadius.circular(SupremeShapes.rPill),
+        onTap: () => onChanged(value),
+        child: Ink(
+          decoration: BoxDecoration(
+            color: stats == value ? SupremeColors.ink900 : null,
+            borderRadius: BorderRadius.circular(SupremeShapes.rPill),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Center(
+              heightFactor: 1,
+              child: Text(
+                label,
+                style: _cap(
+                  14,
+                  stats == value ? SupremeColors.bgCard : SupremeColors.ink900,
                 ),
               ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.symmetric(horizontal: ledgerSide(context)),
+    child: Material(
+      color: SupremeColors.bgStone,
+      borderRadius: BorderRadius.circular(SupremeShapes.rPill),
+      child: Padding(
+        padding: const EdgeInsets.all(3),
+        child: Row(
+          children: [
+            _side('PLAN', false, const Key('reststats.plan')),
+            _side('STATS', true, const Key('reststats.stats')),
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// Overall workout set progress on the rest hero tile ("6 OF 15 SETS DONE",
@@ -2924,7 +3243,7 @@ class _RestSetsProgress extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     '$done OF $total SETS DONE',
-                    style: _cap(13, Ledger.heroInk),
+                    style: _cap(13, SupremeColors.ink900),
                   ),
                 ),
               ),
@@ -2932,7 +3251,7 @@ class _RestSetsProgress extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   '$left left',
-                  style: _body(13, Ledger.heroInkMuted, FontWeight.w700),
+                  style: _body(13, SupremeColors.ink600, FontWeight.w700),
                 ),
               ],
             ],
@@ -2943,12 +3262,12 @@ class _RestSetsProgress extends StatelessWidget {
             child: Container(
               height: 6,
               width: double.infinity,
-              color: Ledger.heroInk.withValues(alpha: 0.18),
+              color: SupremeColors.ink900.withValues(alpha: 0.18),
               alignment: Alignment.centerLeft,
               child: FractionallySizedBox(
                 widthFactor: frac,
                 heightFactor: 1,
-                child: const ColoredBox(color: Ledger.heroInk),
+                child: const ColoredBox(color: SupremeColors.ink900),
               ),
             ),
           ),
@@ -2966,6 +3285,7 @@ class _UpNextCard extends StatefulWidget {
     required this.next,
     required this.small,
     this.inPlan = false,
+    this.onEditing,
     this.nextEdit,
     this.onChangeOrder,
     this.onDoLater,
@@ -2977,6 +3297,7 @@ class _UpNextCard extends StatefulWidget {
   final bool inPlan;
   final bool small;
   final Widget? nextEdit;
+  final ValueChanged<bool>? onEditing;
   final VoidCallback? onChangeOrder;
   final VoidCallback? onDoLater;
 
@@ -2984,8 +3305,13 @@ class _UpNextCard extends StatefulWidget {
   State<_UpNextCard> createState() => _UpNextCardState();
 }
 
-class _UpNextCardState extends State<_UpNextCard> {
+class _UpNextCardState extends State<_UpNextCard>
+    with AutomaticKeepAliveClientMixin {
   bool _open = false;
+
+  // An open editor is not lost to a long scroll while the swipe is off for it.
+  @override
+  bool get wantKeepAlive => _open && widget.onEditing != null;
 
   Widget _btn(
     String label,
@@ -3003,20 +3329,24 @@ class _UpNextCardState extends State<_UpNextCard> {
       key: key,
       onPressed: onTap,
       style: OutlinedButton.styleFrom(
-        foregroundColor: on ? Ledger.bg : Ledger.text,
-        backgroundColor: on ? Ledger.text : Ledger.card2,
+        foregroundColor: on ? SupremeColors.bgPaper : SupremeColors.ink900,
+        backgroundColor: on ? SupremeColors.ink900 : SupremeColors.bgStone,
         minimumSize: const Size(0, 48),
         padding: const EdgeInsets.symmetric(horizontal: 6),
         side: BorderSide.none,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(LedgerRadius.button),
+          borderRadius: BorderRadius.circular(SupremeShapes.rPill),
         ),
       ),
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(
           label,
-          style: _body(14, on ? Ledger.bg : Ledger.text, FontWeight.w800),
+          style: _body(
+            14,
+            on ? SupremeColors.bgPaper : SupremeColors.ink900,
+            FontWeight.w800,
+          ),
         ),
       ),
     ),
@@ -3024,14 +3354,19 @@ class _UpNextCardState extends State<_UpNextCard> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final v = widget.view;
-    const ink = Ledger.text;
+    const ink = SupremeColors.ink900;
     final edit = widget.nextEdit;
     final buttons = [
       if (edit != null)
         _btn(
           _open ? 'Done' : 'Change set',
-          () => setState(() => _open = !_open),
+          () {
+            setState(() => _open = !_open);
+            updateKeepAlive();
+            widget.onEditing?.call(_open);
+          },
           key: const Key('rest.change_set'),
           semantic: _open ? 'Close the set editor' : 'Change the next set',
           on: _open,
@@ -3074,7 +3409,7 @@ class _UpNextCardState extends State<_UpNextCard> {
                   v.atExerciseEnd
                       ? 'NEXT · STARTS WHEN THE REST ENDS'
                       : 'NEXT · SET ${v.set} OF ${v.sets}',
-                  style: _cap(12, Ledger.text3),
+                  style: _cap(12, SupremeColors.ink600),
                 ),
               ),
             ],
@@ -3090,7 +3425,7 @@ class _UpNextCardState extends State<_UpNextCard> {
           Text(
             widget.inPlan ? '${widget.next} · in your plan' : widget.next,
             key: const Key('rest.up_next_set'),
-            style: _body(15, Ledger.text2, FontWeight.w700),
+            style: _body(15, SupremeColors.ink600, FontWeight.w700),
           ),
           // Mid-exercise the card is the lift in progress: say what follows,
           // so a planner NEXT is visible as the one after it.
@@ -3100,12 +3435,13 @@ class _UpNextCardState extends State<_UpNextCard> {
               key: const Key('rest.then'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: _body(13, Ledger.text2, FontWeight.w600),
+              style: _body(13, SupremeColors.ink600, FontWeight.w600),
             ),
           if (v.plateLine != null)
-            Text(
-              v.plateLine!,
-              key: const Key('rest.plates'),
+            PlateLine(
+              text: v.plateLine!,
+              platesG: v.platesG,
+              textKey: const Key('rest.plates'),
               style: _body(14, ink, FontWeight.w800),
             ),
           if (buttons.isNotEmpty) ...[
@@ -3135,7 +3471,7 @@ class _AllDone extends StatelessWidget {
   Widget build(BuildContext context) {
     final side = ledgerSide(context);
     return Scaffold(
-      backgroundColor: Ledger.bg,
+      backgroundColor: SupremeColors.bgPaper,
       body: SafeArea(
         // Scrolls when large text or a banner leaves too little height; the
         // Spacer look stays when there is room.
@@ -3148,7 +3484,7 @@ class _AllDone extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(clock(view.elapsedS), style: _cap(14)),
+                    Text(clock(view.elapsedS), style: _clock(14)),
                     const Spacer(),
                     _Hero(
                       child: Column(
@@ -3156,14 +3492,14 @@ class _AllDone extends StatelessWidget {
                         children: [
                           Text(
                             'EVERY SET LOGGED',
-                            style: _num(56, Ledger.heroInk),
+                            style: _num(56, SupremeColors.ink900),
                           ),
                           const SizedBox(height: 8),
                           Text(
                             'Finish to save it and see what lit up.',
                             style: _body(
                               17,
-                              Ledger.heroInkMuted,
+                              SupremeColors.ink600,
                               FontWeight.w600,
                             ),
                           ),
@@ -3174,16 +3510,16 @@ class _AllDone extends StatelessWidget {
                     ),
                     BigButton(
                       label: 'FINISH',
-                      colour: Ledger.text,
-                      ink: Ledger.bg,
+                      colour: SupremeColors.ink900,
+                      ink: SupremeColors.bgPaper,
                       height: 88,
                       fontSize: 56,
-                      radius: LedgerRadius.button,
+                      radius: SupremeShapes.rLg,
                       onTap: onFinish,
                     ),
                     if (view.undoLabel != null && onUndo != null)
                       _SetLinks(
-                        ink: Ledger.text2,
+                        ink: SupremeColors.ink600,
                         undoLabel: view.undoLabel,
                         onUndo: onUndo,
                       ),
@@ -3224,7 +3560,8 @@ class _SummaryCard extends StatelessWidget {
           spacing: 16,
           runSpacing: 4,
           children: [
-            for (final p in parts) Text(p, style: _num(28, Ledger.heroInk)),
+            for (final p in parts)
+              Text(p, style: _num(28, SupremeColors.ink900)),
           ],
         ),
       ),

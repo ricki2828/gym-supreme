@@ -542,14 +542,12 @@ void main() {
     await startPush();
     await c.load(1);
     // Log every set, so there is no current set, and press + meanwhile.
-    final all = <Future<void>>[];
-    for (final e in c.snapshot!.exercises) {
-      for (final _ in e.sets) {
-        all.add(c.done());
-      }
+    final total = c.snapshot!.exercises.fold(0, (n, e) => n + e.sets.length);
+    for (var i = 1; i < total; i++) {
+      await c.done();
     }
-    all.add(c.reps(1));
-    await Future.wait(all);
+    // + lands behind the last DONE, when no set is current.
+    await Future.wait([c.done(), c.reps(1)]);
     expect(c.view()!.allDone, isTrue);
     await c.reps(1); // runs with no current set
     expect(c.stepQueued, isFalse, reason: 'reset even with no set');
@@ -1232,5 +1230,34 @@ void main() {
       expect(r.after, isNull);
       expect(c.snapshot!.exercises[cur.current!.exercise].sets.length, n + 1);
     });
+  });
+
+  test('a slid load lands after queued taps and is not typed', () async {
+    await startPush();
+    await c.load(1);
+    final id = c.snapshot!.currentSet!.setId;
+    final tap = c.load(1);
+    await c.loadTo(24000, setId: id);
+    await tap;
+    expect(c.snapshot!.currentSet!.targetLoadG, 24000);
+    expect(c.snapshot!.currentSet!.entry, isNot(eng.SetEntry.typed));
+  });
+
+  test('a slid load for a set already logged changes nothing', () async {
+    await startPush();
+    await c.load(1);
+    final id = c.snapshot!.currentSet!.setId;
+    await c.done();
+    final next = c.snapshot!.currentSet!.targetLoadG;
+    await c.loadTo(2000, setId: id);
+    expect(c.snapshot!.currentSet!.targetLoadG, next);
+  });
+
+  test('logDone says whether the set was logged', () async {
+    await startPush();
+    await c.load(1);
+    port.failNext['submitSnapshot'] = StateError('no');
+    expect(await c.logDone(), isFalse);
+    expect(await c.logDone(), isTrue);
   });
 }

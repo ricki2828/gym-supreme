@@ -168,6 +168,17 @@ void main() {
       expect(r.w('w6').sets.first.loadG, 24000);
     });
 
+    test('B42 a loaded lift cannot be edited to no load', () {
+      final r = rig();
+      expect(
+        () => r.engine.editWorkout('w6', [
+          WorkoutEdit.setValues(r.sid('w6', 0), loadG: null, reps: 8),
+        ]),
+        throwsArgumentError,
+      );
+      expect(r.w('w6').sets.first.loadG, 24000);
+    });
+
     test('B41 reps on a set already stored at 0 kg still edit', () {
       final r = rig();
       r.store.upsertWorkout(
@@ -1007,12 +1018,12 @@ void stats(HistoryStore Function() make) {
       final r = rig();
       r.now += 777;
       final w = r.engine.editWorkout('w3', [
-        WorkoutEdit.setValues(r.sid('w3', 1), loadG: null, reps: 12),
+        WorkoutEdit.setValues(r.sid('w3', 1), loadG: 20000, reps: 12),
       ]);
       expect(w.editedAtMs, r.now);
       expect(r.w('w3').editedAtMs, r.now);
       final s = r.w('w3').sets[1];
-      expect([s.setId, s.setOrdinal, s.loadG, s.reps], ['w3:1', 2, null, 12]);
+      expect([s.setId, s.setOrdinal, s.loadG, s.reps], ['w3:1', 2, 20000, 12]);
       expect(
         [s.completion, s.source],
         [Completion.tapUnchanged, SetSource.app],

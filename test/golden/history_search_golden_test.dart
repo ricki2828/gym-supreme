@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/history_search_screen.dart';
-import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/fixtures.dart';
 import '../screens/history_search_fixtures.dart';
@@ -16,7 +16,7 @@ void main() {
     await t.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: gymTheme(),
+        theme: gymAppTheme(),
         home: HistorySearchScreen(
           fetch: fake.call,
           gyms: historyGyms,

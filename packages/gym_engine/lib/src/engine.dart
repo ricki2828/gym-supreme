@@ -1902,14 +1902,16 @@ class GymEngine implements GymApi {
           if (loadG != null && loadG < 0) {
             throw ArgumentError('load must be >= 0, got $loadG');
           }
-          if (loadG == 0 &&
-              s.loadG != 0 &&
+          // No load is the same hole as 0; a set already stored either way
+          // can still have its reps edited.
+          if ((loadG == null && s.loadG != null ||
+                  loadG == 0 && s.loadG != 0) &&
               const {
                 'dumbbell',
                 'stack',
                 'barbell',
               }.contains(catalog.exercise(s.exerciseId)?.load)) {
-            throw ArgumentError('a loaded lift needs a load > 0, got 0');
+            throw ArgumentError('a loaded lift needs a load > 0, got $loadG');
           }
           sets[i] = _setWith(s, loadG: loadG, reps: reps);
         case RemoveSetEdit():

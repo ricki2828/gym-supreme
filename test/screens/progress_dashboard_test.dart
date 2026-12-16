@@ -158,16 +158,28 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    Future<void> openSets(WidgetTester tester) async {
+      final sets = find.byKey(const Key('progress.sets'));
+      await reveal(tester, sets);
+      await tester.tap(sets);
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('dashboard on: consistency, 4-week average, groups', (
       tester,
     ) async {
       await pump(tester, view(sixWeeks()));
-      await reveal(tester, find.byKey(const Key('progress.volume.avg')));
-      expect(find.byKey(const Key('progress.volume.avg')), findsOneWidget);
+      await reveal(tester, find.byKey(const Key('insight.volume.chip')));
+      expect(find.byKey(const Key('insight.volume')), findsOneWidget);
+      // Said once: the old chart keeps the history, not the figure.
+      expect(find.byKey(const Key('progress.volume.avg')), findsNothing);
       await reveal(tester, find.byKey(const Key('progress.heatmap')));
       expect(find.text('CONSISTENCY'), findsOneWidget);
-      expect(find.byKey(const Key('progress.streak')), findsOneWidget);
+      // The streak is the insight card's to say (none here: nothing this
+      // week and a lapsed streak); the calendar does not repeat it.
+      expect(find.byKey(const Key('progress.streak')), findsNothing);
       expect(find.byKey(const Key('progress.month')), findsOneWidget);
+      await openSets(tester);
       await reveal(tester, find.byKey(const Key('progress.group.Push')));
       expect(find.text('WEEKLY SETS BY MUSCLE'), findsOneWidget);
       expect(find.text('HARD SETS'), findsNothing);
@@ -175,7 +187,8 @@ void main() {
 
     testWidgets('dashboard off: the old list, nothing new', (tester) async {
       await pump(tester, view(sixWeeks()), dashboard: false);
-      await reveal(tester, find.text('HARD SETS'));
+      await openSets(tester);
+      await reveal(tester, find.text('LAST WK'));
       expect(find.text('CONSISTENCY'), findsNothing);
       expect(find.byKey(const Key('progress.volume.avg')), findsNothing);
     });
@@ -207,6 +220,7 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         await reveal(tester, find.byKey(const Key('progress.heatmap')));
+        await openSets(tester);
         await reveal(tester, find.byKey(const Key('progress.group.Core')));
         expect(tester.takeException(), isNull);
       });

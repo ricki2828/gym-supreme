@@ -4,8 +4,8 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Runs before every test file. Font loading only: the bundled Saira and
-/// Schibsted fonts (pubspec `fonts:`), so goldens render real type instead
+/// Runs before every test file. Font loading only: the bundled Barlow and
+/// Jakarta fonts (pubspec `fonts:`), so goldens render real type instead
 /// of the test font's boxes.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   TestWidgetsFlutterBinding.ensureInitialized();

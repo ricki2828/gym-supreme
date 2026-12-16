@@ -1,24 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../theme/supreme_theme.dart';
+import '../theme/supreme_widgets.dart';
+import '../widgets/after_reveal.dart';
 import '../widgets/body_map.dart';
 import '../widgets/lit_widgets.dart';
 import 'post_workout_screen.dart' show PbView;
 import 'session_summary_view.dart';
 import 'view_models.dart';
 
-/// Palette for the summary (now on the light Ledger tokens). One accent per metric.
-abstract final class _Dark {
-  static const ground = Ledger.bg;
-  static const card = Ledger.card;
-  static const track = Ledger.card2;
-  static const text = Ledger.text;
-  static const muted = Ledger.text2;
-  static const line = Ledger.text3;
-  static const unlit = Ledger.card2;
+/// Palette for the summary. One accent per metric; the status text colours
+/// stay Ledger's, which pass 4.5:1 on white.
+abstract final class _Tone {
+  static const ground = SupremeColors.bgPaper;
+  static const track = SupremeColors.bgStone;
+  static const text = SupremeColors.ink900;
+  static const muted = SupremeColors.ink600;
+  static const line = SupremeColors.ink600;
+  static const unlit = SupremeColors.bgStone;
   static const rest = Ledger.pull;
   static const topSet = Ledger.success;
-  static const other = Ledger.text3;
+  static const other = SupremeColors.ink600;
 }
 
 /// Tint for a muscle: the top muscle is 1.0, the floor 0.35 (also used for
@@ -45,8 +48,8 @@ const _months = [
   'DEC',
 ];
 
-/// Session summary: verdict, stats, muscle emphasis, insights. Dark, per the
-/// approved mock. Honest empty states: never a made-up number.
+/// Session summary: a tinted hero (title and verdict), then stats, muscle
+/// emphasis and insights. Honest empty states: never a made-up number.
 class SessionSummaryScreen extends StatelessWidget {
   const SessionSummaryScreen({
     super.key,
@@ -67,7 +70,7 @@ class SessionSummaryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = view.type;
-    final colour = type?.colour ?? Ledger.text;
+    final colour = supremeAccent(type);
     final typeLabel = (type?.label ?? 'Session').toUpperCase();
     final history = view.mode == SummaryMode.history;
     final d = view.startedAt;
@@ -79,122 +82,191 @@ class SessionSummaryScreen extends StatelessWidget {
     final delta = view.volumeDeltaPct;
 
     return Scaffold(
-      backgroundColor: _Dark.ground,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
-                children: [
-                  Row(
-                    children: [
+      backgroundColor: _Tone.ground,
+      body: AfterReveal(
+        enabled: !history,
+        child: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                  children: [
+                    SupremeHeroCard(
+                      accent: colour,
+                      margin: EdgeInsets.zero,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // The chip drops to its own line before the header is
+                          // squeezed (large text).
+                          SizedBox(
+                            width: double.infinity,
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 6,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    // The split's colour: the tint alone is faint.
+                                    Container(
+                                      width: 10,
+                                      height: 10,
+                                      margin: const EdgeInsets.only(right: 8),
+                                      decoration: BoxDecoration(
+                                        color: colour,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    Flexible(
+                                      child: Text(
+                                        header,
+                                        style: LitType.cap(12, _Tone.muted),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (view.weeklyStreak > 0)
+                                  Semantics(
+                                    label: '${view.weeklyStreak} week streak',
+                                    excludeSemantics: true,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 5,
+                                      ),
+                                      decoration: supremeCard(
+                                        radius: SupremeShapes.rPill,
+                                      ),
+                                      child: Text(
+                                        '${view.weeklyStreak} WK STREAK',
+                                        style: LitType.body(
+                                          12,
+                                          _Tone.text,
+                                          FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(title, style: LitType.display(46, _Tone.text)),
+                          if (history) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              '$date ${d.year}',
+                              style: LitType.cap(13, _Tone.muted),
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+                          _Verdict(
+                            text: view.verdict,
+                            emphasis: view.verdictEmphasis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    StackIn(
+                      id: 'stats',
+                      child: _StatsCard(view: view, delta: delta),
+                    ),
+                    ?ghostTotal,
+                    const SizedBox(height: 12),
+                    StackIn(
+                      id: 'emphasis',
+                      delay: const Duration(milliseconds: 60),
+                      child: _EmphasisCard(view: view, colour: colour),
+                    ),
+                    const SizedBox(height: 22),
+                    Text('KEY INSIGHTS', style: LitType.cap(11, _Tone.muted)),
+                    const SizedBox(height: 10),
+                    StackIn(
+                      id: 'rest',
+                      child: _RestCard(rest: view.rest),
+                    ),
+                    const SizedBox(height: 10),
+                    StackIn(
+                      id: 'pbs',
+                      child: view.pbs.isEmpty
+                          ? _PbCard(pbs: view.pbs)
+                          : BestRing(child: _PbCard(pbs: view.pbs)),
+                    ),
+                    const SizedBox(height: 10),
+                    StackIn(
+                      id: 'topSet',
+                      child: _TopSetCard(
+                        topSet: view.topSet,
+                        liftName: view.topSetLiftName,
+                        missing: view.topSetMissing,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    StackIn(
+                      id: 'trends',
+                      child: _TrendsCard(view: view),
+                    ),
+                    const SizedBox(height: 16),
+                    StackIn(
+                      id: 'week',
+                      child: _WeekChips(weekTypes: view.weekTypes),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Row(
+                  children: [
+                    if (onShare != null) ...[
                       Expanded(
-                        child: Text(
-                          header,
-                          style: LitType.cap(12, _Dark.muted),
-                        ),
-                      ),
-                      if (view.weeklyStreak > 0)
-                        Semantics(
-                          label: '${view.weeklyStreak} week streak',
-                          excludeSemantics: true,
-                          child: Container(
-                            margin: const EdgeInsets.only(left: 8),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
+                        child: OutlinedButton(
+                          onPressed: onShare,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: _Tone.text,
+                            minimumSize: const Size.fromHeight(
+                              SupremeShapes.cta,
                             ),
-                            decoration: BoxDecoration(
-                              border: Border.all(color: colour),
-                              borderRadius: BorderRadius.circular(999),
+                            side: const BorderSide(
+                              color: SupremeColors.line200,
+                              width: 1.5,
                             ),
-                            child: Text(
-                              '${view.weeklyStreak} WK STREAK',
-                              style: LitType.body(
-                                12,
-                                Ledger.text,
-                                FontWeight.w800,
-                              ),
+                            shape: const StadiumBorder(),
+                          ),
+                          child: Text(
+                            'Share',
+                            style: LitType.body(
+                              17,
+                              _Tone.text,
+                              FontWeight.w700,
                             ),
                           ),
                         ),
+                      ),
+                      const SizedBox(width: 12),
                     ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(title, style: LitType.display(46, colour)),
-                  if (history) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      '$date ${d.year}',
-                      style: LitType.cap(13, _Dark.muted),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  _Verdict(text: view.verdict, emphasis: view.verdictEmphasis),
-                  const SizedBox(height: 14),
-                  _StatsCard(view: view, delta: delta),
-                  ?ghostTotal,
-                  const SizedBox(height: 12),
-                  _EmphasisCard(view: view, colour: colour),
-                  const SizedBox(height: 22),
-                  Text('KEY INSIGHTS', style: LitType.cap(11, _Dark.muted)),
-                  const SizedBox(height: 10),
-                  _RestCard(rest: view.rest),
-                  const SizedBox(height: 10),
-                  _PbCard(pbs: view.pbs),
-                  const SizedBox(height: 10),
-                  _TopSetCard(
-                    topSet: view.topSet,
-                    liftName: view.topSetLiftName,
-                    missing: view.topSetMissing,
-                  ),
-                  const SizedBox(height: 10),
-                  _TrendsCard(view: view),
-                  const SizedBox(height: 16),
-                  _WeekChips(weekTypes: view.weekTypes),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Row(
-                children: [
-                  if (onShare != null) ...[
                     Expanded(
-                      child: OutlinedButton(
-                        onPressed: onShare,
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(60),
-                          side: const BorderSide(color: _Dark.muted, width: 2),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                        ),
-                        child: Text(
-                          'Share',
-                          style: LitType.body(17, _Dark.text, FontWeight.w700),
-                        ),
+                      child: BigButton(
+                        key: const Key('summary.done'),
+                        label: history ? 'BACK' : 'DONE',
+                        colour: SupremeColors.ink900,
+                        ink: SupremeColors.bgCard,
+                        height: SupremeShapes.cta,
+                        fontSize: 36,
+                        radius: SupremeShapes.rPill,
+                        onTap: onDone,
                       ),
                     ),
-                    const SizedBox(width: 12),
                   ],
-                  Expanded(
-                    child: BigButton(
-                      key: const Key('summary.done'),
-                      label: history ? 'BACK' : 'DONE',
-                      colour: Ledger.text,
-                      ink: Ledger.bg,
-                      height: 60,
-                      fontSize: 36,
-                      radius: 18,
-                      onTap: onDone,
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -208,7 +280,7 @@ class _Verdict extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = LitType.body(17, _Dark.text);
+    final base = LitType.body(17, _Tone.text);
     final e = emphasis;
     final at = e == null || e.isEmpty ? -1 : text.indexOf(e);
     if (at < 0) return Text(text, style: base);
@@ -233,7 +305,9 @@ class _Card extends StatelessWidget {
     required this.child,
     required this.semantics,
     this.dashed = false,
+    this.color = SupremeColors.bgCard,
   });
+  final Color color;
   final Widget child;
   final String semantics;
   final bool dashed;
@@ -246,12 +320,9 @@ class _Card extends StatelessWidget {
     child: Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(
-        color: dashed ? Colors.transparent : _Dark.card,
-        borderRadius: BorderRadius.circular(18),
-      ),
+      decoration: dashed ? null : supremeCard(color: color),
       foregroundDecoration: dashed
-          ? const _DashedBox(radius: 18, colour: _Dark.line)
+          ? const _DashedBox(radius: SupremeShapes.rMd, colour: _Tone.line)
           : null,
       child: child,
     ),
@@ -290,6 +361,7 @@ class _StatsCard extends StatelessWidget {
             child: _Stat(
               label: 'VOLUME',
               value: hasVolume ? thousands(view.volumeKg.round()) : '—',
+              count: hasVolume ? view.volumeKg.round() : null,
               note: note,
             ),
           ),
@@ -309,10 +381,14 @@ class _Stat extends StatelessWidget {
     required this.label,
     required this.value,
     this.note,
+    this.count,
     this.end = false,
   });
   final String label;
   final String value;
+
+  /// Set on the total weight: [value] counts up to it.
+  final int? count;
   final String? note;
   final bool end;
 
@@ -327,22 +403,24 @@ class _Stat extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: align,
-          child: Text(label, style: LitType.cap(11, _Dark.muted), maxLines: 1),
+          child: Text(label, style: LitType.cap(11, _Tone.muted), maxLines: 1),
         ),
         const SizedBox(height: 4),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: align,
-          child: Text(
-            value,
-            style: LitType.display(38, _Dark.text),
-            maxLines: 1,
-          ),
+          child: count == null
+              ? Text(value, style: LitType.display(38, _Tone.text), maxLines: 1)
+              : CountUp(
+                  value: count!,
+                  style: LitType.display(38, _Tone.text),
+                  maxLines: 1,
+                ),
         ),
         if (note != null)
           Text(
             note!,
-            style: LitType.body(12, _Dark.muted),
+            style: LitType.body(12, _Tone.muted),
             textAlign: end ? TextAlign.right : TextAlign.left,
           ),
       ],
@@ -379,16 +457,20 @@ class _EmphasisCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('EMPHASIS', style: LitType.cap(11, _Dark.muted)),
+          Text('EMPHASIS', style: LitType.cap(11, _Tone.muted)),
           const SizedBox(height: 6),
-          Text(heading, style: LitType.display(30, _Dark.text)),
+          Text(heading, style: LitType.display(30, _Tone.text)),
           const SizedBox(height: 12),
           Center(
-            child: BodyMap(
+            child: LightUp(
               fills: fills,
-              unlit: _Dark.unlit,
-              outline: _Dark.line,
-              width: 250,
+              unlit: _Tone.unlit,
+              builder: (lit) => BodyMap(
+                fills: lit,
+                unlit: _Tone.unlit,
+                outline: _Tone.line,
+                width: 250,
+              ),
             ),
           ),
           const SizedBox(height: 4),
@@ -396,12 +478,12 @@ class _EmphasisCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Center(
-                  child: Text('FRONT', style: LitType.cap(10, _Dark.muted)),
+                  child: Text('FRONT', style: LitType.cap(10, _Tone.muted)),
                 ),
               ),
               Expanded(
                 child: Center(
-                  child: Text('BACK', style: LitType.cap(10, _Dark.muted)),
+                  child: Text('BACK', style: LitType.cap(10, _Tone.muted)),
                 ),
               ),
             ],
@@ -410,15 +492,19 @@ class _EmphasisCard extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               'MUSCLE BREAKDOWN · SHARE OF HARD SETS',
-              style: LitType.cap(11, _Dark.muted),
+              style: LitType.cap(11, _Tone.muted),
             ),
             const SizedBox(height: 8),
-            for (final s in rows) ...[
-              _ShareRow(
-                share: s,
-                colour: s.isOther
-                    ? _Dark.other
-                    : colour.withValues(alpha: _shareAlpha(s.pct, top)),
+            for (final (i, s) in rows.indexed) ...[
+              StackIn(
+                id: 'share$i',
+                delay: Duration(milliseconds: 60 * i),
+                child: _ShareRow(
+                  share: s,
+                  colour: s.isOther
+                      ? _Tone.other
+                      : colour.withValues(alpha: _shareAlpha(s.pct, top)),
+                ),
               ),
               const SizedBox(height: 8),
             ],
@@ -443,12 +529,12 @@ class _ShareRow extends StatelessWidget {
           Expanded(
             child: Text(
               share.name,
-              style: LitType.body(16, _Dark.text, FontWeight.w500),
+              style: LitType.body(16, _Tone.text, FontWeight.w500),
             ),
           ),
           Text(
             '${share.pct}%',
-            style: LitType.body(16, _Dark.muted, FontWeight.w500),
+            style: LitType.body(16, _Tone.muted, FontWeight.w500),
           ),
         ],
       ),
@@ -458,7 +544,7 @@ class _ShareRow extends StatelessWidget {
         child: LinearProgressIndicator(
           value: (share.pct / 100).clamp(0.0, 1.0),
           minHeight: 5,
-          backgroundColor: _Dark.track,
+          backgroundColor: _Tone.track,
           valueColor: AlwaysStoppedAnimation(colour),
         ),
       ),
@@ -474,7 +560,9 @@ class _InsightRow extends StatelessWidget {
     required this.lines,
     this.numeral,
     this.icon,
+    this.lineColour = _Tone.muted,
   });
+  final Color lineColour;
   final IconData? icon;
   final String label;
   final Color accent;
@@ -499,8 +587,7 @@ class _InsightRow extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            for (final l in lines)
-              Text(l, style: LitType.body(13, _Dark.muted)),
+            for (final l in lines) Text(l, style: LitType.body(13, lineColour)),
           ],
         ),
       ),
@@ -532,7 +619,7 @@ class _RestCard extends StatelessWidget {
         child: _InsightRow(
           label: 'AVERAGE REST',
           icon: Icons.schedule_rounded,
-          accent: _Dark.rest,
+          accent: _Tone.rest,
           lines: ['Still building — needs 3 timed rests'],
         ),
       );
@@ -543,7 +630,7 @@ class _RestCard extends StatelessWidget {
       child: _InsightRow(
         label: 'AVERAGE REST',
         icon: Icons.schedule_rounded,
-        accent: _Dark.rest,
+        accent: _Tone.rest,
         lines: ['${r.count} rests · rest timer as run'],
         numeral: clock(r.avgS),
       ),
@@ -562,7 +649,7 @@ class _PbCard extends StatelessWidget {
         semantics: 'Personal bests. No new bests.',
         child: _InsightRow(
           label: 'PERSONAL BESTS',
-          accent: _Dark.muted,
+          accent: _Tone.muted,
           lines: ['No new bests'],
         ),
       );
@@ -577,10 +664,12 @@ class _PbCard extends StatelessWidget {
     ];
     return _Card(
       semantics: 'Personal bests, ${pbs.length}. ${lines.join('. ')}',
+      color: SupremeColors.glintLime,
       child: _InsightRow(
         label: 'PERSONAL BESTS',
         icon: Icons.star_rounded,
-        accent: Lit.pbText,
+        accent: _Tone.text,
+        lineColour: _Tone.text,
         lines: lines,
         numeral: '${pbs.length}',
       ),
@@ -617,7 +706,7 @@ class _TopSetCard extends StatelessWidget {
         semantics: 'Top set versus usual. $line',
         child: _InsightRow(
           label: 'TOP SET VS USUAL',
-          accent: _Dark.muted,
+          accent: _Tone.muted,
           lines: [line],
         ),
       );
@@ -626,8 +715,8 @@ class _TopSetCard extends StatelessWidget {
     final signed = '${_signed(pct)}%';
     final ea = t.unit == LoadUnit.kgEach ? ' each hand' : '';
     final line =
-        '${t.exerciseName} e1RM ${t.e1rmKg.toStringAsFixed(1)}$ea vs '
-        '${t.usualKg.toStringAsFixed(1)}$ea (90-day best)';
+        '${t.exerciseName} e1RM ${t.e1rmKg.toStringAsFixed(1)} kg$ea vs '
+        '${t.usualKg.toStringAsFixed(1)} kg$ea (90-day best)';
     return _Card(
       semantics: 'Top set versus usual, $signed. $line',
       child: _InsightRow(
@@ -637,7 +726,7 @@ class _TopSetCard extends StatelessWidget {
             : pct < 0
             ? Icons.south_east_rounded
             : Icons.remove_rounded,
-        accent: pct > 0 ? _Dark.topSet : _Dark.muted,
+        accent: pct > 0 ? _Tone.topSet : _Tone.muted,
         lines: [line],
         numeral: signed,
       ),
@@ -671,10 +760,10 @@ class _TrendsCard extends StatelessWidget {
           children: [
             Text(
               'TRENDS · STILL BUILDING',
-              style: LitType.cap(12, _Dark.muted),
+              style: LitType.cap(12, _Tone.muted),
             ),
             const SizedBox(height: 6),
-            Text(msg, style: LitType.body(15, _Dark.text)),
+            Text(msg, style: LitType.body(15, _Tone.text)),
           ],
         ),
       );
@@ -687,7 +776,7 @@ class _TrendsCard extends StatelessWidget {
       semantics: 'Trends. $line versus the last 3 $label sessions.',
       child: _InsightRow(
         label: 'TRENDS',
-        accent: _Dark.text,
+        accent: _Tone.text,
         lines: [line, 'vs last 3 $label sessions'],
       ),
     );
@@ -716,19 +805,22 @@ class _WeekChips extends StatelessWidget {
                 decoration: weekTypes.contains(t)
                     ? BoxDecoration(
                         color: t.colour,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(SupremeShapes.rSm),
                       )
                     : null,
                 foregroundDecoration: weekTypes.contains(t)
                     ? null
-                    : const _DashedBox(radius: 12, colour: _Dark.line),
+                    : const _DashedBox(
+                        radius: SupremeShapes.rSm,
+                        colour: _Tone.line,
+                      ),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
                     t.label,
                     style: LitType.body(
                       13,
-                      weekTypes.contains(t) ? t.onColour : _Dark.muted,
+                      weekTypes.contains(t) ? t.onColour : _Tone.muted,
                       FontWeight.w700,
                     ),
                   ),

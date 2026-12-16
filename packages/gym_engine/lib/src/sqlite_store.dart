@@ -180,7 +180,8 @@ class SqliteStore implements HistoryStore {
   /// Deleted (tombstoned) workouts count as rows here on purpose: deleting
   /// the only workout must not freeze the backup.
   bool writeSnapshot(String path) {
-    if (_workoutCount(db) == 0 && _snapshotWorkouts(path) > 0) return false;
+    // A snapshot that cannot be read right now counts as having workouts.
+    if (_workoutCount(db) == 0 && _snapshotWorkouts(path) != 0) return false;
     final tmp = File('$path.tmp'); // same dir: rename stays atomic
     tmp.parent.createSync(recursive: true);
     if (tmp.existsSync()) tmp.deleteSync();
@@ -207,8 +208,9 @@ class SqliteStore implements HistoryStore {
   static int _workoutCount(Database d) =>
       d.select('SELECT count(*) AS n FROM workout').first['n'] as int;
 
-  /// Workouts in an existing snapshot; 0 if none or unreadable.
-  static int _snapshotWorkouts(String path) {
+  /// Workouts in an existing snapshot; 0 if there is none or it is definitely
+  /// unusable (corrupt, not a database), null on any other error.
+  static int? _snapshotWorkouts(String path) {
     if (!File(path).existsSync()) return 0;
     try {
       final d = sqlite3.open(path, mode: OpenMode.readOnly);
@@ -217,8 +219,9 @@ class SqliteStore implements HistoryStore {
       } finally {
         d.close();
       }
-    } on SqliteException {
-      return 0;
+    } on SqliteException catch (e) {
+      final code = e.resultCode & 0xff;
+      return code == 11 || code == 26 ? 0 : null; // CORRUPT NOTADB
     }
   }
 

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/session_summary_screen.dart';
 import 'package:gym_supreme/screens/session_summary_view.dart';
 import 'package:gym_supreme/screens/view_models.dart' show WorkoutType;
-import 'package:supreme_ui/supreme_ui.dart';
 
 import 'fixtures.dart';
 import 'session_summary_fixtures.dart';
@@ -19,7 +19,7 @@ Future<void> pump(
   tester.view.physicalSize = const Size(1081.5, 8000);
   await tester.pumpWidget(
     MaterialApp(
-      theme: gymTheme(),
+      theme: gymAppTheme(),
       home: SessionSummaryScreen(view: view, onDone: onDone),
     ),
   );
@@ -40,7 +40,7 @@ void main() {
     );
     expect(find.text('was 10 × 22 kg each hand'), findsOneWidget);
     expect(find.text('+6%'), findsOneWidget);
-    expect(find.textContaining('e1RM 31.9 vs 30.2'), findsOneWidget);
+    expect(find.textContaining('e1RM 31.9 kg vs 30.2 kg'), findsOneWidget);
     expect(find.text('CHEST & FRONT DELTS'), findsOneWidget);
     expect(find.text('Other'), findsOneWidget);
     expect(find.textContaining('(you have 2)'), findsOneWidget);
@@ -166,7 +166,7 @@ void main() {
     expect(find.text('−5%'), findsOneWidget); // -4.5 rounds away from zero
     expect(find.byIcon(Icons.south_east_rounded), findsOneWidget);
     expect(find.byIcon(Icons.north_east_rounded), findsNothing);
-    expect(find.textContaining('31.4 ea'), findsOneWidget);
+    expect(find.textContaining('31.4 kg each hand'), findsOneWidget);
     expect(find.text('Volume 0% · Rest 0s'), findsOneWidget);
     expect(find.textContaining('+0'), findsNothing);
     await pump(t, fullSummary);
@@ -181,7 +181,7 @@ void main() {
     t.view.physicalSize = const Size(1081.5, 8000);
     await t.pumpWidget(
       MaterialApp(
-        theme: gymTheme(),
+        theme: gymAppTheme(),
         home: SessionSummaryScreen(
           view: fullSummary,
           onDone: () {},
@@ -211,7 +211,7 @@ void main() {
       t.view.physicalSize = const Size(1081.5, 8000);
       await t.pumpWidget(
         MaterialApp(
-          theme: gymTheme(),
+          theme: gymAppTheme(),
           home: SessionSummaryScreen(view: v, onDone: () {}, onShare: () {}),
         ),
       );

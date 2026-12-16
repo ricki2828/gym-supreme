@@ -505,6 +505,21 @@ const Set<String> majorMuscles = {
   'glutes',
 };
 
+double? _usualOrNull(double v) => v > 0 ? v : null;
+
+/// Hard sets for one lane (Push, Pull, Legs), each set counted once: summing
+/// [MuscleWeekRow.thisWeek] over a lane would count a set again for every
+/// muscle it works.
+class LaneSets {
+  const LaneSets(this.name, this.thisWeek, this.usual);
+  final String name;
+  final int thisWeek;
+
+  /// Average main-muscle sets a week over the full weeks before this one;
+  /// null until there is a full week of history.
+  final double? usual;
+}
+
 class WeekVolume {
   const WeekVolume(this.label, this.kgReps, this.workouts);
   final String label;
@@ -524,8 +539,10 @@ class ProgressView {
     required this.today,
     required this.sessions,
     this.muscleGroups = const [],
+    this.lanes = const [],
     this.consistency,
     this.historyWeeks = 4,
+    this.coachLane,
   });
 
   final List<LiftCard> cards;
@@ -546,6 +563,14 @@ class ProgressView {
   /// the four weeks before, with the target flagged.
   final List<MuscleGroupSets> muscleGroups;
 
+  /// Push, Pull and Legs sets this week against their usual, once each.
+  final List<LaneSets> lanes;
+
+  /// The coach's lane-balance proposal (one extra set on the next plan of a
+  /// lane that ran behind the others), or null. Plain data, so it crosses
+  /// the isolate with the rest of the view.
+  final eng.CoachSuggestion? coachLane;
+
   /// The 12-week calendar, weekly streak and sessions this month.
   final eng.Consistency? consistency;
 
@@ -563,7 +588,8 @@ class ProgressView {
     return prev.fold<double>(0, (a, w) => a + w.kgReps) / k;
   }
 
-  bool get isEmpty => cards.isEmpty && sessions == 0;
+  /// All-time bests count: after a long break they are all there is.
+  bool get isEmpty => cards.isEmpty && sessions == 0 && pbs.isEmpty;
 
   /// One or two sessions: trends and bests are still thin.
   bool get firstData => !isEmpty && sessions < 3;
@@ -620,6 +646,7 @@ ProgressView buildProgress({
   int? legacyBodyweightG,
   List<Confirmation> confirmed = const [],
   List<Confirmation> ignoredFlags = const [],
+  Set<String>? coachTypes,
 }) {
   final today = todayIso(nowMs, tzOffsetMin);
   final bw = profile.bodyweight(today, legacyG: legacyBodyweightG);
@@ -881,8 +908,32 @@ ProgressView buildProgress({
       if (byGroup[g]!.isNotEmpty) MuscleGroupSets(g, byGroup[g]!),
   ];
 
+  // Lanes: each hard set counted once, under the lane of its first primary
+  // muscle (the engine's hardSetsByLane), this week against the average of
+  // the full weeks before it.
+  final lanes = <LaneSets>[
+    for (final g in const ['Push', 'Pull', 'Legs'])
+      LaneSets(
+        g,
+        thisW?.hardSetsByLane[g] ?? 0,
+        // A lane with nothing in the weeks before has no usual (a lifter
+        // back after a break, or a lane never trained): null, not zero.
+        _usualOrNull(
+          historyWeeks == 0
+              ? 0
+              : prev4.fold<int>(0, (a, w) => a + (w.hardSetsByLane[g] ?? 0)) /
+                    historyWeeks,
+        ),
+      ),
+  ];
+
   return ProgressView(
     muscleGroups: muscleGroups,
+    lanes: lanes,
+    // Only with the coach on (coachTypes set), and only for lanes he trains.
+    coachLane: coachTypes == null
+        ? null
+        : eng.laneBalanceSuggestion(weekly: weekly, types: coachTypes),
     historyWeeks: historyWeeks,
     consistency: eng.consistencyOf(
       workouts,
@@ -917,7 +968,12 @@ class ProgressInput {
     this.legacyBodyweightG,
     this.confirmed = const [],
     this.ignoredFlags = const [],
+    this.coachTypes,
   });
+
+  /// The workout types the coach may propose an extra set for; null = coach
+  /// off.
+  final Set<String>? coachTypes;
   final List<eng.WorkoutRecord> workouts;
   final eng.Catalog catalog;
   final Map<String, String> gymNames;
@@ -939,6 +995,7 @@ ProgressView buildProgressFrom(ProgressInput i) => buildProgress(
   legacyBodyweightG: i.legacyBodyweightG,
   confirmed: i.confirmed,
   ignoredFlags: i.ignoredFlags,
+  coachTypes: i.coachTypes,
 );
 
 /// How the tab runs the analysis: on a background isolate. Tests swap in
@@ -950,6 +1007,93 @@ Future<ProgressView> buildProgressInline(ProgressInput i) async =>
     buildProgressFrom(i);
 
 // ---- the lift page (F5) --------------------------------------------------
+
+// ---- readiness -----------------------------------------------------------
+
+/// What to train next, in two lines.
+class Readiness {
+  const Readiness(this.headline, this.detail);
+  final String headline;
+  final String detail;
+}
+
+/// Whole days since any of [typeId]'s muscles was trained; null = never.
+int? daysSinceType(Map<String, eng.MuscleStatus> status, String typeId) {
+  int? best;
+  for (final m in eng.workoutType(typeId)?.muscles ?? const <String>[]) {
+    final d = status[m]?.daysSince;
+    if (d != null && (best == null || d < best)) best = d;
+  }
+  return best;
+}
+
+/// True when any of [typeId]'s muscles is resting (the engine's 48 h rule).
+bool typeResting(Map<String, eng.MuscleStatus> status, String typeId) =>
+    (eng.workoutType(typeId)?.muscles ?? const <String>[]).any(
+      (m) => status[m]?.resting ?? false,
+    );
+
+/// "today", "yesterday", "5 days ago"; null under a day for a muscle that
+/// is not resting, which only a date ahead of the clock gives.
+String? restedAgo(int days) => switch (days) {
+  < 1 => null,
+  1 => 'yesterday',
+  _ => '$days days ago',
+};
+
+/// What Today would offer. With a rotation ([upcoming], next first) it follows
+/// the hero's warning: the next type, else the first one after it with nothing
+/// resting. Engine has no muscles and is named when it is next. [plannable]
+/// (null = all) are the types this gym has lifts for. Without a rotation, the
+/// longest rested of Push, Pull and Legs.
+Readiness readinessOf(
+  Map<String, eng.MuscleStatus> status, {
+  List<String> upcoming = const [],
+  Set<String>? plannable,
+}) {
+  if (upcoming.firstOrNull == 'engine') {
+    return const Readiness('Ready for Engine', 'Next in your rotation.');
+  }
+  final rotating = upcoming.isNotEmpty;
+  final ids = [
+    for (final id in rotating ? upcoming : const ['push', 'pull', 'legs'])
+      if ((eng.workoutType(id)?.muscles.isNotEmpty ?? false) &&
+          (plannable?.contains(id) ?? true))
+        id,
+  ];
+  if (ids.isEmpty) {
+    return const Readiness('Pick muscles', 'No lifts here for your rotation.');
+  }
+  String? pick;
+  for (final id in ids) {
+    if (typeResting(status, id)) continue;
+    if (pick == null) {
+      pick = id;
+    } else if (!rotating &&
+        (daysSinceType(status, id) ?? 1 << 30) >
+            (daysSinceType(status, pick) ?? 1 << 30)) {
+      pick = id;
+    }
+  }
+  if (pick == null) {
+    return const Readiness(
+      'Rest day',
+      'Each workout has a muscle trained in the last 48 h.',
+    );
+  }
+  final days = daysSinceType(status, pick);
+  final ago = days == null ? null : restedAgo(days);
+  final next = upcoming.firstOrNull;
+  return Readiness(
+    'Ready for ${eng.workoutType(pick)!.name}',
+    [
+      if (days == null) 'No hard sets yet.',
+      if (ago != null) 'Last trained $ago.',
+      if (next != null && pick != next && typeResting(status, next))
+        '${eng.workoutType(next)!.name} is still resting.',
+    ].join(' '),
+  );
+}
 
 /// One workout's best point on the e1RM chart.
 class LiftPoint {

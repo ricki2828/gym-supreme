@@ -10,6 +10,8 @@ LiveView liveView({
   int? targetLoadG = 22000,
   int targetReps = 10,
   int? restLeftS,
+  int? restTotalS,
+  List<int>? platesG,
   bool allDone = false,
   double volumeKg = 0,
   LoadUnit unit = LoadUnit.kgEach,
@@ -27,7 +29,10 @@ LiveView liveView({
   int restS = 90,
   String? justDone,
   List<PlanItem>? queue,
+  List<int>? loadStepsG,
 }) => LiveView(
+  // The condo dumbbells, 2 to 24 kg by 2.
+  loadStepsG: loadStepsG ?? [for (var g = 2000; g <= 24000; g += 2000) g],
   timerBlock: timerBlock,
   plateLine: plateLine,
   startingWeightG: startingWeightG,
@@ -59,6 +64,10 @@ LiveView liveView({
   atExerciseEnd: atExerciseEnd,
   elapsedS: 12 * 60 + 40,
   restLeftS: restLeftS,
+  restTotalS:
+      restTotalS ??
+      (restLeftS == null ? null : (restLeftS > restS ? restLeftS : restS)),
+  platesG: platesG,
   allDone: allDone,
   doneSets: doneSets,
   volumeKg: volumeKg,

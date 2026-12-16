@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../theme/supreme_widgets.dart';
 import '../widgets/body_map.dart';
+import '../widgets/disclosure.dart';
 import '../widgets/ledger/ledger_widgets.dart';
+import 'progress_model.dart' show Readiness;
 import 'view_models.dart';
 
 /// One muscle on the Body tab.
@@ -81,10 +84,35 @@ class BodySection extends StatelessWidget {
     required this.muscles,
     this.weeklyStreak = 0,
     this.showStreak = true,
+    this.verdict,
+    this.collapseList = false,
   });
+
+  /// Progress: the line above the map saying what to train.
+  final Readiness? verdict;
+
+  /// Progress: the per-muscle days list sits behind a tap.
+  final bool collapseList;
   final List<BodyMuscle> muscles;
   final int weeklyStreak;
   final bool showStreak;
+
+  /// The map is the screen's hero when it carries the verdict.
+  Widget _frame(Widget child) => verdict == null
+      ? LedgerCard(child: child)
+      : SupremeHeroCard(child: child);
+
+  Widget _list() => LedgerCard(
+    padding: const EdgeInsets.symmetric(horizontal: LedgerSpace.cardPad),
+    child: Column(
+      children: [
+        for (var i = 0; i < muscles.length; i++) ...[
+          if (i > 0) const LedgerDivider(),
+          _MuscleRow(m: muscles[i]),
+        ],
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -124,6 +152,10 @@ class BodySection extends StatelessWidget {
       for (final m in muscles)
         if (m.days != null) m,
     ]..sort((a, b) => b.days!.compareTo(a.days!));
+    final restLine = longest.isEmpty
+        ? null
+        : 'longest rest: ${longest.first.name.toLowerCase()}, '
+              '${daysLabel(longest.first.days)}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -132,10 +164,30 @@ class BodySection extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: LedgerSpace.cardGap),
             child: LedgerTag('$weeklyStreak WK STREAK', color: Ledger.success),
           ),
-        LedgerCard(
-          child: Column(
+        _frame(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (verdict != null) ...[
+                Column(
+                  key: const Key('body.verdict'),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      verdict!.headline.toUpperCase(),
+                      style: LedgerType.title(),
+                    ),
+                    if (verdict!.detail.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        verdict!.detail,
+                        style: LedgerType.bodyText(Ledger.text2),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 14),
+              ],
               Center(
                 child: LayoutBuilder(
                   builder: (context, box) => BodyMap(
@@ -161,24 +213,17 @@ class BodySection extends StatelessWidget {
             ],
           ),
         ),
-        LedgerSection(
-          'EVERY MUSCLE',
-          sub: longest.isEmpty
-              ? null
-              : 'longest rest: ${longest.first.name.toLowerCase()}, '
-                    '${daysLabel(longest.first.days)}',
-        ),
-        LedgerCard(
-          padding: const EdgeInsets.symmetric(horizontal: LedgerSpace.cardPad),
-          child: Column(
-            children: [
-              for (var i = 0; i < muscles.length; i++) ...[
-                if (i > 0) const LedgerDivider(),
-                _MuscleRow(m: muscles[i]),
-              ],
-            ],
-          ),
-        ),
+        if (collapseList)
+          Disclosure(
+            rowKey: const Key('body.every'),
+            title: 'Every muscle',
+            summary: restLine ?? 'Nothing trained yet',
+            child: _list(),
+          )
+        else ...[
+          LedgerSection('EVERY MUSCLE', sub: restLine),
+          _list(),
+        ],
       ],
     );
   }

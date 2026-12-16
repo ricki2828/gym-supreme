@@ -20,8 +20,15 @@ Color dayColour(String? typeId) {
 
 /// "CONSISTENCY": streak, sessions this month, and 12 weeks of days.
 class ConsistencySection extends StatelessWidget {
-  const ConsistencySection({super.key, required this.data});
+  const ConsistencySection({
+    super.key,
+    required this.data,
+    this.hideStreak = false,
+  });
   final Consistency data;
+
+  /// The streak is said by the insight card above it (Progress): not twice.
+  final bool hideStreak;
 
   static const _gap = 3.0;
 
@@ -50,19 +57,21 @@ class ConsistencySection extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: _stat(
-                      key: const Key('progress.streak'),
-                      kicker: 'STREAK',
-                      value: '$s',
-                      sub: s == 0
-                          ? 'weeks, 2+ sessions each'
-                          : (s == 1
-                                ? 'week, 2+ sessions'
-                                : 'weeks, 2+ sessions each'),
+                  if (!hideStreak) ...[
+                    Expanded(
+                      child: _stat(
+                        key: const Key('progress.streak'),
+                        kicker: 'STREAK',
+                        value: '$s',
+                        sub: s == 0
+                            ? 'weeks, 2+ sessions each'
+                            : (s == 1
+                                  ? 'week, 2+ sessions'
+                                  : 'weeks, 2+ sessions each'),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
+                    const SizedBox(width: 12),
+                  ],
                   Expanded(
                     child: _stat(
                       key: const Key('progress.month'),
@@ -195,11 +204,7 @@ class MuscleSetsSection extends StatelessWidget {
     children: [
       const LedgerSection(
         'WEEKLY SETS BY MUSCLE',
-        sub:
-            'Hard sets: this week, and the average of up to 4 weeks before. '
-            'Target $weeklySetTarget a week for the big muscles; a dot marks '
-            'one that is under. A set counts in full for every muscle it '
-            'works, secondary ones too.',
+        sub: 'Dot: averaging under $weeklySetTarget a week',
       ),
       for (final g in groups)
         LedgerCard(
