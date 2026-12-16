@@ -1035,12 +1035,19 @@ class _HistoryTabState extends State<_HistoryTab> {
   /// with this tab (delete, then UNDO, left the row missing).
   final _searchEpoch = ValueNotifier<int>(0);
 
+  @override
+  void dispose() {
+    _searchEpoch.dispose();
+    super.dispose();
+  }
+
   /// F19: the searchable, filterable, paged history.
   Future<void> _openAllHistory(BuildContext context) async {
     final changed = _searchEpoch;
     void onChanged() {
       onHistoryChanged();
-      changed.value++;
+      // A late UNDO can arrive after the tab is gone.
+      if (mounted) changed.value++;
     }
 
     await Navigator.of(context).push<void>(
