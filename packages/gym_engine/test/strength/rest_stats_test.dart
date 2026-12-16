@@ -106,6 +106,43 @@ void main() {
     expect(r.todaySets.map((s) => s.no), [1, 2, 3]);
   });
 
+  test('a timed entry of the same lift does not shift set numbers', () {
+    final t = d('t', 7, [(10, 22)]);
+    final reps = t.sets.single;
+    final r = run(
+      history,
+      WorkoutRecord(
+        uuid: 't',
+        gymId: 'g',
+        startedAtMs: t.startedAtMs,
+        tzOffsetMin: 0,
+        endedAtMs: t.endedAtMs,
+        sets: [
+          SetRecord(
+            setId: 't-timed',
+            exerciseId: dumbbell,
+            exerciseName: dumbbell,
+            exercisePosition: 0,
+            setOrdinal: 1,
+            kind: SetKind.time,
+            completion: reps.completion,
+          ),
+          SetRecord(
+            setId: 't-reps',
+            exerciseId: dumbbell,
+            exerciseName: dumbbell,
+            exercisePosition: 2,
+            setOrdinal: 1,
+            completion: reps.completion,
+            reps: reps.reps,
+            loadG: reps.loadG,
+          ),
+        ],
+      ),
+    );
+    expect(r.todaySets.single.no, 1);
+  });
+
   test('last time is this gym only', () {
     final r = run([
       ...history,
