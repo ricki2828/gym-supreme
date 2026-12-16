@@ -1086,7 +1086,9 @@ class LiveController extends ChangeNotifier {
     for (final e in s.exercises) {
       for (final set in e.sets) {
         final at = set.endedAtMs ?? 0;
-        if (set.state == eng.SetState.done && at >= latest) {
+        if (set.state == eng.SetState.done &&
+            set.kind == eng.SetKind.reps &&
+            at >= latest) {
           lift = e.exerciseId;
           latest = at;
         }
