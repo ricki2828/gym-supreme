@@ -168,6 +168,17 @@ void main() {
       expect(r.w('w6').sets.first.loadG, 24000);
     });
 
+    test('B42 a loaded lift cannot be edited to no load', () {
+      final r = rig();
+      expect(
+        () => r.engine.editWorkout('w6', [
+          WorkoutEdit.setValues(r.sid('w6', 0), loadG: null, reps: 8),
+        ]),
+        throwsArgumentError,
+      );
+      expect(r.w('w6').sets.first.loadG, 24000);
+    });
+
     test('B41 reps on a set already stored at 0 kg still edit', () {
       final r = rig();
       r.store.upsertWorkout(
