@@ -100,7 +100,7 @@ class PickerScreen extends StatelessWidget {
         if (e.value.uncovered) e.key,
     };
     final subtitle = _firstRun
-        ? 'No history yet. Pick anything. You set each weight on its first set.'
+        ? 'No history yet. You set each weight on its first set.'
         : ['Tap a row or the body. Filled means in.', ?restNote].join(' ');
 
     final rows = Column(
@@ -342,6 +342,16 @@ class PickerScreen extends StatelessWidget {
               ),
             ],
           ),
+          // With no plan there is no sheet to open: the gym and rotation
+          // chips it carries are here.
+          if (!has) ...[
+            const SizedBox(height: 8),
+            ?sheetExtra,
+            Align(
+              alignment: Alignment.centerLeft,
+              child: GymChip(name: gym.name, onTap: onGymTap, dark: true),
+            ),
+          ],
         ],
       ),
     );

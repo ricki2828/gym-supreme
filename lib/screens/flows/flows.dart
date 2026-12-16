@@ -1032,34 +1032,56 @@ class _HistoryTabState extends State<_HistoryTab> {
     );
   }
 
+  /// Bumped on a change made from the search route, which does not rebuild
+  /// with this tab (delete, then UNDO, left the row missing).
+  final _searchEpoch = ValueNotifier<int>(0);
+
+  @override
+  void dispose() {
+    _searchEpoch.dispose();
+    super.dispose();
+  }
+
   /// F19: the searchable, filterable, paged history.
   Future<void> _openAllHistory(BuildContext context) async {
+    final changed = _searchEpoch;
+    void onChanged() {
+      onHistoryChanged();
+      // A late UNDO can arrive after the tab is gone.
+      if (mounted) changed.value++;
+    }
+
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => HistorySearchScreen(
-          nowMs: deps.nowMs(),
-          gyms: [for (final g in deps.engine.gyms()) (id: g.id, name: g.name)],
-          fetch: (q, limit, offset) => [
-            for (final r in deps.engine.historySearch(
-              q,
-              limit: limit,
-              offset: offset,
-            ))
-              historyRowOf(r),
-          ],
-          onOpen: (uuid) async {
-            final w = deps.store?.workout(uuid);
-            if (w == null) return;
-            await Navigator.of(context).push<void>(
-              MaterialPageRoute(
-                builder: (_) => WorkoutDetailFlow(
-                  deps: deps,
-                  uuid: uuid,
-                  onChanged: onHistoryChanged,
+        builder: (_) => ListenableBuilder(
+          listenable: changed,
+          builder: (_, _) => HistorySearchScreen(
+            nowMs: deps.nowMs(),
+            gyms: [
+              for (final g in deps.engine.gyms()) (id: g.id, name: g.name),
+            ],
+            fetch: (q, limit, offset) => [
+              for (final r in deps.engine.historySearch(
+                q,
+                limit: limit,
+                offset: offset,
+              ))
+                historyRowOf(r),
+            ],
+            onOpen: (uuid) async {
+              final w = deps.store?.workout(uuid);
+              if (w == null) return;
+              await Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => WorkoutDetailFlow(
+                    deps: deps,
+                    uuid: uuid,
+                    onChanged: onChanged,
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );

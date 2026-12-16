@@ -68,6 +68,7 @@ class Rig {
     int? topReps,
     Variant? variant,
     String? uuid,
+    bool skipTop = false,
   }) {
     final dayPlan = engine.programDay(
       gymId: gym,
@@ -97,12 +98,14 @@ class Rig {
             main != null &&
             ex.exerciseId == main.exerciseId &&
             set.setOrdinal == warm + 1;
-        s = Session.done(
-          s,
-          set.setId,
-          nowMs: t,
-          reps: isTop && topReps != null ? topReps : set.targetReps,
-        );
+        s = isTop && skipTop
+            ? Session.skip(s, set.setId, nowMs: t)
+            : Session.done(
+                s,
+                set.setId,
+                nowMs: t,
+                reps: isTop && topReps != null ? topReps : set.targetReps,
+              );
       }
     }
     return Session.finish(s, nowMs: now + 40 * minute);
@@ -115,8 +118,15 @@ class Rig {
     Variant? variant,
     bool rotation = true,
     String? uuid,
+    bool skipTop = false,
   }) {
-    final s = session(type, topReps: topReps, variant: variant, uuid: uuid);
+    final s = session(
+      type,
+      topReps: topReps,
+      variant: variant,
+      uuid: uuid,
+      skipTop: skipTop,
+    );
     engine.finishWorkout(
       s,
       rotation: rotation,
@@ -1097,6 +1107,87 @@ void cases(HistoryStore Function() make) {
         ).program.slots['push-h']!.tmG,
         30000,
       );
+    });
+
+    // B-45: the gym's lightest weight is above the target.
+    test('below range: one calibration, then normal sessions (B-45)', () {
+      final r = Rig(make(), program: program0(tm: 2000));
+      ProgramDay heavy() => r.engine.programDay(
+        gymId: r.gym,
+        typeId: 'push',
+        variant: Variant.heavy,
+      )!;
+      void go(String uuid) {
+        r.finish('push', topReps: 1, variant: Variant.heavy, uuid: uuid);
+        r.now += 3 * day;
+      }
+
+      go('a');
+      expect(r.ledger.entries['a']!.hasTag(LedgerTags.belowRange), isTrue);
+      expect(heavy().tags, contains(LedgerTags.calibration));
+      go('b');
+      for (final uuid in ['c', 'd']) {
+        final next = heavy();
+        expect(next.main!.rx!.mode, PrescribeMode.belowRange);
+        expect(next.tags, isNot(contains(LedgerTags.calibration)));
+        expect(next.tags, isNot(contains(LedgerTags.belowRange)));
+        go(uuid);
+      }
+    });
+
+    test('below range: the calibration set counts toward the TM (B-45)', () {
+      final r = Rig(make(), program: program0(tm: 2000));
+      r.finish('push', topReps: 1, variant: Variant.heavy, uuid: 'a');
+      r.now += 3 * day;
+      r.finish('push', topReps: 1, variant: Variant.heavy, uuid: 'b');
+      final byUuid = {for (final w in r.store.workouts()) w.uuid: w};
+      final seen = tmExposuresFor(bench, r.ordered(), byUuid);
+      expect([for (final e in seen) e.eligible], [false, true]);
+
+      // A calibration saved before this fix carries both tags: it counts too.
+      final b = r.ordered().last;
+      final old = LedgerEntry(
+        type: b.entry.type,
+        variant: b.entry.variant,
+        plannedVariant: b.entry.plannedVariant,
+        step: b.entry.step,
+        blockNo: b.entry.blockNo,
+        slots: b.entry.slots,
+        topRir: b.entry.topRir,
+        tags: const [LedgerTags.calibration, LedgerTags.belowRange],
+      );
+      final legacy = orderedEntries(Ledger({'b': old}), {
+        'b': WorkoutKey(startedAtMs: byUuid['b']!.startedAtMs),
+      });
+      expect(tmExposuresFor(bench, legacy, byUuid).single.eligible, isTrue);
+    });
+
+    test('a calibration that never ran is still owed (B-45)', () {
+      for (final done in ['zero reps', 'skipped']) {
+        final r = Rig(make(), program: program0(tm: 2000));
+        r.finish('push', topReps: 1, variant: Variant.heavy, uuid: 'a');
+        r.now += 3 * day;
+        r.finish(
+          'push',
+          topReps: 0,
+          skipTop: done == 'skipped',
+          variant: Variant.heavy,
+          uuid: 'b',
+        );
+        expect(
+          r.ledger.entries['b']!.hasTag(LedgerTags.calibration),
+          isFalse,
+          reason: done,
+        );
+        r.now += 3 * day;
+        expect(
+          r.engine
+              .programDay(gymId: r.gym, typeId: 'push', variant: Variant.heavy)!
+              .tags,
+          contains(LedgerTags.calibration),
+          reason: done,
+        );
+      }
     });
 
     test('a null load on the planned top set moves no TM', () {

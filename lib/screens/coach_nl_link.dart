@@ -40,11 +40,17 @@ class _NlLinkScreenState extends State<NlLinkScreen> {
   }
 
   Future<void> _begin() async {
+    if (_stage == NlLinkStage.starting) return;
     setState(() {
       _stage = NlLinkStage.starting;
       _message = null;
     });
-    final s = await widget.link.start();
+    NlEnrolStart? s;
+    try {
+      s = await widget.link.start();
+    } on Object {
+      s = null;
+    }
     if (!mounted) return;
     if (s == null) {
       setState(() {
@@ -69,8 +75,14 @@ class _NlLinkScreenState extends State<NlLinkScreen> {
       return;
     }
     _busy = true;
-    final p = await widget.link.status(s);
-    _busy = false;
+    final NlEnrolPhase p;
+    try {
+      p = await widget.link.status(s);
+    } on Object {
+      return; // The next tick asks again, until giveUpAfter.
+    } finally {
+      _busy = false;
+    }
     if (!mounted) return;
     switch (p) {
       case NlEnrolPhase.awaitingCode:
@@ -107,7 +119,14 @@ class _NlLinkScreenState extends State<NlLinkScreen> {
       _stage = NlLinkStage.confirming;
       _message = null;
     });
-    final o = await widget.link.confirm(s, code);
+    final NlConfirmOutcome o;
+    try {
+      o = await widget.link.confirm(s, code);
+    } on Object {
+      // The code may be spent by now, so this link starts again.
+      if (mounted) _fail('Could not save the link on this phone. Start again.');
+      return;
+    }
     if (!mounted) return;
     switch (o) {
       case NlConfirmOutcome.ok:

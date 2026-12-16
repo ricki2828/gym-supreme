@@ -653,7 +653,7 @@ class LiveScreen extends StatelessWidget {
         : view.coldStart
         ? 'First time here. Pick a starting weight; '
               'the app remembers it.'
-        : (view.lastTime ?? 'No history at this gym yet.');
+        : (view.lastTime ?? 'No history for this lift at this gym yet.');
     final slider = blockUi ? null : _loadSlider();
     final beside = _sliderBesideStepper(context);
     return Scaffold(
@@ -954,7 +954,7 @@ class LiveScreen extends StatelessWidget {
               '${loadLabel(view.startingWeightG, view.unit)}.'
         : view.coldStart
         ? 'First time here. Pick a starting weight.'
-        : (view.lastTime ?? 'No history at this gym yet.');
+        : (view.lastTime ?? 'No history for this lift at this gym yet.');
     // Short phone and big text together: smaller steppers and DONE keep DONE
     // fully above the NEXT strip.
     final tight =
@@ -2328,7 +2328,12 @@ Future<num?> askNumber(
         autofocus: true,
         keyboardType: TextInputType.numberWithOptions(decimal: decimals),
         style: _num(48),
-        decoration: InputDecoration(suffixText: unit),
+        decoration: InputDecoration(
+          suffixText: unit,
+          // Unstyled it takes the 48 px input style and squeezes the number
+          // out ('kg each hand' left it no width on a 360 dp phone).
+          suffixStyle: _body(16, SupremeColors.ink600, FontWeight.w700),
+        ),
         onSubmitted: (_) {
           final v = parse();
           if (v != null) Navigator.of(ctx).pop(v);

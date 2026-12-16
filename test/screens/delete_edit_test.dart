@@ -120,6 +120,20 @@ void main() {
   }
 
   group('delete', () {
+    testWidgets('search: UNDO after a delete brings the row back', (
+      tester,
+    ) async {
+      await storeWorkout();
+      await pumpRoot(tester);
+      await tapKey(tester, 'today.history_all');
+      await openDetail(tester);
+      await deleteFromDetail(tester);
+      expect(find.byType(HistoryRowTile), findsNothing);
+      await tester.tap(find.text('UNDO'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HistoryRowTile), findsOneWidget);
+    });
+
     for (final scale in [1.0, 1.3]) {
       testWidgets('detail: confirm, row gone, UNDO restores it, persists '
           '(text x$scale)', (tester) async {

@@ -552,4 +552,23 @@ void main() {
       );
     });
   });
+
+  testWidgets('new gym: no bodyweight tick, and its name field is let go', (
+    t,
+  ) async {
+    await pumpSession(t, 'add a gym', editor: true);
+    await t.tap(find.byKey(const Key('nl.ed.gym')));
+    await t.pumpAndSettle();
+    final name = t
+        .widget<TextField>(find.byKey(const Key('nl.gym.name')))
+        .controller!;
+    final bodyweight = find.byKey(const Key('nl.item.bodyweight'));
+    final offered = bodyweight.evaluate().length;
+    await t.ensureVisible(find.byKey(const Key('nl.checklist.cancel')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('nl.checklist.cancel')));
+    await t.pumpAndSettle();
+    expect(offered, 0);
+    expect(() => name.addListener(() {}), throwsFlutterError);
+  });
 }
