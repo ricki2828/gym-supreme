@@ -136,6 +136,18 @@ void main() {
         'calves': null,
       }, onOpen: (id) => opened = id);
       expect(find.text('Longest without: hamstrings, 12 days'), findsOneWidget);
+      final label = t
+          .widget<Semantics>(
+            find
+                .ancestor(
+                  of: find.byKey(const Key('today.recency')),
+                  matching: find.byType(Semantics),
+                )
+                .first,
+          )
+          .properties
+          .label!;
+      expect(label, contains('Trained 0-3 days ago: chest.'));
       await t.tap(find.byKey(const Key('today.longest')));
       expect(opened, 'hamstrings');
     });

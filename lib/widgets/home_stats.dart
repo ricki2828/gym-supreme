@@ -132,6 +132,7 @@ class HomeRecencyCard extends StatelessWidget {
         label: [
           'Muscles by how recently trained',
           '${fills.length} of ${days.length} in the last 30 days',
+          recencySemantics(days, names),
           ?line,
           if (open != null && waiting != null) 'Opens Progress',
         ].join('. '),
