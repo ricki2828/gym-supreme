@@ -11,7 +11,6 @@ import 'package:gym_supreme/screens/progress_model.dart';
 import 'package:gym_supreme/screens/progress_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/widgets/cut2/rotation_hero.dart';
-import 'package:gym_supreme/widgets/gym_home_hero.dart';
 import 'package:gym_supreme/widgets/insight_cards.dart';
 
 import '../screens/fixtures.dart' show pushPlan;
@@ -33,7 +32,7 @@ class _Notifications implements NotificationAccess {
   Future<void> markAsked() async {}
 }
 
-/// Gym Home hero and the insight-first Progress (Neon review 12-Dec): 360
+/// Gym Today (stats line + recency card) and the insight-first Progress (Neon review 12-Dec): 360
 /// wide at text scale 1.0 and 1.3, plus reduced motion. Synthetic data only:
 /// four steady weeks of push / pull / legs, then a Thursday with push twice,
 /// pull once and legs not yet. Names: visual_*.png.
@@ -124,31 +123,8 @@ void main() {
     ),
   );
 
-  // The home hero, each page first (reduced motion: no turn, final frame).
-  List<HomePage> rotated(int by) {
-    final p = homePagesOf(climbingView());
-    return [...p.skip(by), ...p.take(by)];
-  }
-
-  for (var i = 0; i < 3; i++) {
-    final id = ['week', 'lanes', 'streak'][i];
-    for (final (suffix, scale) in const [('default', 1.0), ('1_3x', 1.3)]) {
-      testWidgets(
-        'hero $id $suffix',
-        (t) => shot(
-          t,
-          'visual_home_hero_${id}_$suffix',
-          () => page(GymHomeHero(pages: rotated(i))),
-          textScale: scale,
-          reduce: true,
-          height: 520,
-        ),
-      );
-    }
-  }
-
-  // Today in his build: the rotation hero injected (the flag is compile time),
-  // then the week against his usual, then the last workout.
+  // Today in his build: the week in one line, the rotation hero injected (the
+  // flag is compile time), the recency card, then the last workout.
   Widget rotationHero() => RotationHeroCard(
     type: WorkoutType.push,
     title: 'Push',
@@ -220,7 +196,10 @@ void main() {
     });
     if (!reduce) await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.byKey(const Key('home.hero')), findsOneWidget);
+    // Stats tidy C: the week's line under the header, the recency card in
+    // place of the swiping card.
+    expect(find.byKey(const Key('today.stats')), findsOneWidget);
+    expect(find.byKey(const Key('today.recency')), findsOneWidget);
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/$name.png'),

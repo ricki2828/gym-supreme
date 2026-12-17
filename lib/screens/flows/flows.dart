@@ -47,7 +47,7 @@ import '../view_models.dart';
 import '../voice_hold.dart';
 import '../weight_list_screen.dart';
 import '../workout_detail_screen.dart';
-import '../../widgets/gym_home_hero.dart';
+import '../../widgets/home_stats.dart';
 import '../../widgets/ledger/ledger_widgets.dart';
 import '../../widgets/lit_widgets.dart';
 import '../../widgets/rest_planner.dart';
@@ -171,6 +171,9 @@ class _GymRootState extends State<GymRoot> {
   bool _notificationsOff = false;
   late final AppLifecycleListener _life;
 
+  /// Home's map opens Progress at a muscle (stats tidy C).
+  final _progressFocus = MuscleFocus();
+
   @override
   void initState() {
     super.initState();
@@ -187,6 +190,7 @@ class _GymRootState extends State<GymRoot> {
   @override
   void dispose() {
     _life.dispose();
+    _progressFocus.dispose();
     super.dispose();
   }
 
@@ -493,6 +497,10 @@ class _GymRootState extends State<GymRoot> {
         onDiscard: _discardPending,
         onHistoryChanged: _historyChanged,
         onOpenHistory: () => setState(() => _tab = 1),
+        onOpenMuscle: (id) {
+          _progressFocus.focus(id);
+          setState(() => _tab = 2);
+        },
         recoveryError: _recoveryError,
         notificationsOff: _notificationsOff,
         onOpenNotificationSettings: widget.deps.notifications == null
@@ -504,7 +512,7 @@ class _GymRootState extends State<GymRoot> {
         historyEpoch: _historyEpoch,
         onHistoryChanged: _historyChanged,
       ),
-      ProgressTab(deps: widget.deps, gymId: gym.id),
+      ProgressTab(deps: widget.deps, gymId: gym.id, focus: _progressFocus),
       SettingsTab(
         deps: widget.deps,
         gym: gym,
@@ -598,6 +606,7 @@ class _Today extends StatefulWidget {
     this.onDiscard,
     this.onHistoryChanged,
     this.onOpenHistory,
+    this.onOpenMuscle,
     this.heroOverride,
     this.recoveryError,
     this.notificationsOff = false,
@@ -606,6 +615,9 @@ class _Today extends StatefulWidget {
 
   /// The last open could not read or store a journal; it is kept on disk.
   final Object? recoveryError;
+
+  /// Home's recency map: open Progress at this muscle.
+  final ValueChanged<String>? onOpenMuscle;
 
   /// Plan 6.2: a standing banner while notifications are denied.
   final bool notificationsOff;
@@ -635,9 +647,15 @@ class _Today extends StatefulWidget {
 }
 
 class _TodayState extends State<_Today> {
-  /// The hero's pages, kept here so scrolling it off and back does not run
+  /// Home's stats, kept here so scrolling them off and back does not run
   /// the progress analysis again.
-  final HeroPagesCache _heroCache = HeroPagesCache();
+  final HomeStatsCache _stats = HomeStatsCache();
+
+  @override
+  void dispose() {
+    _stats.dispose();
+    super.dispose();
+  }
 
   GymDeps get deps => widget.deps;
   eng.Gym get gym => widget.gym;
@@ -702,6 +720,11 @@ class _TodayState extends State<_Today> {
                     )
                   : null);
     const side = SupremeShapes.gutter;
+    _stats.ensure(
+      widget.historyEpoch + widget.scrollEpoch,
+      () => progressRunner(progressInputOf(deps)),
+    );
+    final status = deps.engine.muscleStatus(gymId: gym.id);
     return SupremeSurface(
       child: SafeArea(
         child: ListView(
@@ -733,6 +756,12 @@ class _TodayState extends State<_Today> {
               ),
             ),
             const SizedBox(height: 16),
+            // Stats tidy C (card b_dd409e3762a9 D2): the week in one line,
+            // above the fold.
+            ValueListenableBuilder<ProgressView?>(
+              valueListenable: _stats.view,
+              builder: (context, v, _) => HomeStatStrip(view: v),
+            ),
             if (notificationsOff) ...[
               Container(
                 key: const Key('today.notifications_off'),
@@ -821,13 +850,19 @@ class _TodayState extends State<_Today> {
                     : 'Finish or resume the paused session first',
               ),
             const SizedBox(height: 12),
-            // The week against his usual: pages turn slowly, nothing before
-            // there is history to show.
-            GymHomeHeroLoader(
-              key: const Key('today.home_hero'),
-              cache: _heroCache,
-              load: () => progressRunner(progressInputOf(deps)),
-              epoch: widget.historyEpoch + widget.scrollEpoch,
+            // How recently each muscle was trained (replaces the swiping
+            // card, D2). Nothing for a new lifter.
+            HomeRecencyCard(
+              days: {
+                for (final m in deps.catalog.muscles)
+                  m.id: status[m.id]?.daysSince,
+              },
+              names: {for (final m in deps.catalog.muscles) m.id: m.name},
+              noKit: {
+                for (final e in status.entries)
+                  if (e.value.uncoveredAtGym) e.key,
+              },
+              onOpenMuscle: widget.onOpenMuscle,
             ),
             if (last != null)
               _LastWorkoutCard(row: last, onTap: widget.onOpenHistory)
@@ -1290,8 +1325,12 @@ Future<void> openProfileScreen(BuildContext context, GymDeps deps) async {
 }
 
 class ProgressTab extends StatefulWidget {
-  const ProgressTab({super.key, required this.deps, this.gymId});
+  const ProgressTab({super.key, required this.deps, this.gymId, this.focus});
   final GymDeps deps;
+
+  /// Shared with Home (its map opens Progress at a muscle); the tab makes its
+  /// own when null.
+  final MuscleFocus? focus;
 
   /// The gym the body map reads (days since, by muscle). Null: the first gym.
   final String? gymId;
@@ -1311,8 +1350,10 @@ class _ProgressTabState extends State<ProgressTab> {
   bool _coachOk = true;
   bool _coachBusy = false;
 
-  /// A tap on the body map opens and scrolls to that muscle's group.
-  final _muscleFocus = MuscleFocus();
+  /// A tap on the body map (or Home's) opens and scrolls to that muscle's
+  /// group.
+  final _ownFocus = MuscleFocus();
+  MuscleFocus get _muscleFocus => widget.focus ?? _ownFocus;
 
   @override
   void initState() {
@@ -1324,7 +1365,7 @@ class _ProgressTabState extends State<ProgressTab> {
   @override
   void dispose() {
     widget.deps.health?.weightsImported.removeListener(_reload);
-    _muscleFocus.dispose();
+    _ownFocus.dispose();
     super.dispose();
   }
 

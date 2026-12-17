@@ -242,6 +242,35 @@ void main() {
     );
   });
 
+  // Stats tidy C: Home's recency card opens Progress at the muscle that has
+  // waited longest, its group open and the row on screen (1 tap).
+  testWidgets('Muscle: Today recency card > Progress at that muscle (1 tap)', (
+    tester,
+  ) async {
+    await pumpRoot(tester);
+    await revealKey(tester, 'today.longest');
+    final line = tester
+        .widget<Text>(find.byKey(const Key('today.longest')))
+        .data!;
+    await tapKey(tester, 'today.longest');
+    // On Progress, scrolled to the muscle: "Longest without: lats, ..." →
+    // the Lats row inside its open group, on screen.
+    final name = line.split(': ')[1].split(',').first;
+    final row = find.descendant(
+      of: find.byKey(const Key('progress.groups')),
+      matching: find.text(name[0].toUpperCase() + name.substring(1)),
+    );
+    expect(row, findsOneWidget);
+    final r = tester.getRect(row);
+    final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+    expect(r.top, greaterThanOrEqualTo(0));
+    expect(r.bottom, lessThanOrEqualTo(screen.height));
+    // Used once: back to Today and into Progress again opens as usual.
+    await openTab(tester, 'Today');
+    await openTab(tester, 'Progress');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Body map: Progress > BODY section (1 scroll, 1 tap)', (
     tester,
   ) async {
