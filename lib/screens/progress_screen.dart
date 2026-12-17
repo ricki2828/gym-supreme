@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../theme/supreme_theme.dart';
@@ -106,6 +107,13 @@ class ProgressScreen extends StatelessWidget {
         backgroundColor: SupremeColors.bgPaper,
         body: SafeArea(
           child: ListView(
+            // Arriving with a muscle to show (Home's recency card): build
+            // the whole page so the groups exist to open and scroll to,
+            // however tall the cards above them are. A lazy list would leave
+            // them unbuilt and the focus unused.
+            scrollCacheExtent: focus?.muscle != null
+                ? const ScrollCacheExtent.pixels(100000)
+                : null,
             padding: EdgeInsets.fromLTRB(side, 20, side, 24),
             children: [
               Row(
@@ -686,6 +694,9 @@ class MuscleFocus extends ChangeNotifier {
     _muscle = muscleId;
     notifyListeners();
   }
+
+  /// Done with it: the next visit to Progress opens as usual.
+  void clear() => _muscle = null;
 }
 
 /// Progress by muscle group (stats tidy B, Ricki 17-Dec): Push, Pull, Legs,
@@ -770,6 +781,8 @@ class _MuscleGroupsState extends State<_MuscleGroups>
     final g = groupOfMuscle(m);
     if (m == null || g == null) return;
     setState(() => _open.add(g));
+    // Used once: the next visit to Progress opens as usual.
+    widget.focus?.clear();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = _rowKeys[m]?.currentContext;
       if (ctx == null || !ctx.mounted) return;

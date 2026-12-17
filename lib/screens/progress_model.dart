@@ -510,6 +510,11 @@ class MuscleGroupSets {
   final List<MuscleWeekRow> rows;
 }
 
+/// The epoch day of the local Monday of the week holding [ms] ([tz] minutes
+/// east of UTC).
+int _mondayDay(int ms, int tz) =>
+    ((ms + tz * 60000) ~/ 86400000 + 3) ~/ 7 * 7 - 3;
+
 /// The Progress group (workout type name: Push, Pull, Legs, Core) that owns
 /// [muscle]; null for none. The engine's lane rule (`_laneOf`).
 String? groupOfMuscle(String? muscle) {
@@ -575,6 +580,7 @@ class ProgressView {
     this.muscleGroups = const [],
     this.lanes = const [],
     this.groupSets = const [],
+    this.bestsThisWeek = 0,
     this.consistency,
     this.historyWeeks = 4,
     this.coachLane,
@@ -604,6 +610,9 @@ class ProgressView {
   /// Hard sets per Progress group ([progressGroups], Core included), each set
   /// once, this week against the usual: the group headers.
   final List<LaneSets> groupSets;
+
+  /// Lifts whose current best was set this local week (Monday start).
+  final int bestsThisWeek;
 
   /// The coach's lane-balance proposal (one extra set on the next plan of a
   /// lane that ran behind the others), or null. Plain data, so it crosses
@@ -846,12 +855,22 @@ ProgressView buildProgress({
   // PBs: the current best of each lift (all-time), newest first. The earlier
   // bests of a lift are not listed: ten rows of one lift hid the others.
   final pbRows = <(int, PbRow)>[];
+  // Bests set this local week (Home's strip): a best that beat an earlier
+  // one (a lift's first-ever set is not a best), in its workout's own offset;
+  // the week is the phone's.
+  final thisMonday = _mondayDay(nowMs, tzOffsetMin);
+  var bestsThisWeek = 0;
   for (final k in lifts.keys) {
     final (ex, gym) = lifts[k]!;
     final history = analysis.pbHistory(ex, gymId: gym);
     if (history.isEmpty) continue;
     final e = history.last;
     final at = e.point.startedAtMs;
+    if (e.previousG != null &&
+        _mondayDay(at, offsetOf[e.point.workoutUuid] ?? tzOffsetMin) ==
+            thisMonday) {
+      bestsThisWeek++;
+    }
     pbRows.add((
       at,
       PbRow(
@@ -913,8 +932,7 @@ ProgressView buildProgress({
     if (w.doneSets.isEmpty) continue;
     if (firstMs == null || w.startedAtMs < firstMs) firstMs = w.startedAtMs;
   }
-  int mondayDay(int ms, int tz) =>
-      ((ms + tz * 60000) ~/ 86400000 + 3) ~/ 7 * 7 - 3;
+  int mondayDay(int ms, int tz) => _mondayDay(ms, tz);
   final historyWeeks = firstMs == null
       ? 0
       : ((mondayDay(nowMs, tzOffsetMin) - mondayDay(firstMs, tzOffsetMin)) ~/ 7)
@@ -1008,6 +1026,7 @@ ProgressView buildProgress({
     // Every lift's best: each sits on its lift's row (stats tidy B), so no
     // cap (the old list stopped at 12 and a 13th lift lost its best).
     pbs: [for (final r in pbRows) r.$2],
+    bestsThisWeek: bestsThisWeek,
     flagged: flagged,
     profile: profile,
     bodyweight: bw,
