@@ -9,10 +9,22 @@ import 'ledger_fixture.dart';
 /// real ledger BodyMap at Progress (260) and Home (150) sizes, plus today's
 /// type-colour map for reference. Sample days cover every band.
 const _days = <String, int?>{
-  'chest': 1, 'front-delts': 2, 'triceps': 3, 'side-delts': 5,
-  'lats': 6, 'biceps': 7, 'rear-delts': 12, 'traps': 20,
-  'forearms': 28, 'quads': 40, 'hamstrings': null, 'glutes': 9,
-  'calves': null, 'abs': 4, 'obliques': 31, 'lower-back': 15,
+  'chest': 1,
+  'front-delts': 2,
+  'triceps': 3,
+  'side-delts': 5,
+  'lats': 6,
+  'biceps': 7,
+  'rear-delts': 12,
+  'traps': 20,
+  'forearms': 28,
+  'quads': 40,
+  'hamstrings': null,
+  'glutes': 9,
+  'calves': null,
+  'abs': 4,
+  'obliques': 31,
+  'lower-back': 15,
 };
 
 int _band(int? d) => d == null || d > 30
@@ -25,9 +37,28 @@ int _band(int? d) => d == null || d > 30
 
 const _ink = Ledger.text;
 final _candidates = <(String, List<Color?>)>[
-  ('A ink alpha 100/55/22', [_ink, _ink.withValues(alpha: .55), _ink.withValues(alpha: .22), null]),
-  ('B slate opaque', [const Color(0xFF14161B), const Color(0xFF5B6170), const Color(0xFFB4B8C3), null]),
-  ('C teal ramp', [const Color(0xFF0B6E6A), const Color(0xFF4FA8A3), const Color(0xFFB5DDDA), null]),
+  (
+    'A ink alpha 100/55/22',
+    [_ink, _ink.withValues(alpha: .55), _ink.withValues(alpha: .22), null],
+  ),
+  (
+    'B slate opaque',
+    [
+      const Color(0xFF14161B),
+      const Color(0xFF5B6170),
+      const Color(0xFFB4B8C3),
+      null,
+    ],
+  ),
+  (
+    'C teal ramp',
+    [
+      const Color(0xFF0B6E6A),
+      const Color(0xFF4FA8A3),
+      const Color(0xFFB5DDDA),
+      null,
+    ],
+  ),
 ];
 
 Map<String, Color> _fills(List<Color?> c) => {
@@ -55,7 +86,12 @@ Widget _row(String label, Map<String, Color> fills, List<Color?>? legend) =>
             Wrap(
               spacing: 10,
               children: [
-                for (final (i, l) in const ['0-3d', '4-7d', '8-30d', '30d+'].indexed)
+                for (final (i, l) in const [
+                  '0-3d',
+                  '4-7d',
+                  '8-30d',
+                  '30d+',
+                ].indexed)
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
