@@ -242,6 +242,8 @@ void main() {
       expect(map.fills['chest'], RecencyColours.recent);
       expect(map.fills['hamstrings'], RecencyColours.month);
       expect(map.fills.containsKey('calves'), isFalse);
+      // The map reads its colours out as words (colour is not the only cue).
+      expect(map.semanticLabel, contains('Trained 0-3 days ago: chest'));
       expect(find.byType(RecencyLegend), findsOneWidget);
       expect(find.byKey(const Key('body.every')), findsNothing);
       expect(find.text('Longest without: hamstrings, 25 days'), findsOneWidget);

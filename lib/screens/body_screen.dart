@@ -175,7 +175,8 @@ class BodySection extends StatelessWidget {
                 semanticLabel:
                     'Body map by how recently each muscle was trained. '
                     '${fills.length} of ${muscles.length} trained in the last '
-                    '30 days. Tap a muscle to see it below.',
+                    '30 days. ${recencySemantics(days, names)} '
+                    'Tap a muscle to see it below.',
               ),
             ),
           ),
