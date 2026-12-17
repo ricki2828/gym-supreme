@@ -9,6 +9,7 @@ import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/body_screen.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
+import 'package:gym_supreme/screens/progress_insights.dart';
 import 'package:gym_supreme/screens/progress_model.dart';
 import 'package:gym_supreme/screens/progress_screen.dart';
 import 'package:gym_supreme/screens/settings_profile.dart';
@@ -311,6 +312,51 @@ void main() {
     }
     // One line per group: hard sets this week, each set once.
     expect(find.textContaining('hard sets this week'), findsWidgets);
+    // Layout: every header's words sit inside the header, on screen, and
+    // none overlap (the old collision check, now per group header).
+    final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    for (final g in progressGroups) {
+      final header = find.byKey(Key('progress.groupHeader.$g'));
+      await tester.ensureVisible(header);
+      await tester.pumpAndSettle();
+      final box = tester.getRect(header);
+      expect(box.right, lessThanOrEqualTo(width), reason: g);
+      final texts = [
+        for (final e
+            in find
+                .descendant(of: header, matching: find.byType(Text))
+                .evaluate())
+          tester.getRect(find.byWidget(e.widget)),
+      ];
+      expect(texts, isNotEmpty, reason: g);
+      for (var i = 0; i < texts.length; i++) {
+        expect(box.contains(texts[i].topLeft), isTrue, reason: '$g $i');
+        expect(box.right + 0.5, greaterThanOrEqualTo(texts[i].right));
+        for (var j = i + 1; j < texts.length; j++) {
+          expect(texts[i].overlaps(texts[j]), isFalse, reason: '$g $i/$j');
+        }
+      }
+    }
+  });
+
+  testWidgets('without the dashboard the streak keeps its card', (t) async {
+    await pumpScreen(t, view(sixWeeks()));
+    expect(find.byKey(const Key('progress.streak')), findsOneWidget);
+  });
+
+  testWidgets('a lift row carries its rise (Top movers folded in)', (
+    tester,
+  ) async {
+    final v = view(sixWeeks());
+    final mover = insightsOf(v).movers.first;
+    await pumpScreen(tester, v);
+    await openAllGroups(tester);
+    final row = find.byKey(Key('progress.lift.${mover.key}'));
+    await tester.scrollUntilVisible(row, 200);
+    expect(
+      find.descendant(of: row, matching: find.textContaining('kg since')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('sheet with nothing ignored', (tester) async {

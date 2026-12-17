@@ -144,7 +144,12 @@ class ProgressScreen extends StatelessWidget {
                 // volume card stays; hard sets live on the group headers,
                 // lifts in their groups, the streak in Consistency.
                 ProgressInsightsSection(
-                  insights: ProgressInsights(volume: insightsOf(view).volume),
+                  // Without the dashboard there is no Consistency section,
+                  // so the streak keeps its insight card there.
+                  insights: ProgressInsights(
+                    volume: insightsOf(view).volume,
+                    streak: showDashboard ? null : insightsOf(view).streak,
+                  ),
                   afterHero: coachRow,
                 ),
               ?bodySection,

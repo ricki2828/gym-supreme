@@ -124,9 +124,17 @@ void main() {
   });
 
   testWidgets('no-kit muscles are not "waiting longest"', (t) async {
-    await pump(t, view(sixWeeks()), muscleDays: days, noKit: {'hamstrings'});
+    await pump(
+      t,
+      view(sixWeeks()),
+      muscleDays: {...days, 'lats': 9},
+      noKit: {'hamstrings'},
+    );
     await reveal(t, find.byKey(const Key('progress.groupHeader.Core')));
     expect(find.byKey(const Key('progress.group.Legs')), findsNothing);
+    // The next longest with kit here (lats, 9 days) opens instead.
+    await reveal(t, find.byKey(const Key('progress.groupHeader.Pull')));
+    expect(find.byKey(const Key('progress.group.Pull')), findsOneWidget);
   });
 
   testWidgets('a focused muscle opens its group and scrolls to its row', (
@@ -250,7 +258,8 @@ void main() {
     });
 
     testWidgets('longest without skips no-kit muscles', (t) async {
-      await pumpBody(t, days, noKit: {'hamstrings'});
+      await pumpBody(t, {...days, 'chest': 9}, noKit: {'hamstrings'});
+      expect(find.text('Longest without: chest, 9 days'), findsOneWidget);
       expect(find.textContaining('hamstrings'), findsNothing);
     });
 

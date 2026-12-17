@@ -176,7 +176,7 @@ class BodySection extends StatelessWidget {
                     'Body map by how recently each muscle was trained. '
                     '${fills.length} of ${muscles.length} trained in the last '
                     '30 days. ${recencySemantics(days, names)} '
-                    'Tap a muscle to see it below.',
+                    'Each muscle is listed under its group below.',
               ),
             ),
           ),
