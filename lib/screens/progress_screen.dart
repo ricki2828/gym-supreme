@@ -106,6 +106,11 @@ class ProgressScreen extends StatelessWidget {
         backgroundColor: SupremeColors.bgPaper,
         body: SafeArea(
           child: ListView(
+            // Arriving with a muscle to show (Home's recency card): build
+            // the whole page so the groups exist to open and scroll to,
+            // however tall the cards above them are. A lazy list would leave
+            // them unbuilt and the focus unused.
+            cacheExtent: focus?.muscle != null ? 100000 : null,
             padding: EdgeInsets.fromLTRB(side, 20, side, 24),
             children: [
               Row(
