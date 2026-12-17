@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../theme/supreme_theme.dart';
@@ -110,7 +111,9 @@ class ProgressScreen extends StatelessWidget {
             // the whole page so the groups exist to open and scroll to,
             // however tall the cards above them are. A lazy list would leave
             // them unbuilt and the focus unused.
-            cacheExtent: focus?.muscle != null ? 100000 : null,
+            scrollCacheExtent: focus?.muscle != null
+                ? const ScrollCacheExtent.pixels(100000)
+                : null,
             padding: EdgeInsets.fromLTRB(side, 20, side, 24),
             children: [
               Row(

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:gym_supreme/screens/progress_screen.dart';
 import 'package:gym_supreme/app/feature_flags.dart';
 import 'package:gym_supreme/screens/body_screen.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
@@ -272,7 +273,14 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('PROGRESS'), findsOneWidget);
     final pos = tester
-        .state<ScrollableState>(find.byType(Scrollable).first)
+        .state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byType(ProgressScreen),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
         .position;
     expect(pos.pixels, 0);
   });

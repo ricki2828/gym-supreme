@@ -152,6 +152,43 @@ void main() {
       expect(opened, 'hamstrings');
     });
 
+    String labelOf(WidgetTester t) =>
+        t.getSemantics(find.byKey(const Key('today.recency'))).label;
+
+    testWidgets('one day and today read as words', (t) async {
+      await pump(t, {'chest': 0, 'hamstrings': 1});
+      expect(find.text('Longest without: hamstrings, 1 day'), findsOneWidget);
+      await pump(t, {'chest': 0, 'hamstrings': 0});
+      expect(find.textContaining('trained today'), findsOneWidget);
+    });
+
+    testWidgets('only small muscles trained: no button, no tap target', (
+      t,
+    ) async {
+      final handle = t.ensureSemantics();
+      String? opened;
+      await pump(t, {'calves': 3}, onOpen: (id) => opened = id);
+      expect(find.byKey(const Key('today.recency')), findsOneWidget);
+      final node = t.getSemantics(find.byKey(const Key('today.recency')));
+      expect(node.label, isNot(contains('Opens Progress')));
+      expect(node.flagsCollection.isButton, isFalse);
+      await t.tap(find.byKey(const Key('today.recency')));
+      expect(opened, isNull);
+      handle.dispose();
+    });
+
+    testWidgets('the label has no doubled full stops', (t) async {
+      final handle = t.ensureSemantics();
+      await pump(t, {
+        'chest': 2,
+        'hamstrings': 12,
+        'calves': null,
+      }, onOpen: (_) {});
+      expect(labelOf(t), isNot(contains('..')));
+      expect(labelOf(t), contains('Opens Progress'));
+      handle.dispose();
+    });
+
     testWidgets('skips muscles with no kit here', (t) async {
       await pump(t, {'chest': 2, 'hamstrings': 12}, noKit: {'hamstrings'});
       expect(find.text('Longest without: chest, 2 days'), findsOneWidget);
