@@ -374,7 +374,19 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Progress'));
       await tester.pumpAndSettle();
-      // The lifts sit under the body map.
+      // The lifts sit in their muscle group (stats tidy): open Push first
+      // unless it is the group open on arrival.
+      final push = find.byKey(const Key('progress.groupHeader.Push'));
+      await tester.scrollUntilVisible(
+        push,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      if (find.byKey(const Key('progress.group.Push')).evaluate().isEmpty) {
+        await tester.tap(push);
+        await tester.pumpAndSettle();
+      }
       await tester.scrollUntilVisible(
         find.byKey(Key('progress.lift.$bench')),
         300,

@@ -150,6 +150,8 @@ void main() {
     onOpenLift: (_) {},
     onConfirm: (_) {},
     showDashboard: true,
+    // As flows wires it (stats tidy): recency map, days on the group rows.
+    muscleDays: {for (final m in muscles) m.id: m.days},
     bodySection: BodySection(
       muscles: muscles,
       verdict: verdict
@@ -157,6 +159,7 @@ void main() {
           : null,
       collapseList: true,
       showStreak: false,
+      recency: true,
     ),
   );
   testWidgets(

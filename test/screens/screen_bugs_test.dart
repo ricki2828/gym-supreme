@@ -87,12 +87,17 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
+    // No lift in the 90-day window: the bests still show, as best-only rows
+    // in their group (the first group with one opens on arrival).
+    expect(v.cards, isEmpty);
+    expect(v.pbs, isNotEmpty);
+    final best = find.textContaining('Best set');
     await t.scrollUntilVisible(
-      find.text('PERSONAL BESTS'),
+      best.first,
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('PERSONAL BESTS'), findsOneWidget);
+    expect(best, findsWidgets);
   });
 
   group('coach link', () {

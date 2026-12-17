@@ -158,11 +158,17 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    /// Opens every muscle group (one is open on arrival).
     Future<void> openSets(WidgetTester tester) async {
-      final sets = find.byKey(const Key('progress.sets'));
-      await reveal(tester, sets);
-      await tester.tap(sets);
-      await tester.pumpAndSettle();
+      for (final g in progressGroups) {
+        if (find.byKey(Key('progress.group.$g')).evaluate().isNotEmpty) {
+          continue;
+        }
+        final h = find.byKey(Key('progress.groupHeader.$g'));
+        await reveal(tester, h);
+        await tester.tap(h);
+        await tester.pumpAndSettle();
+      }
     }
 
     testWidgets('dashboard on: consistency, 4-week average, groups', (
@@ -175,20 +181,23 @@ void main() {
       expect(find.byKey(const Key('progress.volume.avg')), findsNothing);
       await reveal(tester, find.byKey(const Key('progress.heatmap')));
       expect(find.text('CONSISTENCY'), findsOneWidget);
-      // The streak is the insight card's to say (none here: nothing this
-      // week and a lapsed streak); the calendar does not repeat it.
-      expect(find.byKey(const Key('progress.streak')), findsNothing);
+      // The streak card is gone (card b_dd409e3762a9 D4): Consistency says
+      // it, once.
+      expect(find.byKey(const Key('progress.streak')), findsOneWidget);
+      // Only Consistency's streak: the insight card's is gone.
+      expect(find.text('STREAK'), findsOneWidget);
       expect(find.byKey(const Key('progress.month')), findsOneWidget);
       await openSets(tester);
       await reveal(tester, find.byKey(const Key('progress.group.Push')));
-      expect(find.text('WEEKLY SETS BY MUSCLE'), findsOneWidget);
-      expect(find.text('HARD SETS'), findsNothing);
+      // Weekly sets per muscle now sit in the group rows, with the usual.
+      expect(find.textContaining('hard sets this week · usual'), findsWidgets);
+      expect(find.text('THIS WEEK · HARD SETS'), findsNothing);
     });
 
-    testWidgets('dashboard off: the old list, nothing new', (tester) async {
+    testWidgets('dashboard off: groups, no consistency', (tester) async {
       await pump(tester, view(sixWeeks()), dashboard: false);
       await openSets(tester);
-      await reveal(tester, find.text('LAST WK'));
+      await reveal(tester, find.byKey(const Key('progress.group.Core')));
       expect(find.text('CONSISTENCY'), findsNothing);
       expect(find.byKey(const Key('progress.volume.avg')), findsNothing);
     });

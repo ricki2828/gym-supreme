@@ -5,7 +5,8 @@ import '../theme/supreme_widgets.dart';
 import '../widgets/body_map.dart';
 import '../widgets/disclosure.dart';
 import '../widgets/ledger/ledger_widgets.dart';
-import 'progress_model.dart' show Readiness;
+import '../widgets/recency.dart';
+import 'progress_model.dart' show Readiness, majorMuscles;
 import 'view_models.dart';
 
 /// One muscle on the Body tab.
@@ -86,7 +87,22 @@ class BodySection extends StatelessWidget {
     this.showStreak = true,
     this.verdict,
     this.collapseList = false,
+    this.recency = false,
+    this.noKit = const {},
+    this.onTapMuscle,
   });
+
+  /// Stats tidy (card b_dd409e3762a9 D3): the map shows how recently each
+  /// muscle was trained (fatigue colours, no resting hatch), a colour key and
+  /// the big muscle that has waited longest. No per-muscle list: Progress's
+  /// groups carry it.
+  final bool recency;
+
+  /// Muscles with no kit at this gym: never named as "longest without".
+  final Set<String> noKit;
+
+  /// A tap on a muscle (recency mode: Progress scrolls to it).
+  final ValueChanged<String>? onTapMuscle;
 
   /// Progress: the line above the map saying what to train.
   final Readiness? verdict;
@@ -114,8 +130,75 @@ class BodySection extends StatelessWidget {
     ),
   );
 
+  Widget _recencyBuild() {
+    final days = {for (final m in muscles) m.id: m.days};
+    final names = {for (final m in muscles) m.id: m.name};
+    final waiting = longestWithout({
+      for (final m in muscles)
+        if (majorMuscles.contains(m.id) && !noKit.contains(m.id)) m.id: m.days,
+    });
+    final fills = recencyFills(days);
+    // A neutral card: the blush hero ground would tint the scale's steps
+    // (design review, 17-Dec).
+    return LedgerCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (verdict != null) ...[
+            Column(
+              key: const Key('body.verdict'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  verdict!.headline.toUpperCase(),
+                  style: LedgerType.title(),
+                ),
+                if (verdict!.detail.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    verdict!.detail,
+                    style: LedgerType.bodyText(Ledger.text2),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 14),
+          ],
+          Center(
+            child: LayoutBuilder(
+              builder: (context, box) => BodyMap(
+                key: const Key('body.recencyMap'),
+                ledger: true,
+                fills: fills,
+                onTapMuscle: onTapMuscle,
+                width: box.maxWidth < 260 ? box.maxWidth : 260,
+                semanticLabel:
+                    'Body map by how recently each muscle was trained. '
+                    '${fills.length} of ${muscles.length} trained in the last '
+                    '30 days. ${recencySemantics(days, names)} '
+                    'Each muscle is listed under its group below.',
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          const RecencyLegend(),
+          if (waiting != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              'Longest without: ${(names[waiting.$1] ?? waiting.$1).toLowerCase()}'
+              ', ${waiting.$2 == null ? 'never trained' : daysLabel(waiting.$2)}',
+              key: const Key('body.longest'),
+              style: LedgerType.bodyText(Ledger.text2),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (recency) return _recencyBuild();
     final fills = {
       for (final m in muscles)
         if (m.filled) m.id: BodyScreen._fill(m),

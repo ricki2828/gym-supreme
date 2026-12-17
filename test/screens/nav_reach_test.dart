@@ -223,9 +223,17 @@ void main() {
     expect(find.text('PROGRESS'), findsOneWidget);
   });
 
-  testWidgets('Lift page: Progress > lift (2 taps)', (tester) async {
+  // Stats tidy: lifts sit in their muscle group. 2 taps when the group is
+  // the one open on arrival, 3 when it is closed (tab, group, lift).
+  testWidgets('Lift page: Progress > group > lift (at most 3 taps)', (
+    tester,
+  ) async {
     await pumpRoot(tester);
     await openTab(tester, 'Progress');
+    await revealKey(tester, 'progress.groupHeader.Push');
+    if (find.byKey(const Key('progress.group.Push')).evaluate().isEmpty) {
+      await tapKey(tester, 'progress.groupHeader.Push');
+    }
     await revealKey(tester, 'progress.lift.$bench');
     await tapKey(tester, 'progress.lift.$bench');
     expect(

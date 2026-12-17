@@ -380,10 +380,15 @@ class LiftCard {
     this.ignored = const [],
     this.firstAtGym = false,
     this.sessions = 0,
+    this.muscle,
   });
 
   /// `exerciseId` or `exerciseId@gymId` for a stack lift.
   final String key;
+
+  /// The lift's first main muscle (`Exercise.primary[0]`): the group it is
+  /// listed under on Progress. Null when the catalog does not know it.
+  final String? muscle;
   final String name;
 
   /// Set for stack lifts: the numbers belong to this gym.
@@ -427,8 +432,20 @@ class PbRow {
     required this.date,
     required this.setText,
     required this.ago,
+    this.key = '',
+    this.atMs = 0,
+    this.muscle,
   });
   final String lift;
+
+  /// Same as [LiftCard.key], so a best sits on its lift's row.
+  final String key;
+
+  /// When the best set was done (workout start); [date] is only a label.
+  final int atMs;
+
+  /// The lift's first main muscle, as [LiftCard.muscle].
+  final String? muscle;
 
   /// The best set's estimated one rep max.
   final double kg;
@@ -459,12 +476,16 @@ class MuscleSets {
 /// Weekly hard sets for one muscle, against its target.
 class MuscleWeekRow {
   const MuscleWeekRow({
+    this.id = '',
     required this.name,
     required this.thisWeek,
     required this.avg4,
     this.target,
     this.known = true,
   });
+
+  /// Taxonomy muscle id.
+  final String id;
   final String name;
   final int thisWeek;
 
@@ -488,6 +509,19 @@ class MuscleGroupSets {
   final String label;
   final List<MuscleWeekRow> rows;
 }
+
+/// The Progress group (workout type name: Push, Pull, Legs, Core) that owns
+/// [muscle]; null for none. The engine's lane rule (`_laneOf`).
+String? groupOfMuscle(String? muscle) {
+  if (muscle == null) return null;
+  for (final t in eng.workoutTypes) {
+    if (t.id != 'engine' && t.muscles.contains(muscle)) return t.name;
+  }
+  return null;
+}
+
+/// The groups in the order Progress lists them.
+const List<String> progressGroups = ['Push', 'Pull', 'Legs', 'Core'];
 
 /// Weekly hard sets a major muscle should reach (no settings UI yet).
 const int weeklySetTarget = 10;
@@ -540,6 +574,7 @@ class ProgressView {
     required this.sessions,
     this.muscleGroups = const [],
     this.lanes = const [],
+    this.groupSets = const [],
     this.consistency,
     this.historyWeeks = 4,
     this.coachLane,
@@ -565,6 +600,10 @@ class ProgressView {
 
   /// Push, Pull and Legs sets this week against their usual, once each.
   final List<LaneSets> lanes;
+
+  /// Hard sets per Progress group ([progressGroups], Core included), each set
+  /// once, this week against the usual: the group headers.
+  final List<LaneSets> groupSets;
 
   /// The coach's lane-balance proposal (one extra set on the next plan of a
   /// lane that ran behind the others), or null. Plain data, so it crosses
@@ -668,6 +707,11 @@ ProgressView buildProgress({
   bool perGym(String id) => catalog.exercise(id)?.load == 'stack';
   String keyOf(String id, String gym) => perGym(id) ? '$id@$gym' : id;
   String nameOf(String id) => catalog.exercise(id)?.name ?? id;
+  String? primaryOf(String id) {
+    final p = catalog.exercise(id)?.primary;
+    return p == null || p.isEmpty ? null : p.first;
+  }
+
   String dayOf(int ms) => dateLabel(todayIso(ms, tzOffsetMin), today: today);
 
   // Every lift seen anywhere (PBs are all-time), and those in the window.
@@ -789,6 +833,7 @@ ProgressView buildProgress({
             {for (final v in verdicts) v.startedAtMs}.length <= 1 &&
             verdicts.any((v) => v.reason == eng.RejectReason.coldStart),
         sessions: sessions,
+        muscle: primaryOf(ex),
       ),
     );
   }
@@ -821,6 +866,9 @@ ProgressView buildProgress({
           unit: eng.setUnitOfKind(catalog.exercise(ex)?.load ?? 'stack'),
         ),
         ago: pbAgoLabel(nowMs - at, date: dayOf(at)),
+        key: k,
+        atMs: at,
+        muscle: primaryOf(ex),
       ),
     ));
   }
@@ -895,6 +943,7 @@ ProgressView buildProgress({
     );
     byGroup[groupOf[m.id] ?? 'Other']!.add(
       MuscleWeekRow(
+        id: m.id,
         name: m.name,
         thisWeek: thisW?.hardSetsByMuscle[m.id]?.total ?? 0,
         avg4: historyWeeks == 0 ? 0 : total / historyWeeks,
@@ -911,6 +960,18 @@ ProgressView buildProgress({
   // Lanes: each hard set counted once, under the lane of its first primary
   // muscle (the engine's hardSetsByLane), this week against the average of
   // the full weeks before it.
+  LaneSets laneOf(String g) => LaneSets(
+    g,
+    thisW?.hardSetsByLane[g] ?? 0,
+    // A lane with nothing in the weeks before has no usual (a lifter back
+    // after a break, or a lane never trained): null, not zero.
+    _usualOrNull(
+      historyWeeks == 0
+          ? 0
+          : prev4.fold<int>(0, (a, w) => a + (w.hardSetsByLane[g] ?? 0)) /
+                historyWeeks,
+    ),
+  );
   final lanes = <LaneSets>[
     for (final g in const ['Push', 'Pull', 'Legs'])
       LaneSets(
@@ -930,6 +991,7 @@ ProgressView buildProgress({
   return ProgressView(
     muscleGroups: muscleGroups,
     lanes: lanes,
+    groupSets: [for (final g in progressGroups) laneOf(g)],
     // Only with the coach on (coachTypes set), and only for lanes he trains.
     coachLane: coachTypes == null
         ? null
@@ -943,7 +1005,9 @@ ProgressView buildProgress({
     cards: cards,
     weeks: weeks,
     muscles: muscles,
-    pbs: [for (final r in pbRows.take(12)) r.$2],
+    // Every lift's best: each sits on its lift's row (stats tidy B), so no
+    // cap (the old list stopped at 12 and a 13th lift lost its best).
+    pbs: [for (final r in pbRows) r.$2],
     flagged: flagged,
     profile: profile,
     bodyweight: bw,
