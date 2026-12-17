@@ -73,6 +73,19 @@ void main() {
       expect(v.lanes.map((l) => l.name), ['Push', 'Pull', 'Legs']);
     });
 
+    test('every lift keeps its best: no cap at 12', () {
+      final ids = [
+        for (final e in progressCatalog.exercises)
+          if (e.load != 'bodyweight' && e.load != 'timed') e.id,
+      ].take(14).toList();
+      expect(ids.length, 14);
+      final v = view([
+        workout('w', 2, [for (final id in ids) set(id, 1, 40, 5)]),
+      ]);
+      expect(v.pbs.length, 14);
+      expect(v.pbs.every((p) => p.key.isNotEmpty), isTrue);
+    });
+
     test('muscle rows carry their taxonomy id', () {
       final rows = [for (final g in view(sixWeeks()).muscleGroups) ...g.rows];
       expect(rows.every((r) => r.id.isNotEmpty), isTrue);

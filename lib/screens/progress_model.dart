@@ -1005,7 +1005,9 @@ ProgressView buildProgress({
     cards: cards,
     weeks: weeks,
     muscles: muscles,
-    pbs: [for (final r in pbRows.take(12)) r.$2],
+    // Every lift's best: each sits on its lift's row (stats tidy B), so no
+    // cap (the old list stopped at 12 and a 13th lift lost its best).
+    pbs: [for (final r in pbRows) r.$2],
     flagged: flagged,
     profile: profile,
     bodyweight: bw,
