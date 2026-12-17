@@ -265,10 +265,16 @@ void main() {
     final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
     expect(r.top, greaterThanOrEqualTo(0));
     expect(r.bottom, lessThanOrEqualTo(screen.height));
-    // Used once: back to Today and into Progress again opens as usual.
+    // Used once: back to Today and into Progress again opens at the top,
+    // not scrolled to the muscle.
     await openTab(tester, 'Today');
     await openTab(tester, 'Progress');
     expect(tester.takeException(), isNull);
+    expect(find.text('PROGRESS'), findsOneWidget);
+    final pos = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    expect(pos.pixels, 0);
   });
 
   testWidgets('Body map: Progress > BODY section (1 scroll, 1 tap)', (

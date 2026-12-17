@@ -24,6 +24,14 @@ void main() {
       expect(sun.bestsThisWeek, 0);
     });
 
+    test('a lift\'s first-ever set is not a best (a new lifter: 0)', () {
+      final v = view([
+        workout('a', 1, [set(bench, 1, 60, 5), set(squat, 1, 80, 5)]),
+      ]);
+      expect(v.pbs, isNotEmpty);
+      expect(v.bestsThisWeek, 0);
+    });
+
     test('a lighter set this week is not a best', () {
       final v = view([
         workout('a', 10, [set(bench, 1, 80, 5)]),

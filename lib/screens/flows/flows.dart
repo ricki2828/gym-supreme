@@ -673,12 +673,8 @@ class _TodayState extends State<_Today> {
       widget.onOpenNotificationSettings;
 
   /// Today without the rotation hero: what is rested.
-  Widget _readiness() {
-    final r = _readinessAt(
-      deps,
-      gym.id,
-      deps.engine.muscleStatus(gymId: gym.id),
-    );
+  Widget _readiness(Map<String, eng.MuscleStatus> status) {
+    final r = _readinessAt(deps, gym.id, status);
     return SupremeHeroCard(
       key: const Key('today.readiness'),
       child: Column(
@@ -724,6 +720,7 @@ class _TodayState extends State<_Today> {
       widget.historyEpoch + widget.scrollEpoch,
       () => progressRunner(progressInputOf(deps)),
     );
+    // Read once per build: readiness and the recency card share it.
     final status = deps.engine.muscleStatus(gymId: gym.id);
     return SupremeSurface(
       child: SafeArea(
@@ -833,7 +830,7 @@ class _TodayState extends State<_Today> {
               ),
               const SizedBox(height: 16),
             ],
-            if (hero == null && p == null && last != null) _readiness(),
+            if (hero == null && p == null && last != null) _readiness(status),
             if (hero != null)
               hero
             else

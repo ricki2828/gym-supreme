@@ -855,12 +855,22 @@ ProgressView buildProgress({
   // PBs: the current best of each lift (all-time), newest first. The earlier
   // bests of a lift are not listed: ten rows of one lift hid the others.
   final pbRows = <(int, PbRow)>[];
+  // Bests set this local week (Home's strip): a best that beat an earlier
+  // one (a lift's first-ever set is not a best), in its workout's own offset;
+  // the week is the phone's.
+  final thisMonday = _mondayDay(nowMs, tzOffsetMin);
+  var bestsThisWeek = 0;
   for (final k in lifts.keys) {
     final (ex, gym) = lifts[k]!;
     final history = analysis.pbHistory(ex, gymId: gym);
     if (history.isEmpty) continue;
     final e = history.last;
     final at = e.point.startedAtMs;
+    if (e.previousG != null &&
+        _mondayDay(at, offsetOf[e.point.workoutUuid] ?? tzOffsetMin) ==
+            thisMonday) {
+      bestsThisWeek++;
+    }
     pbRows.add((
       at,
       PbRow(
@@ -882,20 +892,6 @@ ProgressView buildProgress({
     ));
   }
   pbRows.sort((a, b) => b.$1.compareTo(a.$1));
-  // Bests set this local week (Home's strip): each best in its workout's own
-  // offset, the week in the phone's.
-  final thisMonday = _mondayDay(nowMs, tzOffsetMin);
-  final bestsThisWeek = [
-    for (final k in lifts.keys)
-      if (analysis.pbHistory(lifts[k]!.$1, gymId: lifts[k]!.$2)
-          case [..., final e]
-          when _mondayDay(
-                e.point.startedAtMs,
-                offsetOf[e.point.workoutUuid] ?? tzOffsetMin,
-              ) ==
-              thisMonday)
-        k,
-  ];
 
   // Weekly volume and hard sets.
   final weekly = analysis.weekly(weeks: trendWeeks, tzOffsetMin: tzOffsetMin);
@@ -1030,7 +1026,7 @@ ProgressView buildProgress({
     // Every lift's best: each sits on its lift's row (stats tidy B), so no
     // cap (the old list stopped at 12 and a 13th lift lost its best).
     pbs: [for (final r in pbRows) r.$2],
-    bestsThisWeek: bestsThisWeek.length,
+    bestsThisWeek: bestsThisWeek,
     flagged: flagged,
     profile: profile,
     bodyweight: bw,

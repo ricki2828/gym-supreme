@@ -117,18 +117,23 @@ class HomeRecencyCard extends StatelessWidget {
     final line = waiting == null
         ? null
         : 'Longest without: ${(names[waiting.$1] ?? waiting.$1).toLowerCase()}'
-              ', ${waiting.$2 == null ? 'never trained' : '${waiting.$2} days'}';
+              ', ${switch (waiting.$2) {
+                null => 'never trained',
+                0 => 'trained today',
+                1 => '1 day',
+                final d => '$d days',
+              }}';
     final open = onOpenMuscle;
     return Padding(
       padding: const EdgeInsets.only(bottom: LedgerSpace.cardGap),
       child: Semantics(
         container: true,
-        button: open != null,
+        button: open != null && waiting != null,
         label: [
           'Muscles by how recently trained',
           '${fills.length} of ${days.length} in the last 30 days',
           ?line,
-          if (open != null) 'Opens Progress',
+          if (open != null && waiting != null) 'Opens Progress',
         ].join('. '),
         onTap: open == null || waiting == null ? null : () => open(waiting.$1),
         excludeSemantics: true,
@@ -140,12 +145,9 @@ class HomeRecencyCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              BodyMap(
-                ledger: true,
-                fills: fills,
-                width: 150,
-                onTapMuscle: open,
-              ),
+              // No per-muscle taps: the whole card is one target (a tap
+              // between muscles would otherwise do nothing).
+              BodyMap(ledger: true, fills: fills, width: 150),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
