@@ -51,6 +51,35 @@ Future<void> pumpScreen(
     ),
   );
   await tester.pumpAndSettle();
+  await openAllGroups(tester);
+}
+
+/// Opens every muscle group on Progress (stats tidy: lifts and bests sit
+/// inside them, one open on arrival).
+Future<void> openAllGroups(WidgetTester tester) async {
+  // Empty history: no groups at all.
+  if (find.text('NOTHING TO SHOW YET').evaluate().isNotEmpty) return;
+  for (final g in progressGroups) {
+    final h = find.byKey(Key('progress.groupHeader.$g'));
+    // The list builds lazily: scroll to a header below the fold.
+    await tester.scrollUntilVisible(
+      h,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    // An open group's body follows its header, so it is built (cache
+    // extent) once the header is on screen; tap only a closed one.
+    if (find.byKey(Key('progress.group.$g')).evaluate().isNotEmpty) continue;
+    await tester.tap(h);
+    await tester.pumpAndSettle();
+    expect(find.byKey(Key('progress.group.$g')), findsOneWidget, reason: g);
+  }
+  // Back to the top, so later scrolls (downwards) find what they look for.
+  final list = find.byType(Scrollable).first;
+  final pos = tester.state<ScrollableState>(list).position;
+  pos.jumpTo(pos.minScrollExtent);
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -72,12 +101,14 @@ void main() {
     final v = firstData();
     await pumpScreen(tester, v);
     expect(v.pbs.map((p) => p.lift).toSet().length, v.pbs.length);
-    await tester.scrollUntilVisible(find.text('Current best per lift'), 300);
+    // Folded into each lift's row (card b_dd409e3762a9 D4): no PB list.
+    expect(find.text('PERSONAL BESTS'), findsNothing);
     for (final p in v.pbs) {
-      await tester.scrollUntilVisible(find.text(p.setText).first, 300);
-      expect(find.text(p.setText), findsWidgets);
+      final best = find.textContaining('Best set ${p.setText} · ${p.ago}');
+      await tester.scrollUntilVisible(best.first, 300);
+      expect(best, findsOneWidget, reason: p.lift);
     }
-    expect(find.textContaining('e1RM '), findsWidgets);
+    expect(find.textContaining('e1RM'), findsWidgets);
   });
 
   testWidgets('rough e1RM is labelled', (tester) async {
@@ -204,9 +235,7 @@ void main() {
     testWidgets('reduce motion: the first frame is the final state', (
       tester,
     ) async {
-      final h = await barHeights(tester, reduce: true);
-      expect(h, isNotEmpty);
-      expect(h.reduce(max), closeTo(64, 0.01), reason: 'tallest bar is full');
+      await barHeights(tester, reduce: true);
       expect(sparkRises(tester), isNotEmpty);
       expect(sparkRises(tester).every((r) => r == 1.0), isTrue);
     });
@@ -214,8 +243,8 @@ void main() {
     testWidgets(
       'motion on: the first frame is flat (so the test above bites)',
       (tester) async {
-        final h = await barHeights(tester, reduce: false);
-        expect(h.reduce(max), closeTo(2, 0.01));
+        await barHeights(tester, reduce: false);
+        expect(sparkRises(tester), isNotEmpty);
         expect(sparkRises(tester).every((r) => r == 0.0), isTrue);
         await tester.pumpAndSettle();
       },
@@ -273,24 +302,15 @@ void main() {
     expect(ignored.single.setId, id);
   });
 
-  testWidgets('U28 weekly-sets headers do not collide at 1.3x', (tester) async {
+  testWidgets('group headers and muscle rows lay out at 1.3x', (tester) async {
     await pumpScreen(tester, view(sixWeeks()), textScale: 1.3);
-    final sets = find.byKey(const Key('progress.sets'));
-    await tester.scrollUntilVisible(
-      sets,
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(sets);
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('THIS WK'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    final a = tester.getRect(find.text('THIS WK'));
-    final b = tester.getRect(find.text('LAST WK'));
-    expect(a.right, lessThanOrEqualTo(b.left));
+    expect(tester.takeException(), isNull);
+    for (final g in progressGroups) {
+      expect(find.byKey(Key('progress.groupHeader.$g')), findsOneWidget);
+      expect(find.byKey(Key('progress.group.$g')), findsOneWidget);
+    }
+    // One line per group: hard sets this week, each set once.
+    expect(find.textContaining('hard sets this week'), findsWidgets);
   });
 
   testWidgets('sheet with nothing ignored', (tester) async {
@@ -547,7 +567,8 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('progress.noProfile')), findsNothing);
-      // The lifts sit under the body map.
+      // The lifts sit in their groups, under the body map.
+      await openAllGroups(tester);
       await tester.scrollUntilVisible(
         find.byKey(Key('progress.lift.$bench')),
         300,

@@ -1311,6 +1311,9 @@ class _ProgressTabState extends State<ProgressTab> {
   bool _coachOk = true;
   bool _coachBusy = false;
 
+  /// A tap on the body map opens and scrolls to that muscle's group.
+  final _muscleFocus = MuscleFocus();
+
   @override
   void initState() {
     super.initState();
@@ -1321,7 +1324,20 @@ class _ProgressTabState extends State<ProgressTab> {
   @override
   void dispose() {
     widget.deps.health?.weightsImported.removeListener(_reload);
+    _muscleFocus.dispose();
     super.dispose();
+  }
+
+  /// The gym the muscle status is read for and that status; null when there
+  /// is no gym to read.
+  (String, Map<String, eng.MuscleStatus>)? get _muscleStatus {
+    var gymId = widget.gymId;
+    if (gymId == null) {
+      final gyms = widget.deps.engine.gyms();
+      if (gyms.isEmpty) return null;
+      gymId = gyms.first.id;
+    }
+    return (gymId, widget.deps.engine.muscleStatus(gymId: gymId));
   }
 
   /// Reads the stored workouts here (the database lives on this isolate),
@@ -1548,15 +1564,10 @@ class _ProgressTabState extends State<ProgressTab> {
   }
 
   /// The body map section (G4); null when there is no gym to read.
-  Widget? get _bodySection {
-    var gymId = widget.gymId;
-    if (gymId == null) {
-      final gyms = widget.deps.engine.gyms();
-      if (gyms.isEmpty) return null;
-      gymId = gyms.first.id;
-    }
+  Widget? _bodySection((String, Map<String, eng.MuscleStatus>)? read) {
+    if (read == null) return null;
+    final (gymId, status) = read;
     final d = widget.deps;
-    final status = d.engine.muscleStatus(gymId: gymId);
     // Colour = the workout type that owns the muscle by default (plan 4.2).
     WorkoutType? home(String m) {
       for (final t in eng.workoutTypes) {
@@ -1570,6 +1581,13 @@ class _ProgressTabState extends State<ProgressTab> {
       // Nothing to judge before the first workout.
       verdict: (_view?.isEmpty ?? true) ? null : _readinessAt(d, gymId, status),
       collapseList: true,
+      // Stats tidy (card b_dd409e3762a9 D3): recency colours, taps scroll.
+      recency: true,
+      noKit: {
+        for (final e in status.entries)
+          if (e.value.uncoveredAtGym) e.key,
+      },
+      onTapMuscle: _muscleFocus.focus,
       // The consistency section has the streak when the dashboard is on.
       showStreak: !Features.liftPage,
       // One streak rule, shared with the Progress consistency section.
@@ -1642,8 +1660,22 @@ class _ProgressTabState extends State<ProgressTab> {
         body: Center(child: CircularProgressIndicator(color: Lit.ink)),
       );
     }
+    final read = _muscleStatus;
     return ProgressScreen(
-      bodySection: _bodySection,
+      bodySection: _bodySection(read),
+      // No gym to read: no recency on the rows (not "never trained").
+      muscleDays: read == null
+          ? const {}
+          : {
+              for (final m in widget.deps.catalog.muscles)
+                m.id: read.$2[m.id]?.daysSince,
+            },
+      noKit: {
+        for (final e
+            in read?.$2.entries ?? <MapEntry<String, eng.MuscleStatus>>[])
+          if (e.value.uncoveredAtGym) e.key,
+      },
+      focus: _muscleFocus,
       coachRow: _coachRow(v),
       view: v,
       onOpenProfile: _openProfile,

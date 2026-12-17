@@ -3,16 +3,18 @@ import 'package:supreme_ui/supreme_ui.dart';
 
 import '../theme/supreme_theme.dart';
 import '../theme/supreme_widgets.dart';
-import '../widgets/disclosure.dart';
 import '../widgets/insight_cards.dart';
 import '../widgets/ledger/ledger_widgets.dart';
 import '../widgets/progress_dashboard.dart';
+import '../widgets/recency.dart';
 import 'progress_insights.dart';
 import 'progress_model.dart';
 
-/// The Progress tab (G1b), in Ledger: the body map and what to train, then
-/// strength per lift, weekly volume, PBs; sets by muscle behind a tap. A pure widget over [ProgressView]; the adapter in
-/// flows.dart builds the view from the engine.
+/// The Progress tab (G1b), in Ledger. Stats tidy (Ricki 17-Dec): this week's
+/// volume, the recency body map and what to train, then one section per
+/// muscle group holding its muscles and lifts, then consistency. Nothing is
+/// said twice. A pure widget over [ProgressView]; the adapter in flows.dart
+/// builds the view from the engine.
 class ProgressScreen extends StatelessWidget {
   const ProgressScreen({
     super.key,
@@ -25,7 +27,20 @@ class ProgressScreen extends StatelessWidget {
     this.showDashboard = false,
     this.bodySection,
     this.coachRow,
+    this.muscleDays = const {},
+    this.noKit = const {},
+    this.focus,
   });
+
+  /// Muscle id to whole days since trained (engine `MuscleStatus.daysSince`,
+  /// null = never); empty = no gym to read, rows show no recency.
+  final Map<String, int?> muscleDays;
+
+  /// Muscles with no kit at this gym (`MuscleStatus.uncoveredAtGym`).
+  final Set<String> noKit;
+
+  /// Shared with the body map's taps: opens and scrolls to a muscle.
+  final MuscleFocus? focus;
 
   final ProgressView view;
   final VoidCallback onOpenProfile;
@@ -51,23 +66,6 @@ class ProgressScreen extends StatelessWidget {
   /// or why it has nothing yet); null with the coach off.
   final Widget? coachRow;
 
-  /// The one line on the closed "Sets by muscle" row.
-  String _setsSummary() {
-    if (!showDashboard) {
-      final n = view.muscles.length;
-      return n == 0
-          ? 'No hard sets this week or last'
-          : '$n ${n == 1 ? 'muscle' : 'muscles'} trained this week or last';
-    }
-    final rows = [for (final g in view.muscleGroups) ...g.rows];
-    if (!rows.any((r) => r.known)) return 'This week, muscle by muscle';
-    final under = rows.where((r) => r.under).length;
-    return under == 0
-        ? 'Big muscles are averaging $weeklySetTarget or more a week'
-        : '$under big ${under == 1 ? 'muscle' : 'muscles'} averaging under '
-              '$weeklySetTarget a week';
-  }
-
   void _showHow(BuildContext context) => showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -78,18 +76,19 @@ class ProgressScreen extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(ledgerSide(ctx), 0, ledgerSide(ctx), 24),
         child: Text(
           'Strength is an estimated one-rep max (Epley) from sets of 1 to 10 '
-          'reps in the last 90 days; 11-12 reps are marked rough.\n\n'
-          'Volume is kg × reps. Recent average and AVG cover up to 4 weeks '
-          'before this one.\n\n'
-          'A hard set counts in full for every muscle it works, secondary '
-          'ones too. The weekly target of $weeklySetTarget is for the big muscles '
-          'only.\n\n'
-          'The lane bars count each hard set once, under its first main muscle; the '
-          'tick is your usual, the average of the full weeks before this one. '
-          'This week is not over, so it reads "of usual so far" until it '
-          'passes the usual. Top movers compare your best estimate now with '
-          'the earliest week in the window; a lift whose best is a rough 11-12 rep '
-          'estimate is left out. A lane with no usual yet shows no tick.\n\n'
+          'reps in the last 90 days; 11-12 reps are marked rough. A lift sits '
+          'under the group of its first main muscle. The rise beside it '
+          'compares its best now with the earliest week in the window.\n\n'
+          'Volume is kg × reps. The usual covers up to 4 weeks before this '
+          'one.\n\n'
+          'A group header counts each hard set once, under its first main '
+          'muscle. A muscle row counts a hard set in full for every muscle it '
+          'works, secondary ones too. The weekly target of $weeklySetTarget '
+          'is for the big muscles only.\n\n'
+          'Map colours: how long since a workout trained the muscle. A '
+          'workout trains it when its sets add up to 2 or more for it: main '
+          'muscle 1 a set, secondary 0.5. So one hard set can show in the '
+          'count without the muscle counting as trained.\n\n'
           'A streak week has 2 or more sessions.\n\n'
           'A muscle is resting for 48 hours after it is trained hard.',
           style: LedgerType.bodyText(Ledger.text2),
@@ -140,52 +139,37 @@ class ProgressScreen extends StatelessWidget {
                 ),
               if (view.flagged.length > 3)
                 LedgerQuiet('+${view.flagged.length - 3} more to check'),
-              if (!view.isEmpty) ...[
+              if (!view.isEmpty)
+                // One copy of each figure (card b_dd409e3762a9 D4): the
+                // volume card stays; hard sets live on the group headers,
+                // lifts in their groups, the streak in Consistency.
                 ProgressInsightsSection(
-                  insights: insightsOf(view),
+                  insights: ProgressInsights(volume: insightsOf(view).volume),
                   afterHero: coachRow,
                 ),
-                const LedgerSection('THE DETAIL', sub: 'Every lift and set'),
-              ],
               ?bodySection,
               if (view.isEmpty)
                 const _Empty()
               else ...[
-                const LedgerSection('STRENGTH', sub: 'Best e1RM, last 90 days'),
-                if (view.cards.isEmpty)
-                  const LedgerQuiet('Nothing to estimate yet.')
-                else
-                  _StrengthCard(cards: view.cards, onOpenLift: onOpenLift),
+                const LedgerSection(
+                  'BY MUSCLE',
+                  sub: 'Each group\'s muscles and lifts',
+                ),
+                _MuscleGroups(
+                  view: view,
+                  days: muscleDays,
+                  noKit: noKit,
+                  onOpenLift: onOpenLift,
+                  focus: focus,
+                ),
                 if (view.profile.isEmpty || bw == null || bw.date == null)
                   _ProfileNudge(
                     onTap: onOpenProfile,
                     undated: bw != null && bw.date == null,
                   ),
-                const LedgerSection('VOLUME HISTORY', sub: 'Week by week'),
-                _VolumeChart(weeks: view.weeks),
                 if (showDashboard && view.consistency != null)
-                  ConsistencySection(data: view.consistency!, hideStreak: true),
+                  ConsistencySection(data: view.consistency!),
                 const SizedBox(height: LedgerSpace.cardGap),
-                Disclosure(
-                  rowKey: const Key('progress.sets'),
-                  title: 'Sets by muscle',
-                  summary: _setsSummary(),
-                  child: showDashboard
-                      ? MuscleSetsSection(groups: view.muscleGroups)
-                      : view.muscles.isEmpty
-                      ? const LedgerQuiet('No hard sets this week or last.')
-                      : _HardSetsCard(muscles: view.muscles),
-                ),
-                const LedgerSection(
-                  'PERSONAL BESTS',
-                  sub: 'Current best per lift',
-                ),
-                if (view.pbs.isEmpty)
-                  const LedgerQuiet(
-                    'Your first best shows up after a counted set.',
-                  )
-                else
-                  _PbCard(rows: view.pbs),
                 LedgerButton(
                   key: const Key('progress.how'),
                   label: 'How this is worked out',
@@ -335,9 +319,20 @@ class _StrengthCard extends StatelessWidget {
 }
 
 class _LiftRow extends StatelessWidget {
-  const _LiftRow({required this.card, required this.onTap});
+  const _LiftRow({
+    required this.card,
+    required this.onTap,
+    this.pb,
+    this.mover,
+  });
   final LiftCard card;
   final VoidCallback onTap;
+
+  /// The lift's all-time best set (was the Personal bests list).
+  final PbRow? pb;
+
+  /// Its rise in the window (was the Top movers card).
+  final MoverInsight? mover;
 
   @override
   Widget build(BuildContext context) {
@@ -358,6 +353,8 @@ class _LiftRow extends StatelessWidget {
         if (kg != null) 'best estimated one rep max ${kgText(kg)} kilograms',
         if (c.rough) 'rough estimate',
         if (c.ratio != null) '${c.ratio!.toStringAsFixed(2)} times bodyweight',
+        if (mover case final m?) 'up ${kgText(m.deltaKg)} kilograms',
+        if (pb case final p?) 'best set ${p.setText}, ${p.ago}',
       ].join(', '),
       excludeSemantics: true,
       button: true,
@@ -452,6 +449,20 @@ class _LiftRow extends StatelessWidget {
                       style: LedgerType.caption(Ledger.text3),
                     ),
                 ],
+                if (mover != null || pb != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      [
+                        if (mover case final m?)
+                          '+${kgText(m.deltaKg)} kg since '
+                              '${m.thenAgo} wk ago',
+                        if (pb case final p?)
+                          'Best set ${p.setText} · ${p.ago}',
+                      ].join(' · '),
+                      style: LedgerType.caption(Ledger.text2),
+                    ),
+                  ),
                 for (final n in notes)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
@@ -477,69 +488,6 @@ class _RoughTag extends StatelessWidget {
       const LedgerTag('ROUGH', key: Key('progress.rough'));
 }
 
-class _VolumeChart extends StatelessWidget {
-  const _VolumeChart({required this.weeks});
-  final List<WeekVolume> weeks;
-
-  /// The history only: this week's figure and usual are in the volume insight
-  /// card above, not said twice.
-  @override
-  Widget build(BuildContext context) {
-    final top = weeks.fold<double>(0, (m, w) => w.kgReps > m ? w.kgReps : m);
-    return LedgerCard(
-      key: const Key('progress.volume'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 14),
-          SizedBox(
-            height: 64,
-            child: LedgerRise(
-              count: weeks.length,
-              builder: (context, p) => Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  for (var i = 0; i < weeks.length; i++)
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: Container(
-                          height: top <= 0
-                              ? 2
-                              : 2 + 62 * (weeks[i].kgReps / top) * p(i),
-                          decoration: BoxDecoration(
-                            color: i == weeks.length - 1
-                                ? Ledger.text
-                                : Ledger.text3,
-                            borderRadius: BorderRadius.circular(3),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Text(
-                  weeks.isEmpty ? '' : weeks.first.label,
-                  style: LedgerType.caption(Ledger.text3),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text('this week', style: LedgerType.caption(Ledger.text3)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// "7,220".
 String thousandsKg(double kg) {
   final s = kg.round().toString();
@@ -549,112 +497,6 @@ String thousandsKg(double kg) {
     b.write(s[i]);
   }
   return b.toString();
-}
-
-class _HardSetsCard extends StatelessWidget {
-  const _HardSetsCard({required this.muscles});
-  final List<MuscleSets> muscles;
-
-  @override
-  Widget build(BuildContext context) => LedgerCard(
-    child: Column(
-      children: [
-        const _SetsHeader(),
-        for (final m in muscles) ...[const LedgerDivider(), _MuscleRow(m: m)],
-      ],
-    ),
-  );
-}
-
-class _SetsHeader extends StatelessWidget {
-  const _SetsHeader();
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Row(
-      children: [
-        const Expanded(flex: 3, child: SizedBox()),
-        for (final h in const ['THIS WK', 'LAST WK'])
-          Expanded(
-            flex: 2,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: Text(
-                h,
-                textAlign: TextAlign.right,
-                style: LedgerType.kicker(Ledger.text3),
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
-}
-
-class _MuscleRow extends StatelessWidget {
-  const _MuscleRow({required this.m});
-  final MuscleSets m;
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label:
-        '${m.name}, ${m.thisWeek} hard sets this week, '
-        '${m.lastWeek} last week',
-    excludeSemantics: true,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 44),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 3,
-            child: Text(
-              m.name,
-              style: LedgerType.bodyText().copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: Text('${m.thisWeek}', style: LedgerType.displayS()),
-            ),
-          ),
-          Expanded(
-            flex: 2,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: Text(
-                '${m.lastWeek}',
-                style: LedgerType.displayS(Ledger.text3),
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _PbCard extends StatelessWidget {
-  const _PbCard({required this.rows});
-  final List<PbRow> rows;
-
-  @override
-  Widget build(BuildContext context) => LedgerCard(
-    padding: EdgeInsets.zero,
-    child: Column(
-      children: [
-        for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) const LedgerDivider(),
-          _PbRowView(p: rows[i]),
-        ],
-      ],
-    ),
-  );
 }
 
 class _PbRowView extends StatelessWidget {
@@ -684,7 +526,8 @@ class _PbRowView extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'e1RM ${kgText(p.kg)} kg · ${p.ago}',
+                  // Only lifts outside the 90-day window use this row.
+                  'Best set · e1RM ${kgText(p.kg)} kg · ${p.ago}',
                   style: LedgerType.caption(Ledger.text2),
                 ),
               ),
@@ -825,4 +668,384 @@ class LiftSheet extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Which muscle the Progress groups should show: set by a tap on the map
+/// (or by Home, slice C). The groups open that muscle's group and scroll its
+/// row into view.
+class MuscleFocus extends ChangeNotifier {
+  String? _muscle;
+  String? get muscle => _muscle;
+
+  void focus(String muscleId) {
+    _muscle = muscleId;
+    notifyListeners();
+  }
+}
+
+/// Progress by muscle group (stats tidy B, Ricki 17-Dec): Push, Pull, Legs,
+/// Core, each closed to one header line (hard sets this week against the
+/// usual, when the group was last trained); open, its muscles (how recently,
+/// sets this week) and its lifts (e1RM, trend, best set, rise). One row per
+/// lift: Strength, Top movers and Personal bests folded together.
+class _MuscleGroups extends StatefulWidget {
+  const _MuscleGroups({
+    required this.view,
+    required this.days,
+    required this.noKit,
+    required this.onOpenLift,
+    this.focus,
+  });
+  final ProgressView view;
+
+  /// Muscle id to whole days since trained (engine rule); null = never.
+  final Map<String, int?> days;
+
+  /// No kit for it at this gym: left out of "open first".
+  final Set<String> noKit;
+  final void Function(LiftCard card) onOpenLift;
+  final MuscleFocus? focus;
+
+  @override
+  State<_MuscleGroups> createState() => _MuscleGroupsState();
+}
+
+class _MuscleGroupsState extends State<_MuscleGroups>
+    with AutomaticKeepAliveClientMixin {
+  // The tab's list builds lazily: without this, scrolling the groups off
+  // screen and back would forget which ones he opened.
+  @override
+  bool get wantKeepAlive => true;
+
+  final _open = <String>{};
+  final _rowKeys = <String, GlobalKey>{};
+
+  GlobalKey _keyFor(String id) => _rowKeys.putIfAbsent(id, GlobalKey.new);
+
+  @override
+  void initState() {
+    super.initState();
+    // Open on arrival: the group of the big muscle that has waited longest.
+    final waiting = longestWithout({
+      for (final m in majorMuscles)
+        if (!widget.noKit.contains(m) && widget.days.containsKey(m))
+          m: widget.days[m],
+    });
+    // Nothing known about recency (no gym read): the first group with a lift.
+    final g =
+        groupOfMuscle(waiting?.$1) ??
+        progressGroups.cast<String?>().firstWhere(
+          (g) =>
+              widget.view.cards.any((c) => groupOfMuscle(c.muscle) == g) ||
+              widget.view.pbs.any((p) => groupOfMuscle(p.muscle) == g),
+          orElse: () => null,
+        );
+    if (g != null) _open.add(g);
+    widget.focus?.addListener(_onFocus);
+    if (widget.focus?.muscle != null) _onFocus();
+  }
+
+  @override
+  void didUpdateWidget(covariant _MuscleGroups old) {
+    super.didUpdateWidget(old);
+    if (old.focus != widget.focus) {
+      old.focus?.removeListener(_onFocus);
+      widget.focus?.addListener(_onFocus);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.focus?.removeListener(_onFocus);
+    super.dispose();
+  }
+
+  void _onFocus() {
+    final m = widget.focus?.muscle;
+    final g = groupOfMuscle(m);
+    if (m == null || g == null) return;
+    setState(() => _open.add(g));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _rowKeys[m]?.currentContext;
+      if (ctx == null || !ctx.mounted) return;
+      Scrollable.ensureVisible(
+        ctx,
+        alignment: 0.2,
+        duration: MediaQuery.of(ctx).disableAnimations
+            ? Duration.zero
+            : const Duration(milliseconds: 300),
+      );
+    });
+  }
+
+  void _toggle(String g) => setState(() {
+    if (!_open.remove(g)) _open.add(g);
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final v = widget.view;
+    final rowsByGroup = {for (final g in v.muscleGroups) g.label: g.rows};
+    final setsByGroup = {for (final l in v.groupSets) l.name: l};
+    final movers = {for (final m in moversOf(v, limit: 1 << 20)) m.key: m};
+    final pbs = {for (final p in v.pbs) p.key: p};
+    final cardKeys = {for (final c in v.cards) c.key};
+    return Column(
+      key: const Key('progress.groups'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final g in progressGroups) ...[
+          _GroupHeader(
+            group: g,
+            open: _open.contains(g),
+            summary: _summary(g, setsByGroup[g], rowsByGroup[g] ?? const []),
+            onTap: () => _toggle(g),
+          ),
+          if (_open.contains(g))
+            _GroupBody(
+              key: Key('progress.group.$g'),
+              muscles: rowsByGroup[g] ?? const [],
+              days: widget.days,
+              rowKey: _keyFor,
+              lifts: [
+                for (final c in v.cards)
+                  if (groupOfMuscle(c.muscle) == g) c,
+              ],
+              // Bests of lifts not trained in the window: a row of their own.
+              pbOnly: [
+                for (final p in v.pbs)
+                  if (groupOfMuscle(p.muscle) == g && !cardKeys.contains(p.key))
+                    p,
+              ],
+              pbs: pbs,
+              movers: movers,
+              onOpenLift: widget.onOpenLift,
+            ),
+          const SizedBox(height: LedgerSpace.cardGap),
+        ],
+        // A guard: lifts the catalog cannot place (none expected).
+        if (v.cards.any((c) => groupOfMuscle(c.muscle) == null))
+          _StrengthCard(
+            cards: [
+              for (final c in v.cards)
+                if (groupOfMuscle(c.muscle) == null) c,
+            ],
+            onOpenLift: widget.onOpenLift,
+          ),
+      ],
+    );
+  }
+
+  /// "18 hard sets this week · usual 22 · last trained 2 days ago".
+  String _summary(String g, LaneSets? sets, List<MuscleWeekRow> rows) {
+    int? last;
+    var any = false;
+    for (final r in rows) {
+      if (!widget.days.containsKey(r.id)) continue;
+      any = true;
+      final d = widget.days[r.id];
+      if (d != null && (last == null || d < last)) last = d;
+    }
+    final n = sets?.thisWeek ?? 0;
+    return [
+      '$n hard ${n == 1 ? 'set' : 'sets'} this week',
+      if (sets?.usual case final u?) 'usual ${u.round()}',
+      if (any)
+        last == null ? 'never trained' : 'last trained ${_daysAgo(last)}',
+    ].join(' · ');
+  }
+}
+
+String _daysAgo(int d) => switch (d) {
+  0 => 'today',
+  1 => 'yesterday',
+  _ => '$d days ago',
+};
+
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({
+    required this.group,
+    required this.open,
+    required this.summary,
+    required this.onTap,
+  });
+  final String group;
+  final bool open;
+  final String summary;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    expanded: open,
+    label: '$group, $summary',
+    excludeSemantics: true,
+    onTap: onTap,
+    child: LedgerCard(
+      key: Key('progress.groupHeader.$group'),
+      onTap: onTap,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(group.toUpperCase(), style: LedgerType.title()),
+                const SizedBox(height: 2),
+                Text(summary, style: LedgerType.caption(Ledger.text2)),
+              ],
+            ),
+          ),
+          Icon(
+            open ? Icons.expand_less : Icons.expand_more,
+            color: Ledger.text3,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _GroupBody extends StatelessWidget {
+  const _GroupBody({
+    super.key,
+    required this.muscles,
+    required this.days,
+    required this.rowKey,
+    required this.lifts,
+    required this.pbOnly,
+    required this.pbs,
+    required this.movers,
+    required this.onOpenLift,
+  });
+  final List<MuscleWeekRow> muscles;
+  final Map<String, int?> days;
+  final GlobalKey Function(String muscleId) rowKey;
+  final List<LiftCard> lifts;
+  final List<PbRow> pbOnly;
+  final Map<String, PbRow> pbs;
+  final Map<String, MoverInsight> movers;
+  final void Function(LiftCard card) onOpenLift;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: LedgerCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < muscles.length; i++) ...[
+            if (i > 0) const LedgerDivider(),
+            _RecencyMuscleRow(
+              key: rowKey(muscles[i].id),
+              row: muscles[i],
+              days: days[muscles[i].id],
+              known: days.containsKey(muscles[i].id),
+            ),
+          ],
+          for (final c in lifts) ...[
+            const LedgerDivider(),
+            _LiftRow(
+              card: c,
+              onTap: () => onOpenLift(c),
+              pb: pbs[c.key],
+              mover: movers[c.key],
+            ),
+          ],
+          for (final p in pbOnly) ...[const LedgerDivider(), _PbRowView(p: p)],
+        ],
+      ),
+    ),
+  );
+}
+
+/// One muscle in a group: its recency swatch, how long ago, and hard sets
+/// this week against its usual. "Trained" is the engine's rule (a workout's
+/// sets weigh 2 or more for it); a single hard set can show here without
+/// counting as trained, and the row says both in words.
+class _RecencyMuscleRow extends StatelessWidget {
+  const _RecencyMuscleRow({
+    super.key,
+    required this.row,
+    required this.days,
+    required this.known,
+  });
+  final MuscleWeekRow row;
+  final int? days;
+
+  /// False when no muscle status was given (tests, no gym): no recency.
+  final bool known;
+
+  @override
+  Widget build(BuildContext context) {
+    final band = recencyBand(days);
+    final when = !known
+        ? null
+        : days == null
+        ? 'Not trained yet'
+        : 'Trained ${_daysAgo(days!)}';
+    final sets = [
+      '${row.thisWeek} hard ${row.thisWeek == 1 ? 'set' : 'sets'} this week',
+      if (row.known) 'usual ${row.avg4.round()}',
+      if (row.under) 'under ${row.target} a week',
+    ].join(' · ');
+    return Semantics(
+      container: true,
+      label: [row.name, ?when, sets].join(', '),
+      excludeSemantics: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: LedgerSpace.listRowMin),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: LedgerSpace.cardPad,
+            vertical: 12,
+          ),
+          child: Row(
+            children: [
+              if (known) ...[
+                _RecencyDot(RecencyColours.of(band)),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      row.name,
+                      style: LedgerType.bodyText().copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      [?when, sets].join(' · '),
+                      style: LedgerType.caption(Ledger.text2),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RecencyDot extends StatelessWidget {
+  const _RecencyDot(this.colour);
+  final Color? colour;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 14,
+    height: 14,
+    decoration: BoxDecoration(
+      color: colour ?? Ledger.card2,
+      shape: BoxShape.circle,
+      border: colour == null
+          ? Border.all(color: Ledger.text3, width: 1.3)
+          : null,
+    ),
+  );
 }
