@@ -76,6 +76,36 @@ Map<String, Color> recencyFills(Map<String, int?> daysByMuscle) => {
   return best;
 }
 
+/// The colour word for each band, for screen readers and the key.
+String recencyColourName(RecencyBand b) => switch (b) {
+  RecencyBand.recent => 'dark red',
+  RecencyBand.week => 'amber',
+  RecencyBand.month => 'pale yellow',
+  RecencyBand.neglected => 'unfilled',
+};
+
+/// What a recency map shows, in words, for its screen-reader label: the
+/// muscles in each band ("Trained 0-3 days ago: chest, triceps. ..."). The
+/// map itself is one node, so this is how the colours are read out.
+String recencySemantics(
+  Map<String, int?> daysByMuscle,
+  Map<String, String> names,
+) {
+  final out = <String>[];
+  for (final b in RecencyBand.values) {
+    final ms = [
+      for (final e in daysByMuscle.entries)
+        if (recencyBand(e.value) == b) (names[e.key] ?? e.key).toLowerCase(),
+    ];
+    if (ms.isEmpty) continue;
+    final when = b == RecencyBand.neglected
+        ? 'Over 30 days or never'
+        : 'Trained ${recencyLabel(b)} ago';
+    out.add('$when: ${ms.join(', ')}.');
+  }
+  return out.join(' ');
+}
+
 /// The words for each band. [compact] for Home's small map.
 String recencyLabel(RecencyBand b, {bool compact = false}) => switch (b) {
   RecencyBand.recent => compact ? '0-3 d' : '0-3 days',
@@ -93,9 +123,9 @@ class RecencyLegend extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
+    // Built from the bands, so it cannot drift from the swatches.
     label:
-        'Colour key: dark red trained 0 to 3 days ago, amber 4 to 7 days, '
-        'pale yellow 8 to 30 days, unfilled over 30 days or never.',
+        'Colour key: ${[for (final b in RecencyBand.values) '${recencyColourName(b)} ${recencyLabel(b).toLowerCase()}'].join(', ')}.',
     excludeSemantics: true,
     child: Wrap(
       spacing: compact ? 10 : 16,

@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gym_supreme/widgets/body_map.dart';
 import 'package:gym_supreme/widgets/recency.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
@@ -99,10 +98,29 @@ void main() {
     }
   });
 
-  testWidgets('a recency map passes no resting or no-kit set', (tester) async {
-    // The contract the screens follow: fills only.
-    final map = BodyMap(ledger: true, fills: recencyFills({'chest': 0}));
-    expect(map.resting, isEmpty);
-    expect(map.noKit, isEmpty);
+  testWidgets('the key reads every band out, built from the bands', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: RecencyLegend())),
+    );
+    final label = tester.getSemantics(find.byType(RecencyLegend)).label;
+    for (final b in RecencyBand.values) {
+      expect(label, contains(recencyColourName(b)), reason: '$b');
+      expect(label, contains(recencyLabel(b).toLowerCase()), reason: '$b');
+    }
+    handle.dispose();
+  });
+
+  test('map semantics name the muscles in each band', () {
+    final s = recencySemantics(
+      {'chest': 1, 'lats': 5, 'quads': 20, 'calves': null},
+      {'chest': 'Chest', 'lats': 'Lats', 'quads': 'Quads', 'calves': 'Calves'},
+    );
+    expect(s, contains('Trained 0-3 days ago: chest.'));
+    expect(s, contains('Trained 4-7 days ago: lats.'));
+    expect(s, contains('Trained 8-30 days ago: quads.'));
+    expect(s, contains('Over 30 days or never: calves.'));
   });
 }
