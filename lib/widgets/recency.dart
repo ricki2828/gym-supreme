@@ -29,15 +29,18 @@ RecencyBand recencyBand(int? days) {
   return RecencyBand.month;
 }
 
-/// The fatigue scale: hot = trained lately. A different consumer of
+/// The fatigue scale: darkest = trained lately (wine, amber, pale yellow).
+/// Kept at least 60 RGB units from every workout-type colour, the resting
+/// hatch ground, PB cyan, the unlit well and the error red, so no fill reads
+/// as "a pull day", "resting" or a warning. A different consumer of
 /// `BodyMap.fills`, not a new meaning for the map: recency maps pass no
 /// `resting` and no `noKit`, so the hatch and the dashed outline keep their
 /// meanings on the picker and summary maps. Neglected has no fill (the map's
 /// unlit well).
 abstract final class RecencyColours {
-  static const Color recent = Color(0xFFD8342C);
-  static const Color week = Color(0xFFF28A2E);
-  static const Color month = Color(0xFFF2C14E);
+  static const Color recent = Color(0xFF8A1538);
+  static const Color week = Color(0xFFF5A524);
+  static const Color month = Color(0xFFFBE38E);
 
   /// Null for [RecencyBand.neglected]: drawn unlit.
   static Color? of(RecencyBand b) => switch (b) {
@@ -58,6 +61,10 @@ Map<String, Color> recencyFills(Map<String, int?> daysByMuscle) => {
 /// The muscle that has waited longest: never trained first (first in
 /// [daysByMuscle]'s order), then the most days. Null when nothing has been
 /// trained at all (a new lifter: no line to show) or the map is empty.
+///
+/// Callers pass major muscles only, without the ones this gym has no kit
+/// for (`MuscleStatus.uncoveredAtGym`): otherwise a small or no-kit muscle
+/// sits at "never" for good and the line never changes.
 (String id, int? days)? longestWithout(Map<String, int?> daysByMuscle) {
   if (daysByMuscle.values.every((d) => d == null)) return null;
   (String, int?)? best;
@@ -87,8 +94,8 @@ class RecencyLegend extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     container: true,
     label:
-        'Colour key: red trained 0 to 3 days ago, orange 4 to 7 days, '
-        'yellow 8 to 30 days, unfilled over 30 days or never.',
+        'Colour key: dark red trained 0 to 3 days ago, amber 4 to 7 days, '
+        'pale yellow 8 to 30 days, unfilled over 30 days or never.',
     excludeSemantics: true,
     child: Wrap(
       spacing: compact ? 10 : 16,

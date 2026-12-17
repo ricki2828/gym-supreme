@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/widgets/body_map.dart';
@@ -37,20 +39,35 @@ void main() {
     });
   });
 
-  test('recency colours collide with no workout-type or resting colour', () {
-    final taken = <Color>[
-      Ledger.push,
-      Ledger.pull,
-      Ledger.legs,
-      Ledger.core,
-      Ledger.engine,
-      Ledger.card2,
-      Lit.pb,
-      const Color(0xFFC2E8AE), // resting hatch ground (body_map.dart)
-    ];
-    for (final b in RecencyBand.values) {
-      final c = RecencyColours.of(b);
-      if (c != null) expect(taken.contains(c), isFalse, reason: '$b');
+  test('recency colours stay clear of every colour with a meaning', () {
+    double dist(Color a, Color b) {
+      final dr = (a.r - b.r) * 255, dg = (a.g - b.g) * 255;
+      final db = (a.b - b.b) * 255;
+      return math.sqrt(dr * dr + dg * dg + db * db);
+    }
+
+    final taken = <String, Color>{
+      'push': Ledger.push,
+      'pull': Ledger.pull,
+      'legs': Ledger.legs,
+      'core': Ledger.core,
+      'engine': Ledger.engine,
+      'unlit': Ledger.card2,
+      'error': Ledger.error,
+      'pb': Lit.pb,
+      'resting ground': const Color(0xFFC2E8AE), // body_map.dart
+    };
+    final bands = [for (final b in RecencyBand.values) ?RecencyColours.of(b)];
+    for (final c in bands) {
+      for (final t in taken.entries) {
+        expect(dist(c, t.value), greaterThanOrEqualTo(60), reason: t.key);
+      }
+    }
+    // And from each other, so neighbouring bands stay apart.
+    for (var i = 0; i < bands.length; i++) {
+      for (var k = i + 1; k < bands.length; k++) {
+        expect(dist(bands[i], bands[k]), greaterThanOrEqualTo(60));
+      }
     }
   });
 
