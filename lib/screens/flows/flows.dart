@@ -132,26 +132,53 @@ class GymDeps {
   /// A finished workout is in history (also after recovery or an undo).
   void siblingEnded(String uuid) {
     final s = sibling;
-    final w = store?.workout(uuid);
-    if (s != null && w != null) {
-      unawaited(s.end(uuid, _at(w.startedAtMs), _at(w.endedAtMs)));
+    if (s == null) return;
+    try {
+      final w = store?.workout(uuid);
+      if (w != null) {
+        unawaited(s.end(uuid, _at(w.startedAtMs), _at(w.endedAtMs)));
+      }
+    } on Object {
+      // Signal only: never disturbs the save flow.
     }
   }
 
   /// A history edit: the workout's current times.
   void siblingEdited(String uuid) {
     final s = sibling;
-    final w = store?.workout(uuid);
-    if (s != null && w != null) {
-      unawaited(s.edit(uuid, _at(w.startedAtMs), _at(w.endedAtMs)));
+    if (s == null) return;
+    try {
+      final w = store?.workout(uuid);
+      if (w != null) {
+        unawaited(s.edit(uuid, _at(w.startedAtMs), _at(w.endedAtMs)));
+      }
+    } on Object {
+      // As above.
+    }
+  }
+
+  /// The workout's times, read before it leaves history; null when there is
+  /// no signal to send or the read failed.
+  ({int startedAtMs, int endedAtMs})? siblingTimesOf(String uuid) {
+    if (sibling == null) return null;
+    try {
+      final w = store?.workout(uuid);
+      return w == null
+          ? null
+          : (startedAtMs: w.startedAtMs, endedAtMs: w.endedAtMs);
+    } on Object {
+      return null;
     }
   }
 
   /// A delete: the original times, read before the workout leaves history.
   void siblingDeleted(String uuid, ({int startedAtMs, int endedAtMs})? times) {
     final s = sibling;
-    if (s != null && times != null) {
+    if (s == null || times == null) return;
+    try {
       unawaited(s.delete(uuid, _at(times.startedAtMs), _at(times.endedAtMs)));
+    } on Object {
+      // Signal only.
     }
   }
 
@@ -3811,7 +3838,7 @@ bool deleteWorkoutWithUndo(
   VoidCallback? onChanged,
 ) {
   final eng.DeletedWorkout? d;
-  final before = deps.store?.workout(uuid);
+  final before = deps.siblingTimesOf(uuid);
   try {
     d = deps.engine.deleteWorkout(uuid, rotation: Features.rotation);
   } on Object catch (e) {
@@ -3823,12 +3850,7 @@ bool deleteWorkoutWithUndo(
   if (d == null) return false;
   deps.persist?.call();
   deps.healthSync(uuid);
-  deps.siblingDeleted(
-    uuid,
-    before == null
-        ? null
-        : (startedAtMs: before.startedAtMs, endedAtMs: before.endedAtMs),
-  );
+  deps.siblingDeleted(uuid, before);
   onChanged?.call();
   messenger
     ..clearSnackBars()

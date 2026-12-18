@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/app/sibling_signal.dart';
@@ -134,9 +135,9 @@ void main() {
     },
   );
 
-  test('a transport that cannot deliver never breaks the flow', () async {
+  test('a sub-second workout is clamped and still emitted', () async {
     final c = await started();
-    now += 1; // sub-second workout: clamped, still emitted
+    now += 1;
     final uuid = (await c.finish())!;
     await pump();
     expect(uuid, isNotEmpty);
@@ -146,4 +147,104 @@ void main() {
       isTrue,
     );
   });
+
+  for (final mode in ['returns false', 'throws']) {
+    test('a transport that $mode never breaks finish', () async {
+      final port = FlakyPort();
+      deps = GymDeps(
+        engine: engine,
+        port: port,
+        catalog: catalog,
+        store: store,
+        nowMs: () => now,
+        sibling: SiblingSignal(
+          transport: mode == 'throws' ? _Throws() : _Refuses(),
+        ),
+      );
+      final c = deps.liveController();
+      addTearDown(c.dispose);
+      await c.start(plan());
+      await c.load(1);
+      await c.done();
+      now += 60000;
+      final uuid = (await c.finish())!;
+      await pump();
+      expect(store.workout(uuid), isNotNull);
+      expect(await port.readPendingJournal(), isNull);
+      expect(c.lastError, isNull);
+    });
+  }
+
+  test('a store that throws on signal reads never breaks finish', () async {
+    final port = FlakyPort();
+    deps = GymDeps(
+      engine: engine,
+      port: port,
+      catalog: catalog,
+      store: _ThrowingStore(),
+      nowMs: () => now,
+      sibling: SiblingSignal(transport: rec),
+    );
+    final c = deps.liveController();
+    addTearDown(c.dispose);
+    await c.start(plan());
+    await c.load(1);
+    await c.done();
+    now += 60000;
+    final uuid = (await c.finish())!;
+    await pump();
+    expect(store.workout(uuid), isNotNull);
+    expect(await port.readPendingJournal(), isNull);
+    expect(c.lastError, isNull);
+    expect(rec.sent.map((e) => e['event']), ['start']); // no end, no crash
+    deps.siblingEdited(uuid); // a throwing read is swallowed
+    expect(deps.siblingTimesOf(uuid), isNull);
+  });
+
+  testWidgets('a throwing pre-delete read still deletes the workout', (
+    tester,
+  ) async {
+    final messenger = GlobalKey<ScaffoldMessengerState>();
+    await tester.pumpWidget(
+      MaterialApp(scaffoldMessengerKey: messenger, home: const Scaffold()),
+    );
+    late String uuid;
+    await tester.runAsync(() async {
+      final c = await started();
+      now += 60000;
+      uuid = (await c.finish())!;
+    });
+    final d = GymDeps(
+      engine: engine,
+      port: FlakyPort(),
+      catalog: catalog,
+      store: _ThrowingStore(),
+      nowMs: () => now,
+      sibling: SiblingSignal(transport: rec),
+    );
+    rec.sent.clear();
+    expect(
+      deleteWorkoutWithUndo(d, messenger.currentState!, uuid, null),
+      isTrue,
+    );
+    await tester.pump();
+    expect(store.workout(uuid), isNull);
+    expect(rec.sent, isEmpty);
+  });
+}
+
+class _Refuses implements SiblingSignalTransport {
+  @override
+  Future<bool> send(Map<String, Object> extras) async => false;
+}
+
+class _Throws implements SiblingSignalTransport {
+  @override
+  Future<bool> send(Map<String, Object> extras) async =>
+      throw StateError('binder gone');
+}
+
+class _ThrowingStore extends eng.MemoryStore {
+  @override
+  eng.WorkoutRecord? workout(String uuid) => throw StateError('read failed');
 }
