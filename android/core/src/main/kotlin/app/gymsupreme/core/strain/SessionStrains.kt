@@ -1,4 +1,4 @@
-package app.gymsupreme
+package app.gymsupreme.core.strain
 
 // STUB (fail-first commit): signatures only, no behaviour. Replaced next commit.
 

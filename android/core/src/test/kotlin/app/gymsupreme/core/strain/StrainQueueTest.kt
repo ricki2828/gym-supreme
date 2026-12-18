@@ -1,9 +1,9 @@
-package app.gymsupreme
+package app.gymsupreme.core.strain
 
 import java.io.File
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class StrainQueueTest {
     private fun queue(max: Int = 256, clock: () -> Long = { 1000L }): Pair<StrainQueue, File> {

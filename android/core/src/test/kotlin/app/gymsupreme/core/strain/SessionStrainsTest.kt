@@ -1,12 +1,12 @@
-package app.gymsupreme
+package app.gymsupreme.core.strain
 
 import java.io.File
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * The provider's checks with no Android types: payload (contract v1,
@@ -40,22 +40,22 @@ class SessionStrainsTest {
 
     @Test
     fun `fixture cases that must be accepted`() {
-        assertNotNull("run_final", parse(good()))
-        assertNotNull("run_partial", parse(good("strain" to 9.0, "covered" to 0.85, "final" to false)))
-        assertNotNull("run_no_avg_hr", parse(good("avg_hr" to null)))
-        assertNotNull("gym_final", parse(good("app" to "gym", "id" to "gym-0001-abcd")))
+        assertNotNull(parse(good()), "run_final")
+        assertNotNull(parse(good("strain" to 9.0, "covered" to 0.85, "final" to false)), "run_partial")
+        assertNotNull(parse(good("avg_hr" to null)), "run_no_avg_hr")
+        assertNotNull(parse(good("app" to "gym", "id" to "gym-0001-abcd")), "gym_final")
     }
 
     @Test
     fun `fixture cases that must be refused`() {
-        assertNull("covered_too_low", parse(good("covered" to 0.79)))
-        assertNull("strain_over_21", parse(good("strain" to 21.5)))
-        assertNull("strain_nan (the fixture's string)", parse(good("strain" to "NaN")))
-        assertNull("end_before_start", parse(good("end_ts" to 1766039000L)))
-        assertNull("bad_version", parse(good("v" to 2)))
-        assertNull("bad_id", parse(good("id" to "a b")))
-        assertNull("missing_final", parse(good("final" to null)))
-        assertNull("future_scored_at", parse(good("scored_at" to 4102444800L)))
+        assertNull(parse(good("covered" to 0.79)), "covered_too_low")
+        assertNull(parse(good("strain" to 21.5)), "strain_over_21")
+        assertNull(parse(good("strain" to "NaN")), "strain_nan (the fixture's string)")
+        assertNull(parse(good("end_ts" to 1766039000L)), "end_before_start")
+        assertNull(parse(good("v" to 2)), "bad_version")
+        assertNull(parse(good("id" to "a b")), "bad_id")
+        assertNull(parse(good("final" to null)), "missing_final")
+        assertNull(parse(good("scored_at" to 4102444800L)), "future_scored_at")
     }
 
     @Test
@@ -63,8 +63,8 @@ class SessionStrainsTest {
         val r = parse(good("app" to "gym", "id" to "gym-0001-abcd"))!!
         assertEquals("gym", r.app)
         assertEquals("gym-0001-abcd", r.id)
-        assertEquals(11.4, r.strain, 0.0)
-        assertEquals(0.99, r.covered, 0.0)
+        assertEquals(11.4, r.strain)
+        assertEquals(0.99, r.covered)
         assertEquals(142L, r.avgHr)
         assertTrue(r.isFinal)
         assertEquals(1766044000L, r.scoredAt)
@@ -138,7 +138,7 @@ class SessionStrainsTest {
         for (k in listOf("\"v\":1", "\"app\":\"gym\"", "\"id\":\"gym-0001-abcd\"", "\"start_ts\":1766040000",
             "\"end_ts\":1766043600", "\"strain\":11.4", "\"covered\":0.99", "\"avg_hr\":142",
             "\"final\":true", "\"scored_at\":1766044000", "\"sent_at\":1766044001")) {
-            assertTrue("$k in $j", j.contains(k))
+            assertTrue(j.contains(k), "$k in $j")
         }
         assertFalse(parse(good("avg_hr" to null))!!.toJson().contains("avg_hr"))
     }
@@ -172,8 +172,7 @@ class SessionStrainsTest {
 
     @Test
     fun fixtureCaseNamesMatch() {
-        val f = listOf("../../test/fixtures/session_strain_v1.json", "test/fixtures/session_strain_v1.json",
-            "android/app/../../test/fixtures/session_strain_v1.json").map(::File).firstOrNull { it.exists() }
+        val f = listOf("../../test/fixtures/session_strain_v1.json", "test/fixtures/session_strain_v1.json").map(::File).firstOrNull { it.exists() }
             ?: error("missing fixture (cwd ${File(".").absolutePath})")
         val names = Regex("\"name\":\\s*\"([a-z_0-9]+)\"").findAll(f.readText()).map { it.groupValues[1] }.toList()
         assertEquals(

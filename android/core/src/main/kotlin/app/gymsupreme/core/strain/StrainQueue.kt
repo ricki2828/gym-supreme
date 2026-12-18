@@ -1,4 +1,4 @@
-package app.gymsupreme
+package app.gymsupreme.core.strain
 
 import java.io.File
 
