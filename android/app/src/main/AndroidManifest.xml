@@ -98,11 +98,12 @@
     </application>
     <!-- Used by the Flutter engine's ProcessTextPlugin. -->
     <queries>
+        <!-- Health Supreme sibling signal: its package and exported provider (Android 11+ visibility). -->
+        <package android:name="xyz.taiaroa.healthsupreme" />
+        <provider android:authorities="xyz.taiaroa.healthsupreme.siblings" />
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
-        <!-- Is Health Supreme installed (the "waiting for band" note). -->
-        <package android:name="xyz.taiaroa.healthsupreme" />
     </queries>
 </manifest>

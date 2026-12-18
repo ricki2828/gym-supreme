@@ -10,6 +10,7 @@ import 'app/e2e_driver.dart';
 import 'app/feature_flags.dart';
 import 'app/flavor.dart';
 import 'app/screen_awake.dart';
+import 'app/sibling_signal.dart';
 import 'app/services.dart';
 import 'app/workout_port.dart';
 import 'platform/platform_api.g.dart' show VoiceApi, voiceEvents;
@@ -193,6 +194,8 @@ class _GymSupremeAppState extends State<GymSupremeApp> {
           persist: s.persist,
           // 0.3 H1: finish, edit, delete and undo keep Health Connect in step.
           health: s.health,
+          // Health Supreme sibling signal: start/end/edit/delete, quiet without it.
+          sibling: SiblingSignal(),
           // V-ui: built only when a live screen opens with the flag on.
           voiceLink: () => VoiceLink(api: VoiceApi(), events: voiceEvents()),
           // coach_nl: null unless the build has the flag.

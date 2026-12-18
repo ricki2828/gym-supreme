@@ -350,6 +350,7 @@ class MainActivity : FlutterActivity() {
         SessionStrainChannel.register(this, messenger)
         snapshots = SnapshotsStream(this).also { SnapshotsStreamHandler.register(messenger, it) }
         spike = SpikeChannel(this, messenger)
+        SiblingSignal.register(this, messenger)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
