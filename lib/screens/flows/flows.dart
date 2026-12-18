@@ -9,6 +9,7 @@ import '../../app/feature_flags.dart';
 import '../../app/health_sync.dart';
 import '../../app/health_weight.dart';
 import '../../app/nl_link.dart' show NlLinkApi;
+import '../../app/session_strain.dart';
 import '../../app/sibling_signal.dart';
 import '../../app/workout_port.dart';
 import '../../theme/app_theme.dart';
@@ -73,6 +74,7 @@ class GymDeps {
     this.voiceLink,
     this.nlClient,
     this.nlLink,
+    this.strain,
   }) : nowMs = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch),
        tzOffsetMin =
            tzOffsetMin ?? (() => DateTime.now().timeZoneOffset.inMinutes);
@@ -213,6 +215,69 @@ class GymDeps {
     onStarted: siblingStarted,
     onDiscarded: siblingDiscarded,
   );
+
+  /// Health Supreme's band-scored strain per workout (its own store, not the
+  /// workout schema); null in tests that do not care.
+  final SessionStrainStore? strain;
+
+  /// The value for workout [uuid], or null (nothing scored yet, or no store).
+  SessionStrain? strainOf(String uuid) => strain?.of(uuid);
+
+  /// Fires when a value arrives, changes or is removed.
+  Listenable get strainChanges => strain ?? _noStrainChanges;
+
+  /// "waiting for band": no value, Health Supreme installed, workout under a
+  /// day old. Age is from the stored end time, not the (offset) view time.
+  bool strainWaitingFor(String uuid) {
+    final w = store?.workout(uuid);
+    if (w == null) return false;
+    return strainWaiting(
+      strain: strainOf(uuid),
+      hsInstalled: strain?.hsInstalled ?? false,
+      endedAtMs: w.endedAtMs,
+      nowMs: nowMs(),
+    );
+  }
+}
+
+final Listenable _noStrainChanges = Listenable.merge(const []);
+
+/// Repaints a screen's State when a strain value changes.
+mixin _StrainRepaint<T extends StatefulWidget> on State<T> {
+  GymDeps get _strainDeps;
+
+  SessionStrainStore? _subscribed;
+
+  void _subscribe() {
+    final now = _strainDeps.strain;
+    if (identical(now, _subscribed)) return;
+    _subscribed?.removeListener(_onStrain);
+    now?.addListener(_onStrain);
+    _subscribed = now;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _subscribe();
+  }
+
+  @override
+  void didUpdateWidget(T old) {
+    super.didUpdateWidget(old);
+    _subscribe();
+  }
+
+  @override
+  void dispose() {
+    _subscribed?.removeListener(_onStrain);
+    _subscribed = null;
+    super.dispose();
+  }
+
+  void _onStrain() {
+    if (mounted) setState(() {});
+  }
 }
 
 /// The app's root: journal recovery on open (plan 7, B1), first run, then
@@ -1082,11 +1147,14 @@ class _HistoryTab extends StatefulWidget {
   State<_HistoryTab> createState() => _HistoryTabState();
 }
 
-class _HistoryTabState extends State<_HistoryTab> {
+class _HistoryTabState extends State<_HistoryTab>
+    with _StrainRepaint<_HistoryTab> {
   /// How many rows are shown; grows by [_historyPage] on Load more.
   int _limit = _historyPage;
 
   GymDeps get deps => widget.deps;
+  @override
+  GymDeps get _strainDeps => deps;
   VoidCallback get onHistoryChanged => widget.onHistoryChanged;
 
   @override
@@ -1094,7 +1162,10 @@ class _HistoryTabState extends State<_HistoryTab> {
     // One extra row tells whether anything lies beyond this page.
     final fetched = deps.engine.history(limit: _limit + 1);
     final hasMore = fetched.length > _limit;
-    final rows = [for (final r in fetched.take(_limit)) historyRowOf(r)];
+    final rows = [
+      for (final r in fetched.take(_limit))
+        historyRowOf(r, strain: deps.strainOf(r.uuid)),
+    ];
     final side = ledgerSide(context);
     return SafeArea(
       child: ListView(
@@ -1182,7 +1253,7 @@ class _HistoryTabState extends State<_HistoryTab> {
                 limit: limit,
                 offset: offset,
               ))
-                historyRowOf(r),
+                historyRowOf(r, strain: deps.strainOf(r.uuid)),
             ],
             onOpen: (uuid) async {
               final w = deps.store?.workout(uuid);
@@ -3226,8 +3297,14 @@ class PostWorkoutFlow extends StatelessWidget {
   final GymDeps deps;
   final String uuid;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: deps.strainChanges,
+    builder: (context, _) => _content(context),
+  );
+
+  Widget _content(BuildContext context) {
     final e = deps.engine;
+    final strain = deps.strainOf(uuid);
     final rows = e.history(limit: 60);
     // Deleted (or older than the list) while this route was up: no summary.
     final row = rows.where((r) => r.uuid == uuid).firstOrNull;
@@ -3248,6 +3325,7 @@ class PostWorkoutFlow extends StatelessWidget {
           gymName: row.gymName,
           weekTypes: weekTypesOf(rows, localOf(deps.nowMs(), tz)),
           unitByExercise: units,
+          strain: strain,
         ),
         ghostTotal: _ghostTotal(),
         onDone: () => Navigator.of(context).pop(),
@@ -3259,6 +3337,7 @@ class PostWorkoutFlow extends StatelessWidget {
         row: row,
         weekTypes: weekTypesOf(rows, localOf(deps.nowMs(), tz)),
         unitByExercise: units,
+        strain: strain,
       ),
       totalExtra: _ghostTotal(),
       onDone: () => Navigator.of(context).pop(),
@@ -3323,7 +3402,11 @@ class SessionSummaryFlow extends StatefulWidget {
   State<SessionSummaryFlow> createState() => _SessionSummaryFlowState();
 }
 
-class _SessionSummaryFlowState extends State<SessionSummaryFlow> {
+class _SessionSummaryFlowState extends State<SessionSummaryFlow>
+    with _StrainRepaint<SessionSummaryFlow> {
+  @override
+  GymDeps get _strainDeps => widget.deps;
+
   /// Looked up once; null = unknown or deleted (the gone screen). Production
   /// always has a store (AppServices.store is required); a null one only
   /// happens in tests and reads as "not found".
@@ -3332,6 +3415,18 @@ class _SessionSummaryFlowState extends State<SessionSummaryFlow> {
   @override
   void initState() {
     super.initState();
+    _load();
+  }
+
+  /// The view is built from the stored workout; again when a strain value
+  /// arrives.
+  @override
+  void _onStrain() {
+    if (mounted) setState(_load);
+  }
+
+  void _load() {
+    _view = null;
     final deps = widget.deps;
     final e = deps.engine;
     final store = deps.store;
@@ -3354,6 +3449,7 @@ class _SessionSummaryFlowState extends State<SessionSummaryFlow> {
       weekTypes: weekTypesAsOf(store.workouts(), widget.uuid, startedAt),
       unitByExercise: units,
       mode: SummaryMode.history,
+      strain: deps.strainOf(widget.uuid),
     );
   }
 
@@ -3848,6 +3944,9 @@ bool deleteWorkoutWithUndo(
     return false;
   }
   if (d == null) return false;
+  // The value goes with the workout; UNDO puts it back (Health Supreme does
+  // not resend an unchanged score).
+  final removedStrain = deps.strain?.remove(uuid);
   deps.persist?.call();
   deps.healthSync(uuid);
   deps.siblingDeleted(uuid, before);
@@ -3872,6 +3971,16 @@ bool deleteWorkoutWithUndo(
               deps.persist?.call();
               if (ok) {
                 deps.healthSync(uuid);
+                if (removedStrain != null) {
+                  unawaited(
+                    removedStrain
+                        .then((r) => r == null ? false : deps.strain!.apply(r))
+                        .catchError((Object e) {
+                          debugPrint('session strain: restore failed ($e)');
+                          return false;
+                        }),
+                  );
+                }
                 deps.siblingEnded(uuid);
               }
               onChanged?.call();
@@ -3912,8 +4021,11 @@ class WorkoutDetailFlow extends StatefulWidget {
   State<WorkoutDetailFlow> createState() => _WorkoutDetailFlowState();
 }
 
-class _WorkoutDetailFlowState extends State<WorkoutDetailFlow> {
+class _WorkoutDetailFlowState extends State<WorkoutDetailFlow>
+    with _StrainRepaint<WorkoutDetailFlow> {
   GymDeps get _deps => widget.deps;
+  @override
+  GymDeps get _strainDeps => _deps;
 
   void _saved() {
     _deps.persist?.call();
@@ -4050,7 +4162,13 @@ class _WorkoutDetailFlowState extends State<WorkoutDetailFlow> {
       (id) => _deps.engine.loadSteps(gymId: w.gymId, exerciseId: id).loadsG,
     );
     return WorkoutDetailScreen(
-      view: workoutDetailOf(w, gymName: gymName, catalog: _deps.catalog),
+      view: workoutDetailOf(
+        w,
+        gymName: gymName,
+        catalog: _deps.catalog,
+        strain: _deps.strainOf(widget.uuid),
+        strainWaiting: _deps.strainWaitingFor(widget.uuid),
+      ),
       halveLines: card == null
           ? null
           : [

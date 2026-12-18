@@ -123,10 +123,14 @@ class _GymSupremeAppState extends State<GymSupremeApp> {
       onResume: () {
         _takeLaunchCommand();
         _importWeights();
+        // Re-reads whether Health Supreme is installed, then drains.
+        unawaited(widget.services.strainSync?.start());
       },
     );
     _takeLaunchCommand();
     _importWeights();
+    // Health Supreme's session strain: what arrived while the app was closed.
+    unawaited(widget.services.strainSync?.start());
   }
 
   /// 0.4.1: new Health Connect weights into the profile, on start and on
@@ -197,6 +201,8 @@ class _GymSupremeAppState extends State<GymSupremeApp> {
           // coach_nl: null unless the build has the flag.
           nlClient: s.nl?.client,
           nlLink: s.nl?.link,
+          // Health Supreme session strain (band-scored; hidden when absent).
+          strain: s.strain,
         ),
         onOpenDiagnostics: showDiagnostics
             ? () => _nav.currentState!.push(

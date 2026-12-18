@@ -2,6 +2,8 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../app/session_strain.dart' show SessionStrain;
+import '../widgets/strain_chip.dart';
 import '../widgets/lit_widgets.dart';
 import 'view_models.dart';
 import '../theme/supreme_theme.dart';
@@ -16,6 +18,7 @@ class HistoryRowView {
     required this.durationS,
     required this.volumeKg,
     required this.setCount,
+    this.strain,
   });
   final String uuid;
 
@@ -26,6 +29,9 @@ class HistoryRowView {
   final int durationS;
   final double volumeKg;
   final int setCount;
+
+  /// What Health Supreme scored from band heart rate; null hides the chip.
+  final SessionStrain? strain;
 }
 
 const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -121,11 +127,13 @@ class HistoryRowTile extends StatelessWidget {
     final type = row.type;
     final label = type?.label ?? 'Mixed';
     final volume = row.volumeKg.round();
+    final strain = row.strain;
     return Semantics(
       button: onOpen != null,
       label:
           '$label, ${shortDate(row.startedAt)}, ${row.gymName}, '
-          '${row.durationS ~/ 60} minutes, ${row.setCount} sets, $volume kilograms',
+          '${row.durationS ~/ 60} minutes, ${row.setCount} sets, $volume kilograms'
+          '${strain == null ? '' : ', strain ${strainSpoken(strain)}'}',
       excludeSemantics: true,
       onTap: onOpen == null ? null : () => onOpen!(row.uuid),
       onLongPress: onDelete == null ? null : () => onDelete!(row.uuid),
@@ -209,6 +217,10 @@ class HistoryRowTile extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (strain != null) ...[
+                  const SizedBox(width: 8),
+                  StrainChip(strain: strain),
+                ],
               ],
             ),
           ),

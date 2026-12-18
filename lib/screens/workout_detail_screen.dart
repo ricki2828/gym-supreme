@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../app/session_strain.dart' show SessionStrain;
+import '../widgets/strain_chip.dart';
 import '../widgets/lit_widgets.dart';
 import 'history_screen.dart' show shortDate;
 import 'live_screen.dart' show askNumber;
@@ -61,6 +63,8 @@ class WorkoutDetailView {
     required this.lifts,
     this.uuid = '',
     this.edited = false,
+    this.strain,
+    this.strainWaiting = false,
   });
   final String uuid;
 
@@ -72,6 +76,13 @@ class WorkoutDetailView {
   final int durationS;
   final double volumeKg;
   final List<DetailLift> lifts;
+
+  /// Band-scored strain from Health Supreme; null hides it.
+  final SessionStrain? strain;
+
+  /// No value yet, but Health Supreme is installed and the workout is under
+  /// 24 hours old: the screen says it is waiting for the band.
+  final bool strainWaiting;
 
   int get setCount =>
       lifts.fold(0, (a, l) => a + l.sets.where((s) => !s.skipped).length);
@@ -361,6 +372,16 @@ class WorkoutDetailScreen extends StatelessWidget {
                     _Stat(clock(view.durationS), 'time'),
                   ],
                 ),
+                if (view.strain != null) ...[
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: StrainChip(strain: view.strain!),
+                  ),
+                ] else if (view.strainWaiting) ...[
+                  const SizedBox(height: 10),
+                  const StrainWaitingNote(),
+                ],
               ],
             ),
           ),

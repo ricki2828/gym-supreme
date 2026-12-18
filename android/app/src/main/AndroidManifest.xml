@@ -82,6 +82,14 @@
             android:authorities="${applicationId}.spikelog"
             android:exported="false"
             android:grantUriPermissions="true" />
+        <!-- Health Supreme pushes a gym session's band-scored strain here (contract
+             session_strain_v1). Exported because another app calls it; it trusts only the Binder
+             uid (package xyz.taiaroa.healthsupreme + its release cert), queues a validated
+             record and serves no data (SiblingStrainProvider). -->
+        <provider
+            android:name=".SiblingStrainProvider"
+            android:authorities="${applicationId}.hs"
+            android:exported="true" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

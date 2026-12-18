@@ -1,3 +1,4 @@
+import '../app/session_strain.dart' show SessionStrain;
 import 'view_models.dart';
 import 'post_workout_screen.dart' show PbView;
 
@@ -86,6 +87,7 @@ class SessionSummaryView {
     this.trend,
     this.earlierSameType = 0,
     this.mode = SummaryMode.postWorkout,
+    this.strain,
   }) : assert(
          (topSet == null) == (topSetMissing != null),
          'topSetMissing is set exactly when topSet is null',
@@ -106,6 +108,9 @@ class SessionSummaryView {
   final double? volumeDeltaPct;
   final List<PbView> pbs;
   final Set<WorkoutType> weekTypes;
+
+  /// Band-scored strain from Health Supreme; null hides it.
+  final SessionStrain? strain;
 
   /// One sentence on what the session did; [verdictEmphasis] is the part
   /// shown bold (must be a substring of [verdict]).
