@@ -34,9 +34,11 @@ class SiblingStrainProvider : ContentProvider() {
         val uid = Binder.getCallingUid()
         if (uid == Process.myUid()) return reject("caller")
         val pm = ctx.packageManager
-        var packages = pm.getPackagesForUid(uid)?.toList().orEmpty()
-        // Where Android names the calling package, it must be one of the uid's.
-        callingPackage?.let { cp -> packages = if (cp in packages) listOf(cp) else emptyList() }
+        val packages = pm.getPackagesForUid(uid)?.toList().orEmpty()
+        // Where Android names the calling package, it must be one of the uid's; the check still
+        // covers every package of the uid (a shared uid cannot hide one behind a named one).
+        val named = callingPackage
+        if (named != null && named !in packages) return reject("caller")
         if (!SessionStrains.callerAllowed(packages) { pkg -> certDigests(pm, pkg) }) return reject("caller")
         val map = HashMap<String, Any?>()
         try {

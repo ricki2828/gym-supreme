@@ -83,7 +83,8 @@ object SessionStrains {
         if (start <= 0 || scoredAt <= 0 || end <= start || end - start > MAX_SESSION_SEC) return null
         val limit = nowSec + SKEW_SEC
         if (start > limit || end > limit || scoredAt > limit || sentAt > limit) return null
-        val strain = double(extras["strain"]) ?: return null
+        val strainRaw = double(extras["strain"]) ?: return null
+        val strain = if (strainRaw == 0.0) 0.0 else strainRaw // -0.0 -> 0.0
         if (!strain.isFinite() || strain < 0.0 || strain > 21.0) return null
         val covered = double(extras["covered"]) ?: return null
         if (!covered.isFinite() || covered < 0.8 || covered > 1.0) return null

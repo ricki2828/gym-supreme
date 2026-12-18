@@ -101,6 +101,12 @@ void main() {
       expect(decodeSessionStrain(good({'strain': -0.1}), nowSec: now), isNull);
       expect(decodeSessionStrain(good({'strain': 21.01}), nowSec: now), isNull);
     });
+    test('v must be the integer 1, and -0.0 reads as 0.0', () {
+      expect(decodeSessionStrain(good({'v': 1.0}), nowSec: now), isNull);
+      final z = decodeSessionStrain(good({'strain': -0.0}), nowSec: now)!;
+      expect(z.label, '0.0');
+      expect(z.strain.isNegative, isFalse);
+    });
     test('covered runs 0.8 to 1.0 inclusive', () {
       expect(
         decodeSessionStrain(good({'covered': 0.8}), nowSec: now),

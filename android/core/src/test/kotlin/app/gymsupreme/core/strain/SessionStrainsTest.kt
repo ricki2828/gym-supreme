@@ -97,6 +97,13 @@ class SessionStrainsTest {
     }
 
     @Test
+    fun `v must be an integer and negative zero reads as zero`() {
+        assertNull(parse(good("v" to 1.0)))
+        val z = parse(good("strain" to -0.0))!!
+        assertEquals("0.0", z.strain.toString())
+    }
+
+    @Test
     fun `avg_hr is optional, an integer, 30 to 250`() {
         assertNotNull(parse(good("avg_hr" to 30)))
         assertNotNull(parse(good("avg_hr" to 250L)))

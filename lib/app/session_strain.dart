@@ -144,7 +144,7 @@ SessionStrain? decodeSessionStrain(
     id: id,
     startTs: start,
     endTs: end,
-    strain: strain.toDouble(),
+    strain: strain == 0 ? 0.0 : strain.toDouble(), // -0.0 -> 0.0
     covered: covered.toDouble(),
     avgHr: avgHr,
     isFinal: isFinal,
@@ -203,6 +203,7 @@ class MemoryStrainStorage implements StrainStorage {
 class FileStrainStorage implements StrainStorage {
   FileStrainStorage(this.file);
   final File file;
+  static int _seq = 0;
 
   @override
   Future<String?> read() async {
@@ -213,9 +214,19 @@ class FileStrainStorage implements StrainStorage {
   @override
   Future<void> write(String json) async {
     await file.parent.create(recursive: true);
-    final tmp = File('${file.path}.tmp');
-    await tmp.writeAsString(json, flush: true);
-    await tmp.rename(file.path);
+    // Unique per save, and gone again if the save fails.
+    final tmp = File('${file.path}.${_seq++}.tmp');
+    try {
+      await tmp.writeAsString(json, flush: true);
+      await tmp.rename(file.path);
+    } on Object {
+      try {
+        if (await tmp.exists()) await tmp.delete();
+      } on Object {
+        // nothing more to do
+      }
+      rethrow;
+    }
   }
 }
 
