@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:gym_supreme/app/sibling_signal.dart';
 import 'package:gym_supreme/app/workout_port.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/live_controller.dart';
@@ -58,6 +59,15 @@ class RecordingPort extends FlakyPort {
   Future<void> deleteJournal(String workoutUuid) {
     calls.add('delete');
     return super.deleteJournal(workoutUuid);
+  }
+}
+
+class _SibRec implements SiblingSignalTransport {
+  final List<Map<String, Object>> sent = [];
+  @override
+  Future<bool> send(Map<String, Object> extras) async {
+    sent.add(extras);
+    return true;
   }
 }
 
@@ -441,6 +451,31 @@ void main() {
       await pumpRoot(tester);
       expect(find.textContaining('LIFT 1 OF'), findsOneWidget);
     }
+
+    testWidgets('Resume card: Discard tells Health Supreme', (tester) async {
+      final sib = _SibRec();
+      deps = GymDeps(
+        engine: engine,
+        port: port,
+        catalog: catalog,
+        appVersion: 'test',
+        nowMs: () => now,
+        tzOffsetMin: () => 480,
+        store: store,
+        sibling: SiblingSignal(transport: sib),
+      );
+      await pausedAndReopened(tester);
+      await tapText(tester, 'Discard workout');
+      await tapKey(tester, 'discard.confirm');
+      expect(find.text('Workout discarded.'), findsOneWidget);
+      expect(sib.sent.last['event'], 'delete');
+      expect(sib.sent.where((e) => e['event'] == 'start'), isNotEmpty);
+      expect(sib.sent.last['id'], sib.sent.first['id']);
+      expect(
+        (sib.sent.last['end_ts'] as int) > (sib.sent.last['start_ts'] as int),
+        isTrue,
+      );
+    });
 
     for (final scale in [1.0, 1.3]) {
       testWidgets('Resume card: Keep it leaves it, Discard removes it '

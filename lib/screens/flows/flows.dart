@@ -462,6 +462,7 @@ class _GymRootState extends State<GymRoot> {
       _say('Could not discard: ${_reason(e)}. The workout is still paused.');
       return;
     }
+    widget.deps.siblingDiscarded(p.workoutUuid, p.startedAtMs);
     if (!mounted) return;
     setState(() => _pending = null);
     _say('Workout discarded.');

@@ -48,20 +48,22 @@ object SiblingSignal {
         val app = context.applicationContext
         MethodChannel(messenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
-                "installed" -> result.success(installed(app))
                 "signal" -> {
                     val extras = (call.arguments as? Map<*, *>)?.let { toBundle(it) }
-                    if (extras == null || !installed(app)) {
+                    if (extras == null) {
                         result.success(false)
                     } else {
+                        // Answer at once; the package check and the Binder call both run on the worker.
+                        result.success(true)
                         io.execute {
                             try {
-                                app.contentResolver.call(Uri.parse("content://$AUTHORITY"), METHOD, null, extras)
+                                if (installed(app)) {
+                                    app.contentResolver.call(Uri.parse("content://$AUTHORITY"), METHOD, null, extras)
+                                }
                             } catch (_: Throwable) {
-                                // Killed mid-call or refused: nothing to do.
+                                // Not installed, killed mid-call or refused: nothing to do.
                             }
                         }
-                        result.success(true)
                     }
                 }
                 else -> result.notImplemented()

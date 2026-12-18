@@ -25,14 +25,21 @@ Map<String, Object>? encodeSiblingSignal({
   DateTime? end,
   required DateTime sentAt,
 }) {
+  // Sub-second or zero-length sessions truncate to equal seconds: send end =
+  // start + 1 so a valid event still goes out.
+  final startTs = _secs(start);
+  var endTs = end == null ? null : _secs(end);
+  if (event != SiblingEvent.start && endTs != null && endTs == startTs) {
+    endTs = startTs + 1;
+  }
   final extras = <String, Object>{
     'v': kSiblingSignalVersion,
     'app': app,
     'id': id,
     'event': event.name,
     'kind': app,
-    'start_ts': _secs(start),
-    if (event != SiblingEvent.start && end != null) 'end_ts': _secs(end),
+    'start_ts': startTs,
+    if (event != SiblingEvent.start && endTs != null) 'end_ts': endTs,
     'sent_at': _secs(sentAt),
   };
   return validateSiblingExtras(extras) == null ? extras : null;
@@ -61,7 +68,7 @@ String? validateSiblingExtras(Map<String, Object?> extras) {
     return null;
   }
   if (end is! int) return 'end_ts';
-  if (end < start) return 'end_before_start';
+  if (end <= start) return 'end_before_start';
   return null;
 }
 
@@ -71,17 +78,6 @@ abstract class SiblingSignalTransport {
 }
 
 const MethodChannel _channel = MethodChannel('app.gymsupreme/sibling');
-
-/// Is Health Supreme on this phone (package visibility, see the manifest).
-Future<bool> healthSupremeInstalled() async {
-  try {
-    return await _channel.invokeMethod<bool>('installed') ?? false;
-  } on PlatformException {
-    return false;
-  } on MissingPluginException {
-    return false;
-  }
-}
 
 class ChannelSiblingSignalTransport implements SiblingSignalTransport {
   const ChannelSiblingSignalTransport();
@@ -102,15 +98,12 @@ class SiblingSignal {
   SiblingSignal({
     this.app = 'gym',
     SiblingSignalTransport? transport,
-    Future<bool> Function()? installed,
     DateTime Function()? now,
   }) : _transport = transport ?? const ChannelSiblingSignalTransport(),
-       _installed = installed ?? healthSupremeInstalled,
        _now = now ?? DateTime.now;
 
   final String app;
   final SiblingSignalTransport _transport;
-  final Future<bool> Function() _installed;
   final DateTime Function() _now;
 
   Future<void> start(String id, DateTime start) =>
@@ -143,7 +136,6 @@ class SiblingSignal {
         sentAt: _now(),
       );
       if (extras == null) return;
-      if (!await _installed()) return;
       await _transport.send(extras);
     } catch (e) {
       debugPrint('sibling signal: ${event.name} failed ($e)');

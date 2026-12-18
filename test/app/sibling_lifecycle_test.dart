@@ -28,7 +28,6 @@ void main() {
   late eng.GymEngine engine;
   late String gymId;
   late _Rec rec;
-  late bool installed;
   late GymDeps deps;
 
   setUp(() {
@@ -47,7 +46,6 @@ void main() {
     engine.saveGym(g);
     gymId = g.id;
     rec = _Rec();
-    installed = true;
     deps = GymDeps(
       engine: engine,
       port: FlakyPort(),
@@ -56,7 +54,6 @@ void main() {
       nowMs: () => now,
       sibling: SiblingSignal(
         transport: rec,
-        installed: () async => installed,
         now: () => DateTime.fromMillisecondsSinceEpoch(now),
       ),
     );
@@ -137,11 +134,16 @@ void main() {
     },
   );
 
-  test('nothing is sent when Health Supreme is missing', () async {
-    installed = false;
+  test('a transport that cannot deliver never breaks the flow', () async {
     final c = await started();
-    await c.finish();
+    now += 1; // sub-second workout: clamped, still emitted
+    final uuid = (await c.finish())!;
     await pump();
-    expect(rec.sent, isEmpty);
+    expect(uuid, isNotEmpty);
+    expect(rec.sent.map((e) => e['event']), ['start', 'end']);
+    expect(
+      (rec.sent.last['end_ts'] as int) > (rec.sent.last['start_ts'] as int),
+      isTrue,
+    );
   });
 }

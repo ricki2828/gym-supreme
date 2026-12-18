@@ -47,6 +47,21 @@ void main() {
       }
     }
 
+    test('equal or sub-second end is clamped to start + 1', () {
+      final e = encodeSiblingSignal(
+        app: 'gym',
+        id: 'gym-0001-abcd',
+        event: SiblingEvent.end,
+        start: DateTime.fromMillisecondsSinceEpoch(100000),
+        end: DateTime.fromMillisecondsSinceEpoch(100400),
+        sentAt: _t(101),
+      );
+      expect(e!['start_ts'], 100);
+      expect(e['end_ts'], 101);
+      expect(validateSiblingExtras(e), isNull);
+      expect(validateSiblingExtras({...e, 'end_ts': 100}), isNotNull);
+    });
+
     test('encoder refuses an end without end_ts and an end before start', () {
       expect(
         encodeSiblingSignal(
@@ -85,12 +100,7 @@ void main() {
   group('SiblingSignal', () {
     test('emits start, end, edit, delete with the times given', () async {
       final rec = _Rec();
-      final s = SiblingSignal(
-        app: 'gym',
-        transport: rec,
-        installed: () async => true,
-        now: () => _t(500),
-      );
+      final s = SiblingSignal(app: 'gym', transport: rec, now: () => _t(500));
       await s.start('run-0001-abcd', _t(100));
       await s.end('run-0001-abcd', _t(100), _t(200));
       await s.edit('run-0001-abcd', _t(110), _t(210));
@@ -108,30 +118,9 @@ void main() {
       expect(rec.sent.every((e) => e['sent_at'] == 500), isTrue);
     });
 
-    test('no emit when Health Supreme is not installed', () async {
-      final rec = _Rec();
-      final s = SiblingSignal(
-        app: 'gym',
-        transport: rec,
-        installed: () async => false,
-      );
-      await s.start('run-0001-abcd', _t(100));
-      expect(rec.sent, isEmpty);
-    });
-
-    test('a failing transport or installed check never throws', () async {
-      final s1 = SiblingSignal(
-        app: 'gym',
-        transport: _Rec(throws: true),
-        installed: () async => true,
-      );
+    test('a failing transport never throws', () async {
+      final s1 = SiblingSignal(app: 'gym', transport: _Rec(throws: true));
       await s1.end('run-0001-abcd', _t(100), _t(200));
-      final s2 = SiblingSignal(
-        app: 'gym',
-        transport: _Rec(),
-        installed: () async => throw StateError('no'),
-      );
-      await s2.end('run-0001-abcd', _t(100), _t(200));
     });
   });
 }
