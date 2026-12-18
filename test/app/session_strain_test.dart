@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -256,7 +257,7 @@ void main() {
       await s.apply(rec('aaaaaaaa', 9.0, t0));
       var notified = 0;
       s.addListener(() => notified++);
-      final gone = s.remove('aaaaaaaa');
+      final gone = await s.remove('aaaaaaaa');
       expect(gone!.strain, 9.0);
       expect(s.of('aaaaaaaa'), isNull);
       expect(notified, 1);
@@ -266,7 +267,7 @@ void main() {
       // UNDO: the same record applies again.
       await s.apply(gone);
       expect(s.of('aaaaaaaa')!.strain, 9.0);
-      expect(s.remove('nothing-here'), isNull);
+      expect(await s.remove('nothing-here'), isNull);
     });
 
     test('prunes records older than 120 days on open and on apply', () async {
@@ -326,14 +327,48 @@ void main() {
       expect(b.length, 0);
     });
 
-    test('remove with a failing write does not throw', () async {
+    test('remove with a failing write keeps the value and throws', () async {
       final st = _SwitchStorage();
       final s = await SessionStrainStore.open(st, nowSec: () => t0);
       await s.apply(rec('aaaaaaaa', 9.0, t0));
       st.fail = true;
-      expect(s.remove('aaaaaaaa'), isNotNull);
-      await Future<void>.delayed(Duration.zero);
+      await expectLater(s.remove('aaaaaaaa'), throwsA(anything));
+      expect(s.of('aaaaaaaa'), isNotNull, reason: 'a failed save keeps it');
     });
+
+    test('remove during a slow apply of another id: stays removed', () async {
+      final st = _SlowStorage();
+      final s = await SessionStrainStore.open(st, nowSec: () => t0);
+      await s.apply(rec('wwwwwwww1', 9.0, t0));
+      st.gate = Completer<void>();
+      final slow = s.apply(rec('wwwwwwww2', 5.0, t0));
+      final gone = s.remove('wwwwwwww1');
+      st.gate!.complete();
+      await slow;
+      expect((await gone)!.strain, 9.0);
+      expect(s.of('wwwwwwww1'), isNull);
+      expect(s.of('wwwwwwww2'), isNotNull);
+      final back = await SessionStrainStore.open(st, nowSec: () => t0);
+      expect(back.of('wwwwwwww1'), isNull, reason: 'gone on disk too');
+      expect(back.of('wwwwwwww2'), isNotNull);
+    });
+
+    test(
+      'remove during an in-flight apply of the same id removes it',
+      () async {
+        final st = _SlowStorage();
+        final s = await SessionStrainStore.open(st, nowSec: () => t0);
+        st.gate = Completer<void>();
+        final slow = s.apply(rec('wwwwwwww1', 9.0, t0));
+        final gone = s.remove('wwwwwwww1');
+        st.gate!.complete();
+        await slow;
+        expect((await gone)?.strain, 9.0);
+        expect(s.of('wwwwwwww1'), isNull);
+        final back = await SessionStrainStore.open(st, nowSec: () => t0);
+        expect(back.of('wwwwwwww1'), isNull);
+      },
+    );
 
     test('hsInstalled notifies when it flips', () async {
       final s = await SessionStrainStore.open(
@@ -531,4 +566,18 @@ class _ReadOnlyStorage implements StrainStorage {
   @override
   Future<void> write(String json) async =>
       throw const FileSystemException('ro');
+}
+
+class _SlowStorage implements StrainStorage {
+  Completer<void>? gate;
+  String? text;
+  @override
+  Future<String?> read() async => text;
+  @override
+  Future<void> write(String json) async {
+    final g = gate;
+    gate = null;
+    if (g != null) await g.future;
+    text = json;
+  }
 }

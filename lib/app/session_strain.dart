@@ -305,16 +305,17 @@ class SessionStrainStore extends ChangeNotifier {
   }
 
   /// Stores [s] unless a newer score is already held (or it is older than the
-  /// keep window). The file is written first and memory changes only when that
-  /// worked, so a failed write leaves both as they were and throws. Completes
-  /// once the file is written (callers ack the native queue only after that).
-  /// True when the value held for the id changed.
+  /// keep window). Runs in order with [remove]; everything is computed from
+  /// the state when its turn starts. The file is written first and memory
+  /// changes only when that worked, so a failed write leaves both as they were
+  /// and throws. Completes once the file is written (callers ack the native
+  /// queue only after that). True when the value held for the id changed.
   Future<bool> apply(SessionStrain s) => _serial(() async {
     final held = _byId[s.id];
     if (held != null && s.scoredAt < held.scoredAt) return false;
-    if (s.scoredAt < _nowSec() - kStrainKeepDays * 86400) return false;
-    final next = Map<String, SessionStrain>.of(_byId)..[s.id] = s;
     final cutoff = _nowSec() - kStrainKeepDays * 86400;
+    if (s.scoredAt < cutoff) return false;
+    final next = Map<String, SessionStrain>.of(_byId)..[s.id] = s;
     next.removeWhere((_, r) => r.scoredAt < cutoff);
     final evicted = next.length != _byId.length + (held == null ? 1 : 0);
     await _write(next);
@@ -326,21 +327,19 @@ class SessionStrainStore extends ChangeNotifier {
     return changed;
   });
 
-  /// The workout was deleted: forget its value. Returns it, so an UNDO can put
-  /// it back (Health Supreme does not resend an unchanged score). The file
-  /// catches up in order; a failed write is logged, not thrown.
-  SessionStrain? remove(String id) {
-    final r = _byId.remove(id);
-    if (r != null) {
-      notifyListeners();
-      unawaited(
-        _serial(() => _write(Map.of(_byId))).catchError((Object e) {
-          debugPrint('session strain: save failed ($e)');
-        }),
-      );
-    }
-    return r;
-  }
+  /// The workout was deleted: forget its value and return it (null: none), so
+  /// an UNDO can put it back (Health Supreme does not resend an unchanged
+  /// score). In order with [apply]: a score still being written for this id
+  /// is removed after it lands. A failed write puts the value back and throws.
+  Future<SessionStrain?> remove(String id) => _serial(() async {
+    final held = _byId[id];
+    if (held == null) return null;
+    final next = Map<String, SessionStrain>.of(_byId)..remove(id);
+    await _write(next);
+    _byId.remove(id);
+    notifyListeners();
+    return held;
+  });
 
   Future<void> _write(Map<String, SessionStrain> items) {
     final text = jsonEncode({
@@ -446,11 +445,7 @@ class SessionStrainSync {
     }
     final run = _drainLoop();
     _inflight = run;
-    try {
-      return await run;
-    } finally {
-      _inflight = null;
-    }
+    return run;
   }
 
   Future<int> _drainLoop() async {
@@ -458,10 +453,15 @@ class SessionStrainSync {
     try {
       do {
         _again = false;
-        stored += await _pass();
+        try {
+          stored += await _pass();
+        } on Object catch (e) {
+          // A transient error (peek, ack) ends this pass, not a pending one.
+          debugPrint('session strain: drain failed ($e)');
+        }
       } while (_again);
-    } on Object catch (e) {
-      debugPrint('session strain: drain failed ($e)');
+    } finally {
+      _inflight = null;
     }
     return stored;
   }

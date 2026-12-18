@@ -3891,10 +3891,12 @@ bool deleteWorkoutWithUndo(
                 deps.healthSync(uuid);
                 if (removedStrain != null) {
                   unawaited(
-                    deps.strain?.apply(removedStrain).catchError((Object e) {
-                      debugPrint('session strain: restore failed ($e)');
-                      return false;
-                    }),
+                    removedStrain
+                        .then((r) => r == null ? false : deps.strain!.apply(r))
+                        .catchError((Object e) {
+                          debugPrint('session strain: restore failed ($e)');
+                          return false;
+                        }),
                   );
                 }
               }
