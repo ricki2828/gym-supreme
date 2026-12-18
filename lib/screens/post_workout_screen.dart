@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../app/session_strain.dart' show SessionStrain;
 import '../theme/supreme_theme.dart';
 import '../theme/supreme_widgets.dart';
 import '../widgets/after_reveal.dart';
@@ -39,6 +40,7 @@ class PostWorkoutView {
     this.volumeDeltaPct,
     this.pbs = const [],
     this.weekTypes = const {},
+    this.strain,
   });
   final WorkoutType? type;
   final String gymName;
@@ -61,6 +63,9 @@ class PostWorkoutView {
 
   /// Types trained this week (Monday start), for the five-chip row.
   final Set<WorkoutType> weekTypes;
+
+  /// Band-scored strain from Health Supreme; null hides it.
+  final SessionStrain? strain;
 }
 
 /// Post-workout (plan item 6; b-post.png): volume, muscles lit, PBs, streak.

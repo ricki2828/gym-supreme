@@ -2,6 +2,7 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../app/session_strain.dart' show SessionStrain;
 import '../widgets/lit_widgets.dart';
 import 'view_models.dart';
 import '../theme/supreme_theme.dart';
@@ -16,6 +17,7 @@ class HistoryRowView {
     required this.durationS,
     required this.volumeKg,
     required this.setCount,
+    this.strain,
   });
   final String uuid;
 
@@ -26,6 +28,9 @@ class HistoryRowView {
   final int durationS;
   final double volumeKg;
   final int setCount;
+
+  /// What Health Supreme scored from band heart rate; null hides the chip.
+  final SessionStrain? strain;
 }
 
 const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

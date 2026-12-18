@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:gym_engine/cut2.dart' as c2;
 import 'package:gym_engine/gym_engine.dart' as eng;
 
+import '../app/session_strain.dart' show SessionStrain;
 import 'body_screen.dart';
 import 'diagnostics_panel.dart';
 import 'history_screen.dart';
@@ -271,6 +272,7 @@ PostWorkoutView postWorkoutViewOf(
   required eng.HistoryRow row,
   required Set<WorkoutType> weekTypes,
   required Map<String, LoadUnit> unitByExercise,
+  SessionStrain? strain,
 }) => PostWorkoutView(
   type: workoutTypeOf(row.typeId),
   gymName: gymLabel(row.gymName),
@@ -360,6 +362,7 @@ SessionSummaryView sessionSummaryViewOf(
   required Set<WorkoutType> weekTypes,
   required Map<String, LoadUnit> unitByExercise,
   SummaryMode mode = SummaryMode.postWorkout,
+  SessionStrain? strain,
 }) {
   final top = i.topSet;
   final rest = i.rest;
@@ -426,15 +429,16 @@ SessionSummaryView sessionSummaryViewOf(
   );
 }
 
-HistoryRowView historyRowOf(eng.HistoryRow r) => HistoryRowView(
-  uuid: r.uuid,
-  startedAt: localOf(r.startedAtMs, r.tzOffsetMin),
-  gymName: gymLabel(r.gymName),
-  type: workoutTypeOf(r.typeId),
-  durationS: r.durationMs ~/ 1000,
-  volumeKg: r.volumeKg,
-  setCount: r.setCount,
-);
+HistoryRowView historyRowOf(eng.HistoryRow r, {SessionStrain? strain}) =>
+    HistoryRowView(
+      uuid: r.uuid,
+      startedAt: localOf(r.startedAtMs, r.tzOffsetMin),
+      gymName: gymLabel(r.gymName),
+      type: workoutTypeOf(r.typeId),
+      durationS: r.durationMs ~/ 1000,
+      volumeKg: r.volumeKg,
+      setCount: r.setCount,
+    );
 
 /// The Body tab rows in taxonomy order. [lastTypeOf] names the type of the
 /// session that last trained a muscle (null if unknown).
@@ -605,6 +609,8 @@ WorkoutDetailView workoutDetailOf(
   eng.WorkoutRecord w, {
   required String gymName,
   required eng.Catalog catalog,
+  SessionStrain? strain,
+  bool strainWaiting = false,
 }) {
   final byPos = <int, List<eng.SetRecord>>{};
   for (final s in w.sets) {
