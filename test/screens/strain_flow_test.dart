@@ -30,7 +30,9 @@ void main() {
   late SessionStrainStore strains;
   late String gymId;
 
-  setUp(() async {
+  /// Built inside each test body (the fake-async zone), not in setUp: a
+  /// store opened in setUp keeps its futures in another zone.
+  Future<void> build() async {
     now = DateTime.utc(2026, 11, 24, 1).millisecondsSinceEpoch;
     store = eng.MemoryStore();
     engine = eng.GymEngine(
@@ -60,7 +62,16 @@ void main() {
       store: store,
       strain: strains,
     );
-  });
+  }
+
+  /// Each test builds its own deps inside its zone, and may not hang CI for
+  /// the default ten minutes.
+  void strainTest(String name, Future<void> Function(WidgetTester) body) {
+    testWidgets(name, (tester) async {
+      await build();
+      await body(tester);
+    }, timeout: const Timeout(Duration(seconds: 90)));
+  }
 
   Future<String> storeWorkout() async {
     final c = LiveController(
@@ -114,7 +125,7 @@ void main() {
     expect(find.byType(WorkoutDetailScreen), findsOneWidget);
   }
 
-  testWidgets('a value shows on the History row and the detail header', (
+  strainTest('a value shows on the History row and the detail header', (
     tester,
   ) async {
     final uuid = await storeWorkout();
@@ -127,7 +138,7 @@ void main() {
     expect(find.text('waiting for band'), findsNothing);
   });
 
-  testWidgets('no value: no chip anywhere, and no waiting note without HS', (
+  strainTest('no value: no chip anywhere, and no waiting note without HS', (
     tester,
   ) async {
     await storeWorkout();
@@ -138,7 +149,7 @@ void main() {
     expect(find.text('waiting for band'), findsNothing);
   });
 
-  testWidgets('waiting for band: HS installed and under 24 h old only', (
+  strainTest('waiting for band: HS installed and under 24 h old only', (
     tester,
   ) async {
     await storeWorkout();
@@ -148,7 +159,7 @@ void main() {
     expect(find.text('waiting for band'), findsOneWidget);
   });
 
-  testWidgets('a day later the waiting note is gone', (tester) async {
+  strainTest('a day later the waiting note is gone', (tester) async {
     await storeWorkout();
     strains.hsInstalled = true;
     now += 24 * 3600 * 1000;
@@ -157,7 +168,7 @@ void main() {
     expect(find.text('waiting for band'), findsNothing);
   });
 
-  testWidgets('a value arriving while the detail is open repaints it', (
+  strainTest('a value arriving while the detail is open repaints it', (
     tester,
   ) async {
     final uuid = await storeWorkout();
@@ -171,7 +182,7 @@ void main() {
     expect(find.text('waiting for band'), findsNothing);
   });
 
-  testWidgets('delete drops the value; UNDO puts it back', (tester) async {
+  strainTest('delete drops the value; UNDO puts it back', (tester) async {
     final uuid = await storeWorkout();
     await strains.apply(scored(uuid, 11.4));
     await pumpHistory(tester);
