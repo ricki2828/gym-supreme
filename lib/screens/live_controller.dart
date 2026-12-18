@@ -92,6 +92,8 @@ class LiveController extends ChangeNotifier {
     this.tick = const Duration(seconds: 1),
     this.store,
     this.onStored,
+    this.onStarted,
+    this.onDiscarded,
     this.awake,
     this.plateMath = false,
     this.restStatsCatalog,
@@ -136,6 +138,12 @@ class LiveController extends ChangeNotifier {
   /// Connect). Must not throw or block; never called for a discard.
   final void Function(String workoutUuid)? onStored;
 
+  /// A session began (HS sibling signal): uuid and its start time.
+  final void Function(String workoutUuid, int startedAtMs)? onStarted;
+
+  /// A session was discarded (never stored): uuid and its start time.
+  final void Function(String workoutUuid, int startedAtMs)? onDiscarded;
+
   eng.SessionSnapshot? _s;
   Timer? _timer;
   Future<void> _queue = Future.value();
@@ -171,6 +179,7 @@ class LiveController extends ChangeNotifier {
       appVersion: appVersion,
     );
     await port.startSession(s.encode());
+    onStarted?.call(s.workoutUuid, s.startedAtMs);
     _readHistory(s.workoutUuid);
     _set(s);
     _keepAwake(true);
@@ -987,6 +996,7 @@ class LiveController extends ChangeNotifier {
         return;
       }
       discardedUuid = s.workoutUuid;
+      onDiscarded?.call(s.workoutUuid, s.startedAtMs);
       lastError = null;
       _keepAwake(false);
       _s = null;

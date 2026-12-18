@@ -9,6 +9,7 @@ import '../../app/feature_flags.dart';
 import '../../app/health_sync.dart';
 import '../../app/health_weight.dart';
 import '../../app/nl_link.dart' show NlLinkApi;
+import '../../app/sibling_signal.dart';
 import '../../app/workout_port.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/supreme_icon.dart';
@@ -67,6 +68,7 @@ class GymDeps {
     this.notifications,
     this.persist,
     this.health,
+    this.sibling,
     this.screenAwake,
     this.voiceLink,
     this.nlClient,
@@ -115,6 +117,50 @@ class GymDeps {
   /// the store is real (and in tests that do not care).
   final HealthSync? health;
 
+  /// Health Supreme sibling signal (start/end/edit/delete); null in tests
+  /// that do not care. A quiet no-op without Health Supreme installed.
+  final SiblingSignal? sibling;
+
+  DateTime _at(int ms) => DateTime.fromMillisecondsSinceEpoch(ms);
+
+  /// A session began.
+  void siblingStarted(String uuid, int startedAtMs) {
+    final s = sibling;
+    if (s != null) unawaited(s.start(uuid, _at(startedAtMs)));
+  }
+
+  /// A finished workout is in history (also after recovery or an undo).
+  void siblingEnded(String uuid) {
+    final s = sibling;
+    final w = store?.workout(uuid);
+    if (s != null && w != null) {
+      unawaited(s.end(uuid, _at(w.startedAtMs), _at(w.endedAtMs)));
+    }
+  }
+
+  /// A history edit: the workout's current times.
+  void siblingEdited(String uuid) {
+    final s = sibling;
+    final w = store?.workout(uuid);
+    if (s != null && w != null) {
+      unawaited(s.edit(uuid, _at(w.startedAtMs), _at(w.endedAtMs)));
+    }
+  }
+
+  /// A delete: the original times, read before the workout leaves history.
+  void siblingDeleted(String uuid, ({int startedAtMs, int endedAtMs})? times) {
+    final s = sibling;
+    if (s != null && times != null) {
+      unawaited(s.delete(uuid, _at(times.startedAtMs), _at(times.endedAtMs)));
+    }
+  }
+
+  /// A session thrown away before saving: close what Health opened.
+  void siblingDiscarded(String uuid, int startedAtMs) {
+    final s = sibling;
+    if (s != null) unawaited(s.delete(uuid, _at(startedAtMs), _at(nowMs())));
+  }
+
   /// Fire and forget: brings [uuid]'s Health Connect session in line with
   /// history after a finish, edit, delete or undo. Never blocks or throws.
   void healthSync(String uuid) {
@@ -133,7 +179,12 @@ class GymDeps {
     nowMs: nowMs,
     tzOffsetMin: tzOffsetMin(),
     appVersion: appVersion,
-    onStored: health == null ? null : healthSync,
+    onStored: (u) {
+      siblingEnded(u);
+      if (health != null) healthSync(u);
+    },
+    onStarted: siblingStarted,
+    onDiscarded: siblingDiscarded,
   );
 }
 
@@ -256,6 +307,7 @@ class _GymRootState extends State<GymRoot> {
           // Connect now; an already-stored one is a no-op (same version).
           if (uuid != null && snap != null && snap.finished) {
             widget.deps.healthSync(uuid);
+            widget.deps.siblingEnded(uuid);
           }
           if (uuid != null) {
             try {
@@ -3758,6 +3810,7 @@ bool deleteWorkoutWithUndo(
   VoidCallback? onChanged,
 ) {
   final eng.DeletedWorkout? d;
+  final before = deps.store?.workout(uuid);
   try {
     d = deps.engine.deleteWorkout(uuid, rotation: Features.rotation);
   } on Object catch (e) {
@@ -3769,6 +3822,12 @@ bool deleteWorkoutWithUndo(
   if (d == null) return false;
   deps.persist?.call();
   deps.healthSync(uuid);
+  deps.siblingDeleted(
+    uuid,
+    before == null
+        ? null
+        : (startedAtMs: before.startedAtMs, endedAtMs: before.endedAtMs),
+  );
   onChanged?.call();
   messenger
     ..clearSnackBars()
@@ -3788,7 +3847,10 @@ bool deleteWorkoutWithUndo(
                 ledgerEntryBefore: d.ledgerEntryBefore,
               );
               deps.persist?.call();
-              if (ok) deps.healthSync(uuid);
+              if (ok) {
+                deps.healthSync(uuid);
+                deps.siblingEnded(uuid);
+              }
               onChanged?.call();
               if (!ok) {
                 messenger.showSnackBar(
@@ -3833,6 +3895,7 @@ class _WorkoutDetailFlowState extends State<WorkoutDetailFlow> {
   void _saved() {
     _deps.persist?.call();
     _deps.healthSync(widget.uuid);
+    _deps.siblingEdited(widget.uuid);
     widget.onChanged?.call();
     if (mounted) setState(() {});
   }
