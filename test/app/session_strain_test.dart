@@ -186,6 +186,9 @@ void main() {
         isNull,
       );
     });
+    test('sent_at must be positive', () {
+      expect(decodeSessionStrain(good({'sent_at': 0}), nowSec: now), isNull);
+    });
     test('wrong types are refused, not coerced', () {
       expect(decodeSessionStrain(good({'final': 'true'}), nowSec: now), isNull);
       expect(
@@ -279,6 +282,71 @@ void main() {
       expect(b.of('youngyoung'), isNotNull);
     });
 
+    test('a failed write leaves memory as it was and throws', () async {
+      final st = _SwitchStorage();
+      final s = await SessionStrainStore.open(st, nowSec: () => t0);
+      await s.apply(rec('aaaaaaaa', 9.0, t0));
+      st.fail = true;
+      var n = 0;
+      s.addListener(() => n++);
+      await expectLater(
+        s.apply(rec('aaaaaaaa', 10.0, t0 + 5)),
+        throwsA(anything),
+      );
+      expect(s.of('aaaaaaaa')!.strain, 9.0);
+      expect(n, 0);
+      st.fail = false;
+      await s.apply(rec('aaaaaaaa', 10.0, t0 + 5));
+      expect(s.of('aaaaaaaa')!.strain, 10.0);
+    });
+
+    test('a record past the keep window is refused, quietly', () async {
+      final s = await SessionStrainStore.open(
+        MemoryStrainStorage(),
+        nowSec: () => t0,
+      );
+      var n = 0;
+      s.addListener(() => n++);
+      expect(await s.apply(rec('oldoldold', 3.0, t0 - 121 * 86400)), isFalse);
+      expect(s.of('oldoldold'), isNull);
+      expect(n, 0);
+    });
+
+    test('open never throws, even when tidying cannot be saved', () async {
+      final mem = MemoryStrainStorage();
+      final a = await SessionStrainStore.open(
+        mem,
+        nowSec: () => t0 - 200 * 86400,
+      );
+      await a.apply(rec('oldoldold', 3.0, t0 - 200 * 86400));
+      final b = await SessionStrainStore.open(
+        _ReadOnlyStorage(mem.text),
+        nowSec: () => t0,
+      );
+      expect(b.length, 0);
+    });
+
+    test('remove with a failing write does not throw', () async {
+      final st = _SwitchStorage();
+      final s = await SessionStrainStore.open(st, nowSec: () => t0);
+      await s.apply(rec('aaaaaaaa', 9.0, t0));
+      st.fail = true;
+      expect(s.remove('aaaaaaaa'), isNotNull);
+      await Future<void>.delayed(Duration.zero);
+    });
+
+    test('hsInstalled notifies when it flips', () async {
+      final s = await SessionStrainStore.open(
+        MemoryStrainStorage(),
+        nowSec: () => t0,
+      );
+      var n = 0;
+      s.addListener(() => n++);
+      s.hsInstalled = true;
+      s.hsInstalled = true;
+      expect(n, 1);
+    });
+
     test('notifies on a new value only', () async {
       final s = await SessionStrainStore.open(
         MemoryStrainStorage(),
@@ -357,6 +425,30 @@ void main() {
       },
     );
 
+    test(
+      'a drain asked for while one runs waits for it; counts true applies',
+      () async {
+        final store = await SessionStrainStore.open(
+          MemoryStrainStorage(),
+          nowSec: () => t0,
+        );
+        final tr = _FakeTransport([StrainEntry(1, entry(good()))]);
+        final sync = SessionStrainSync(
+          store: store,
+          transport: tr,
+          nowSec: () => t0,
+        );
+        final first = sync.drain();
+        final second = sync.drain();
+        expect(await first, 1);
+        await second;
+        expect(store.of('gym-0001-abcd'), isNotNull);
+        // The same payload again is not a new apply.
+        tr.queue.add(StrainEntry(2, entry(good())));
+        expect(await sync.drain(), 0);
+      },
+    );
+
     test('a poke from native drains', () async {
       final store = await SessionStrainStore.open(
         MemoryStrainStorage(),
@@ -417,4 +509,26 @@ class _FailingStorage implements StrainStorage {
   @override
   Future<void> write(String json) async =>
       throw const FileSystemException('disk');
+}
+
+class _SwitchStorage implements StrainStorage {
+  bool fail = false;
+  String? text;
+  @override
+  Future<String?> read() async => text;
+  @override
+  Future<void> write(String json) async {
+    if (fail) throw const FileSystemException('disk');
+    text = json;
+  }
+}
+
+class _ReadOnlyStorage implements StrainStorage {
+  _ReadOnlyStorage(this.text);
+  final String? text;
+  @override
+  Future<String?> read() async => text;
+  @override
+  Future<void> write(String json) async =>
+      throw const FileSystemException('ro');
 }

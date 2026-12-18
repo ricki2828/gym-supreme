@@ -128,7 +128,7 @@ SessionStrain? decodeSessionStrain(
   if (start > limit || end > limit || scoredAt > limit || sentAt > limit) {
     return null;
   }
-  if (scoredAt <= 0) return null;
+  if (scoredAt <= 0 || sentAt <= 0) return null;
   final strain = extras['strain'];
   if (strain is! num || !strain.isFinite) return null;
   if (strain < 0 || strain > 21) return null;
@@ -176,7 +176,7 @@ SessionStrain? _fromStored(Object? j) {
     id: id,
     startTs: start,
     endTs: end,
-    strain: strain.toDouble(),
+    strain: strain == 0 ? 0.0 : strain.toDouble(),
     covered: covered.toDouble(),
     avgHr: avg,
     isFinal: isFinal,
@@ -239,11 +239,16 @@ class SessionStrainStore extends ChangeNotifier {
   final StrainStorage _storage;
   final int Function() _nowSec;
   final Map<String, SessionStrain> _byId = {};
-  Future<void> _writes = Future.value();
 
   /// Whether Health Supreme is installed (set by [SessionStrainSync]); only the
   /// "waiting for band" note reads it.
-  bool hsInstalled = false;
+  bool _hsInstalled = false;
+  bool get hsInstalled => _hsInstalled;
+  set hsInstalled(bool v) {
+    if (v == _hsInstalled) return;
+    _hsInstalled = v;
+    notifyListeners();
+  }
 
   /// Loads [storage], drops what is unreadable and what is older than
   /// [kStrainKeepDays]. A broken file reads as empty, never as an error.
@@ -270,7 +275,12 @@ class SessionStrainStore extends ChangeNotifier {
     } on Object catch (e) {
       debugPrint('session strain: store unreadable ($e)');
     }
-    if (s._prune()) await s._persist();
+    // Never throws: a store that cannot tidy itself still opens.
+    try {
+      if (s._prune()) await s._write(s._byId);
+    } on Object catch (e) {
+      debugPrint('session strain: prune not saved ($e)');
+    }
     return s;
   }
 
@@ -285,41 +295,59 @@ class SessionStrainStore extends ChangeNotifier {
     return _byId.length != before;
   }
 
-  /// Stores [s] unless a newer score is already held. Completes once the file
-  /// is written (callers ack the native queue only after that).
-  Future<bool> apply(SessionStrain s) async {
-    final held = _byId[s.id];
-    if (held != null && s.scoredAt < held.scoredAt) return false;
-    final changed = held != s;
-    _byId[s.id] = s;
-    _prune();
-    if (changed) {
-      notifyListeners();
-    }
-    await _persist();
-    return changed;
+  Future<void> _tail = Future.value();
+
+  /// One mutation at a time, in call order; a failure never wedges the next.
+  Future<T> _serial<T>(Future<T> Function() f) {
+    final run = _tail.then((_) => f());
+    _tail = run.then<void>((_) {}, onError: (Object _) {});
+    return run;
   }
 
+  /// Stores [s] unless a newer score is already held (or it is older than the
+  /// keep window). The file is written first and memory changes only when that
+  /// worked, so a failed write leaves both as they were and throws. Completes
+  /// once the file is written (callers ack the native queue only after that).
+  /// True when the value held for the id changed.
+  Future<bool> apply(SessionStrain s) => _serial(() async {
+    final held = _byId[s.id];
+    if (held != null && s.scoredAt < held.scoredAt) return false;
+    if (s.scoredAt < _nowSec() - kStrainKeepDays * 86400) return false;
+    final next = Map<String, SessionStrain>.of(_byId)..[s.id] = s;
+    final cutoff = _nowSec() - kStrainKeepDays * 86400;
+    next.removeWhere((_, r) => r.scoredAt < cutoff);
+    final evicted = next.length != _byId.length + (held == null ? 1 : 0);
+    await _write(next);
+    _byId
+      ..clear()
+      ..addAll(next);
+    final changed = held != s;
+    if (changed || evicted) notifyListeners();
+    return changed;
+  });
+
   /// The workout was deleted: forget its value. Returns it, so an UNDO can put
-  /// it back (Health Supreme does not resend an unchanged score).
+  /// it back (Health Supreme does not resend an unchanged score). The file
+  /// catches up in order; a failed write is logged, not thrown.
   SessionStrain? remove(String id) {
     final r = _byId.remove(id);
     if (r != null) {
       notifyListeners();
-      unawaited(_persist());
+      unawaited(
+        _serial(() => _write(Map.of(_byId))).catchError((Object e) {
+          debugPrint('session strain: save failed ($e)');
+        }),
+      );
     }
     return r;
   }
 
-  Future<void> _persist() {
+  Future<void> _write(Map<String, SessionStrain> items) {
     final text = jsonEncode({
       'v': 1,
-      'items': [for (final r in _byId.values) r.toJson()],
+      'items': [for (final r in items.values) r.toJson()],
     });
-    // Serial, and a failed write must not wedge the next one.
-    final next = _writes.then((_) => _storage.write(text));
-    _writes = next.catchError((Object _) {});
-    return next;
+    return _storage.write(text);
   }
 }
 
@@ -398,7 +426,7 @@ class SessionStrainSync {
   final SessionStrainStore store;
   final StrainTransport transport;
   final int Function() _nowSec;
-  bool _running = false;
+  Future<int>? _inflight;
   bool _again = false;
 
   /// Reads whether Health Supreme is installed, then drains.
@@ -409,11 +437,23 @@ class SessionStrainSync {
 
   /// Number of values stored this pass.
   Future<int> drain() async {
-    if (_running) {
+    final running = _inflight;
+    if (running != null) {
+      // Coalesced: one more pass will run, and this caller waits for it.
       _again = true;
+      await running;
       return 0;
     }
-    _running = true;
+    final run = _drainLoop();
+    _inflight = run;
+    try {
+      return await run;
+    } finally {
+      _inflight = null;
+    }
+  }
+
+  Future<int> _drainLoop() async {
     var stored = 0;
     try {
       do {
@@ -422,8 +462,6 @@ class SessionStrainSync {
       } while (_again);
     } on Object catch (e) {
       debugPrint('session strain: drain failed ($e)');
-    } finally {
-      _running = false;
     }
     return stored;
   }
@@ -437,8 +475,7 @@ class SessionStrainSync {
       final r = _decode(e.json);
       if (r != null) {
         try {
-          await store.apply(r);
-          stored++;
+          if (await store.apply(r)) stored++;
         } on Object {
           break; // not stored: leave it (and everything after it) queued
         }

@@ -168,15 +168,32 @@ final Listenable _noStrainChanges = Listenable.merge(const []);
 mixin _StrainRepaint<T extends StatefulWidget> on State<T> {
   GymDeps get _strainDeps;
 
+  SessionStrainStore? _subscribed;
+
+  void _subscribe() {
+    final now = _strainDeps.strain;
+    if (identical(now, _subscribed)) return;
+    _subscribed?.removeListener(_onStrain);
+    now?.addListener(_onStrain);
+    _subscribed = now;
+  }
+
   @override
   void initState() {
     super.initState();
-    _strainDeps.strain?.addListener(_onStrain);
+    _subscribe();
+  }
+
+  @override
+  void didUpdateWidget(T old) {
+    super.didUpdateWidget(old);
+    _subscribe();
   }
 
   @override
   void dispose() {
-    _strainDeps.strain?.removeListener(_onStrain);
+    _subscribed?.removeListener(_onStrain);
+    _subscribed = null;
     super.dispose();
   }
 
@@ -3873,7 +3890,12 @@ bool deleteWorkoutWithUndo(
               if (ok) {
                 deps.healthSync(uuid);
                 if (removedStrain != null) {
-                  unawaited(deps.strain?.apply(removedStrain));
+                  unawaited(
+                    deps.strain?.apply(removedStrain).catchError((Object e) {
+                      debugPrint('session strain: restore failed ($e)');
+                      return false;
+                    }),
+                  );
                 }
               }
               onChanged?.call();

@@ -47,6 +47,8 @@ object SessionStrains {
 
     private val ID = Regex("^[A-Za-z0-9_-]{8,64}$")
 
+    private fun int(v: Any?): Long? = if (v is Int) v.toLong() else null
+
     private fun long(v: Any?): Long? = when (v) {
         is Int -> v.toLong()
         is Long -> v
@@ -70,7 +72,7 @@ object SessionStrains {
         nowSec: Long = System.currentTimeMillis() / 1000,
         requireApp: String? = null,
     ): SessionStrainRecord? {
-        if (long(extras["v"]) != 1L) return null
+        if (int(extras["v"]) != 1L) return null
         val app = extras["app"] as? String ?: return null
         if (app != "run" && app != "gym") return null
         if (requireApp != null && app != requireApp) return null
@@ -80,7 +82,7 @@ object SessionStrains {
         val end = long(extras["end_ts"]) ?: return null
         val scoredAt = long(extras["scored_at"]) ?: return null
         val sentAt = long(extras["sent_at"]) ?: return null
-        if (start <= 0 || scoredAt <= 0 || end <= start || end - start > MAX_SESSION_SEC) return null
+        if (start <= 0 || scoredAt <= 0 || sentAt <= 0 || end <= start || end - start > MAX_SESSION_SEC) return null
         val limit = nowSec + SKEW_SEC
         if (start > limit || end > limit || scoredAt > limit || sentAt > limit) return null
         val strainRaw = double(extras["strain"]) ?: return null
@@ -88,7 +90,7 @@ object SessionStrains {
         if (!strain.isFinite() || strain < 0.0 || strain > 21.0) return null
         val covered = double(extras["covered"]) ?: return null
         if (!covered.isFinite() || covered < 0.8 || covered > 1.0) return null
-        val avgHr: Long? = if (extras["avg_hr"] == null) null else (long(extras["avg_hr"]) ?: return null)
+        val avgHr: Long? = if (extras["avg_hr"] == null) null else (int(extras["avg_hr"]) ?: return null)
         if (avgHr != null && (avgHr < 30 || avgHr > 250)) return null
         val isFinal = extras["final"] as? Boolean ?: return null
         return SessionStrainRecord(app, id, start, end, strain, covered, avgHr, isFinal, scoredAt, sentAt)

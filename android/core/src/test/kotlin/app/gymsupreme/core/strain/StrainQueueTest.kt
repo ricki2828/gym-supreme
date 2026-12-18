@@ -50,6 +50,23 @@ class StrainQueueTest {
     }
 
     @Test
+    fun `a failed rewrite leaves the queue file as it was`() {
+        val (q, f) = queue()
+        q.append("{\"x\":1}")
+        val before = f.readText()
+        // The directory vanishes: the temp file cannot be created, nothing may be lost or thrown past IO.
+        val dir = f.parentFile
+        val moved = java.io.File(dir.parentFile, dir.name + "-gone")
+        dir.renameTo(moved)
+        try {
+            try { q.append("{\"y\":2}") } catch (_: java.io.IOException) {}
+        } finally {
+            moved.renameTo(dir)
+        }
+        assertEquals(before, f.readText())
+    }
+
+    @Test
     fun `an unacked entry is replayed`() {
         val (q, _) = queue()
         q.append("{\"x\":1}")

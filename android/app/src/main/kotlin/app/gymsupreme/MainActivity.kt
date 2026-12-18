@@ -368,7 +368,7 @@ class MainActivity : FlutterActivity() {
         snapshots = null
         spike?.dispose()
         spike = null
-        SessionStrainChannel.unregister()
+        SessionStrainChannel.unregister(messenger)
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

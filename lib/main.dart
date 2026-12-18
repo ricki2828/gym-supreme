@@ -122,7 +122,8 @@ class _GymSupremeAppState extends State<GymSupremeApp> {
       onResume: () {
         _takeLaunchCommand();
         _importWeights();
-        unawaited(widget.services.strainSync?.drain());
+        // Re-reads whether Health Supreme is installed, then drains.
+        unawaited(widget.services.strainSync?.start());
       },
     );
     _takeLaunchCommand();

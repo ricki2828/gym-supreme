@@ -26,6 +26,9 @@ object SessionStrainChannel {
     @Volatile
     private var channel: MethodChannel? = null
 
+    @Volatile
+    private var registeredOn: BinaryMessenger? = null
+
     fun queue(context: Context): StrainQueue =
         StrainQueue(File(context.applicationContext.filesDir, "session_strain.q"))
 
@@ -68,12 +71,16 @@ object SessionStrainChannel {
             }
         }
         channel = ch
+        registeredOn = messenger
     }
 
-    /** The engine is going away: stop poking it. */
-    fun unregister() {
+    /** The engine on [messenger] is going away. Only clears if it is the one registered, so a
+     *  newer engine's channel is never detached by an older one's cleanup. */
+    fun unregister(messenger: BinaryMessenger) {
+        if (registeredOn !== messenger) return
         channel?.setMethodCallHandler(null)
         channel = null
+        registeredOn = null
     }
 
     fun poke() {

@@ -56,12 +56,20 @@ class StrainQueue(
             tmp.delete()
             throw e
         }
-        if (!tmp.renameTo(file)) {
-            file.delete()
-            if (!tmp.renameTo(file)) {
-                tmp.delete()
-                throw java.io.IOException("queue rename failed")
+        // The old queue file is never deleted first: a failed move leaves it as it was.
+        try {
+            try {
+                java.nio.file.Files.move(
+                    tmp.toPath(), file.toPath(),
+                    java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                )
+            } catch (e: java.nio.file.AtomicMoveNotSupportedException) {
+                java.nio.file.Files.move(tmp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
             }
+        } catch (e: java.io.IOException) {
+            tmp.delete()
+            throw e
         }
     }
 
