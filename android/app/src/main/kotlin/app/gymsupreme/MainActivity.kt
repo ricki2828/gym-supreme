@@ -348,6 +348,7 @@ class MainActivity : FlutterActivity() {
         SpikeLog.write(this, SpikeLog.line("voice_api").put("enabled", Features.voice))
         snapshots = SnapshotsStream(this).also { SnapshotsStreamHandler.register(messenger, it) }
         spike = SpikeChannel(this, messenger)
+        SiblingSignal.register(this, messenger)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
