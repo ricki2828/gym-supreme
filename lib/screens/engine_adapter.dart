@@ -295,6 +295,7 @@ PostWorkoutView postWorkoutViewOf(
       ),
   ],
   weekTypes: weekTypes,
+  strain: strain,
 );
 
 /// Types trained in the Monday week that contains [anchorLocal], from stored
@@ -426,6 +427,7 @@ SessionSummaryView sessionSummaryViewOf(
         : summaryTrendMissingOf(trendMissing),
     earlierSameType: i.earlierSameType,
     mode: mode,
+    strain: strain,
   );
 }
 
@@ -438,6 +440,7 @@ HistoryRowView historyRowOf(eng.HistoryRow r, {SessionStrain? strain}) =>
       durationS: r.durationMs ~/ 1000,
       volumeKg: r.volumeKg,
       setCount: r.setCount,
+      strain: strain,
     );
 
 /// The Body tab rows in taxonomy order. [lastTypeOf] names the type of the
@@ -652,6 +655,8 @@ WorkoutDetailView workoutDetailOf(
     durationS: w.durationMs ~/ 1000,
     volumeKg: w.volumeGReps / 1000,
     lifts: lifts,
+    strain: strain,
+    strainWaiting: strainWaiting,
   );
 }
 

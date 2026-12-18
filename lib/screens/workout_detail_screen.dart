@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../app/session_strain.dart' show SessionStrain;
+import '../widgets/strain_chip.dart';
 import '../widgets/lit_widgets.dart';
 import 'history_screen.dart' show shortDate;
 import 'live_screen.dart' show askNumber;
@@ -371,6 +372,16 @@ class WorkoutDetailScreen extends StatelessWidget {
                     _Stat(clock(view.durationS), 'time'),
                   ],
                 ),
+                if (view.strain != null) ...[
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: StrainChip(strain: view.strain!),
+                  ),
+                ] else if (view.strainWaiting) ...[
+                  const SizedBox(height: 10),
+                  const StrainWaitingNote(),
+                ],
               ],
             ),
           ),

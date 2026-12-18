@@ -12,6 +12,7 @@ import 'flavor.dart';
 import 'health_sync.dart';
 import 'nl_client.dart';
 import 'nl_link.dart' show NlLinkApi;
+import 'session_strain.dart';
 import 'notifications.dart';
 import 'workout_port.dart';
 
@@ -33,6 +34,8 @@ class AppServices {
     this.host,
     this.health,
     this.nl,
+    this.strain,
+    this.strainSync,
   });
 
   final eng.Catalog catalog;
@@ -72,6 +75,11 @@ class AppServices {
   /// Sentence box (flag `coach_nl`): the client and the link flow. Null with
   /// the flag off.
   final ({eng.NlClient client, NlLinkApi link})? nl;
+
+  /// Health Supreme's band-scored session strain (own file) and the drain of
+  /// the native queue that fills it. Null in tests.
+  final SessionStrainStore? strain;
+  final SessionStrainSync? strainSync;
 
   /// WAL checkpoint plus the backup snapshot (plan 7, B6). Called on
   /// pause/hide and before export. Both return false when the db is busy;
@@ -218,6 +226,9 @@ Future<AppServices> bootstrap() async {
   } on Object {
     // Diagnostics still opens; the version line just shows '?'.
   }
+  final strain = await SessionStrainStore.open(
+    FileStrainStorage(File('$dir/session_strain.json')),
+  );
   return AppServices(
     catalog: catalog,
     store: store,
@@ -238,5 +249,10 @@ Future<AppServices> bootstrap() async {
         ? HealthSync(api: HealthApi(), store: store)
         : null,
     nl: pending ? null : nlForBuild(dir),
+    strain: strain,
+    strainSync: SessionStrainSync(
+      store: strain,
+      transport: ChannelStrainTransport(),
+    ),
   );
 }

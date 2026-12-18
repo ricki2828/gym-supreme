@@ -243,6 +243,8 @@ void main() {
   group('post workout', () {
     testWidgets('shows the value; hidden without one', (t) async {
       phone(t);
+      // Tall, so the lazy ListView builds every card.
+      t.view.physicalSize = const Size(1081.5, 8000);
       final v = PostWorkoutView(
         type: pushDone.type,
         gymName: pushDone.gymName,

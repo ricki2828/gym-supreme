@@ -346,6 +346,8 @@ class MainActivity : FlutterActivity() {
         voice = VoiceApiImpl(applicationContext, voiceStream, { cb -> requestMicPermission(cb) })
         VoiceApi.setUp(messenger, voice)
         SpikeLog.write(this, SpikeLog.line("voice_api").put("enabled", Features.voice))
+        // Health Supreme session strain: the native queue's peek/ack/poke (SiblingStrainProvider fills it).
+        SessionStrainChannel.register(this, messenger)
         snapshots = SnapshotsStream(this).also { SnapshotsStreamHandler.register(messenger, it) }
         spike = SpikeChannel(this, messenger)
     }
@@ -366,6 +368,7 @@ class MainActivity : FlutterActivity() {
         snapshots = null
         spike?.dispose()
         spike = null
+        SessionStrainChannel.unregister()
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

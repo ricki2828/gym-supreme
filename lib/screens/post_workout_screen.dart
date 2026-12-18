@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../app/session_strain.dart' show SessionStrain;
+import '../widgets/strain_chip.dart';
 import '../theme/supreme_theme.dart';
 import '../theme/supreme_widgets.dart';
 import '../widgets/after_reveal.dart';
@@ -182,6 +183,12 @@ class PostWorkoutScreen extends StatelessWidget {
                             label: 'sets',
                           ),
                         ),
+                        if (view.strain != null)
+                          StackIn(
+                            id: 'strain',
+                            delay: const Duration(milliseconds: 90),
+                            child: StrainChip(strain: view.strain!),
+                          ),
                         if (view.setsPerGroup.isNotEmpty)
                           StackIn(
                             id: 'groups',

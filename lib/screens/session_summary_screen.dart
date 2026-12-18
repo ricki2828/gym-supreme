@@ -8,6 +8,7 @@ import '../widgets/body_map.dart';
 import '../widgets/lit_widgets.dart';
 import 'post_workout_screen.dart' show PbView;
 import 'session_summary_view.dart';
+import '../widgets/strain_chip.dart' show strainSpoken;
 import 'view_models.dart';
 
 /// Palette for the summary. One accent per metric; the status text colours
@@ -348,12 +349,19 @@ class _StatsCard extends StatelessWidget {
       semantics:
           'Time ${clock(view.durationS)}. '
           '${hasVolume ? 'Volume ${thousands(view.volumeKg.round())} kilograms${deltaNote == null ? '' : ', $deltaNote'}' : 'No volume'}. '
-          '${view.setCount} sets.',
+          '${view.setCount} sets.'
+          '${view.strain == null ? '' : ' Strain ${strainSpoken(view.strain!)}.'}',
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: _Stat(label: 'TIME', value: clock(view.durationS)),
+            child: _Stat(
+              label: 'TIME',
+              value: clock(view.durationS),
+              // Health Supreme's band-scored strain, under the time (a fourth
+              // column would break the three-column layout).
+              note: view.strain == null ? null : 'strain ${view.strain!.label}',
+            ),
           ),
           // A gutter, so big numerals never touch at large text (2x golden).
           const SizedBox(width: 12),
