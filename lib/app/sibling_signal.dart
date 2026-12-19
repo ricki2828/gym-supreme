@@ -12,6 +12,9 @@ import 'package:flutter/services.dart';
 enum SiblingEvent { start, end, edit, delete }
 
 const int kSiblingSignalVersion = 1;
+
+/// The longest session Health Supreme accepts (24 h).
+const int kSiblingMaxSessionSec = 24 * 3600;
 final RegExp _idPattern = RegExp(r'^[A-Za-z0-9_-]{8,64}$');
 
 /// The extras Health expects, or null when the inputs break the contract
@@ -62,6 +65,7 @@ String? validateSiblingExtras(Map<String, Object?> extras) {
   final start = extras['start_ts'];
   final sent = extras['sent_at'];
   if (start is! int || sent is! int) return 'ts';
+  if (start <= 0 || sent <= 0) return 'ts';
   final end = extras['end_ts'];
   if (event == 'start') {
     if (end != null) return 'end_ts';
@@ -69,6 +73,8 @@ String? validateSiblingExtras(Map<String, Object?> extras) {
   }
   if (end is! int) return 'end_ts';
   if (end <= start) return 'end_before_start';
+  // Health Supreme refuses longer sessions (payload): do not send them.
+  if (end - start > kSiblingMaxSessionSec) return 'too_long';
   return null;
 }
 

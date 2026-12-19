@@ -140,6 +140,9 @@ class _GymSupremeAppState extends State<GymSupremeApp> {
   /// last 30 days, once per Health Supreme install (a cheap status read on
   /// every other start and resume). Fire and forget.
   void _backfillSiblings() {
+    // A restore is pending: the store is a temporary empty one, and finding
+    // nothing in it must not count as "done for this install".
+    if (widget.services.restorePending) return;
     unawaited(
       SiblingBackfill.run(
         signal: SiblingSignal(),

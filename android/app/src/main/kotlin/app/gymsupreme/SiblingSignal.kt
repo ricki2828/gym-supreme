@@ -130,7 +130,11 @@ object SiblingSignal {
                 "backfillDone" -> {
                     val stamp = (call.arguments as? Number)?.toLong() ?: 0L
                     io.execute {
-                        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong("backfill_stamp", stamp).apply()
+                        try {
+                            app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong("backfill_stamp", stamp).apply()
+                        } catch (_: Throwable) {
+                            // Not remembered: the next start replays, which is harmless.
+                        }
                         Handler(Looper.getMainLooper()).post { result.success(null) }
                     }
                 }

@@ -68,6 +68,19 @@ void main() {
       expect(validateSiblingExtras({...e, 'end_ts': 100}), isNotNull);
     });
 
+    test('a session over 24 h is refused here, one of exactly 24 h is not', () {
+      Map<String, Object>? enc(int endS) => encodeSiblingSignal(
+        app: 'gym',
+        id: 'gym-0001-abcd',
+        event: SiblingEvent.end,
+        start: _t(1000),
+        end: _t(endS),
+        sentAt: _t(endS + 1),
+      );
+      expect(enc(1000 + 24 * 3600), isNotNull);
+      expect(enc(1000 + 24 * 3600 + 1), isNull);
+    });
+
     test('encoder refuses an end without end_ts and an end before start', () {
       expect(
         encodeSiblingSignal(

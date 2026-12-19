@@ -50,15 +50,23 @@ class SiblingBackfill {
       }
       final since = nowMs - kDays * Duration.millisecondsPerDay;
       var sent = 0;
-      for (final w in store.workouts()) {
-        if (w.endedAtMs < since || w.endedAtMs <= w.startedAtMs) continue;
+      for (final listed in store.workouts()) {
+        if (listed.endedAtMs < since) continue;
+        // Read again just before sending: the list was taken before earlier
+        // sends awaited, and a workout deleted or edited meanwhile must not be
+        // reported with its old state (HS lets the newest report win).
+        final w = store.workout(listed.uuid);
+        if (w == null || w.endedAtMs <= w.startedAtMs) continue;
         final r = await signal.end(
           w.uuid,
           DateTime.fromMillisecondsSinceEpoch(w.startedAtMs),
           DateTime.fromMillisecondsSinceEpoch(w.endedAtMs),
         );
         // A session the contract refuses (over 24 h, say) is skipped, not fatal.
-        if (r.status == 'invalid') continue;
+        if (r.status == 'invalid' ||
+            (r.status == 'refused' && r.reason == 'payload')) {
+          continue;
+        }
         if (!r.ok) return SiblingBackfillResult(sent: sent, stopped: r);
         sent++;
         if (gap > Duration.zero) await Future<void>.delayed(gap);
@@ -84,10 +92,25 @@ class SiblingBackfillResult {
 String siblingBackfillMessage(SiblingBackfillResult r) {
   final stop = r.stopped;
   if (stop != null) {
-    return 'Stopped after ${r.sent} synced: ${describeSiblingStatus(SiblingStatus(installed: true, hsStamp: 0, status: stop.status, reason: stop.reason, atMs: 0, okCount: 0, backfillStamp: 0), nowMs: 0)}';
+    final why = stop.status == 'not_installed'
+        ? 'Health Supreme is not installed'
+        : describeSiblingStatus(
+            SiblingStatus(
+              installed: true,
+              hsStamp: 0,
+              status: stop.status,
+              reason: stop.reason,
+              atMs: 0,
+              okCount: 0,
+              backfillStamp: 0,
+            ),
+            nowMs: 0,
+          );
+    return 'Stopped after ${r.sent} synced: $why';
   }
   return switch (r.skipped) {
     'not_installed' => 'Health Supreme is not installed',
+    'running' => 'A sync is already running',
     'no_status' || 'exception' => 'Could not sync',
     _ =>
       r.sent == 0

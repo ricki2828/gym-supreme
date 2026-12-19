@@ -12,10 +12,17 @@ class _Hs implements SiblingSignalTransport {
   final List<Map<String, Object>> sent = [];
   final List<int> done = [];
 
+  /// Runs on each send, to change the store while a backfill is in flight.
+  void Function(Map<String, Object> extras)? onSend;
+
+  /// Replies by workout id when set (else [reply]).
+  final Map<String, SiblingResult> replies = {};
+
   @override
   Future<SiblingResult> send(Map<String, Object> extras) async {
     sent.add(extras);
-    return reply;
+    onSend?.call(extras);
+    return replies['${extras['id']}'] ?? reply;
   }
 
   @override
@@ -184,6 +191,42 @@ void main() {
       final hs = _Hs(status0: _status());
       expect((await run(hs)).sent, 1);
       expect(hs.sent.single['id'], 'kept-0000001');
+    });
+
+    test('a workout deleted while the backfill runs is not reported', () async {
+      store.upsertWorkout(_w('first-000001', now - 3 * _day));
+      store.upsertWorkout(_w('second-00001', now - 2 * _day));
+      final hs = _Hs(status0: _status());
+      hs.onSend = (e) {
+        if (e['id'] == 'first-000001') store.deleteWorkout('second-00001', now);
+      };
+      final r = await run(hs);
+      expect(hs.sent.map((e) => e['id']), ['first-000001']);
+      expect(r.sent, 1);
+    });
+
+    test(
+      'a session HS refuses as payload is skipped, the rest still go',
+      () async {
+        store.upsertWorkout(_w('long-0000001', now - 3 * _day));
+        store.upsertWorkout(_w('after-000001', now - 2 * _day));
+        final hs = _Hs(status0: _status());
+        hs.replies['long-0000001'] = const SiblingResult('refused', 'payload');
+        final r = await run(hs);
+        expect(hs.sent, hasLength(2));
+        expect(r.sent, 1);
+        expect(r.stopped, isNull);
+        expect(hs.done, [111]);
+      },
+    );
+
+    test('a session over 24 h is never sent', () async {
+      store.upsertWorkout(_w('long-0000001', now - 3 * _day, minutes: 25 * 60));
+      store.upsertWorkout(_w('after-000001', now - 2 * _day));
+      final hs = _Hs(status0: _status());
+      final r = await run(hs);
+      expect(hs.sent.map((e) => e['id']), ['after-000001']);
+      expect(r.sent, 1);
     });
 
     test('a second run while one is going does nothing', () async {
