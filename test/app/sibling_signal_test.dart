@@ -9,11 +9,17 @@ class _Rec implements SiblingSignalTransport {
   final bool throws;
   final List<Map<String, Object>> sent = [];
   @override
-  Future<bool> send(Map<String, Object> extras) async {
+  Future<SiblingResult> send(Map<String, Object> extras) async {
     if (throws) throw StateError('boom');
     sent.add(extras);
-    return true;
+    return const SiblingResult('ok');
   }
+
+  @override
+  Future<SiblingStatus?> status() async => null;
+
+  @override
+  Future<void> backfillDone(int stamp) async {}
 }
 
 DateTime _t(int s) => DateTime.fromMillisecondsSinceEpoch(s * 1000);

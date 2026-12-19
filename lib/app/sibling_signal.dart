@@ -72,9 +72,107 @@ String? validateSiblingExtras(Map<String, Object?> extras) {
   return null;
 }
 
-/// Hands extras to native. Returns false when it could not be delivered.
+/// How one send came out. [status]: `ok`, `refused` ([reason] is Health
+/// Supreme's `caller|payload|storage`), `not_installed`, `error` (no provider,
+/// security, other), or `invalid` (the extras broke the contract; never sent).
+class SiblingResult {
+  const SiblingResult(this.status, [this.reason]);
+  final String status;
+  final String? reason;
+  bool get ok => status == 'ok';
+
+  @override
+  String toString() => reason == null ? status : '$status:$reason';
+}
+
+/// What native kept about the sync, for Settings.
+class SiblingStatus {
+  const SiblingStatus({
+    required this.installed,
+    required this.hsStamp,
+    required this.status,
+    required this.reason,
+    required this.atMs,
+    required this.okCount,
+    required this.backfillStamp,
+  });
+
+  /// Health Supreme is on this phone (read live, not kept).
+  final bool installed;
+
+  /// Health Supreme's install time (0 when not installed); a new install or
+  /// update changes it, which is when the backfill runs again.
+  final int hsStamp;
+
+  /// The last stored result (`ok`, `refused`, `error`) or null before any send.
+  final String? status;
+  final String? reason;
+  final int atMs;
+
+  /// Signals Health Supreme has accepted, ever.
+  final int okCount;
+
+  /// The [hsStamp] the last complete backfill ran against; 0 for none.
+  final int backfillStamp;
+
+  static SiblingStatus? fromMap(Object? m) {
+    if (m is! Map) return null;
+    int i(Object? v) => v is num ? v.toInt() : 0;
+    return SiblingStatus(
+      installed: m['installed'] == true,
+      hsStamp: i(m['hsStamp']),
+      status: m['status'] as String?,
+      reason: m['reason'] as String?,
+      atMs: i(m['at']),
+      okCount: i(m['ok']),
+      backfillStamp: i(m['backfillStamp']),
+    );
+  }
+}
+
+/// The value of Settings' "Health Supreme sync" row: why a session did or did
+/// not land.
+String describeSiblingStatus(SiblingStatus? s, {required int nowMs}) {
+  if (s == null) return 'Unavailable';
+  if (!s.installed) return 'Health Supreme not installed';
+  final st = s.status;
+  if (st == null) return 'Nothing sent yet';
+  final ago = s.atMs <= 0 ? '' : ', ${_ago(nowMs - s.atMs)}';
+  return switch (st) {
+    'ok' => 'OK (${s.okCount} synced$ago)',
+    'refused' => 'Refused: ${_refusal(s.reason)}$ago',
+    _ => 'Failed: ${_failure(s.reason)}$ago',
+  };
+}
+
+String _refusal(String? r) => switch (r) {
+  'caller' => 'caller or signing cert not recognised',
+  'payload' => 'Health Supreme rejected the data',
+  'storage' => 'Health Supreme could not store it',
+  _ => 'Health Supreme said no',
+};
+
+String _failure(String? r) => switch (r) {
+  'no_provider' || 'no_reply' => 'Health Supreme is too old, update it',
+  'security' => 'blocked by Android',
+  _ => r ?? 'unknown error',
+};
+
+String _ago(int ms) {
+  final m = ms ~/ 60000;
+  if (m < 1) return 'just now';
+  if (m < 60) return '${m}m ago';
+  if (m < 48 * 60) return '${m ~/ 60}h ago';
+  return '${m ~/ (24 * 60)}d ago';
+}
+
+/// Hands extras to native and reads its kept status.
 abstract class SiblingSignalTransport {
-  Future<bool> send(Map<String, Object> extras);
+  Future<SiblingResult> send(Map<String, Object> extras);
+  Future<SiblingStatus?> status();
+
+  /// Remembers that a complete backfill ran against Health Supreme install [stamp].
+  Future<void> backfillDone(int stamp);
 }
 
 const MethodChannel _channel = MethodChannel('app.gymsupreme/sibling');
@@ -83,13 +181,44 @@ class ChannelSiblingSignalTransport implements SiblingSignalTransport {
   const ChannelSiblingSignalTransport();
 
   @override
-  Future<bool> send(Map<String, Object> extras) async {
+  Future<SiblingResult> send(Map<String, Object> extras) async {
     try {
-      return await _channel.invokeMethod<bool>('signal', extras) ?? false;
+      final r = await _channel.invokeMethod<Object?>('signal', extras);
+      if (r is Map) {
+        return SiblingResult(
+          '${r['status'] ?? 'error'}',
+          r['reason'] as String?,
+        );
+      }
+      return const SiblingResult('error', 'no_native');
     } on PlatformException {
-      return false;
+      return const SiblingResult('error', 'platform');
     } on MissingPluginException {
-      return false;
+      return const SiblingResult('error', 'no_native');
+    }
+  }
+
+  @override
+  Future<SiblingStatus?> status() async {
+    try {
+      return SiblingStatus.fromMap(
+        await _channel.invokeMethod<Object?>('status'),
+      );
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> backfillDone(int stamp) async {
+    try {
+      await _channel.invokeMethod<void>('backfillDone', stamp);
+    } on PlatformException {
+      // Next launch tries again.
+    } on MissingPluginException {
+      // No native side (tests).
     }
   }
 }
@@ -106,21 +235,38 @@ class SiblingSignal {
   final SiblingSignalTransport _transport;
   final DateTime Function() _now;
 
-  Future<void> start(String id, DateTime start) =>
+  Future<SiblingResult> start(String id, DateTime start) =>
       _emit(SiblingEvent.start, id, start, null);
 
-  Future<void> end(String id, DateTime start, DateTime end) =>
+  Future<SiblingResult> end(String id, DateTime start, DateTime end) =>
       _emit(SiblingEvent.end, id, start, end);
 
   /// After an edit of the session's times: the new [start] and [end].
-  Future<void> edit(String id, DateTime start, DateTime end) =>
+  Future<SiblingResult> edit(String id, DateTime start, DateTime end) =>
       _emit(SiblingEvent.edit, id, start, end);
 
   /// A deleted session: its original [start] and [end].
-  Future<void> delete(String id, DateTime start, DateTime end) =>
+  Future<SiblingResult> delete(String id, DateTime start, DateTime end) =>
       _emit(SiblingEvent.delete, id, start, end);
 
-  Future<void> _emit(
+  /// Native's kept status; null when there is no native side.
+  Future<SiblingStatus?> status() async {
+    try {
+      return await _transport.status();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> backfillDone(int stamp) async {
+    try {
+      await _transport.backfillDone(stamp);
+    } catch (_) {}
+  }
+
+  DateTime get now => _now();
+
+  Future<SiblingResult> _emit(
     SiblingEvent event,
     String id,
     DateTime start,
@@ -135,10 +281,11 @@ class SiblingSignal {
         end: end,
         sentAt: _now(),
       );
-      if (extras == null) return;
-      await _transport.send(extras);
+      if (extras == null) return const SiblingResult('invalid');
+      return await _transport.send(extras);
     } catch (e) {
       debugPrint('sibling signal: ${event.name} failed ($e)');
+      return const SiblingResult('error', 'exception');
     }
   }
 }

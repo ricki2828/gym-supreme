@@ -10,6 +10,7 @@ import 'app/e2e_driver.dart';
 import 'app/feature_flags.dart';
 import 'app/flavor.dart';
 import 'app/screen_awake.dart';
+import 'app/sibling_backfill.dart';
 import 'app/sibling_signal.dart';
 import 'app/services.dart';
 import 'app/workout_port.dart';
@@ -125,12 +126,27 @@ class _GymSupremeAppState extends State<GymSupremeApp> {
         _importWeights();
         // Re-reads whether Health Supreme is installed, then drains.
         unawaited(widget.services.strainSync?.start());
+        _backfillSiblings();
       },
     );
     _takeLaunchCommand();
     _importWeights();
     // Health Supreme's session strain: what arrived while the app was closed.
     unawaited(widget.services.strainSync?.start());
+    _backfillSiblings();
+  }
+
+  /// Health Supreme learns of workouts finished before it could be told: the
+  /// last 30 days, once per Health Supreme install (a cheap status read on
+  /// every other start and resume). Fire and forget.
+  void _backfillSiblings() {
+    unawaited(
+      SiblingBackfill.run(
+        signal: SiblingSignal(),
+        store: widget.services.store,
+        nowMs: DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
   }
 
   /// 0.4.1: new Health Connect weights into the profile, on start and on

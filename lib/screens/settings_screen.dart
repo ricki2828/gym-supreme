@@ -3,6 +3,8 @@ import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../app/feature_flags.dart';
+import '../app/sibling_backfill.dart';
+import '../app/sibling_signal.dart';
 import '../widgets/coach_nl_widgets.dart';
 import '../widgets/ledger/ledger_widgets.dart';
 import 'coach_nl_flow.dart';
@@ -46,6 +48,8 @@ class SettingsTab extends StatefulWidget {
 
 class _SettingsTabState extends State<SettingsTab> {
   bool? _notificationsOn;
+  SiblingStatus? _sibStatus;
+  bool _sibBusy = false;
   final TextEditingController _nlText = TextEditingController();
   late final AppLifecycleListener _life;
 
@@ -53,8 +57,14 @@ class _SettingsTabState extends State<SettingsTab> {
   void initState() {
     super.initState();
     _loadNotifications();
+    _loadSibling();
     // Back from the system page: show the new state.
-    _life = AppLifecycleListener(onResume: _loadNotifications);
+    _life = AppLifecycleListener(
+      onResume: () {
+        _loadNotifications();
+        _loadSibling();
+      },
+    );
   }
 
   @override
@@ -76,6 +86,35 @@ class _SettingsTabState extends State<SettingsTab> {
     if (mounted && on != _notificationsOn) {
       setState(() => _notificationsOn = on);
     }
+  }
+
+  Future<void> _loadSibling() async {
+    final sib = widget.deps.sibling;
+    if (sib == null) return;
+    final st = await sib.status();
+    if (mounted) setState(() => _sibStatus = st);
+  }
+
+  /// Replays the last 30 days of finished workouts to Health Supreme, then
+  /// shows what it came to.
+  Future<void> _syncSibling() async {
+    final sib = widget.deps.sibling, store = widget.deps.store;
+    if (sib == null || store == null || _sibBusy) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _sibBusy = true);
+    final r = await SiblingBackfill.run(
+      signal: sib,
+      store: store,
+      nowMs: widget.deps.nowMs(),
+      force: true,
+    );
+    final st = await sib.status();
+    if (!mounted) return;
+    setState(() {
+      _sibBusy = false;
+      _sibStatus = st;
+    });
+    messenger.showSnackBar(SnackBar(content: Text(siblingBackfillMessage(r))));
   }
 
   /// Runs a row's detail screen, then redraws (its value may have changed).
@@ -247,6 +286,26 @@ class _SettingsTabState extends State<SettingsTab> {
                     await n.openSettings();
                     await _loadNotifications();
                   },
+                ),
+              ],
+            ),
+          ],
+          if (widget.deps.sibling != null && widget.deps.store != null) ...[
+            const SizedBox(height: 20),
+            const LedgerKicker('HEALTH SUPREME'),
+            const SizedBox(height: 10),
+            _Group(
+              children: [
+                _MenuRow(
+                  rowKey: const Key('settings.sibling_sync'),
+                  label: 'Sync now',
+                  value: _sibBusy
+                      ? 'Syncing…'
+                      : describeSiblingStatus(
+                          _sibStatus,
+                          nowMs: widget.deps.nowMs(),
+                        ),
+                  onTap: _syncSibling,
                 ),
               ],
             ),

@@ -65,10 +65,16 @@ class RecordingPort extends FlakyPort {
 class _SibRec implements SiblingSignalTransport {
   final List<Map<String, Object>> sent = [];
   @override
-  Future<bool> send(Map<String, Object> extras) async {
+  Future<SiblingResult> send(Map<String, Object> extras) async {
     sent.add(extras);
-    return true;
+    return const SiblingResult('ok');
   }
+
+  @override
+  Future<SiblingStatus?> status() async => null;
+
+  @override
+  Future<void> backfillDone(int stamp) async {}
 }
 
 Matcher _code(String code) =>
