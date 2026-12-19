@@ -30,15 +30,18 @@ class SiblingBackfill {
     Duration gap = kGap,
   }) async {
     // One at a time: a start and a resume can overlap.
-    if (_running)
+    if (_running) {
       return const SiblingBackfillResult(sent: 0, skipped: 'running');
+    }
     _running = true;
     try {
       final st = await signal.status();
-      if (st == null)
+      if (st == null) {
         return const SiblingBackfillResult(sent: 0, skipped: 'no_status');
-      if (!st.installed)
+      }
+      if (!st.installed) {
         return const SiblingBackfillResult(sent: 0, skipped: 'not_installed');
+      }
       if (!force && st.backfillStamp == st.hsStamp) {
         return const SiblingBackfillResult(
           sent: 0,
