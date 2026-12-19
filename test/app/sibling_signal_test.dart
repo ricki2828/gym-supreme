@@ -9,11 +9,17 @@ class _Rec implements SiblingSignalTransport {
   final bool throws;
   final List<Map<String, Object>> sent = [];
   @override
-  Future<bool> send(Map<String, Object> extras) async {
+  Future<SiblingResult> send(Map<String, Object> extras) async {
     if (throws) throw StateError('boom');
     sent.add(extras);
-    return true;
+    return const SiblingResult('ok');
   }
+
+  @override
+  Future<SiblingStatus?> status() async => null;
+
+  @override
+  Future<void> backfillDone(int stamp) async {}
 }
 
 DateTime _t(int s) => DateTime.fromMillisecondsSinceEpoch(s * 1000);
@@ -60,6 +66,19 @@ void main() {
       expect(e['end_ts'], 101);
       expect(validateSiblingExtras(e), isNull);
       expect(validateSiblingExtras({...e, 'end_ts': 100}), isNotNull);
+    });
+
+    test('a session over 24 h is refused here, one of exactly 24 h is not', () {
+      Map<String, Object>? enc(int endS) => encodeSiblingSignal(
+        app: 'gym',
+        id: 'gym-0001-abcd',
+        event: SiblingEvent.end,
+        start: _t(1000),
+        end: _t(endS),
+        sentAt: _t(endS + 1),
+      );
+      expect(enc(1000 + 24 * 3600), isNotNull);
+      expect(enc(1000 + 24 * 3600 + 1), isNull);
     });
 
     test('encoder refuses an end without end_ts and an end before start', () {

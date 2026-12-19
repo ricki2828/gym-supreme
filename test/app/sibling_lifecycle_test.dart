@@ -13,10 +13,16 @@ import '../screens/flaky_port.dart';
 class _Rec implements SiblingSignalTransport {
   final List<Map<String, Object>> sent = [];
   @override
-  Future<bool> send(Map<String, Object> extras) async {
+  Future<SiblingResult> send(Map<String, Object> extras) async {
     sent.add(extras);
-    return true;
+    return const SiblingResult('ok');
   }
+
+  @override
+  Future<SiblingStatus?> status() async => null;
+
+  @override
+  Future<void> backfillDone(int stamp) async {}
 }
 
 void main() {
@@ -235,13 +241,26 @@ void main() {
 
 class _Refuses implements SiblingSignalTransport {
   @override
-  Future<bool> send(Map<String, Object> extras) async => false;
+  Future<SiblingResult> send(Map<String, Object> extras) async =>
+      const SiblingResult('refused', 'caller');
+
+  @override
+  Future<SiblingStatus?> status() async => null;
+
+  @override
+  Future<void> backfillDone(int stamp) async {}
 }
 
 class _Throws implements SiblingSignalTransport {
   @override
-  Future<bool> send(Map<String, Object> extras) async =>
+  Future<SiblingResult> send(Map<String, Object> extras) async =>
       throw StateError('binder gone');
+
+  @override
+  Future<SiblingStatus?> status() async => null;
+
+  @override
+  Future<void> backfillDone(int stamp) async {}
 }
 
 class _ThrowingStore extends eng.MemoryStore {
