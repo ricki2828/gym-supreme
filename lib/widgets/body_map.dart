@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show mapEquals, setEquals;
+import 'package:flutter/foundation.dart' show listEquals, mapEquals, setEquals;
 import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
@@ -20,7 +20,41 @@ class BodyMap extends StatelessWidget {
     this.onTapMuscle,
     this.semanticLabel,
     this.ledger = false,
+    this.igniteOrder,
+    this.igniteT = 1,
   });
+
+  /// One-shot ignition: muscles in this order (first lights first) fade from
+  /// [unlit] to their [fills] colour as [igniteT] runs 0..1. Muscles not
+  /// listed paint as usual. Paint only: one [RepaintBoundary], no layout. The
+  /// caller owns the clock (see `BodyIgnition`), so nothing here keeps a
+  /// ticker, and `igniteT` of 1 (reduce motion, History, after a tap) is the
+  /// final picture.
+  final List<String>? igniteOrder;
+
+  /// Progress 0..1 of the ignition; ignored without [igniteOrder].
+  final double igniteT;
+
+  /// Stagger between neighbouring muscles, and each one's fade, in ms.
+  static const int igniteStepMs = 80;
+  static const int igniteFadeMs = 250;
+
+  /// Whole ignition length for [n] muscles.
+  static Duration igniteDuration(int n) => Duration(
+    milliseconds: igniteFadeMs + (n <= 1 ? 0 : igniteStepMs * (n - 1)),
+  );
+
+  /// How lit muscle number [rank] of [n] is [t] into the ignition (0..1).
+  static double igniteLevel(int rank, int n, double t) {
+    if (t >= 1) return 1;
+    if (t <= 0) return 0;
+    final total = igniteDuration(n).inMilliseconds;
+    return Curves.easeOut.transform(
+      ((t * total - igniteStepMs * rank) / igniteFadeMs)
+          .clamp(0.0, 1.0)
+          .toDouble(),
+    );
+  }
 
   /// Muscle id to fill colour. Missing ids draw white.
   final Map<String, Color> fills;
@@ -62,8 +96,13 @@ class BodyMap extends StatelessWidget {
       unlit: unlit,
       outline: outline,
       ledger: ledger,
+      igniteOrder: igniteOrder,
+      igniteT: igniteT,
     );
     Widget child = CustomPaint(size: Size(width, height), painter: painter);
+    if (igniteOrder != null && igniteT < 1) {
+      child = RepaintBoundary(child: child);
+    }
     if (onTapMuscle != null) {
       child = GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -211,7 +250,14 @@ class _BodyPainter extends CustomPainter {
     required this.unlit,
     required this.outline,
     this.ledger = false,
-  });
+    this.igniteOrder,
+    this.igniteT = 1,
+  }) : _rank = {
+         for (final (i, id) in (igniteOrder ?? const <String>[]).indexed) id: i,
+       };
+  final List<String>? igniteOrder;
+  final double igniteT;
+  final Map<String, int> _rank;
   final bool ledger;
   final Map<String, Color> fills;
   final Set<String> resting;
@@ -221,6 +267,20 @@ class _BodyPainter extends CustomPainter {
 
   static const Color _baseGrey = Ledger.divider;
   static const Color _hatchGround = Color(0xFFC2E8AE);
+
+  /// The fill for [id] now: its own colour, or mid-ignition a blend from the
+  /// unlit colour.
+  Color? _fill(String id) {
+    final f = fills[id];
+    final rank = _rank[id];
+    if (f == null || rank == null || igniteT >= 1) return f;
+    final base = ledger ? Ledger.card2 : unlit;
+    return Color.lerp(
+      base,
+      f,
+      BodyMap.igniteLevel(rank, _rank.length, igniteT),
+    );
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -262,7 +322,7 @@ class _BodyPainter extends CustomPainter {
         if (resting.contains(id)) {
           _hatch(canvas, path);
         } else {
-          canvas.drawPath(path, Paint()..color = fills[id] ?? unlit);
+          canvas.drawPath(path, Paint()..color = _fill(id) ?? unlit);
         }
         canvas.drawPath(path, stroke);
       }
@@ -320,7 +380,7 @@ class _BodyPainter extends CustomPainter {
         if (resting.contains(id)) {
           _hatch(canvas, path);
           canvas.drawPath(path, seam);
-        } else if (fills[id] case final colour?) {
+        } else if (_fill(id) case final colour?) {
           canvas.drawPath(path, Paint()..color = colour);
           canvas.drawPath(path, seam);
         } else {
@@ -367,5 +427,7 @@ class _BodyPainter extends CustomPainter {
       !setEquals(old.noKit, noKit) ||
       old.unlit != unlit ||
       old.ledger != ledger ||
-      old.outline != outline;
+      old.outline != outline ||
+      old.igniteT != igniteT ||
+      !listEquals(old.igniteOrder, igniteOrder);
 }

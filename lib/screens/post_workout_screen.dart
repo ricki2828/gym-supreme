@@ -69,6 +69,26 @@ class PostWorkoutView {
   final SessionStrain? strain;
 }
 
+/// The order the lit muscles ignite: the muscles of the group with the most
+/// sets first ([PostWorkoutView.setsPerGroup] is already largest first), the
+/// rest in [PostWorkoutView.musclesLit] order. Every lit muscle appears once.
+List<String> ignitionOrderOf(PostWorkoutView view) {
+  final lit = view.musclesLit.toSet();
+  final out = <String>[];
+  for (final (label, _) in view.setsPerGroup) {
+    for (final g in MuscleGroup.picker) {
+      if (g.label != label) continue;
+      for (final m in g.muscleIds) {
+        if (lit.contains(m) && !out.contains(m)) out.add(m);
+      }
+    }
+  }
+  for (final m in view.musclesLit) {
+    if (!out.contains(m)) out.add(m);
+  }
+  return out;
+}
+
 /// Post-workout (plan item 6; b-post.png): volume, muscles lit, PBs, streak.
 class PostWorkoutScreen extends StatelessWidget {
   const PostWorkoutScreen({
@@ -140,6 +160,7 @@ class PostWorkoutScreen extends StatelessWidget {
                       caption:
                           '${view.gymName.toUpperCase()} · ${clock(view.durationS)}',
                       musclesLit: view.musclesLit,
+                      ignitionOrder: ignitionOrderOf(view),
                       // Under 2 weighted sets a muscle is not lit (as on the
                       // Body tab): say so instead of "0 MUSCLES LIT".
                       headline: lit == 0
@@ -305,7 +326,11 @@ class _LitCard extends StatelessWidget {
     required this.caption,
     required this.musclesLit,
     required this.headline,
+    this.ignitionOrder,
   });
+
+  /// Lit muscles, hardest-worked group first; null keeps [musclesLit] order.
+  final List<String>? ignitionOrder;
   final Color colour;
   final String caption;
   final List<String> musclesLit;
@@ -326,14 +351,15 @@ class _LitCard extends StatelessWidget {
             Text(caption, style: LitType.cap(14, Ledger.text3)),
             const SizedBox(height: 8),
             Center(
-              child: LightUp(
-                fills: {for (final m in musclesLit) m: colour},
-                unlit: unlit,
-                builder: (lit) => BodyMap(
-                  fills: lit,
+              child: BodyIgnition(
+                order: ignitionOrder ?? musclesLit,
+                builder: (order, t) => BodyMap(
+                  fills: {for (final m in musclesLit) m: colour},
                   unlit: unlit,
                   outline: Colors.transparent,
                   width: 260,
+                  igniteOrder: order,
+                  igniteT: t,
                 ),
               ),
             ),

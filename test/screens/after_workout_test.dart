@@ -145,11 +145,24 @@ void main() {
     tall(tester);
     await tester.pumpWidget(app(post()));
     await into(tester, 360);
-    double alpha(String id) =>
-        tester.widget<BodyMap>(find.byType(BodyMap)).fills[id]!.a;
-    expect(alpha('chest'), greaterThan(alpha('triceps')));
+    // Ignition is paint-only: the map keeps its fills and a progress, and
+    // the order says who lights first.
+    BodyMap map() => tester.widget<BodyMap>(find.byType(BodyMap));
+    double level(String id) {
+      final m = map();
+      return BodyMap.igniteLevel(
+        m.igniteOrder!.indexOf(id),
+        m.igniteOrder!.length,
+        m.igniteT,
+      );
+    }
+
+    expect(map().igniteOrder!.length, greaterThan(1));
+    final first = map().igniteOrder!.first, last = map().igniteOrder!.last;
+    expect(level(first), greaterThan(level(last)));
     await tester.pumpAndSettle();
-    expect(alpha('chest'), alpha('triceps'));
+    expect(map().igniteT, 1);
+    expect(level(first), level(last));
   });
 
   testWidgets('content below the fold waits until it is seen', (tester) async {

@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/screens/view_models.dart';
+import 'package:flutter/services.dart';
+import 'package:gym_supreme/screens/post_workout_screen.dart';
 import 'package:gym_supreme/widgets/after_reveal.dart';
+import 'package:gym_supreme/widgets/body_map.dart';
+import 'package:gym_supreme/widgets/boundary_morph.dart';
 import 'package:gym_supreme/widgets/lit_widgets.dart';
 import 'package:gym_supreme/widgets/press_weight.dart';
 import 'package:gym_supreme/widgets/roll_text.dart';
@@ -609,6 +613,248 @@ void main() {
             .ignoring,
         isTrue,
       );
+    });
+  });
+
+  group('BodyMap ignition (Phase 2)', () {
+    const order = ['chest', 'front-delts', 'triceps', 'lats'];
+    final fills = {for (final m in order) m: Ledger.accent};
+
+    Widget ignition({bool reduce = false, Key? key}) => host(
+      AfterReveal(
+        child: Center(
+          child: BodyIgnition(
+            key: key,
+            order: order,
+            builder: (o, t) =>
+                BodyMap(fills: fills, width: 200, igniteOrder: o, igniteT: t),
+          ),
+        ),
+      ),
+      reduce: reduce,
+    );
+
+    BodyMap map(WidgetTester t) => t.widget<BodyMap>(find.byType(BodyMap));
+
+    test('igniteLevel: 0 at start, 1 at end, first muscle leads', () {
+      expect(BodyMap.igniteLevel(0, 4, 0), 0);
+      expect(BodyMap.igniteLevel(3, 4, 1), 1);
+      for (var i = 1; i < 20; i++) {
+        final t = i / 20;
+        final a = BodyMap.igniteLevel(0, 4, t);
+        final b = BodyMap.igniteLevel(3, 4, t);
+        expect(a, greaterThanOrEqualTo(b), reason: 't=$t');
+        expect(a, inInclusiveRange(0, 1));
+      }
+      expect(
+        BodyMap.igniteLevel(0, 4, 0.2),
+        greaterThan(BodyMap.igniteLevel(3, 4, 0.2)),
+      );
+    });
+
+    test('ignitionOrderOf: biggest group first, every lit muscle once', () {
+      const v = PostWorkoutView(
+        type: null,
+        gymName: 'g',
+        durationS: 1,
+        volumeKg: 1,
+        setCount: 1,
+        musclesLit: ['triceps', 'lats', 'chest', 'traps', 'quads'],
+        setsPerGroup: [('Back', 8), ('Chest', 5), ('Triceps', 3)],
+        weeklyStreak: 0,
+      );
+      expect(ignitionOrderOf(v), [
+        'lats',
+        'traps',
+        'chest',
+        'triceps',
+        'quads',
+      ]);
+    });
+
+    testWidgets('lights in order through one RepaintBoundary, then rests', (
+      t,
+    ) async {
+      await t.pumpWidget(ignition());
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 16));
+      await t.pump(const Duration(milliseconds: 380));
+      final mid = map(t).igniteT;
+      expect(mid, inExclusiveRange(0, 1));
+      expect(
+        BodyMap.igniteLevel(0, order.length, mid),
+        greaterThan(BodyMap.igniteLevel(3, order.length, mid)),
+      );
+      expect(
+        find.descendant(
+          of: find.byType(BodyMap),
+          matching: find.byType(RepaintBoundary),
+        ),
+        findsOneWidget,
+      );
+      await t.pumpAndSettle();
+      expect(map(t).igniteT, 1);
+      expect(t.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('leaving mid-ignition disposes cleanly', (t) async {
+      await t.pumpWidget(ignition());
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      await t.pumpWidget(host(const SizedBox()));
+      await t.pump(const Duration(seconds: 2));
+      expect(t.takeException(), isNull);
+      expect(t.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('reduce motion: the final picture at once, no ticker', (
+      t,
+    ) async {
+      await t.pumpWidget(ignition(reduce: true));
+      await t.pump();
+      expect(map(t).igniteT, 1);
+      expect(t.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('a tap jumps to the final picture', (t) async {
+      await t.pumpWidget(ignition());
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      expect(map(t).igniteT, lessThan(1));
+      await t.tapAt(const Offset(10, 10));
+      await t.pump();
+      expect(map(t).igniteT, 1);
+    });
+  });
+
+  group('BestRing', () {
+    List<Object?> haptics(WidgetTester t) {
+      final calls = <Object?>[];
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (c) async {
+          if (c.method == 'HapticFeedback.vibrate') calls.add(c.arguments);
+          return null;
+        },
+      );
+      addTearDown(
+        () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      return calls;
+    }
+
+    Widget ring({bool reduce = false}) => host(
+      const AfterReveal(
+        child: BestRing(child: SizedBox(width: 300, height: 100)),
+      ),
+      reduce: reduce,
+    );
+
+    testWidgets('one ring and one haptic, in sync with the PB climb', (
+      t,
+    ) async {
+      final calls = haptics(t);
+      await t.pumpWidget(ring());
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 16));
+      await t.pump(const Duration(milliseconds: 150));
+      expect(calls, isEmpty, reason: 'still in the ring delay');
+      await t.pump(const Duration(milliseconds: 150));
+      expect(calls, hasLength(1));
+      await t.pumpAndSettle();
+      expect(calls, hasLength(1));
+    });
+
+    testWidgets('reduce motion: no ring, no haptic', (t) async {
+      final calls = haptics(t);
+      await t.pumpWidget(ring(reduce: true));
+      await t.pumpAndSettle();
+      expect(calls, isEmpty);
+      expect(t.hasRunningAnimations, isFalse);
+    });
+  });
+
+  group('Exercise boundary morph (U5, flagged)', () {
+    setUp(BoundaryMorph.reset);
+
+    Widget source() => host(
+      const Align(
+        alignment: Alignment.topLeft,
+        child: BoundaryMorphSource(
+          name: 'Squat',
+          child: SizedBox(key: Key('title'), width: 100, height: 30),
+        ),
+      ),
+    );
+    Widget target({String name = 'Squat', bool reduce = false}) => host(
+      Align(
+        alignment: Alignment.bottomRight,
+        child: BoundaryMorphTarget(
+          name: name,
+          child: const SizedBox(key: Key('title'), width: 120, height: 40),
+        ),
+      ),
+      reduce: reduce,
+    );
+
+    Offset at(WidgetTester t) => t.getTopLeft(find.byKey(const Key('title')));
+
+    test('ships on; one const to flip it off', () {
+      expect(kExerciseBoundaryMorph, isTrue);
+    });
+
+    testWidgets('flies from the old title to the new, then rests', (t) async {
+      await t.pumpWidget(source());
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      await t.pumpWidget(target());
+      // The frame it is measured in, then mid-flight.
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 60));
+      final moving = at(t);
+      await t.pumpAndSettle();
+      final home = at(t);
+      expect(moving.dx, lessThan(home.dx), reason: 'starts left of home');
+      expect(moving.dy, lessThan(home.dy), reason: 'and above it');
+      expect(t.hasRunningAnimations, isFalse);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('reduce motion snaps: nothing animates', (t) async {
+      await t.pumpWidget(source());
+      await t.pump();
+      await t.pumpWidget(target(reduce: true));
+      await t.pump();
+      expect(t.hasRunningAnimations, isFalse);
+      expect(find.byKey(const Key('title')), findsOneWidget);
+      expect(
+        find.ancestor(
+          of: find.byKey(const Key('title')),
+          matching: find.byType(Opacity),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('a different exercise does not morph', (t) async {
+      await t.pumpWidget(source());
+      await t.pump();
+      await t.pumpWidget(target(name: 'Deadlift'));
+      await t.pump();
+      expect(t.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('a source from long ago is not a handoff', (t) async {
+      await t.pumpWidget(source());
+      await t.pump();
+      await t.pumpWidget(host(const SizedBox()));
+      await t.pump(const Duration(seconds: 5));
+      await t.pumpWidget(target());
+      await t.pump();
+      expect(t.hasRunningAnimations, isFalse);
     });
   });
 

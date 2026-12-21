@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/view_models.dart' show LoadUnit, setText, thousands;
+import 'body_map.dart' show BodyMap;
 import 'lit_widgets.dart' show LitType;
 
 /// The after-workout animation. One [AfterReveal] per screen holds what has
@@ -338,6 +339,30 @@ class LightUp extends StatelessWidget {
       },
     );
   }
+}
+
+/// The body map igniting once, sequentially, in [order] (largest muscle group
+/// first). One [Reveal] drives it, so it starts when seen, a tap or reduce
+/// motion shows the final picture at once, and leaving the screen disposes the
+/// clock. The map is paint-only inside one [RepaintBoundary]; [builder] gets
+/// the progress to hand to `BodyMap.igniteT`.
+///
+/// It starts with the session total counting up ([CountUp], 900 ms) and ends
+/// as the first PB ring ([BestRing], 620 ms delay) fires, so the muscles, the
+/// weight and the ring read as one beat.
+class BodyIgnition extends StatelessWidget {
+  const BodyIgnition({super.key, required this.order, required this.builder});
+  final List<String> order;
+  final Widget Function(List<String> order, double t) builder;
+
+  @override
+  Widget build(BuildContext context) => Reveal(
+    id: 'muscles',
+    delay: const Duration(milliseconds: 250),
+    duration: BodyMap.igniteDuration(order.length),
+    seen: 80,
+    builder: (context, t) => builder(order, t),
+  );
 }
 
 /// A new best's set text with its load climbing from the old best to the new

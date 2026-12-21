@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../widgets/boundary_morph.dart';
 import '../widgets/dumbbell_slider.dart';
 import '../widgets/live_clock.dart';
 import '../widgets/ledger/ledger_widgets.dart';
@@ -708,10 +709,13 @@ class LiveScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               _TypeKicker(view.type),
-              Text(
-                view.exerciseName.toUpperCase(),
-                style: _num(view.exerciseName.length > 18 ? 32 : 44, ink),
-                semanticsLabel: view.exerciseName,
+              BoundaryMorphTarget(
+                name: view.exerciseName,
+                child: Text(
+                  view.exerciseName.toUpperCase(),
+                  style: _num(view.exerciseName.length > 18 ? 32 : 44, ink),
+                  semanticsLabel: view.exerciseName,
+                ),
               ),
               const SizedBox(height: 14),
               if (blockUi) ...[
@@ -1020,10 +1024,13 @@ class LiveScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          child: Text(
-                            view.exerciseName.toUpperCase(),
-                            style: _num(nameSize, ink),
-                            semanticsLabel: view.exerciseName,
+                          child: BoundaryMorphTarget(
+                            name: view.exerciseName,
+                            child: Text(
+                              view.exerciseName.toUpperCase(),
+                              style: _num(nameSize, ink),
+                              semanticsLabel: view.exerciseName,
+                            ),
                           ),
                         ),
                         if (view.canSwap && onSwap != null) ...[
@@ -1939,10 +1946,13 @@ class _WhatsNext extends StatelessWidget {
                   style: _cap(12, Ledger.text3),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  def.name.toUpperCase(),
-                  style: _num(36, Ledger.text),
-                  semanticsLabel: def.name,
+                BoundaryMorphSource(
+                  name: def.name,
+                  child: Text(
+                    def.name.toUpperCase(),
+                    style: _num(36, Ledger.text),
+                    semanticsLabel: def.name,
+                  ),
                 ),
                 Text(
                   view.blockTitle ?? prescription(def),
