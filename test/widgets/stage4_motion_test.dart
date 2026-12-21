@@ -805,7 +805,10 @@ void main() {
   });
 
   group('Exercise boundary morph (U5, flagged)', () {
-    setUp(BoundaryMorph.reset);
+    setUp(() {
+      BoundaryMorph.reset();
+      _probeX = 0;
+    });
 
     /// The flight is a paint transform: the child records where it is drawn.
     bool flying(WidgetTester t) =>

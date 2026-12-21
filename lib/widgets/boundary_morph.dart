@@ -198,6 +198,8 @@ class _TargetState extends State<BoundaryMorphTarget>
     // Always consumed, so a snap never leaves a stale handoff behind.
     final from = BoundaryMorph._take(widget.name, _now());
     if (from == null || MediaQuery.disableAnimationsOf(context)) return;
+    // A "what's next" card scrolled out of view is not a place to fly from.
+    if (!(Offset.zero & MediaQuery.sizeOf(context)).overlaps(from)) return;
     _from = from;
     final c = _c = AnimationController(
       vsync: this,
@@ -262,6 +264,9 @@ class _MorphPaint extends SingleChildRenderObjectWidget {
 /// Paints its child shifted and scaled from [from] toward its own place.
 /// Layout and hit testing are the child's, untouched.
 class _RenderMorph extends RenderProxyBox {
+  /// How far below its home the title may start (the gap above the hero).
+  static const double maxDrop = 12;
+
   _RenderMorph(this._from, this._t);
   Rect _from;
   double _t;
@@ -299,7 +304,10 @@ class _RenderMorph extends RenderProxyBox {
     final s0 = (_from.height / size.height).clamp(0.4, 1.0).toDouble();
     final scale = s0 + (1 - s0) * e;
     final dx = (_from.left - to.dx) * (1 - e);
-    final dy = (_from.top - to.dy) * (1 - e);
+    // Later siblings (the hero card below the title) paint over this box, so
+    // the flight may start at most a short step below home: from further down
+    // it would run behind them. A full cross-screen flight needs an overlay.
+    final dy = (_from.top - to.dy).clamp(-double.infinity, maxDrop) * (1 - e);
     final m = Matrix4.translationValues(dx, dy, 0)
       ..scaleByDouble(scale, scale, 1, 1);
     layer = context.pushTransform(
