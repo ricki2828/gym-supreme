@@ -69,6 +69,26 @@ class PostWorkoutView {
   final SessionStrain? strain;
 }
 
+/// The order the lit muscles ignite: the muscles of the group with the most
+/// sets first ([PostWorkoutView.setsPerGroup] is already largest first), the
+/// rest in [PostWorkoutView.musclesLit] order. Every lit muscle appears once.
+List<String> ignitionOrderOf(PostWorkoutView view) {
+  final lit = view.musclesLit.toSet();
+  final out = <String>[];
+  for (final (label, _) in view.setsPerGroup) {
+    for (final g in MuscleGroup.picker) {
+      if (g.label != label) continue;
+      for (final m in g.muscleIds) {
+        if (lit.contains(m) && !out.contains(m)) out.add(m);
+      }
+    }
+  }
+  for (final m in view.musclesLit) {
+    if (!out.contains(m)) out.add(m);
+  }
+  return out;
+}
+
 /// Post-workout (plan item 6; b-post.png): volume, muscles lit, PBs, streak.
 class PostWorkoutScreen extends StatelessWidget {
   const PostWorkoutScreen({
@@ -101,7 +121,7 @@ class PostWorkoutScreen extends StatelessWidget {
         : 'volume, ${delta > 0 ? 'up' : 'down'} ${delta.abs().round()}%';
 
     return Scaffold(
-      backgroundColor: SupremeColors.bgPaper,
+      backgroundColor: Ledger.bg,
       body: AfterReveal(
         child: SafeArea(
           child: Column(
@@ -122,7 +142,7 @@ class PostWorkoutScreen extends StatelessWidget {
                               vertical: 8,
                             ),
                             decoration: BoxDecoration(
-                              color: SupremeColors.bgStone,
+                              color: Ledger.card2,
                               borderRadius: BorderRadius.circular(
                                 SupremeShapes.rPill,
                               ),
@@ -140,6 +160,7 @@ class PostWorkoutScreen extends StatelessWidget {
                       caption:
                           '${view.gymName.toUpperCase()} · ${clock(view.durationS)}',
                       musclesLit: view.musclesLit,
+                      ignitionOrder: ignitionOrderOf(view),
                       // Under 2 weighted sets a muscle is not lit (as on the
                       // Body tab): say so instead of "0 MUSCLES LIT".
                       headline: lit == 0
@@ -245,12 +266,12 @@ class PostWorkoutScreen extends StatelessWidget {
                         child: OutlinedButton(
                           onPressed: onShare,
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: SupremeColors.ink900,
+                            foregroundColor: Ledger.text,
                             minimumSize: const Size.fromHeight(
                               SupremeShapes.cta,
                             ),
                             side: const BorderSide(
-                              color: SupremeColors.line200,
+                              color: Ledger.divider,
                               width: 1.5,
                             ),
                             shape: const StadiumBorder(),
@@ -266,8 +287,8 @@ class PostWorkoutScreen extends StatelessWidget {
                     Expanded(
                       child: BigButton(
                         label: 'DONE',
-                        colour: SupremeColors.ink900,
-                        ink: SupremeColors.bgCard,
+                        colour: Ledger.text,
+                        ink: Ledger.card,
                         height: SupremeShapes.cta,
                         fontSize: 36,
                         radius: SupremeShapes.rPill,
@@ -305,7 +326,11 @@ class _LitCard extends StatelessWidget {
     required this.caption,
     required this.musclesLit,
     required this.headline,
+    this.ignitionOrder,
   });
+
+  /// Lit muscles, hardest-worked group first; null keeps [musclesLit] order.
+  final List<String>? ignitionOrder;
   final Color colour;
   final String caption;
   final List<String> musclesLit;
@@ -323,17 +348,18 @@ class _LitCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(caption, style: LitType.cap(14, SupremeColors.ink600)),
+            Text(caption, style: LitType.cap(14, Ledger.text3)),
             const SizedBox(height: 8),
             Center(
-              child: LightUp(
-                fills: {for (final m in musclesLit) m: colour},
-                unlit: unlit,
-                builder: (lit) => BodyMap(
-                  fills: lit,
+              child: BodyIgnition(
+                order: ignitionOrder ?? musclesLit,
+                builder: (order, t) => BodyMap(
+                  fills: {for (final m in musclesLit) m: colour},
                   unlit: unlit,
                   outline: Colors.transparent,
                   width: 260,
+                  igniteOrder: order,
+                  igniteT: t,
                 ),
               ),
             ),
@@ -355,6 +381,28 @@ class _PbCard extends StatelessWidget {
   const _PbCard({required this.pb, required this.index});
   final PbView pb;
   final int index;
+
+  /// The set text; a heavier load than the old best climbs up to it.
+  Widget _pbText(String big) {
+    final style = LitType.display(60, Ledger.text);
+    final from = pb.wasLoadG, to = pb.loadG;
+    final climbs =
+        from != null &&
+        to != null &&
+        from < to &&
+        pb.wasReps != null &&
+        (pb.unit == LoadUnit.kg || pb.unit == LoadUnit.kgEach);
+    if (!climbs) return Text(big, style: style);
+    return PbCountUp(
+      index: index,
+      reps: pb.reps,
+      fromG: from,
+      toG: to,
+      unit: pb.unit,
+      style: style,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // The one set notation (U40): "10 × 24 kg each hand", "0:45", "15 reps".
@@ -365,7 +413,7 @@ class _PbCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
       decoration: BoxDecoration(
-        color: SupremeColors.glintLime,
+        color: Ledger.glintLime,
         borderRadius: BorderRadius.circular(SupremeShapes.rMd),
       ),
       child: Column(
@@ -376,7 +424,7 @@ class _PbCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   'PB · ${pb.exercise.toUpperCase()}',
-                  style: LitType.cap(14, SupremeColors.ink900),
+                  style: LitType.cap(14, Ledger.text),
                 ),
               ),
               const SizedBox(width: 8),
@@ -389,13 +437,10 @@ class _PbCard extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(big, style: LitType.display(60, SupremeColors.ink900)),
+            child: _pbText(big),
           ),
           const SizedBox(height: 2),
-          Text(
-            was,
-            style: LitType.body(16, SupremeColors.ink900, FontWeight.w700),
-          ),
+          Text(was, style: LitType.body(16, Ledger.text, FontWeight.w700)),
         ],
       ),
     );
@@ -445,7 +490,7 @@ class _TypeChip extends StatelessWidget {
           : null,
       foregroundDecoration: on
           ? null
-          : _DashedBox(radius: SupremeShapes.rSm, colour: SupremeColors.ink600),
+          : _DashedBox(radius: SupremeShapes.rSm, colour: Ledger.text3),
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(

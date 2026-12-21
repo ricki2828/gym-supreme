@@ -7,6 +7,7 @@ import 'package:gym_engine/gym_engine.dart' as eng;
 
 import '../app/feature_flags.dart';
 import '../app/workout_port.dart';
+import '../widgets/live_clock.dart';
 import 'engine_adapter.dart';
 import 'live_screen.dart';
 import 'progress_model.dart' show loadConfirmed;
@@ -1396,9 +1397,38 @@ class LiveController extends ChangeNotifier {
   /// Pausing or discarding: intents made from now on are dropped.
   bool _closing = false;
 
+  /// The session clock and rest countdown, published every tick. A tick that
+  /// changes only these does not call [notifyListeners]: the live screen's
+  /// clock widgets listen here, so the rest of the tree stays put.
+  final ValueNotifier<LiveClock> clock = ValueNotifier(
+    const LiveClock(0, null),
+  );
+  bool _restShown = false;
+
+  /// Publishes the clock for the current snapshot; true when a rest started or
+  /// ended since the last publish (the screen changes shape, so it rebuilds).
+  bool _publishClock() {
+    final v = view();
+    if (v == null) return false;
+    clock.value = LiveClock(v.elapsedS, v.restLeftS);
+    final rest = v.restLeftS != null;
+    final shape = rest != _restShown;
+    _restShown = rest;
+    return shape;
+  }
+
+  void _onTick() {
+    if (_disposed) return;
+    // A rest starting or ending changes the screen: rebuild it. Otherwise
+    // only the clock widgets move.
+    if (_publishClock()) super.notifyListeners();
+  }
+
   @override
   void notifyListeners() {
-    if (!_disposed) super.notifyListeners();
+    if (_disposed) return;
+    _publishClock();
+    super.notifyListeners();
   }
 
   void _set(eng.SessionSnapshot s) {
@@ -1414,7 +1444,7 @@ class LiveController extends ChangeNotifier {
     final running =
         _s != null && !_s!.finished && _s!.state == eng.SessionState.active;
     if (running && _timer == null) {
-      _timer = Timer.periodic(tick, (_) => notifyListeners());
+      _timer = Timer.periodic(tick, (_) => _onTick());
     } else if (!running) {
       _timer?.cancel();
       _timer = null;
@@ -1427,6 +1457,7 @@ class LiveController extends ChangeNotifier {
     _disposed = true;
     unawaited(_foreign?.cancel());
     _timer?.cancel();
+    clock.dispose();
     super.dispose();
   }
 }

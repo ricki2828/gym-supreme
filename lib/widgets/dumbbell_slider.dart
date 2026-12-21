@@ -5,8 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
-import '../theme/supreme_theme.dart';
-
 /// The dumbbell weight slider beside the - / + stepper, and the chalk burst
 /// after DONE.
 
@@ -224,11 +222,10 @@ class _LoadSliderState extends State<LoadSlider> with TickerProviderStateMixin {
                   pull: pullPx,
                 ),
                 overlayShape: const RoundSliderOverlayShape(overlayRadius: 32),
-                overlayColor: SupremeColors.ink900.withValues(alpha: 0.08),
-                valueIndicatorColor: SupremeColors.ink900,
-                valueIndicatorTextStyle: LedgerType.displayXL(
-                  SupremeColors.gymSoft,
-                ).copyWith(fontSize: 22),
+                overlayColor: Ledger.text.withValues(alpha: 0.08),
+                valueIndicatorColor: Ledger.text,
+                valueIndicatorTextStyle: LedgerType.displayXL(Ledger.accentSoft)
+                    .copyWith(fontSize: 22),
               ),
               child: slider,
             ),
@@ -277,7 +274,7 @@ class DumbbellThumbShape extends SliderComponentShape {
     final art = image;
     center = center.translate(pull, 0);
     if (art == null) {
-      canvas.drawCircle(center, 14, Paint()..color = SupremeColors.ink900);
+      canvas.drawCircle(center, 14, Paint()..color = Ledger.text);
       return;
     }
     canvas
@@ -470,7 +467,7 @@ class _TickPainter extends CustomPainter {
     );
     canvas.drawRRect(
       pill,
-      Paint()..color = SupremeColors.ink900.withValues(alpha: fade),
+      Paint()..color = Ledger.text.withValues(alpha: fade),
     );
     final u = min(button.height * 0.34, 36.0);
     final tick = Path()

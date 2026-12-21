@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gym_supreme/theme/supreme_theme.dart';
 import 'package:gym_engine/cut2.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/cut2/rotation_screen.dart';
@@ -69,7 +68,7 @@ Widget panels() {
   );
   // The live set screen is the Ledger canvas; panels are cards on it.
   return Scaffold(
-    backgroundColor: SupremeColors.bgPaper,
+    backgroundColor: Ledger.bg,
     body: SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(20),
@@ -94,7 +93,7 @@ Widget ghosts() => Scaffold(
         children: [
           // Ghost lines sit inside the set screen's gym hero tile.
           Container(
-            color: SupremeColors.gymSoft,
+            color: Ledger.accentSoft,
             padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

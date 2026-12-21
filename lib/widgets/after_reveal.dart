@@ -5,8 +5,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
-import '../screens/view_models.dart' show thousands;
-import '../theme/supreme_theme.dart';
+import '../screens/view_models.dart' show LoadUnit, setText, thousands;
+import 'body_map.dart' show BodyMap;
 import 'lit_widgets.dart' show LitType;
 
 /// The after-workout animation. One [AfterReveal] per screen holds what has
@@ -341,6 +341,114 @@ class LightUp extends StatelessWidget {
   }
 }
 
+/// The body map igniting once, sequentially, in [order] (largest muscle group
+/// first). One [Reveal] drives it, so it starts when seen, a tap or reduce
+/// motion shows the final picture at once, and leaving the screen disposes the
+/// clock. The map is paint-only inside one [RepaintBoundary]; [builder] gets
+/// the progress to hand to `BodyMap.igniteT`.
+///
+/// It starts with the session total counting up ([CountUp], 900 ms) and ends
+/// as the first PB ring ([BestRing], 620 ms delay) fires, so the muscles, the
+/// weight and the ring read as one beat.
+class BodyIgnition extends StatelessWidget {
+  const BodyIgnition({super.key, required this.order, required this.builder});
+  final List<String> order;
+  final Widget Function(List<String> order, double t) builder;
+
+  @override
+  Widget build(BuildContext context) => order.isEmpty
+      // A light session lights nothing: no clock for an unchanged picture.
+      ? builder(order, 1)
+      : _ignite();
+
+  Widget _ignite() => Reveal(
+    id: 'muscles',
+    delay: const Duration(milliseconds: 250),
+    duration: BodyMap.igniteDuration(order.length),
+    seen: 80,
+    builder: (context, t) => builder(order, t),
+  );
+}
+
+/// A new best's set text with its load climbing from the old best to the new
+/// one ("10 × 22.5 kg" up to "10 × 25 kg"), in half-kilo steps, starting with
+/// the NEW PB badge. It shows the old best through the delay, takes the final
+/// text's space from the first frame, reads as the final value to a screen
+/// reader, and is just the final text in History, after a tap or with reduce
+/// motion.
+class PbCountUp extends StatelessWidget {
+  const PbCountUp({
+    super.key,
+    required this.index,
+    required this.reps,
+    required this.fromG,
+    required this.toG,
+    required this.unit,
+    required this.style,
+  });
+  final int index;
+  final int reps;
+  final int fromG;
+  final int toG;
+  final LoadUnit unit;
+  final TextStyle style;
+
+  /// The load [t] (0..1) into the climb: the old best at 0, exactly the new
+  /// one at 1, half-kilo steps between, never past either end.
+  static int loadAt(int fromG, int toG, double t) {
+    if (t >= 1) return toG;
+    if (t <= 0) return fromG;
+    final raw = fromG + (toG - fromG) * Curves.easeOutCubic.transform(t);
+    final step = (raw / 500).round() * 500;
+    final lo = fromG < toG ? fromG : toG;
+    final hi = fromG < toG ? toG : fromG;
+    return step.clamp(lo, hi);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final end = setText(reps, toG, unit);
+    // The widest it gets on the way: a whole-kilo best climbs through x.5.
+    final widest = [
+      end,
+      setText(reps, toG - 500, unit),
+      setText(reps, fromG, unit),
+    ].reduce((a, b) => b.length > a.length ? b : a);
+    return Reveal(
+      id: 'pbwt$index',
+      delay: Duration(milliseconds: 700 + 60 * index),
+      duration: const Duration(milliseconds: 600),
+      seen: 24,
+      builder: (context, t) {
+        if (t >= 1) return Text(end, style: style);
+        return Semantics(
+          label: end,
+          excludeSemantics: true,
+          child: Stack(
+            children: [
+              Opacity(opacity: 0, child: Text(end, style: style)),
+              if (widest != end)
+                Opacity(opacity: 0, child: Text(widest, style: style)),
+              Positioned.fill(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    setText(reps, loadAt(fromG, toG, t), unit),
+                    key: const Key('after.pb_weight'),
+                    style: style,
+                    maxLines: 1,
+                    softWrap: false,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// A new best: one ring bursting from the card's right edge, with one tap of
 /// haptic as it starts.
 class BestRing extends StatelessWidget {
@@ -422,10 +530,7 @@ class NewPbBadge extends StatelessWidget {
                 color: Ledger.text,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Text(
-                'NEW PB',
-                style: LitType.cap(11, SupremeColors.glintLime),
-              ),
+              child: Text('NEW PB', style: LitType.cap(11, Ledger.glintLime)),
             ),
           ),
         ),

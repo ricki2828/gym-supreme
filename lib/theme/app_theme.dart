@@ -7,13 +7,13 @@ import 'supreme_theme.dart';
 /// sheets and dialogs inherit it. Built on [gymTheme] for fonts and anything
 /// the system does not set. The live workout has its own ([gymLiveTheme]).
 ThemeData gymAppTheme() {
-  const paper = SupremeColors.bgPaper;
-  const card = SupremeColors.bgCard;
-  const stone = SupremeColors.bgStone;
-  const ink = SupremeColors.ink900;
-  const quiet = SupremeColors.ink600;
-  const line = SupremeColors.line200;
-  const accent = SupremeColors.gym;
+  const paper = Ledger.bg;
+  const card = Ledger.card;
+  const stone = Ledger.card2;
+  const ink = Ledger.text;
+  const quiet = Ledger.text3;
+  const line = Ledger.divider;
+  const accent = Ledger.accent;
   final base = gymTheme();
 
   BorderRadius round(double r) => BorderRadius.circular(r);
@@ -172,12 +172,12 @@ ThemeData gymAppTheme() {
 /// on [gymTheme], so every size (the 64 dp filled button, list rows, type)
 /// stays as it was for a glance mid-set.
 ThemeData gymLiveTheme() {
-  const paper = SupremeColors.bgPaper;
-  const card = SupremeColors.bgCard;
-  const stone = SupremeColors.bgStone;
-  const ink = SupremeColors.ink900;
-  const quiet = SupremeColors.ink600;
-  const line = SupremeColors.line200;
+  const paper = Ledger.bg;
+  const card = Ledger.card;
+  const stone = Ledger.card2;
+  const ink = Ledger.text;
+  const quiet = Ledger.text3;
+  const line = Ledger.divider;
   final base = gymTheme();
   final app = gymAppTheme();
   InputBorder edge(InputBorder? of, Color colour, [double width = 1]) =>

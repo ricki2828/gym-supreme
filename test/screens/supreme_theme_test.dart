@@ -7,9 +7,9 @@ import 'package:supreme_ui/supreme_ui.dart' show Ledger;
 
 void main() {
   test('washes: the system tints, else a pale accent', () {
-    expect(SupremeColors.wash(SupremeColors.gym), SupremeColors.gymSoft);
-    expect(SupremeColors.wash(Ledger.pull), SupremeColors.pullSoft);
-    final legs = SupremeColors.wash(Ledger.legs);
+    expect(Ledger.wash(Ledger.accent), Ledger.accentSoft);
+    expect(Ledger.wash(Ledger.pull), Ledger.pullSoft);
+    final legs = Ledger.wash(Ledger.legs);
     expect(legs.computeLuminance(), greaterThan(0.75));
   });
 
@@ -32,6 +32,6 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('${SupremeColors.gym}'), findsOneWidget);
+    expect(find.text('${Ledger.accent}'), findsOneWidget);
   });
 }

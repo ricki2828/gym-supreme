@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
-import 'package:gym_supreme/theme/supreme_theme.dart';
 import 'package:gym_supreme/widgets/coach_nl_widgets.dart';
 
 import 'ledger_fixture.dart';
+
+import 'package:supreme_ui/supreme_ui.dart' show Ledger;
 
 /// The sentence box's screens at 360 wide, text scale 1.0 and 1.3: Settings
 /// card, consent sheet, preview, done, offline + editor, add-a-gym checklist.
@@ -22,7 +23,7 @@ void main() {
     await tester.pumpWidget(
       ledgerWrap(
         Scaffold(
-          backgroundColor: SupremeColors.bgPaper,
+          backgroundColor: Ledger.bg,
           body: SafeArea(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(20),

@@ -70,7 +70,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
     final change = v.changePct;
     final side = ledgerSide(context);
     return Scaffold(
-      backgroundColor: SupremeColors.bgPaper,
+      backgroundColor: Ledger.bg,
       body: SafeArea(
         child: ListView(
           key: const Key('lift.page'),
@@ -170,18 +170,15 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const LedgerKicker('BEST E1RM', color: SupremeColors.ink600),
+            const LedgerKicker('BEST E1RM', color: Ledger.text3),
             const SizedBox(height: 6),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(
-                value,
-                style: LedgerType.displayL(SupremeColors.ink900),
-              ),
+              child: Text(value, style: LedgerType.displayL(Ledger.text)),
             ),
             if (sub.isNotEmpty)
-              Text(sub, style: LedgerType.caption(SupremeColors.ink600)),
+              Text(sub, style: LedgerType.caption(Ledger.text3)),
           ],
         ),
       ),
@@ -214,7 +211,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: SupremeColors.bgStone,
+              color: Ledger.card2,
               borderRadius: BorderRadius.circular(SupremeShapes.rPill),
             ),
             child: Row(
@@ -588,7 +585,7 @@ class _RangeChip extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: on ? SupremeColors.ink900 : Colors.transparent,
+          color: on ? Ledger.text : Colors.transparent,
           borderRadius: BorderRadius.circular(SupremeShapes.rPill),
         ),
         child: Text(

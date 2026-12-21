@@ -548,8 +548,8 @@ class VoiceButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = listening ? SupremeColors.ink900 : SupremeColors.gymSoft;
-    final bg = listening ? SupremeColors.gymSoft : SupremeColors.ink900;
+    final fg = listening ? Ledger.text : Ledger.accentSoft;
+    final bg = listening ? Ledger.accentSoft : Ledger.text;
     final label = listening ? voiceLabelListening : voiceLabelIdle;
     final words = Text(
       label,
@@ -574,10 +574,7 @@ class VoiceButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(SupremeShapes.rMd),
-            border: Border.all(
-              color: SupremeColors.ink900,
-              width: listening ? 4 : 0,
-            ),
+            border: Border.all(color: Ledger.text, width: listening ? 4 : 0),
           ),
           child: stacked
               ? Row(
@@ -672,12 +669,12 @@ class _VoiceBannerState extends State<VoiceBanner>
         ),
         child: Material(
           key: const Key('voice.banner'),
-          color: SupremeColors.bgCard,
+          color: Ledger.card,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(SupremeShapes.rMd),
             // The red line: why nothing was logged.
             side: n?.kind == VoiceNoteKind.missed
-                ? const BorderSide(color: SupremeColors.err, width: 2)
+                ? const BorderSide(color: Ledger.error, width: 2)
                 : BorderSide.none,
           ),
           child: Padding(
@@ -688,7 +685,7 @@ class _VoiceBannerState extends State<VoiceBanner>
                   child: Text(
                     text,
                     style: LedgerType.bodyText(
-                      n == null ? SupremeColors.ink600 : SupremeColors.ink900,
+                      n == null ? Ledger.text3 : Ledger.text,
                     ).copyWith(fontSize: 15, fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -698,7 +695,7 @@ class _VoiceBannerState extends State<VoiceBanner>
                     onPressed: onUndo,
                     style: TextButton.styleFrom(
                       minimumSize: const Size(64, 48),
-                      foregroundColor: SupremeColors.ink900,
+                      foregroundColor: Ledger.text,
                     ),
                     child: const Text('Undo'),
                   ),

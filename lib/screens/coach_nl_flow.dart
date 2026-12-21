@@ -8,9 +8,10 @@ library;
 import 'package:flutter/material.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
 
-import '../theme/supreme_theme.dart';
 import '../widgets/coach_nl_widgets.dart';
 import 'flows/flows.dart' show GymDeps;
+
+import 'package:supreme_ui/supreme_ui.dart' show Ledger;
 
 /// True when sending is allowed: asks once (Allow / Not now) when it has not
 /// been answered. Off without a store.
@@ -22,7 +23,7 @@ Future<bool> ensureNlConsent(BuildContext context, GymDeps deps) async {
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    backgroundColor: SupremeColors.bgPaper,
+    backgroundColor: Ledger.bg,
     builder: (ctx) => NlConsentBody(
       onAllow: () => Navigator.of(ctx).pop(true),
       onNotNow: () => Navigator.of(ctx).pop(false),
@@ -247,7 +248,7 @@ class _NlSessionScreenState extends State<NlSessionScreen> {
         context: context,
         isScrollControlled: true,
         showDragHandle: true,
-        backgroundColor: SupremeColors.bgPaper,
+        backgroundColor: Ledger.bg,
         builder: (ctx) => SafeArea(
           child: Padding(
             padding: EdgeInsets.fromLTRB(
@@ -425,8 +426,8 @@ class _NlSessionScreenState extends State<NlSessionScreen> {
       _Phase.editor => _editor(),
     };
     return Scaffold(
-      backgroundColor: SupremeColors.bgPaper,
-      appBar: AppBar(backgroundColor: SupremeColors.bgPaper),
+      backgroundColor: Ledger.bg,
+      appBar: AppBar(backgroundColor: Ledger.bg),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),

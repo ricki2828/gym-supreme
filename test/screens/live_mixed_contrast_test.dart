@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gym_supreme/theme/supreme_theme.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_engine/cut2.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
@@ -10,6 +9,8 @@ import 'package:gym_supreme/widgets/cut2/live_extras.dart';
 
 import 'fixtures.dart';
 import 'live_fixtures.dart';
+
+import 'package:supreme_ui/supreme_ui.dart' show Ledger;
 
 double _contrast(Color a, Color b) {
   final la = a.computeLuminance() + 0.05, lb = b.computeLuminance() + 0.05;
@@ -41,7 +42,7 @@ Color _backgroundBehind(Element e) {
     }
     return true;
   });
-  var bg = SupremeColors.bgPaper;
+  var bg = Ledger.bg;
   for (final c in fills.reversed) {
     bg = Color.alphaBlend(c, bg);
   }

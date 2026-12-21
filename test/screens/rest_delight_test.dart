@@ -3,6 +3,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/roll_finder.dart';
+
 import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
@@ -74,15 +77,15 @@ void main() {
       tester,
     ) async {
       await show(tester, rest(60), planner: planner);
-      final home = tester.getTopLeft(find.text('1:00')).dx;
+      final home = tester.getTopLeft(rollClock('1:00')).dx;
       await show(tester, rest(75, 135), planner: planner);
       await tester.pump(const Duration(milliseconds: 80));
-      expect(tester.getTopLeft(find.text('1:15')).dx, greaterThan(home + 4));
+      expect(tester.getTopLeft(rollClock('1:15')).dx, greaterThan(home + 4));
       await tester.pumpAndSettle();
-      expect(tester.getTopLeft(find.text('1:15')).dx, closeTo(home, 0.01));
+      expect(tester.getTopLeft(rollClock('1:15')).dx, closeTo(home, 0.01));
       await show(tester, rest(60), planner: planner);
       await tester.pump(const Duration(milliseconds: 80));
-      expect(tester.getTopLeft(find.text('1:00')).dx, lessThan(home - 4));
+      expect(tester.getTopLeft(rollClock('1:00')).dx, lessThan(home - 4));
       await tester.pumpAndSettle();
     });
   }
@@ -119,13 +122,13 @@ void main() {
     tester,
   ) async {
     await show(tester, rest(60), still: true);
-    final home = tester.getTopLeft(find.text('1:00')).dx;
+    final home = tester.getTopLeft(rollClock('1:00')).dx;
     await show(tester, rest(4), still: true);
     await tester.pump(const Duration(milliseconds: 100));
     expect(bar, findsOneWidget);
     expect(drain(tester).fraction, closeTo(4 / 120, 1e-9));
     expect(drain(tester).pulse, 0);
-    expect(tester.getTopLeft(find.text('0:04')).dx, closeTo(home, 0.01));
+    expect(tester.getTopLeft(rollClock('0:04')).dx, closeTo(home, 0.01));
     expect(tester.hasRunningAnimations, isFalse);
   });
 

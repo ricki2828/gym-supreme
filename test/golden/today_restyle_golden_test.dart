@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/screens/history_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
-import 'package:gym_supreme/theme/supreme_theme.dart';
 import 'package:gym_supreme/widgets/coach_widgets.dart';
 import 'package:gym_supreme/widgets/cut2/rotation_hero.dart';
 import 'package:gym_supreme/widgets/lit_widgets.dart';
@@ -110,7 +109,7 @@ void main() {
     await tester.pumpWidget(
       ledgerWrap(
         Scaffold(
-          backgroundColor: SupremeColors.bgPaper,
+          backgroundColor: Ledger.bg,
           body: SafeArea(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),

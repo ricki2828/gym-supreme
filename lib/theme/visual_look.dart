@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart' show Ledger, LedgerType;
 import 'package:supreme_visuals/supreme_visuals.dart';
 
-import 'supreme_theme.dart';
-
 /// Gym's colours and type for the shared visuals (packages/supreme_visuals).
 /// The kit holds no colour; Run and Health give theirs the same way. Data
 /// colours (the lanes) are [Ledger.push], [Ledger.pull] and [Ledger.legs].
@@ -16,7 +14,7 @@ abstract final class GymVisualLook {
     inkMuted: Ledger.text2,
     rail: Ledger.card2,
     surface: Ledger.card,
-    accent: SupremeColors.gym,
+    accent: Ledger.accent,
     ghost: Ledger.text3.withValues(alpha: 0.45),
     up: Ledger.success,
     upSoft: Ledger.success.withValues(alpha: 0.12),
@@ -33,7 +31,7 @@ abstract final class GymVisualLook {
     ink: Ledger.heroInk,
     inkMuted: Ledger.heroInkMuted,
     rail: Ledger.heroInkMuted.withValues(alpha: 0.16),
-    surface: SupremeColors.gymSoft,
+    surface: Ledger.accentSoft,
     ghost: Ledger.heroInkMuted.withValues(alpha: 0.40),
     neutralSoft: Ledger.card,
     label: LedgerType.kicker(Ledger.heroInkMuted)

@@ -40,9 +40,9 @@ const String nlConsentBody =
     'blocks and equipment go to an AI service to work out the change. Your '
     'workouts and body data stay on this phone.';
 
-BoxDecoration _card({Color border = SupremeColors.gym, Color? fill}) =>
+BoxDecoration _card({Color border = Ledger.accent, Color? fill}) =>
     BoxDecoration(
-      color: fill ?? SupremeColors.gymSoft,
+      color: fill ?? Ledger.accentSoft,
       borderRadius: BorderRadius.circular(SupremeShapes.rMd),
       border: Border.all(color: border, width: 2),
     );
@@ -66,12 +66,12 @@ class NlButton extends StatelessWidget {
     onTap: onTap,
     child: Material(
       color: filled
-          ? (onTap == null ? SupremeColors.ink600 : SupremeColors.ink900)
+          ? (onTap == null ? Ledger.text3 : Ledger.text)
           : Colors.transparent,
       shape: StadiumBorder(
         side: filled
             ? BorderSide.none
-            : const BorderSide(color: SupremeColors.ink600, width: 1.5),
+            : const BorderSide(color: Ledger.text3, width: 1.5),
       ),
       child: InkWell(
         onTap: onTap,
@@ -85,7 +85,7 @@ class NlButton extends StatelessWidget {
               label,
               style: LitType.body(
                 16,
-                filled ? SupremeColors.bgCard : SupremeColors.ink900,
+                filled ? Ledger.card : Ledger.text,
                 FontWeight.w800,
               ),
             ),
@@ -131,11 +131,11 @@ class NlCoachCard extends StatelessWidget {
       Container(
         key: const Key('nl.card'),
         padding: const EdgeInsets.all(SupremeShapes.cardPad),
-        decoration: _card(border: SupremeColors.gymSoft),
+        decoration: _card(border: Ledger.accentSoft),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('COACH', style: LedgerType.kicker(SupremeColors.gym)),
+            Text('COACH', style: LedgerType.kicker()),
             const SizedBox(height: 4),
             Text('TELL THE COACH', style: LedgerType.title()),
             const SizedBox(height: 12),
@@ -146,18 +146,15 @@ class NlCoachCard extends StatelessWidget {
               maxLines: 3,
               minLines: 3,
               textInputAction: TextInputAction.newline,
-              style: LitType.body(17, SupremeColors.ink900),
+              style: LitType.body(17, Ledger.text),
               decoration: InputDecoration(
                 hintText: 'Type a change in your own words',
                 filled: true,
-                fillColor: SupremeColors.bgCard,
+                fillColor: Ledger.card,
                 counterText: '',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(SupremeShapes.rSm),
-                  borderSide: const BorderSide(
-                    color: SupremeColors.ink900,
-                    width: 2,
-                  ),
+                  borderSide: const BorderSide(color: Ledger.text, width: 2),
                 ),
               ),
             ),
@@ -203,7 +200,7 @@ class NlCoachCard extends StatelessWidget {
               child: Material(
                 color: Colors.transparent,
                 shape: const StadiumBorder(
-                  side: BorderSide(color: SupremeColors.gym, width: 1.5),
+                  side: BorderSide(color: Ledger.accent, width: 1.5),
                 ),
                 child: InkWell(
                   key: Key('nl.example.$i'),
@@ -216,11 +213,7 @@ class NlCoachCard extends StatelessWidget {
                       widthFactor: 1,
                       child: Text(
                         nlExamples[i],
-                        style: LitType.body(
-                          15,
-                          SupremeColors.gym,
-                          FontWeight.w700,
-                        ),
+                        style: LitType.body(15, Ledger.text, FontWeight.w700),
                       ),
                     ),
                   ),
@@ -286,17 +279,17 @@ class NlConsentBody extends StatelessWidget {
             decoration: BoxDecoration(
               color: const Color(0xFFFFF3C4),
               borderRadius: BorderRadius.circular(SupremeShapes.rSm),
-              border: Border.all(color: SupremeColors.warn, width: 1.5),
+              border: Border.all(color: Ledger.warning, width: 1.5),
             ),
             child: Text(
               nlConsentDraftMarker,
-              style: LedgerType.kicker(SupremeColors.ink900),
+              style: LedgerType.kicker(Ledger.text),
             ),
           ),
           const SizedBox(height: 10),
           Text(
             nlConsentBody,
-            style: LitType.body(16, SupremeColors.ink900, FontWeight.w500),
+            style: LitType.body(16, Ledger.text, FontWeight.w500),
           ),
           const SizedBox(height: 16),
           Wrap(
@@ -319,7 +312,7 @@ class NlConsentBody extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             'Change this any time in Settings.',
-            style: LitType.body(14, SupremeColors.ink600),
+            style: LitType.body(14, Ledger.text3),
           ),
         ],
       ),
@@ -366,7 +359,7 @@ class NlPreviewBody extends StatelessWidget {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(SupremeShapes.cardPad),
-          decoration: _card(border: SupremeColors.line200, fill: Colors.white),
+          decoration: _card(border: Ledger.divider, fill: Colors.white),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -375,7 +368,7 @@ class NlPreviewBody extends StatelessWidget {
               Text(
                 '"$sentence"',
                 key: const Key('nl.said'),
-                style: LitType.body(17, SupremeColors.ink900),
+                style: LitType.body(17, Ledger.text),
               ),
             ],
           ),
@@ -387,7 +380,7 @@ class NlPreviewBody extends StatelessWidget {
             horizontal: SupremeShapes.cardPad,
             vertical: 6,
           ),
-          decoration: _card(border: SupremeColors.gymSoft),
+          decoration: _card(border: Ledger.accentSoft),
           child: Column(
             children: [
               for (var i = 0; i < edits.length; i++)
@@ -405,15 +398,15 @@ class NlPreviewBody extends StatelessWidget {
                                 style: LitType.body(
                                   17,
                                   enabled[i] && edits[i] is! eng.NlUnsupported
-                                      ? SupremeColors.ink900
-                                      : SupremeColors.ink600,
+                                      ? Ledger.text
+                                      : Ledger.text3,
                                   FontWeight.w800,
                                 ),
                               ),
                               if (edits[i].detail != null)
                                 Text(
                                   edits[i].detail!,
-                                  style: LitType.body(14, SupremeColors.ink600),
+                                  style: LitType.body(14, Ledger.text3),
                                 ),
                             ],
                           ),
@@ -436,7 +429,7 @@ class NlPreviewBody extends StatelessWidget {
           Text(
             note!,
             key: const Key('nl.note'),
-            style: LitType.body(15, SupremeColors.ink900),
+            style: LitType.body(15, Ledger.text),
           ),
         ],
         if (dropped > 0) ...[
@@ -446,7 +439,7 @@ class NlPreviewBody extends StatelessWidget {
                 ? '1 suggestion was ignored.'
                 : '$dropped suggestions were ignored.',
             key: const Key('nl.dropped'),
-            style: LitType.body(14, SupremeColors.ink600),
+            style: LitType.body(14, Ledger.text3),
           ),
         ],
         const SizedBox(height: 16),
@@ -470,7 +463,7 @@ class NlPreviewBody extends StatelessWidget {
         const SizedBox(height: 12),
         Text(
           'You can undo this after.\n$nlPrivacyLine',
-          style: LitType.body(14, SupremeColors.ink600),
+          style: LitType.body(14, Ledger.text3),
         ),
       ],
     );
@@ -503,7 +496,7 @@ class NlDoneBody extends StatelessWidget {
         key: const Key('nl.done'),
         width: double.infinity,
         padding: const EdgeInsets.all(SupremeShapes.cardPad),
-        decoration: _card(border: SupremeColors.gymSoft),
+        decoration: _card(border: Ledger.accentSoft),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -512,17 +505,13 @@ class NlDoneBody extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 3),
                 child: Text(
                   l,
-                  style: LitType.body(
-                    17,
-                    SupremeColors.ink900,
-                    FontWeight.w700,
-                  ),
+                  style: LitType.body(17, Ledger.text, FontWeight.w700),
                 ),
               ),
             if (skipped > 0)
               Text(
                 '$skipped already there, left as is.',
-                style: LitType.body(14, SupremeColors.ink600),
+                style: LitType.body(14, Ledger.text3),
               ),
           ],
         ),
@@ -564,19 +553,13 @@ class NlOfflineCard extends StatelessWidget {
     key: const Key('nl.offline'),
     width: double.infinity,
     padding: const EdgeInsets.all(SupremeShapes.cardPad),
-    decoration: _card(
-      border: SupremeColors.warn,
-      fill: const Color(0xFFFFFAE8),
-    ),
+    decoration: _card(border: Ledger.warning, fill: const Color(0xFFFFFAE8)),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: LitType.body(20, SupremeColors.ink900, FontWeight.w800),
-        ),
+        Text(title, style: LitType.body(20, Ledger.text, FontWeight.w800)),
         const SizedBox(height: 4),
-        Text(message, style: LitType.body(15, SupremeColors.ink600)),
+        Text(message, style: LitType.body(15, Ledger.text3)),
         const SizedBox(height: 12),
         Wrap(
           spacing: 10,
@@ -645,7 +628,7 @@ class NlEditorBody extends StatelessWidget {
       const SizedBox(height: 12),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: SupremeShapes.cardPad),
-        decoration: _card(border: SupremeColors.line200, fill: Colors.white),
+        decoration: _card(border: Ledger.divider, fill: Colors.white),
         child: Column(
           children: [
             _row(const Key('nl.ed.block'), 'Add block', onAddBlock),
@@ -668,11 +651,7 @@ class NlEditorBody extends StatelessWidget {
                   edits[i].detail == null
                       ? edits[i].title
                       : '${edits[i].title}: ${edits[i].detail}',
-                  style: LitType.body(
-                    16,
-                    SupremeColors.ink900,
-                    FontWeight.w700,
-                  ),
+                  style: LitType.body(16, Ledger.text, FontWeight.w700),
                 ),
               ),
               IconButton(
@@ -732,12 +711,12 @@ class NlChecklistBody extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
               decoration: BoxDecoration(
-                color: SupremeColors.ok.withValues(alpha: 0.14),
+                color: Ledger.card2,
                 borderRadius: BorderRadius.circular(SupremeShapes.rPill),
               ),
               child: Text(
                 badge!,
-                style: LitType.body(13, SupremeColors.okText, FontWeight.w800),
+                style: LitType.body(13, Ledger.success, FontWeight.w800),
               ),
             ),
         ],
@@ -756,13 +735,13 @@ class NlChecklistBody extends StatelessWidget {
         ),
       ],
       const SizedBox(height: 6),
-      Text('Tick what it has', style: LitType.body(15, SupremeColors.ink600)),
+      Text('Tick what it has', style: LitType.body(15, Ledger.text3)),
       for (final (id, name) in items)
         CheckboxListTile(
           key: Key('nl.item.$id'),
           contentPadding: EdgeInsets.zero,
           controlAffinity: ListTileControlAffinity.leading,
-          title: Text(name, style: LitType.body(17, SupremeColors.ink900)),
+          title: Text(name, style: LitType.body(17, Ledger.text)),
           value: ticked.contains(id),
           onChanged: (v) => onToggle(id, v ?? false),
         ),
@@ -801,7 +780,7 @@ class NlLoadingBody extends StatelessWidget {
     key: const Key('nl.loading'),
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('COACH', style: LedgerType.kicker(SupremeColors.gym)),
+      Text('COACH', style: LedgerType.kicker()),
       const SizedBox(height: 4),
       Text('WORKING IT OUT', style: LedgerType.title()),
       const SizedBox(height: 16),
@@ -809,7 +788,7 @@ class NlLoadingBody extends StatelessWidget {
       const SizedBox(height: 12),
       Text(
         'This can take up to 40 seconds.',
-        style: LitType.body(15, SupremeColors.ink600),
+        style: LitType.body(15, Ledger.text3),
       ),
       const SizedBox(height: 16),
       NlButton(
@@ -851,14 +830,14 @@ class NlLinkBody extends StatelessWidget {
     key: const Key('nl.link.body'),
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('COACH', style: LedgerType.kicker(SupremeColors.gym)),
+      Text('COACH', style: LedgerType.kicker()),
       const SizedBox(height: 4),
       Text('LINK THIS PHONE', style: LedgerType.title()),
       const SizedBox(height: 12),
       Text(
         'Links this phone to your coach so it can read your sentences. The '
         'key stays on this phone only. You can unlink any time.',
-        style: LitType.body(16, SupremeColors.ink900),
+        style: LitType.body(16, Ledger.text),
       ),
       const SizedBox(height: 16),
       if (stage == NlLinkStage.idle || stage == NlLinkStage.failed)
@@ -875,20 +854,20 @@ class NlLinkBody extends StatelessWidget {
           stage == NlLinkStage.confirming) ...[
         Text(
           'In Telegram, send this to the coach bot:',
-          style: LitType.body(15, SupremeColors.ink600),
+          style: LitType.body(15, Ledger.text3),
         ),
         const SizedBox(height: 6),
         SelectableText(
           '/start $nonce',
           key: const Key('nl.link.nonce'),
-          style: LitType.body(18, SupremeColors.ink900, FontWeight.w800),
+          style: LitType.body(18, Ledger.text, FontWeight.w800),
         ),
         if (link != null) ...[
           const SizedBox(height: 6),
           SelectableText(
             link!,
             key: const Key('nl.link.url'),
-            style: LitType.body(14, SupremeColors.ink600),
+            style: LitType.body(14, Ledger.text3),
           ),
         ],
         const SizedBox(height: 14),
@@ -897,7 +876,7 @@ class NlLinkBody extends StatelessWidget {
         Text(
           'Waiting for Telegram...',
           key: const Key('nl.link.waiting'),
-          style: LitType.body(15, SupremeColors.ink600),
+          style: LitType.body(15, Ledger.text3),
         ),
       if (stage == NlLinkStage.code || stage == NlLinkStage.confirming) ...[
         TextField(
@@ -924,7 +903,7 @@ class NlLinkBody extends StatelessWidget {
         Text(
           message!,
           key: const Key('nl.link.message'),
-          style: LitType.body(15, SupremeColors.ink900, FontWeight.w700),
+          style: LitType.body(15, Ledger.text, FontWeight.w700),
         ),
       ],
       const SizedBox(height: 14),

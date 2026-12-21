@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/screens/view_models.dart';
-import 'package:gym_supreme/theme/supreme_theme.dart';
 import 'package:gym_supreme/widgets/coach_widgets.dart';
 import 'package:gym_supreme/widgets/cut2/rotation_hero.dart';
 
 import '../screens/fixtures.dart' show pushPlan;
 import 'ledger_fixture.dart';
+
+import 'package:supreme_ui/supreme_ui.dart' show Ledger;
 
 /// The coach's three surfaces at 360 wide, text scale 1.0 and 1.3: the Today
 /// chip (and what it shows once accepted), the Progress suggestion row (and
@@ -25,7 +26,7 @@ void main() {
     await tester.pumpWidget(
       ledgerWrap(
         Scaffold(
-          backgroundColor: SupremeColors.bgPaper,
+          backgroundColor: Ledger.bg,
           body: SafeArea(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(20),

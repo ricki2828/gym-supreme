@@ -196,8 +196,7 @@ class InsightHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final soft =
-        SupremeTheme.maybeOf(context)?.accentSoft ?? SupremeColors.gymSoft;
+    final soft = SupremeTheme.maybeOf(context)?.accentSoft ?? Ledger.accentSoft;
     return Padding(
       padding: const EdgeInsets.only(bottom: LedgerSpace.cardGap),
       child: Container(
@@ -206,7 +205,7 @@ class InsightHeroCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: soft,
           borderRadius: BorderRadius.circular(SupremeShapes.rLg),
-          border: Border.all(color: SupremeColors.gym.withValues(alpha: 0.18)),
+          border: Border.all(color: Ledger.accent.withValues(alpha: 0.18)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

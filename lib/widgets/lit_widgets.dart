@@ -4,6 +4,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/view_models.dart';
 import '../theme/supreme_theme.dart';
+import 'press_weight.dart';
 
 /// LIT type helpers: Barlow Condensed caps for display, Plus Jakarta Sans for
 /// text. Sizes are the mockups' CSS px (412-wide frame), used as dp.
@@ -84,6 +85,7 @@ class BigButton extends StatelessWidget {
     this.subColour,
     this.radius = 16,
     this.semanticLabel,
+    this.weighted = false,
   });
   final String label;
   final Color colour;
@@ -97,6 +99,9 @@ class BigButton extends StatelessWidget {
   final double radius;
   final String? semanticLabel;
 
+  /// Sinks under the finger and springs back (the DONE button).
+  final bool weighted;
+
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
@@ -105,39 +110,44 @@ class BigButton extends StatelessWidget {
     excludeSemantics: true,
     onTap: onTap,
     // Dimmed when it cannot be tapped (B38); Semantics already says disabled.
-    child: Opacity(
-      opacity: onTap == null ? 0.38 : 1,
-      child: Material(
-        color: colour,
-        borderRadius: BorderRadius.circular(radius),
-        child: InkWell(
-          onTap: onTap,
+    child: _weight(
+      Opacity(
+        opacity: onTap == null ? 0.38 : 1,
+        child: Material(
+          color: colour,
           borderRadius: BorderRadius.circular(radius),
-          child: SizedBox(
-            height: height,
-            width: width ?? double.infinity,
-            // Scales down rather than clipping at large text (1.3x): the sub
-            // line ("as planned / changed") is what one-tap Done relies on.
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(label, style: LitType.display(fontSize, ink)),
-                    if (sub != null) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        sub!,
-                        style: LitType.body(
-                          15,
-                          subColour ?? ink,
-                          FontWeight.w600,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(radius),
+            child: SizedBox(
+              height: height,
+              width: width ?? double.infinity,
+              // Scales down rather than clipping at large text (1.3x): the sub
+              // line ("as planned / changed") is what one-tap Done relies on.
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(label, style: LitType.display(fontSize, ink)),
+                      if (sub != null) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          sub!,
+                          style: LitType.body(
+                            15,
+                            subColour ?? ink,
+                            FontWeight.w600,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -146,6 +156,9 @@ class BigButton extends StatelessWidget {
       ),
     ),
   );
+
+  Widget _weight(Widget child) =>
+      weighted ? PressWeight(enabled: onTap != null, child: child) : child;
 }
 
 /// "Condo gym ▾".

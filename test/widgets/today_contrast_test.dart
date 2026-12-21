@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/screens/history_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
-import 'package:gym_supreme/theme/supreme_theme.dart';
 import 'package:gym_supreme/widgets/coach_widgets.dart';
 import 'package:gym_supreme/widgets/cut2/rotation_hero.dart';
 import 'package:supreme_ui/supreme_ui.dart';
@@ -50,7 +49,7 @@ const _lanes = [
   Lit.legs,
   Lit.core,
   Lit.engine,
-  SupremeColors.gym,
+  Ledger.accent,
 ];
 
 /// (text, fg, bg, size, large) for every Text under [root].
@@ -62,7 +61,7 @@ List<(String, Color, Color, bool)> _pairs(WidgetTester t, Finder root) {
     final style = w.style;
     final fg = style?.color;
     if (fg == null) continue;
-    Color bg = SupremeColors.bgPaper;
+    Color bg = Ledger.bg;
     e.visitAncestorElements((a) {
       final c = _fillOf(a.widget);
       if (c != null) {
@@ -105,7 +104,7 @@ Widget _app(Widget child, {double scale = 1}) => MaterialApp(
       textScaler: TextScaler.linear(scale),
     ),
     child: Scaffold(
-      backgroundColor: SupremeColors.bgPaper,
+      backgroundColor: Ledger.bg,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: child,
@@ -190,10 +189,11 @@ void main() {
 
   test('the lane fields really are the numbers the design was built on', () {
     expect(ratio(Colors.white, Lit.push), closeTo(4.39, 0.01));
-    expect(ratio(SupremeColors.ink900, Lit.push), closeTo(4.23, 0.01));
+    // Ledger.text is #14161B (the old ink900 #111317 gave 4.23).
+    expect(ratio(Ledger.text, Lit.push), closeTo(4.12, 0.01));
     expect(ratio(Colors.white, Lit.legs), closeTo(4.15, 0.01));
     // Core is white-on-3.33: large display type only.
     expect(ratio(Colors.white, Lit.core), closeTo(3.33, 0.02));
-    expect(ratio(SupremeColors.ink700, SupremeColors.bgCard), greaterThan(8));
+    expect(ratio(Ledger.text2, Ledger.card), greaterThan(8));
   });
 }

@@ -5,7 +5,6 @@ import '../app/health_weight.dart';
 import '../platform/platform_api.g.dart' show HealthAvailability, WeightStatus;
 import '../widgets/lit_widgets.dart';
 import 'progress_model.dart';
-import '../theme/supreme_theme.dart';
 import '../theme/supreme_widgets.dart';
 
 /// Profile: birth year, sex, bodyweight log. Local only (one `profile`
@@ -186,7 +185,7 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
         contentPadding: EdgeInsets.zero,
         title: Text(
           'Import weight from Health Connect',
-          style: LitType.body(16, SupremeColors.ink900, FontWeight.w700),
+          style: LitType.body(16, Ledger.text, FontWeight.w700),
         ),
         value: on,
         // Off is always allowed; on only where Health Connect can take it.
@@ -197,13 +196,13 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
       Text(
         weightStatusText(st),
         key: const Key('profile.hc.status'),
-        style: LitType.body(14, SupremeColors.ink600),
+        style: LitType.body(14, Ledger.text3),
       ),
       if (r != null)
         Text(
           r,
           key: const Key('profile.hc.result'),
-          style: LitType.body(14, SupremeColors.ink600),
+          style: LitType.body(14, Ledger.text3),
         ),
     ];
   }
@@ -212,7 +211,7 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
   Widget build(BuildContext context) {
     final log = _p.log.reversed.toList();
     return Scaffold(
-      backgroundColor: SupremeColors.bgPaper,
+      backgroundColor: Ledger.bg,
       appBar: AppBar(title: Text('PROFILE', style: LedgerType.title())),
       body: SafeArea(
         child: ListView(
@@ -221,7 +220,7 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
             Text(
               'Stays on this phone. Used only to show your lifts against '
               'your bodyweight.',
-              style: LitType.body(14, SupremeColors.ink600),
+              style: LitType.body(14, Ledger.text3),
             ),
             const SizedBox(height: 18),
             Text('BIRTH YEAR', style: LitType.display(22)),
@@ -304,10 +303,7 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
             if (widget.weight != null) ..._weightRow(),
             const SizedBox(height: 10),
             if (log.isEmpty)
-              Text(
-                'No weigh-ins yet.',
-                style: LitType.body(14, SupremeColors.ink600),
-              )
+              Text('No weigh-ins yet.', style: LitType.body(14, Ledger.text3))
             else
               for (final e in log)
                 Container(
@@ -320,24 +316,20 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
                       Expanded(
                         child: Text(
                           '${kgText(e.kg)} kg · ${dateLabel(e.date, today: widget.today)}',
-                          style: LitType.body(
-                            15,
-                            SupremeColors.ink900,
-                            FontWeight.w700,
-                          ),
+                          style: LitType.body(15, Ledger.text, FontWeight.w700),
                         ),
                       ),
                       if (e.imported)
                         Text(
                           'Health Connect',
                           key: Key('profile.src.${e.date}'),
-                          style: LitType.body(12, SupremeColors.ink600),
+                          style: LitType.body(12, Ledger.text3),
                         ),
                       IconButton(
                         key: Key('profile.remove.${e.date}'),
                         tooltip: 'Remove',
                         icon: const Icon(Icons.close),
-                        color: SupremeColors.ink600,
+                        color: Ledger.text3,
                         onPressed: () => _set((b) => b.withoutWeighIn(e.date)),
                       ),
                     ],

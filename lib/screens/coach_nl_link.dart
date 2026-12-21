@@ -3,8 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../app/nl_link.dart';
-import '../theme/supreme_theme.dart';
 import '../widgets/coach_nl_widgets.dart';
+
+import 'package:supreme_ui/supreme_ui.dart' show Ledger;
 
 /// "Link coach": POST /v1/enrol/start {app: gym}, wait for the bot's code,
 /// confirm it, keep the token on this phone. Pops true once linked.
@@ -153,8 +154,8 @@ class _NlLinkScreenState extends State<NlLinkScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: SupremeColors.bgPaper,
-    appBar: AppBar(backgroundColor: SupremeColors.bgPaper),
+    backgroundColor: Ledger.bg,
+    appBar: AppBar(backgroundColor: Ledger.bg),
     body: SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),

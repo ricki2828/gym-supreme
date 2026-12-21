@@ -11,12 +11,13 @@ import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/screens/weight_list_screen.dart';
 import 'package:gym_supreme/screens/workout_detail_screen.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
-import 'package:gym_supreme/theme/supreme_theme.dart';
 import 'package:gym_supreme/theme/supreme_widgets.dart';
 
 import 'fixtures.dart';
 import 'session_summary_fixtures.dart';
 import 'summary_fixtures.dart';
+
+import 'package:supreme_ui/supreme_ui.dart' show Ledger;
 
 /// Restyle wave 2: pushed screens sit on Supreme paper, one colour per
 /// workout type, one PB colour.
@@ -48,7 +49,7 @@ void main() {
     await pump(tester, PostWorkoutScreen(view: pushDone));
     expect(
       fillAround(tester, find.textContaining('PB · ').first),
-      SupremeColors.glintLime,
+      Ledger.glintLime,
     );
   });
 
@@ -59,10 +60,7 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(
-      fillAround(tester, find.text('PERSONAL BESTS')),
-      SupremeColors.glintLime,
-    );
+    expect(fillAround(tester, find.text('PERSONAL BESTS')), Ledger.glintLime);
   });
 
   final screens = <String, Widget Function()>{
@@ -88,7 +86,7 @@ void main() {
     testWidgets('${s.key} is on Supreme paper', (tester) async {
       await pump(tester, s.value());
       final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-      expect(scaffold.backgroundColor, SupremeColors.bgPaper);
+      expect(scaffold.backgroundColor, Ledger.bg);
     });
   }
 }
