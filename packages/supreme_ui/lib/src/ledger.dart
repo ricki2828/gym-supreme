@@ -37,6 +37,24 @@ abstract final class Ledger {
   static const Color engine = Color(0xFF7A35CC);
   static const Color typeLabel = Color(0xFF14161B);
 
+  // Gym accent (the pink of the hero tile, DONE press, COACH rows). Merged from
+  // the old SupremeColors in the Stage 4 palette consolidation. NOT for small
+  // text on white: #DC3693 on card is 4.21:1; use [text2] for kickers.
+  static const Color accent = Color(0xFFDC3693);
+  static const Color accentSoft = Color(0xFFFCE7F3);
+  static const Color pullSoft = Color(0xFFE6EEFE);
+
+  /// The lime of a new best.
+  static const Color glintLime = Color(0xFFC6F442);
+
+  /// The soft hero tint of an accent: the system's own washes where it has
+  /// one, else the accent at 12% on white.
+  static Color wash(Color a) => switch (a) {
+    accent || push => accentSoft,
+    pull => pullSoft,
+    _ => Color.alphaBlend(a.withValues(alpha: 0.12), card),
+  };
+
   /// Text colour on a data colour: white or black, whichever contrasts more
   /// (Push and Legs only reach 4.5:1 with one of the two; `text` misses).
   static Color labelOn(Color c) {

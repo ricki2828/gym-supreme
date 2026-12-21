@@ -52,9 +52,11 @@ import '../workout_detail_screen.dart';
 import '../../widgets/home_stats.dart';
 import '../../widgets/ledger/ledger_widgets.dart';
 import '../../widgets/lit_widgets.dart';
+import '../../widgets/live_clock.dart';
 import '../../widgets/rest_planner.dart';
 import '../../widgets/rest_stats_card.dart';
 import '../../widgets/rest_stats_full.dart';
+import '../../widgets/tab_glide.dart';
 
 /// What every flow needs. Built once by the app shell (lib/app, t5t).
 class GymDeps {
@@ -311,6 +313,13 @@ class _GymRootState extends State<GymRoot> {
   bool _recovering = true;
   Object? _recoveryError;
   int _tab = 0;
+  // False until the first tab change: the opening tab does not fade in.
+  bool _swapped = false;
+
+  void _goTab(int i) => setState(() {
+    _swapped = true;
+    _tab = i;
+  });
   bool _notificationsOff = false;
   late final AppLifecycleListener _life;
 
@@ -641,10 +650,10 @@ class _GymRootState extends State<GymRoot> {
         onResume: _resume,
         onDiscard: _discardPending,
         onHistoryChanged: _historyChanged,
-        onOpenHistory: () => setState(() => _tab = 1),
+        onOpenHistory: () => _goTab(1),
         onOpenMuscle: (id) {
           _progressFocus.focus(id);
-          setState(() => _tab = 2);
+          _goTab(2);
         },
         recoveryError: _recoveryError,
         notificationsOff: _notificationsOff,
@@ -676,15 +685,18 @@ class _GymRootState extends State<GymRoot> {
       ),
     ];
     return Scaffold(
-      backgroundColor: SupremeColors.bgPaper,
-      body: KeyedSubtree(key: ValueKey(_tab), child: tabs[_tab]),
+      backgroundColor: Ledger.bg,
+      body: KeyedSubtree(
+        key: ValueKey(_tab),
+        child: TabFadeIn(first: !_swapped, child: tabs[_tab]),
+      ),
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: SupremeColors.line200)),
+          border: Border(top: BorderSide(color: Ledger.divider)),
         ),
-        child: NavigationBar(
+        child: GlideNavBar(
           selectedIndex: _tab,
-          onDestinationSelected: (i) => setState(() => _tab = i),
+          onSelected: _goTab,
           destinations: const [
             NavigationDestination(
               icon: SupremeIcon(SupremeGlyph.home),
@@ -826,14 +838,14 @@ class _TodayState extends State<_Today> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Nothing to act on here: a wash, a big title, plain copy.
-          Text('TODAY', style: LedgerType.kicker(SupremeColors.ink700)),
+          Text('TODAY', style: LedgerType.kicker(Ledger.text2)),
           const SizedBox(height: 6),
           Text(
             r.headline.toUpperCase(),
-            style: LitType.display(56, SupremeColors.ink900),
+            style: LitType.display(56, Ledger.text),
           ),
           const SizedBox(height: 4),
-          Text(r.detail, style: LitType.body(15, SupremeColors.ink700)),
+          Text(r.detail, style: LitType.body(15, Ledger.text2)),
         ],
       ),
     );
@@ -981,8 +993,8 @@ class _TodayState extends State<_Today> {
             else
               BigButton(
                 label: 'LIGHT SOMETHING UP',
-                colour: SupremeColors.ink900,
-                ink: SupremeColors.bgCard,
+                colour: Ledger.text,
+                ink: Ledger.card,
                 height: 72,
                 fontSize: 36,
                 radius: 36,
@@ -2854,7 +2866,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
     final accent = c.view()?.type?.colour ?? Lit.push;
     return showSessionLogSheet(
       context,
-      listenable: c,
+      listenable: Listenable.merge([c, c.clock]),
       accent: accent,
       view: () {
         final s = c.snapshot;
@@ -3193,52 +3205,57 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
               child: MediaQuery.removePadding(
                 context: context,
                 removeBottom: showErr,
-                child: LiveScreen(
-                  view: v,
-                  onReps: (d) => c.reps(d, setId: v.setId),
-                  onLoad: (d) => c.load(d, setId: v.setId),
-                  onTypeReps: (v, id) => c.setReps(v, setId: id),
-                  onTypeLoad: (g, id) => c.setLoad(g, setId: id),
-                  onDone: () => _onDone(v.setId),
-                  onSlideLoad: (g, id) => c.loadTo(g, setId: id),
-                  onSkipSet: () => c.skipSet(setId: v.setId),
-                  onRestDelta: c.restDelta,
-                  onRestPlanDelta: c.restPlanDelta,
-                  onSkipRest: c.skipRest,
-                  onReorder: c.reorderQueue,
-                  onDoLater: c.doLater,
-                  onPickNext: c.pickNow,
-                  onMoveItem: c.moveQueueItem,
-                  onChangeOrder: _changeOrder,
-                  onPause: _pause,
-                  onFinish: _finish,
-                  onDiscard: c.active ? _discard : null,
-                  onUndo: c.undoLast,
-                  onSwap: _swap,
-                  onAddSet: c.addSet,
-                  onOpenLog: Features.sessionLog && c.active ? _openLog : null,
-                  setExtra: _setExtra(),
-                  restPlanner: _restPlanner(),
-                  restStats: _restStats(),
-                  restStatsFull: _restStatsFull(),
-                  restStatsOpen: c.restStatsOpen,
-                  onRestStatsOpen: c.showRestStats,
-                  zones: Features.zones,
-                  voiceButton: _voiceButton(),
-                  onAddTimer:
-                      Features.timers &&
+                child: LiveClockScope(
+                  clock: c.clock,
+                  child: LiveScreen(
+                    view: v,
+                    onReps: (d) => c.reps(d, setId: v.setId),
+                    onLoad: (d) => c.load(d, setId: v.setId),
+                    onTypeReps: (v, id) => c.setReps(v, setId: id),
+                    onTypeLoad: (g, id) => c.setLoad(g, setId: id),
+                    onDone: () => _onDone(v.setId),
+                    onSlideLoad: (g, id) => c.loadTo(g, setId: id),
+                    onSkipSet: () => c.skipSet(setId: v.setId),
+                    onRestDelta: c.restDelta,
+                    onRestPlanDelta: c.restPlanDelta,
+                    onSkipRest: c.skipRest,
+                    onReorder: c.reorderQueue,
+                    onDoLater: c.doLater,
+                    onPickNext: c.pickNow,
+                    onMoveItem: c.moveQueueItem,
+                    onChangeOrder: _changeOrder,
+                    onPause: _pause,
+                    onFinish: _finish,
+                    onDiscard: c.active ? _discard : null,
+                    onUndo: c.undoLast,
+                    onSwap: _swap,
+                    onAddSet: c.addSet,
+                    onOpenLog: Features.sessionLog && c.active
+                        ? _openLog
+                        : null,
+                    setExtra: _setExtra(),
+                    restPlanner: _restPlanner(),
+                    restStats: _restStats(),
+                    restStatsFull: _restStatsFull(),
+                    restStatsOpen: c.restStatsOpen,
+                    onRestStatsOpen: c.showRestStats,
+                    zones: Features.zones,
+                    voiceButton: _voiceButton(),
+                    onAddTimer:
+                        Features.timers &&
+                            c.active &&
+                            c.snapshot?.currentSet != null &&
+                            c.currentTimer == null
+                        ? _addTimer
+                        : null,
+                    actions: [
+                      if (Features.timers &&
                           c.active &&
                           c.snapshot?.currentSet != null &&
-                          c.currentTimer == null
-                      ? _addTimer
-                      : null,
-                  actions: [
-                    if (Features.timers &&
-                        c.active &&
-                        c.snapshot?.currentSet != null &&
-                        c.currentTimer == null)
-                      liveAddTimerButton(onTap: _addTimer),
-                  ],
+                          c.currentTimer == null)
+                        liveAddTimerButton(onTap: _addTimer),
+                    ],
+                  ),
                 ),
               ),
             ),

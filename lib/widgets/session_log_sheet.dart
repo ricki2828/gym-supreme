@@ -5,18 +5,18 @@ import '../screens/view_models.dart';
 import 'lit_widgets.dart' show BigButton;
 import '../theme/supreme_theme.dart';
 
-TextStyle _num(double size, [Color colour = SupremeColors.ink900]) =>
+TextStyle _num(double size, [Color colour = Ledger.text]) =>
     LedgerType.displayXL(colour).copyWith(fontSize: size);
 
 TextStyle _body(
   double size, [
-  Color colour = SupremeColors.ink900,
+  Color colour = Ledger.text,
   FontWeight weight = FontWeight.w400,
 ]) =>
     LedgerType.bodyText(colour)
         .copyWith(fontSize: size, fontWeight: weight, height: 1.35);
 
-TextStyle _cap(double size, [Color colour = SupremeColors.ink600]) =>
+TextStyle _cap(double size, [Color colour = Ledger.text3]) =>
     LedgerType.kicker(colour).copyWith(fontSize: size);
 
 /// F3: the "THIS SESSION" sheet. Opens from the live screen's LOG pill or a
@@ -35,7 +35,7 @@ Future<void> showSessionLogSheet(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  backgroundColor: SupremeColors.bgCard,
+  backgroundColor: Ledger.card,
   shape: const RoundedRectangleBorder(
     borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
   ),
@@ -114,7 +114,7 @@ class SessionLogSheet extends StatelessWidget {
           width: 36,
           height: 4,
           decoration: BoxDecoration(
-            color: SupremeColors.ink600,
+            color: Ledger.text3,
             borderRadius: BorderRadius.circular(2),
           ),
         ),
@@ -138,7 +138,7 @@ class SessionLogSheet extends StatelessWidget {
                 '${view.minutes} MIN',
                 key: const Key('log.summary'),
                 textAlign: TextAlign.right,
-                style: _cap(12, SupremeColors.ink600),
+                style: _cap(12, Ledger.text3),
               ),
             ),
           ],
@@ -148,7 +148,7 @@ class SessionLogSheet extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
         child: Text(
           'Tap Edit to fix reps or weight',
-          style: LedgerType.caption(SupremeColors.ink600),
+          style: LedgerType.caption(Ledger.text3),
         ),
       ),
       if (note != null)
@@ -157,7 +157,7 @@ class SessionLogSheet extends StatelessWidget {
           child: Text(
             note!,
             key: const Key('log.note'),
-            style: _body(13, SupremeColors.ink900, FontWeight.w800),
+            style: _body(13, Ledger.text, FontWeight.w800),
           ),
         ),
       Flexible(
@@ -206,7 +206,7 @@ class _GroupCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
       decoration: BoxDecoration(
-        color: SupremeColors.bgStone,
+        color: Ledger.card2,
         borderRadius: BorderRadius.circular(SupremeShapes.rMd),
       ),
       child: Column(
@@ -230,13 +230,13 @@ class _GroupCard extends StatelessWidget {
                   group.name,
                   style: _body(
                     16,
-                    dim ? SupremeColors.ink600 : SupremeColors.ink900,
+                    dim ? Ledger.text3 : Ledger.text,
                     FontWeight.w800,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              Text(tag, style: _cap(12, SupremeColors.ink600)),
+              Text(tag, style: _cap(12, Ledger.text3)),
             ],
           ),
           for (final s in group.sets) _SetRow(set: s, onEdit: () => onEdit(s)),
@@ -253,7 +253,7 @@ class _GroupCard extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   '+ Add a set',
-                  style: _body(14, SupremeColors.ink600, FontWeight.w700),
+                  style: _body(14, Ledger.text3, FontWeight.w700),
                 ),
               ),
             ),
@@ -273,13 +273,13 @@ class _SetRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final quiet =
         set.state == LogSetState.pending || set.state == LogSetState.skipped;
-    final fg = quiet ? SupremeColors.ink600 : SupremeColors.ink900;
+    final fg = quiet ? Ledger.text3 : Ledger.text;
     final tail = set.state == LogSetState.current ? ' · NEXT' : '';
     final line = '${logSetLine(set)}$tail';
     return Container(
       constraints: const BoxConstraints(minHeight: 48),
       decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: SupremeColors.line200)),
+        border: Border(top: BorderSide(color: Ledger.divider)),
       ),
       child: Row(
         children: [
@@ -321,14 +321,14 @@ class _SetRow extends StatelessWidget {
                       vertical: 6,
                     ),
                     decoration: ShapeDecoration(
-                      color: SupremeColors.bgCard,
+                      color: Ledger.card,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(SupremeShapes.rSm),
                       ),
                     ),
                     child: Text(
                       'Edit',
-                      style: _body(14, SupremeColors.ink900, FontWeight.w800),
+                      style: _body(14, Ledger.text, FontWeight.w800),
                     ),
                   ),
                 ),
@@ -355,7 +355,7 @@ Future<void> showEditSetSheet(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
-  backgroundColor: SupremeColors.bgCard,
+  backgroundColor: Ledger.card,
   shape: const RoundedRectangleBorder(
     borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
   ),
@@ -478,7 +478,7 @@ class _EditSetSheetState extends State<EditSetSheet> {
             Text(
               'EDIT SET ${widget.set.ordinal} · '
               '${widget.group.name.toUpperCase()}',
-              style: _cap(12, SupremeColors.ink900),
+              style: _cap(12, Ledger.text),
             ),
             const SizedBox(height: 8),
             _EditStepper(
@@ -521,8 +521,8 @@ class _EditSetSheetState extends State<EditSetSheet> {
             BigButton(
               key: const Key('log.edit.save'),
               label: 'SAVE',
-              colour: SupremeColors.ink900,
-              ink: SupremeColors.bgPaper,
+              colour: Ledger.text,
+              ink: Ledger.bg,
               height: LedgerSpace.primaryButtonMin + 8,
               fontSize: 32,
               radius: SupremeShapes.rPill,
@@ -540,7 +540,7 @@ class _EditSetSheetState extends State<EditSetSheet> {
                   onPressed: _delete,
                   style: TextButton.styleFrom(
                     foregroundColor: Ledger.error,
-                    backgroundColor: SupremeColors.bgStone,
+                    backgroundColor: Ledger.card2,
                     minimumSize: const Size.fromHeight(
                       LedgerSpace.secondaryButtonMin,
                     ),
@@ -589,8 +589,8 @@ class _EditStepper extends StatelessWidget {
           key: Key(key),
           onPressed: tap,
           tooltip: tip,
-          color: SupremeColors.ink900,
-          disabledColor: SupremeColors.ink600,
+          color: Ledger.text,
+          disabledColor: Ledger.text3,
           iconSize: 28,
           constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
           icon: Icon(icon),
@@ -615,10 +615,10 @@ class _EditStepper extends StatelessWidget {
                 Text(
                   value,
                   key: Key('$keyBase.value'),
-                  style: _num(44, SupremeColors.ink900),
+                  style: _num(44, Ledger.text),
                 ),
                 const SizedBox(width: 8),
-                Text(unit, style: _num(20, SupremeColors.ink900)),
+                Text(unit, style: _num(20, Ledger.text)),
               ],
             ),
           ),

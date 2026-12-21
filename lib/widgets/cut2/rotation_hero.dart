@@ -86,8 +86,8 @@ class RotationHeroCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = supremeAccent(type);
-    const ink = SupremeColors.ink900;
-    const sub = SupremeColors.ink700;
+    const ink = Ledger.text;
+    const sub = Ledger.text2;
     final n = plan.items.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -114,7 +114,7 @@ class RotationHeroCard extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: const ShapeDecoration(
-                    color: SupremeColors.bgCard,
+                    color: Ledger.card,
                     shape: StadiumBorder(),
                   ),
                   child: Row(
@@ -143,7 +143,7 @@ class RotationHeroCard extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   '${title.toUpperCase()} DAY',
-                  style: LitType.display(64, SupremeColors.bgCard),
+                  style: LitType.display(64, Ledger.card),
                 ),
               ),
               if (warning != null) ...[
@@ -164,11 +164,8 @@ class RotationHeroCard extends StatelessWidget {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: SupremeColors.bgCard,
-                        border: Border.all(
-                          color: SupremeColors.warn,
-                          width: 1.5,
-                        ),
+                        color: Ledger.card,
+                        border: Border.all(color: Ledger.warning, width: 1.5),
                         borderRadius: BorderRadius.circular(SupremeShapes.rSm),
                       ),
                       child: Row(
@@ -193,8 +190,8 @@ class RotationHeroCard extends StatelessWidget {
               BigButton(
                 key: const Key('today.hero.start'),
                 label: 'START ${title.toUpperCase()}',
-                colour: SupremeColors.bgCard,
-                ink: SupremeColors.ink900,
+                colour: Ledger.card,
+                ink: Ledger.text,
                 height: 80,
                 fontSize: 44,
                 radius: 40,
@@ -205,7 +202,7 @@ class RotationHeroCard extends StatelessWidget {
                 key: const Key('today.hero.plate'),
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
                 decoration: BoxDecoration(
-                  color: SupremeColors.bgCard,
+                  color: Ledger.card,
                   borderRadius: BorderRadius.circular(SupremeShapes.rMd),
                 ),
                 child: Column(
@@ -268,7 +265,7 @@ class RotationHeroCard extends StatelessWidget {
                             width: double.infinity,
                             decoration: BoxDecoration(
                               border: Border(
-                                top: BorderSide(color: SupremeColors.line200),
+                                top: BorderSide(color: Ledger.divider),
                               ),
                             ),
                             child: InkWell(
@@ -356,35 +353,35 @@ class RotationHeroCard extends StatelessWidget {
                 key: Key('today.hero.alt.$id'),
                 label: 'Do $label instead',
                 onTap: () => onAlternative(id),
-                fill: SupremeColors.bgCard,
+                fill: Ledger.card,
                 ink: ink,
-                edge: SupremeColors.line200,
+                edge: Ledger.divider,
               ),
             HeroPill(
               key: const Key('today.hero.pick'),
               label: 'Pick muscles',
               onTap: onPickMuscles,
-              fill: SupremeColors.bgCard,
+              fill: Ledger.card,
               ink: ink,
-              edge: SupremeColors.line200,
+              edge: Ledger.divider,
             ),
             if (onStartingWeights != null)
               HeroPill(
                 key: const Key('today.hero.starting_weights'),
                 label: 'Set starting weights',
                 onTap: onStartingWeights!,
-                fill: SupremeColors.bgCard,
+                fill: Ledger.card,
                 ink: ink,
-                edge: SupremeColors.line200,
+                edge: Ledger.divider,
               ),
             if (onRotation != null)
               HeroPill(
                 key: const Key('today.hero.rotation'),
                 label: 'Rotation ›',
                 onTap: onRotation!,
-                fill: SupremeColors.bgCard,
+                fill: Ledger.card,
                 ink: ink,
-                edge: SupremeColors.line200,
+                edge: Ledger.divider,
               ),
           ],
         ),
@@ -429,9 +426,7 @@ class _LiftRow extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: 44),
       decoration: BoxDecoration(
-        border: first
-            ? null
-            : Border(top: BorderSide(color: SupremeColors.line200)),
+        border: first ? null : Border(top: BorderSide(color: Ledger.divider)),
       ),
       child: Row(
         children: [
@@ -515,10 +510,7 @@ class HeroPill extends StatelessWidget {
           color: fill,
           shape: StadiumBorder(
             side: BorderSide(
-              color:
-                  edge ??
-                  ink ??
-                  (onPastel ? Lit.onColour : SupremeColors.line200),
+              color: edge ?? ink ?? (onPastel ? Lit.onColour : Ledger.divider),
               width: 1.5,
             ),
           ),

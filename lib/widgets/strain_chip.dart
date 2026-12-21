@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../app/session_strain.dart';
-import '../theme/supreme_theme.dart';
 import 'lit_widgets.dart';
 
 /// How a screen reader says the value: "11.4", or "about 11.4" when under 95%
@@ -24,7 +23,7 @@ class StrainChip extends StatelessWidget {
       excludeSemantics: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border.all(color: SupremeColors.line200),
+          border: Border.all(color: Ledger.divider),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Padding(

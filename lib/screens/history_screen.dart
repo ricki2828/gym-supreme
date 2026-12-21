@@ -63,7 +63,7 @@ class HistoryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: SupremeColors.bgPaper,
+      backgroundColor: Ledger.bg,
       body: SafeArea(
         child: rows.isEmpty
             ? Padding(
@@ -76,7 +76,7 @@ class HistoryScreen extends StatelessWidget {
                     Text(
                       'Nothing logged yet. Your first session shows up here '
                       'when you finish it.',
-                      style: LitType.body(16, SupremeColors.ink600),
+                      style: LitType.body(16, Ledger.text3),
                     ),
                     const SizedBox(height: 24),
                     const Center(child: SupremeSpotArt(SupremeArt.gymMascot)),
@@ -155,9 +155,7 @@ class HistoryRowTile extends StatelessWidget {
             decoration: carded
                 ? null
                 : const BoxDecoration(
-                    border: Border(
-                      top: BorderSide(color: SupremeColors.line200),
-                    ),
+                    border: Border(top: BorderSide(color: Ledger.divider)),
                   ),
             child: Row(
               children: [
@@ -234,11 +232,11 @@ class HistoryRowTile extends StatelessWidget {
       : Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Material(
-            color: SupremeColors.bgCard,
+            color: Ledger.card,
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(SupremeShapes.rMd),
-              side: const BorderSide(color: SupremeColors.line200),
+              side: const BorderSide(color: Ledger.divider),
             ),
             child: child,
           ),
@@ -275,7 +273,7 @@ class ResumeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = supremeAccent(type);
-    const ink = SupremeColors.ink900;
+    const ink = Ledger.text;
     final name = (type?.label ?? 'Session').toUpperCase();
     // Design A: the session's lane colour as one field. Only the large title
     // and the Resume label sit on it; the small copy and the lift strip sit on
@@ -300,7 +298,7 @@ class ResumeCard extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     '$name, LIFT $lift OF $lifts',
-                    style: LitType.display(40, SupremeColors.bgCard),
+                    style: LitType.display(40, Ledger.card),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -308,7 +306,7 @@ class ResumeCard extends StatelessWidget {
                   key: const Key('today.resume.plate'),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: SupremeColors.bgCard,
+                    color: Ledger.card,
                     borderRadius: BorderRadius.circular(SupremeShapes.rMd),
                   ),
                   child: Column(
@@ -334,14 +332,12 @@ class ResumeCard extends StatelessWidget {
                                       right: i == lifts ? 0 : 4,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: i < lift
-                                          ? ink
-                                          : SupremeColors.bgCard,
+                                      color: i < lift ? ink : Ledger.card,
                                       borderRadius: BorderRadius.circular(4),
                                       border: Border.all(
                                         color: i <= lift
                                             ? (i == lift ? accent : ink)
-                                            : SupremeColors.line200,
+                                            : Ledger.divider,
                                         width: 2,
                                       ),
                                     ),
@@ -357,7 +353,7 @@ class ResumeCard extends StatelessWidget {
                 const SizedBox(height: 12),
                 BigButton(
                   label: 'Resume',
-                  colour: SupremeColors.bgCard,
+                  colour: Ledger.card,
                   ink: ink,
                   height: 64,
                   fontSize: 30,

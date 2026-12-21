@@ -119,9 +119,7 @@ class _TimerPanelState extends State<TimerPanel>
                 width: 10,
                 height: 10,
                 decoration: BoxDecoration(
-                  color: widget.running && !done
-                      ? widget.accent
-                      : SupremeColors.ink600,
+                  color: widget.running && !done ? widget.accent : Ledger.text3,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -129,7 +127,7 @@ class _TimerPanelState extends State<TimerPanel>
               Expanded(
                 child: Text(
                   timerPhaseText(b, st),
-                  style: LedgerType.kicker(SupremeColors.ink600),
+                  style: LedgerType.kicker(Ledger.text3),
                 ),
               ),
             ],
@@ -145,8 +143,7 @@ class _TimerPanelState extends State<TimerPanel>
               alignment: Alignment.centerLeft,
               child: Text(
                 big,
-                style: LedgerType.displayXL(SupremeColors.ink900)
-                    .copyWith(fontSize: 72),
+                style: LedgerType.displayXL(Ledger.text).copyWith(fontSize: 72),
               ),
             ),
           ),
@@ -159,7 +156,7 @@ class _TimerPanelState extends State<TimerPanel>
             excludeSemantics: true,
             child: Text(
               started ? timerRoundText(b, st) : b.title,
-              style: LedgerType.bodyText(SupremeColors.ink600)
+              style: LedgerType.bodyText(Ledger.text3)
                   .copyWith(fontFeatures: RunSoloType.tabular)
                   .copyWith(fontWeight: FontWeight.w600),
             ),
@@ -168,8 +165,8 @@ class _TimerPanelState extends State<TimerPanel>
           if (!started)
             BigButton(
               label: 'START',
-              colour: SupremeColors.ink900,
-              ink: SupremeColors.bgPaper,
+              colour: Ledger.text,
+              ink: Ledger.bg,
               radius: SupremeShapes.rPill,
               onTap: widget.onStart,
               semanticLabel: 'Start ${b.title}',
@@ -182,8 +179,8 @@ class _TimerPanelState extends State<TimerPanel>
                   Expanded(
                     child: BigButton(
                       label: 'ROUND',
-                      colour: SupremeColors.ink900,
-                      ink: SupremeColors.bgPaper,
+                      colour: Ledger.text,
+                      ink: Ledger.bg,
                       fontSize: 24,
                       radius: SupremeShapes.rPill,
                       onTap: widget.onRound,
@@ -195,8 +192,8 @@ class _TimerPanelState extends State<TimerPanel>
                 Expanded(
                   child: BigButton(
                     label: done ? 'LOG IT' : 'STOP',
-                    colour: done ? SupremeColors.ink900 : SupremeColors.bgStone,
-                    ink: done ? SupremeColors.bgPaper : SupremeColors.ink900,
+                    colour: done ? Ledger.text : Ledger.card2,
+                    ink: done ? Ledger.bg : Ledger.text,
                     fontSize: 24,
                     radius: SupremeShapes.rPill,
                     onTap: widget.onFinish,

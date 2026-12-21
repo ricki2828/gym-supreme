@@ -1,0 +1,525 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/screens/view_models.dart';
+import 'package:gym_supreme/widgets/after_reveal.dart';
+import 'package:gym_supreme/widgets/lit_widgets.dart';
+import 'package:gym_supreme/widgets/press_weight.dart';
+import 'package:gym_supreme/widgets/roll_text.dart';
+import 'package:gym_supreme/widgets/scroll_compress.dart';
+import 'package:gym_supreme/widgets/set_ring.dart';
+import 'package:gym_supreme/widgets/tab_glide.dart';
+import 'package:supreme_ui/supreme_ui.dart';
+
+/// Stage 4 motion: rolling digits, count-up PB weight, the gliding tab pill,
+/// the weighted DONE press, the set ring and the scroll-linked title. Each one
+/// honours reduce motion and moves by transform/opacity/paint only.
+void main() {
+  Widget host(Widget child, {bool reduce = false}) => MaterialApp(
+    home: MediaQuery(
+      data: MediaQueryData(
+        disableAnimations: reduce,
+        size: const Size(360, 800),
+      ),
+      child: Scaffold(body: child),
+    ),
+  );
+
+  group('RollDigits', () {
+    const style = TextStyle(fontSize: 40);
+    Future<void> clock(WidgetTester t, String v, int s) =>
+        t.pumpWidget(host(RollDigits(v, seconds: s, style: style)));
+    final moving = find.byKey(const Key('roll.new'));
+    int rolling(WidgetTester t) => moving.evaluate().where((e) {
+      final dy = (e.widget as Transform).transform.getTranslation().y;
+      return dy != 0;
+    }).length;
+
+    testWidgets('only the digit that changed rolls (0:59 -> 0:58)', (t) async {
+      await clock(t, '0:59', 59);
+      await clock(t, '0:58', 58);
+      await t.pump(const Duration(milliseconds: 40));
+      expect(rolling(t), 1, reason: 'one slot, not four');
+      await t.pump(const Duration(milliseconds: 400));
+      expect(rolling(t), 0);
+      expect(t.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('1:00 -> 0:59 rolls three slots, the colon stays', (t) async {
+      await clock(t, '1:00', 60);
+      await clock(t, '0:59', 59);
+      await t.pump(const Duration(milliseconds: 40));
+      expect(rolling(t), 3);
+    });
+
+    testWidgets('counting down rolls from above, up (+15) from below', (
+      t,
+    ) async {
+      await clock(t, '0:59', 59);
+      await clock(t, '0:58', 58);
+      await t.pump(const Duration(milliseconds: 40));
+      final down =
+          (moving
+                  .evaluate()
+                  .map((e) => e.widget as Transform)
+                  .firstWhere((w) => w.transform.getTranslation().y != 0))
+              .transform
+              .getTranslation()
+              .y;
+      expect(down, lessThan(0));
+      await t.pumpAndSettle();
+      await clock(t, '1:13', 73);
+      await t.pump(const Duration(milliseconds: 40));
+      final up =
+          (moving
+                  .evaluate()
+                  .map((e) => e.widget as Transform)
+                  .firstWhere((w) => w.transform.getTranslation().y != 0))
+              .transform
+              .getTranslation()
+              .y;
+      expect(up, greaterThan(0));
+      await t.pumpAndSettle();
+    });
+
+    testWidgets('reads as the whole clock to a screen reader', (t) async {
+      final h = t.ensureSemantics();
+      await clock(t, '1:15', 75);
+      expect(find.bySemanticsLabel('1:15'), findsOneWidget);
+      h.dispose();
+    });
+
+    testWidgets('reduce motion: the final digits at once', (t) async {
+      await t.pumpWidget(
+        host(const RollDigits('0:59', seconds: 59, style: style), reduce: true),
+      );
+      await t.pumpWidget(
+        host(const RollDigits('0:58', seconds: 58, style: style), reduce: true),
+      );
+      await t.pump();
+      expect(rolling(t), 0);
+      expect(t.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('a clock growing a digit keeps its columns (9:59 -> 10:00)', (
+      t,
+    ) async {
+      await clock(t, '9:59', 599);
+      await clock(t, '10:00', 600);
+      await t.pump(const Duration(milliseconds: 40));
+      await t.pumpAndSettle();
+      expect(find.text('0'), findsNWidgets(3));
+    });
+  });
+
+  group('PbCountUp', () {
+    test('loadAt: old best at 0, new best at 1, half-kilo steps between', () {
+      expect(PbCountUp.loadAt(22500, 25000, 0), 22500);
+      expect(PbCountUp.loadAt(22500, 25000, 1), 25000);
+      for (var i = 1; i < 20; i++) {
+        final g = PbCountUp.loadAt(22500, 25000, i / 20);
+        expect(g, inInclusiveRange(22500, 25000));
+        expect(g % 500, 0);
+      }
+      // never overshoots when the old best is not on a half kilo
+      expect(
+        PbCountUp.loadAt(22250, 22750, 0.9),
+        inInclusiveRange(22250, 22750),
+      );
+    });
+
+    testWidgets('outside an AfterReveal it is the final text', (t) async {
+      await t.pumpWidget(
+        host(
+          const PbCountUp(
+            index: 0,
+            reps: 10,
+            fromG: 22500,
+            toG: 25000,
+            unit: LoadUnit.kg,
+            style: TextStyle(fontSize: 30),
+          ),
+        ),
+      );
+      expect(find.text(setText(10, 25000, LoadUnit.kg)), findsOneWidget);
+    });
+
+    testWidgets(
+      'inside an AfterReveal it climbs, then settles on the new best',
+      (t) async {
+        await t.pumpWidget(
+          host(
+            const AfterReveal(
+              child: PbCountUp(
+                index: 0,
+                reps: 10,
+                fromG: 20000,
+                toG: 25000,
+                unit: LoadUnit.kg,
+                style: TextStyle(fontSize: 30),
+              ),
+            ),
+          ),
+        );
+        final end = setText(10, 25000, LoadUnit.kg);
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 100));
+        // Waiting out the delay: the old best shows, the end text only holds space.
+        expect(find.byKey(const Key('after.pb_weight')), findsOneWidget);
+        final seen = <String>{};
+        for (var i = 0; i < 30; i++) {
+          await t.pump(const Duration(milliseconds: 40));
+          final f = find.byKey(const Key('after.pb_weight'));
+          if (f.evaluate().isNotEmpty) seen.add(t.widget<Text>(f).data!);
+        }
+        expect(seen.length, greaterThan(2), reason: 'it counts through values');
+        await t.pumpAndSettle();
+        expect(find.text(end), findsOneWidget);
+        expect(find.byKey(const Key('after.pb_weight')), findsNothing);
+      },
+    );
+
+    testWidgets('reduce motion: just the new best', (t) async {
+      await t.pumpWidget(
+        host(
+          const AfterReveal(
+            child: PbCountUp(
+              index: 0,
+              reps: 10,
+              fromG: 20000,
+              toG: 25000,
+              unit: LoadUnit.kg,
+              style: TextStyle(fontSize: 30),
+            ),
+          ),
+          reduce: true,
+        ),
+      );
+      await t.pump();
+      expect(find.text(setText(10, 25000, LoadUnit.kg)), findsOneWidget);
+      expect(find.byKey(const Key('after.pb_weight')), findsNothing);
+    });
+  });
+
+  group('GlideNavBar', () {
+    Widget bar(int i, {bool reduce = false}) => host(
+      Align(
+        alignment: Alignment.bottomCenter,
+        child: GlideNavBar(
+          selectedIndex: i,
+          onSelected: (_) {},
+          destinations: const [
+            NavigationDestination(icon: Icon(Icons.home), label: 'Today'),
+            NavigationDestination(icon: Icon(Icons.list), label: 'History'),
+            NavigationDestination(
+              icon: Icon(Icons.show_chart),
+              label: 'Progress',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.settings),
+              label: 'Settings',
+            ),
+          ],
+        ),
+      ),
+      reduce: reduce,
+    );
+    double barW(WidgetTester t) => t.getSize(find.byType(GlideNavBar)).width;
+    double pillX(WidgetTester t) =>
+        t.getTopLeft(find.byKey(const Key('tabs.pill'))).dx;
+
+    testWidgets('the pill glides to the selected tab on a spring', (t) async {
+      await t.pumpWidget(bar(0));
+      final x0 = pillX(t);
+      await t.pumpWidget(bar(2));
+      await t.pump(); // the spring's ticker starts on this frame
+      await t.pump(const Duration(milliseconds: 60));
+      final mid = pillX(t);
+      expect(mid, greaterThan(x0));
+      expect(t.hasRunningAnimations, isTrue);
+      await t.pumpAndSettle();
+      expect(pillX(t), closeTo(x0 + 2 * barW(t) / 4, 0.5));
+    });
+
+    testWidgets('reduce motion: the pill jumps', (t) async {
+      await t.pumpWidget(bar(0, reduce: true));
+      final x0 = pillX(t);
+      await t.pumpWidget(bar(3, reduce: true));
+      await t.pump();
+      expect(pillX(t), closeTo(x0 + 3 * barW(t) / 4, 0.5));
+    });
+
+    testWidgets('a tab body fades in once, not on first show', (t) async {
+      double fade(WidgetTester t) => t
+          .widget<FadeTransition>(
+            find
+                .descendant(
+                  of: find.byType(TabFadeIn),
+                  matching: find.byType(FadeTransition),
+                )
+                .first,
+          )
+          .opacity
+          .value;
+      await t.pumpWidget(host(const TabFadeIn(first: true, child: Text('a'))));
+      expect(fade(t), 1);
+      await t.pumpWidget(
+        host(const TabFadeIn(key: ValueKey(1), child: Text('b'))),
+      );
+      expect(fade(t), lessThan(1));
+      await t.pumpAndSettle();
+      expect(fade(t), 1);
+    });
+  });
+
+  group('PressWeight / BigButton', () {
+    double scaleOf(WidgetTester t) => t
+        .widget<Transform>(find.byKey(const Key('press.weight')))
+        .transform
+        .storage[0];
+
+    testWidgets(
+      'the button sinks when pressed and springs back, tap still lands',
+      (t) async {
+        var taps = 0;
+        await t.pumpWidget(
+          host(
+            Center(
+              child: BigButton(
+                label: 'DONE',
+                colour: Colors.black,
+                ink: Colors.white,
+                weighted: true,
+                onTap: () => taps++,
+              ),
+            ),
+          ),
+        );
+        final f = find.text('DONE');
+        final g = await t.startGesture(t.getCenter(f));
+        await t.pump(); // the spring's ticker starts on this frame
+        await t.pump(const Duration(milliseconds: 80));
+        final scale = t
+            .widget<Transform>(
+              find.descendant(
+                of: find.byType(PressWeight),
+                matching: find.byType(Transform),
+              ),
+            )
+            .transform
+            .storage[0];
+        expect(scale, lessThan(1));
+        expect(scale, greaterThan(0.9));
+        await g.up();
+        await t.pumpAndSettle();
+        expect(taps, 1);
+        expect(scaleOf(t), closeTo(1, 0.001), reason: 'back at rest');
+      },
+    );
+
+    testWidgets('reduce motion: no sinking', (t) async {
+      await t.pumpWidget(
+        host(
+          Center(
+            child: BigButton(
+              label: 'DONE',
+              colour: Colors.black,
+              ink: Colors.white,
+              weighted: true,
+              onTap: () {},
+            ),
+          ),
+          reduce: true,
+        ),
+      );
+      final g = await t.startGesture(t.getCenter(find.text('DONE')));
+      await t.pump(const Duration(milliseconds: 80));
+      expect(scaleOf(t), 1);
+      await g.up();
+    });
+
+    testWidgets('a disabled weighted button does not sink', (t) async {
+      await t.pumpWidget(
+        host(
+          const Center(
+            child: BigButton(
+              label: 'DONE',
+              colour: Colors.black,
+              ink: Colors.white,
+              weighted: true,
+              onTap: null,
+            ),
+          ),
+        ),
+      );
+      final g = await t.startGesture(t.getCenter(find.text('DONE')));
+      await t.pump(const Duration(milliseconds: 80));
+      expect(scaleOf(t), 1);
+      await g.up();
+    });
+  });
+
+  group('SetRing', () {
+    setUp(SetRing.reset);
+
+    test('claim is once per set screen', () {
+      expect(SetRing.claim('a'), isTrue);
+      expect(SetRing.claim('a'), isFalse);
+      expect(SetRing.claim('b'), isTrue);
+      expect(SetRing.claim(null), isFalse);
+    });
+
+    test('ring draws out and the tile swells then settles', () {
+      expect(SetRing.drawn(0), 0);
+      expect(SetRing.drawn(1), 1);
+      expect(SetRing.scaleAt(0), 1);
+      expect(SetRing.scaleAt(0.5), closeTo(1.06, 1e-9));
+      expect(SetRing.scaleAt(1), closeTo(1, 1e-9));
+    });
+
+    testWidgets('plays once and leaves the plain tile', (t) async {
+      await t.pumpWidget(
+        host(
+          const Center(
+            child: SetRing(
+              play: true,
+              colour: Colors.pink,
+              radius: 12,
+              child: SizedBox(width: 60, height: 36),
+            ),
+          ),
+        ),
+      );
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.byKey(const Key('live.set_ring')), findsOneWidget);
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('live.set_ring')), findsNothing);
+      expect(t.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('reduce motion: no ring', (t) async {
+      await t.pumpWidget(
+        host(
+          const Center(
+            child: SetRing(
+              play: true,
+              colour: Colors.pink,
+              radius: 12,
+              child: SizedBox(width: 60, height: 36),
+            ),
+          ),
+          reduce: true,
+        ),
+      );
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.byKey(const Key('live.set_ring')), findsNothing);
+    });
+  });
+
+  group('ScrollCompress', () {
+    test('progress: nothing before 70, whole by 130', () {
+      expect(ScrollCompress.progress(0), 0);
+      expect(ScrollCompress.progress(70), 0);
+      expect(ScrollCompress.progress(100), closeTo(0.5, 1e-9));
+      expect(ScrollCompress.progress(130), 1);
+      expect(ScrollCompress.progress(900), 1);
+    });
+
+    Widget page({bool reduce = false}) => host(
+      ScrollCompress(
+        title: 'BENCH PRESS',
+        style: const TextStyle(fontSize: 24),
+        side: 20,
+        child: ListView(
+          children: [
+            for (var i = 0; i < 40; i++)
+              SizedBox(height: 60, child: Text('row $i')),
+          ],
+        ),
+      ),
+      reduce: reduce,
+    );
+
+    testWidgets(
+      'the strip comes in as the list scrolls, by transform and opacity',
+      (t) async {
+        await t.pumpWidget(page());
+        expect(find.byKey(const Key('live.compress')), findsNothing);
+        await t.drag(find.byType(ListView), const Offset(0, -100));
+        await t.pump();
+        final mid = find.byKey(const Key('live.compress'));
+        expect(mid, findsOneWidget);
+        final o = t.widget<Opacity>(
+          find.ancestor(of: mid, matching: find.byType(Opacity)).first,
+        );
+        expect(o.opacity, inExclusiveRange(0, 1));
+        await t.drag(find.byType(ListView), const Offset(0, -400));
+        await t.pump();
+        expect(
+          t
+              .widget<Opacity>(
+                find.ancestor(of: mid, matching: find.byType(Opacity)).first,
+              )
+              .opacity,
+          1,
+        );
+        expect(
+          t.getSize(find.byKey(const Key('live.compress'))).height,
+          ScrollCompress.height,
+          reason: 'fixed height: no layout change as it comes in',
+        );
+        await t.drag(find.byType(ListView), const Offset(0, 600));
+        await t.pump();
+        expect(find.byKey(const Key('live.compress')), findsNothing);
+      },
+    );
+
+    testWidgets('reduce motion: the strip is either off or fully on', (
+      t,
+    ) async {
+      await t.pumpWidget(page(reduce: true));
+      await t.drag(find.byType(ListView), const Offset(0, -100));
+      await t.pump();
+      expect(find.byKey(const Key('live.compress')), findsNothing);
+      await t.drag(find.byType(ListView), const Offset(0, -400));
+      await t.pump();
+      expect(
+        t
+            .widget<Opacity>(
+              find
+                  .ancestor(
+                    of: find.byKey(const Key('live.compress')),
+                    matching: find.byType(Opacity),
+                  )
+                  .first,
+            )
+            .opacity,
+        1,
+      );
+    });
+
+    testWidgets('it never takes a touch from the list under it', (t) async {
+      await t.pumpWidget(page());
+      await t.drag(find.byType(ListView), const Offset(0, -400));
+      await t.pump();
+      expect(
+        t
+            .widget<IgnorePointer>(
+              find
+                  .ancestor(
+                    of: find.byKey(const Key('live.compress')),
+                    matching: find.byType(IgnorePointer),
+                  )
+                  .first,
+            )
+            .ignoring,
+        isTrue,
+      );
+    });
+  });
+
+  test('Ledger carries the merged gym accent', () {
+    expect(Ledger.accent, const Color(0xFFDC3693));
+    expect(Ledger.wash(Ledger.accent), Ledger.accentSoft);
+    expect(Ledger.wash(Ledger.pull), Ledger.pullSoft);
+  });
+}

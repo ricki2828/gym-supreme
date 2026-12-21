@@ -1,0 +1,184 @@
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_supreme/screens/live_screen.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
+import 'package:gym_supreme/widgets/live_clock.dart';
+import 'package:gym_supreme/widgets/roll_text.dart';
+import 'package:gym_supreme/widgets/set_ring.dart';
+import 'package:supreme_ui/supreme_ui.dart';
+
+import '../support/roll_finder.dart';
+import 'live_fixtures.dart';
+
+/// Stage 4 on the live screen: the LOG chip is a real thumb target, the rest
+/// clock rolls and follows the scoped clock without rebuilding the screen, the
+/// set just ticked off rings once, and the exercise title compresses on scroll.
+void main() {
+  Widget screen(
+    LiveView v, {
+    bool zones = false,
+    bool reduce = false,
+    Widget Function(Widget)? wrap,
+  }) {
+    final s = LiveScreen(
+      view: v,
+      onReps: (_) {},
+      onLoad: (_) {},
+      onDone: () {},
+      onRestDelta: (_) {},
+      onSkipRest: () {},
+      onReorder: (_, _) {},
+      onDoLater: () {},
+      onPickNext: (_) {},
+      onChangeOrder: () {},
+      onPause: () {},
+      onFinish: () {},
+      onDiscard: () {},
+      onRestPlanDelta: (_) {},
+      onOpenLog: () {},
+      zones: zones,
+    );
+    return MaterialApp(
+      theme: gymLiveTheme(),
+      home: MediaQuery(
+        data: MediaQueryData(
+          size: const Size(360, 800),
+          disableAnimations: reduce,
+        ),
+        child: wrap == null ? s : wrap(s),
+      ),
+    );
+  }
+
+  void phone(WidgetTester t) {
+    t.view.physicalSize = const Size(720, 1600);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+  }
+
+  setUp(SetRing.reset);
+
+  for (final zones in [false, true]) {
+    testWidgets('D1: the LOG chip is at least 48 dp tall (zones: $zones)', (
+      t,
+    ) async {
+      phone(t);
+      await t.pumpWidget(screen(liveView(), zones: zones));
+      final chip = find.byKey(const Key('live.log'));
+      expect(chip, findsOneWidget);
+      final size = t.getSize(
+        find.descendant(of: chip, matching: find.byType(Container)).first,
+      );
+      expect(size.height, greaterThanOrEqualTo(48));
+      expect(size.width, greaterThanOrEqualTo(48));
+    });
+  }
+
+  testWidgets('the rest clock is per-digit and follows the scoped clock', (
+    t,
+  ) async {
+    phone(t);
+    final clock = ValueNotifier(const LiveClock(760, 75));
+    addTearDown(clock.dispose);
+    await t.pumpWidget(
+      screen(
+        liveView(restLeftS: 75),
+        wrap: (s) => LiveClockScope(clock: clock, child: s),
+      ),
+    );
+    expect(rollClock('1:15'), findsOneWidget);
+    clock.value = const LiveClock(761, 74);
+    await t.pump();
+    expect(rollClock('1:14'), findsOneWidget);
+    expect(
+      find.text('12:41'),
+      findsOneWidget,
+      reason: 'the session clock follows too',
+    );
+    await t.pumpAndSettle();
+  });
+
+  testWidgets('without a scope the rest clock shows the view', (t) async {
+    phone(t);
+    await t.pumpWidget(screen(liveView(restLeftS: 75)));
+    expect(rollClock('1:15'), findsOneWidget);
+    expect(find.byType(RollDigits), findsOneWidget);
+  });
+
+  testWidgets('the set just ticked off rings once, then not again', (t) async {
+    phone(t);
+    await t.pumpWidget(screen(liveView(setId: 's3')));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const Key('live.set_ring')), findsOneWidget);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('live.set_ring')), findsNothing);
+    // The same set screen again (a rebuild, a resume): no second ring.
+    await t.pumpWidget(screen(liveView(setId: 's3', reps: 11)));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const Key('live.set_ring')), findsNothing);
+  });
+
+  testWidgets('a first set (nothing ticked) has no ring', (t) async {
+    phone(t);
+    await t.pumpWidget(screen(liveView(setId: 's1', atExerciseEnd: true)));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const Key('live.set_ring')), findsNothing);
+  });
+
+  testWidgets('the exercise title compresses into the strip on scroll', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(720, 900);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(screen(liveView()));
+    expect(find.byKey(const Key('live.compress')), findsNothing);
+    await t.drag(find.byType(ListView).first, const Offset(0, -300));
+    await t.pump();
+    final strip = find.byKey(const Key('live.compress'));
+    expect(strip, findsOneWidget);
+    expect(
+      find.descendant(of: strip, matching: find.text('DUMBBELL BENCH PRESS')),
+      findsOneWidget,
+    );
+  });
+
+  test('D2: the pink accent is never small text on white', () {
+    double l(Color c) {
+      double f(double v) =>
+          v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4).toDouble();
+      return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+    }
+
+    double ratio(Color a, Color b) {
+      final x = l(a), y = l(b);
+      return (max(x, y) + 0.05) / (min(x, y) + 0.05);
+    }
+
+    // The accent is 4.21:1 on white: it is for borders and fills. The kicker
+    // and chip text on those cards is Ledger.text / text2.
+    expect(ratio(Ledger.accent, Ledger.card), lessThan(4.5));
+    expect(ratio(Ledger.text2, Ledger.card), greaterThanOrEqualTo(4.5));
+    expect(ratio(Ledger.text2, Ledger.accentSoft), greaterThanOrEqualTo(4.5));
+    expect(ratio(Ledger.text, Ledger.accentSoft), greaterThanOrEqualTo(4.5));
+  });
+
+  test('D2 guard: no text style takes Ledger.accent as its colour', () {
+    final hits = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true)) {
+      if (f is! File || !f.path.endsWith('.dart')) continue;
+      final lines = f.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        if (RegExp(
+          r'(kicker|LitType\.(body|cap|display)|_cap|_body|_num)\([^)]*Ledger\.accent\b',
+        ).hasMatch(lines[i])) {
+          hits.add('${f.path}:${i + 1}');
+        }
+      }
+    }
+    expect(hits, isEmpty, reason: 'small text in the accent fails AA on white');
+  });
+}

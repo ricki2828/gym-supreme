@@ -59,7 +59,7 @@ class LedgerCard extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: radius,
             side: supreme
-                ? const BorderSide(color: SupremeColors.line200)
+                ? const BorderSide(color: Ledger.divider)
                 : BorderSide.none,
           ),
           child: onTap == null
@@ -161,7 +161,7 @@ class LedgerDivider extends StatelessWidget {
     height: 1,
     thickness: 1,
     color: SupremeTheme.maybeOf(context) != null
-        ? SupremeColors.line200
+        ? Ledger.divider
         : Ledger.divider,
   );
 }
@@ -181,9 +181,7 @@ class LedgerButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: SupremeTheme.maybeOf(context) != null
-        ? SupremeColors.bgStone
-        : Ledger.card2,
+    color: SupremeTheme.maybeOf(context) != null ? Ledger.card2 : Ledger.card2,
     borderRadius: BorderRadius.circular(
       SupremeTheme.maybeOf(context) != null
           ? SupremeShapes.rPill

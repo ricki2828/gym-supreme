@@ -14,15 +14,15 @@ import 'view_models.dart';
 /// Palette for the summary. One accent per metric; the status text colours
 /// stay Ledger's, which pass 4.5:1 on white.
 abstract final class _Tone {
-  static const ground = SupremeColors.bgPaper;
-  static const track = SupremeColors.bgStone;
-  static const text = SupremeColors.ink900;
-  static const muted = SupremeColors.ink600;
-  static const line = SupremeColors.ink600;
-  static const unlit = SupremeColors.bgStone;
+  static const ground = Ledger.bg;
+  static const track = Ledger.card2;
+  static const text = Ledger.text;
+  static const muted = Ledger.text3;
+  static const line = Ledger.text3;
+  static const unlit = Ledger.card2;
   static const rest = Ledger.pull;
   static const topSet = Ledger.success;
-  static const other = SupremeColors.ink600;
+  static const other = Ledger.text3;
 }
 
 /// Tint for a muscle: the top muscle is 1.0, the floor 0.35 (also used for
@@ -234,7 +234,7 @@ class SessionSummaryScreen extends StatelessWidget {
                               SupremeShapes.cta,
                             ),
                             side: const BorderSide(
-                              color: SupremeColors.line200,
+                              color: Ledger.divider,
                               width: 1.5,
                             ),
                             shape: const StadiumBorder(),
@@ -255,8 +255,8 @@ class SessionSummaryScreen extends StatelessWidget {
                       child: BigButton(
                         key: const Key('summary.done'),
                         label: history ? 'BACK' : 'DONE',
-                        colour: SupremeColors.ink900,
-                        ink: SupremeColors.bgCard,
+                        colour: Ledger.text,
+                        ink: Ledger.card,
                         height: SupremeShapes.cta,
                         fontSize: 36,
                         radius: SupremeShapes.rPill,
@@ -306,7 +306,7 @@ class _Card extends StatelessWidget {
     required this.child,
     required this.semantics,
     this.dashed = false,
-    this.color = SupremeColors.bgCard,
+    this.color = Ledger.card,
   });
   final Color color;
   final Widget child;
@@ -672,7 +672,7 @@ class _PbCard extends StatelessWidget {
     ];
     return _Card(
       semantics: 'Personal bests, ${pbs.length}. ${lines.join('. ')}',
-      color: SupremeColors.glintLime,
+      color: Ledger.glintLime,
       child: _InsightRow(
         label: 'PERSONAL BESTS',
         icon: Icons.star_rounded,

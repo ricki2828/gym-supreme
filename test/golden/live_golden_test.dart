@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gym_supreme/theme/supreme_theme.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/widgets/session_log_sheet.dart';
@@ -10,6 +9,8 @@ import '../screens/fixtures.dart';
 import '../screens/live_fixtures.dart';
 import '../screens/planner_fixtures.dart';
 import '../support/dumbbell_art.dart';
+
+import 'package:supreme_ui/supreme_ui.dart' show Ledger;
 
 /// Live logging goldens against b-live.png (condo kit: dumbbells, no plate
 /// line; plate math is phase 2).
@@ -249,7 +250,7 @@ void main() {
   Future<void> logShot(WidgetTester tester, String name, Widget sheet) async {
     phone(tester);
     final home = Scaffold(
-      backgroundColor: SupremeColors.bgPaper,
+      backgroundColor: Ledger.bg,
       body: Stack(
         children: [
           Positioned(
@@ -257,7 +258,7 @@ void main() {
             right: 0,
             bottom: 0,
             child: Material(
-              color: SupremeColors.bgCard,
+              color: Ledger.card,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(28),
               ),
@@ -350,7 +351,7 @@ void main() {
       t,
       'live_session_log_edit',
       Container(
-        color: SupremeColors.bgCard,
+        color: Ledger.card,
         child: EditSetSheet(
           group: logView.groups.first,
           set: logView.groups.first.sets[2],

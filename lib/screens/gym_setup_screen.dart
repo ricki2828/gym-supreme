@@ -143,7 +143,7 @@ class GymSetupScreen extends StatelessWidget {
     final count = kit.where((k) => k != 'bodyweight').length;
 
     return Scaffold(
-      backgroundColor: SupremeColors.bgPaper,
+      backgroundColor: Ledger.bg,
       body: SafeArea(
         child: Column(
           children: [
@@ -307,8 +307,8 @@ class GymSetupScreen extends StatelessWidget {
                 label: count == 0
                     ? 'SAVE · BODYWEIGHT ONLY'
                     : 'SAVE · $count ON THE FLOOR',
-                colour: SupremeColors.ink900,
-                ink: SupremeColors.bgCard,
+                colour: Ledger.text,
+                ink: Ledger.card,
                 height: SupremeShapes.cta,
                 fontSize: 34,
                 radius: SupremeShapes.rPill,
@@ -374,7 +374,7 @@ class _GymCards extends StatelessWidget {
 
   Widget _card(GymView g, bool on) {
     final n = on ? kitCount : g.kit.where((k) => k != 'bodyweight').length;
-    const fg = SupremeColors.ink900;
+    const fg = Ledger.text;
     return Semantics(
       button: true,
       selected: on,
@@ -382,12 +382,12 @@ class _GymCards extends StatelessWidget {
       excludeSemantics: true,
       onTap: onPick == null ? null : () => onPick!(g.id),
       child: Material(
-        color: on ? SupremeColors.gymSoft : SupremeColors.bgCard,
+        color: on ? Ledger.accentSoft : Ledger.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(SupremeShapes.rMd),
           side: on
-              ? const BorderSide(color: SupremeColors.gym, width: 2)
-              : const BorderSide(color: SupremeColors.line200),
+              ? const BorderSide(color: Ledger.accent, width: 2)
+              : const BorderSide(color: Ledger.divider),
         ),
         child: InkWell(
           onTap: onPick == null ? null : () => onPick!(g.id),
@@ -405,10 +405,7 @@ class _GymCards extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 const Spacer(),
-                Text(
-                  '$n bits of kit',
-                  style: LitType.body(14, SupremeColors.ink600),
-                ),
+                Text('$n bits of kit', style: LitType.body(14, Ledger.text3)),
               ],
             ),
           ),
@@ -469,10 +466,10 @@ class _KitPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final border = on
-        ? SupremeColors.ink900
+        ? Ledger.text
         : outline
-        ? SupremeColors.ink600
-        : SupremeColors.line200;
+        ? Ledger.text3
+        : Ledger.divider;
     return Semantics(
       button: true,
       selected: outline ? null : on,
@@ -480,7 +477,7 @@ class _KitPill extends StatelessWidget {
       excludeSemantics: true,
       onTap: onTap,
       child: Material(
-        color: on ? SupremeColors.ink900 : SupremeColors.bgCard,
+        color: on ? Ledger.text : Ledger.card,
         shape: StadiumBorder(side: BorderSide(color: border, width: 1.5)),
         child: InkWell(
           onTap: onTap,
@@ -521,11 +518,11 @@ class _TileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: SupremeColors.bgCard,
+    color: Ledger.card,
     clipBehavior: Clip.antiAlias,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(SupremeShapes.rMd),
-      side: const BorderSide(color: SupremeColors.line200),
+      side: const BorderSide(color: Ledger.divider),
     ),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: SupremeShapes.cardPad),
@@ -563,7 +560,7 @@ class _WeightTile extends StatelessWidget {
         decoration: BoxDecoration(
           border: first
               ? null
-              : const Border(top: BorderSide(color: SupremeColors.line200)),
+              : const Border(top: BorderSide(color: Ledger.divider)),
         ),
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
@@ -605,7 +602,7 @@ class _DashedRRect extends CustomPainter {
         ),
       );
     final paint = Paint()
-      ..color = SupremeColors.ink600
+      ..color = Ledger.text3
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
     for (final m in path.computeMetrics()) {

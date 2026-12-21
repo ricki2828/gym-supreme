@@ -91,7 +91,7 @@ class WorkoutDetailView {
   int get storedSetCount => lifts.fold(0, (a, l) => a + l.sets.length);
 }
 
-const _danger = SupremeColors.err;
+const _danger = Ledger.error;
 
 /// "Delete this workout?" True when he confirms. Shared by the detail screen
 /// and the long-press on a history row.
@@ -192,11 +192,7 @@ class WorkoutDetailScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                 child: Text(
                   _setText(s, lift.unit),
-                  style: LitType.body(
-                    15,
-                    SupremeColors.ink600,
-                    FontWeight.w600,
-                  ),
+                  style: LitType.body(15, Ledger.text3, FontWeight.w600),
                 ),
               ),
               if (canValues)
@@ -314,7 +310,7 @@ class WorkoutDetailScreen extends StatelessWidget {
     final type = view.type;
     final label = (type?.label ?? 'Mixed').toUpperCase();
     return Scaffold(
-      backgroundColor: SupremeColors.bgPaper,
+      backgroundColor: Ledger.bg,
       appBar: AppBar(
         title: Text(label, style: LitType.display(32)),
         actions: [
@@ -325,7 +321,7 @@ class WorkoutDetailScreen extends StatelessWidget {
               style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
               child: Text(
                 'Summary',
-                style: LitType.body(16, SupremeColors.ink900, FontWeight.w800),
+                style: LitType.body(16, Ledger.text, FontWeight.w800),
               ),
             ),
           if (onDelete != null)
@@ -356,11 +352,7 @@ class WorkoutDetailScreen extends StatelessWidget {
                 Text(
                   '${shortDate(view.startedAt)} · ${view.gymName}'
                   '${view.edited ? ' · edited' : ''}',
-                  style: LitType.body(
-                    16,
-                    SupremeColors.ink600,
-                    FontWeight.w600,
-                  ),
+                  style: LitType.body(16, Ledger.text3, FontWeight.w600),
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -390,7 +382,7 @@ class WorkoutDetailScreen extends StatelessWidget {
           if (view.lifts.isEmpty)
             Text(
               'No sets were logged in this workout.',
-              style: LitType.body(15, SupremeColors.ink600),
+              style: LitType.body(15, Ledger.text3),
             ),
           for (final l in view.lifts)
             _LiftBlock(
@@ -428,15 +420,14 @@ class _HalveCard extends StatelessWidget {
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 8),
               decoration: ShapeDecoration(
-                color: primary ? SupremeColors.ink900 : SupremeColors.bgStone,
+                color: primary ? Ledger.text : Ledger.card2,
                 shape: const StadiumBorder(),
               ),
               child: Text(
                 label,
                 textAlign: TextAlign.center,
-                style: LedgerType.bodyText(
-                  primary ? SupremeColors.bgCard : SupremeColors.ink900,
-                ).copyWith(fontSize: 15, fontWeight: FontWeight.w800),
+                style: LedgerType.bodyText(primary ? Ledger.card : Ledger.text)
+                    .copyWith(fontSize: 15, fontWeight: FontWeight.w800),
               ),
             ),
           ),
@@ -445,17 +436,16 @@ class _HalveCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final body = LedgerType.bodyText(SupremeColors.ink900)
-        .copyWith(height: 1.35);
+    final body = LedgerType.bodyText(Ledger.text).copyWith(height: 1.35);
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Container(
         key: const Key('halve.card'),
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
         decoration: BoxDecoration(
-          color: SupremeColors.bgCard,
+          color: Ledger.card,
           borderRadius: BorderRadius.circular(SupremeShapes.rMd),
-          border: Border.all(color: SupremeColors.warn, width: 2),
+          border: Border.all(color: Ledger.warning, width: 2),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -479,9 +469,7 @@ class _HalveCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   border: i == 0
                       ? null
-                      : const Border(
-                          top: BorderSide(color: SupremeColors.line200),
-                        ),
+                      : const Border(top: BorderSide(color: Ledger.divider)),
                 ),
                 child: Semantics(
                   container: true,
@@ -517,7 +505,7 @@ class _HalveCard extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: body.copyWith(
                                     fontSize: 13,
-                                    color: SupremeColors.ink600,
+                                    color: Ledger.text3,
                                   ),
                                 ),
                               ],
@@ -539,7 +527,7 @@ class _HalveCard extends StatelessWidget {
                                     child: Icon(
                                       Icons.arrow_forward_rounded,
                                       size: 16,
-                                      color: SupremeColors.ink900,
+                                      color: Ledger.text,
                                     ),
                                   ),
                                   const SizedBox(width: 4),
@@ -577,7 +565,7 @@ class _HalveCard extends StatelessWidget {
                                 child: Icon(
                                   Icons.arrow_forward_rounded,
                                   size: 16,
-                                  color: SupremeColors.ink900,
+                                  color: Ledger.text,
                                 ),
                               ),
                               const SizedBox(width: 4),
@@ -620,7 +608,7 @@ class _HalveCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               'Or one set at a time: tap any set below to edit it.',
-              style: body.copyWith(fontSize: 13, color: SupremeColors.ink600),
+              style: body.copyWith(fontSize: 13, color: Ledger.text3),
             ),
           ],
         ),
@@ -638,7 +626,7 @@ class _Stat extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(value, style: LitType.display(36)),
-      Text(label, style: LitType.body(14, SupremeColors.ink600)),
+      Text(label, style: LitType.body(14, Ledger.text3)),
     ],
   );
 }
@@ -662,7 +650,7 @@ class _LiftBlock extends StatelessWidget {
     final setStyled = _set(s).toUpperCase();
     final setStyle = LitType.display(
       24,
-      s.skipped ? SupremeColors.ink600 : SupremeColors.ink900,
+      s.skipped ? Ledger.text3 : Ledger.text,
     );
     final row = Row(
       children: [
@@ -670,7 +658,7 @@ class _LiftBlock extends StatelessWidget {
           width: 28,
           child: Text(
             '${i + 1}',
-            style: LitType.body(14, SupremeColors.ink600, FontWeight.w700),
+            style: LitType.body(14, Ledger.text3, FontWeight.w700),
           ),
         ),
         Expanded(
@@ -692,11 +680,7 @@ class _LiftBlock extends StatelessWidget {
                 ),
         ),
         if (onTapSet != null)
-          const Icon(
-            Icons.edit_outlined,
-            size: 18,
-            color: SupremeColors.ink600,
-          ),
+          const Icon(Icons.edit_outlined, size: 18, color: Ledger.text3),
       ],
     );
     final tap = onTapSet;
@@ -737,7 +721,7 @@ class _LiftBlock extends StatelessWidget {
           children: [
             Text(
               lift.name,
-              style: LitType.body(17, SupremeColors.ink900, FontWeight.w800),
+              style: LitType.body(17, Ledger.text, FontWeight.w800),
             ),
             const SizedBox(height: 6),
             for (var i = 0; i < lift.sets.length; i++) _row(context, i),

@@ -5,6 +5,8 @@ import 'package:gym_engine/gym_engine.dart' show workoutType;
 import '../../widgets/lit_widgets.dart';
 import '../../theme/supreme_theme.dart';
 
+import 'package:supreme_ui/supreme_ui.dart' show Ledger;
+
 /// Edit the rotation (R5 option a, N1): drag to reorder, tap a row to make
 /// it next, skip the next one. Every change goes out through [onChanged];
 /// the caller persists it (`saveRotation`) and passes the new [rotation]
@@ -39,7 +41,7 @@ class RotationScreen extends StatelessWidget {
           id,
     ];
     return Scaffold(
-      backgroundColor: SupremeColors.bgPaper,
+      backgroundColor: Ledger.bg,
       appBar: AppBar(title: Text('ROTATION', style: LitType.display(28))),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -48,7 +50,7 @@ class RotationScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
             child: Text(
               'Drag to change the order. Tap one to do it next. Add or remove types below.',
-              style: LitType.body(15, SupremeColors.ink600, FontWeight.w600),
+              style: LitType.body(15, Ledger.text3, FontWeight.w600),
             ),
           ),
           Expanded(
@@ -75,21 +77,18 @@ class RotationScreen extends StatelessWidget {
                       minTileHeight: 56,
                       leading: CircleAvatar(
                         radius: 10,
-                        backgroundColor: colours[id] ?? SupremeColors.ink900,
+                        backgroundColor: colours[id] ?? Ledger.text,
                       ),
                       title: Text(
                         name,
                         style: LitType.body(
                           18,
-                          SupremeColors.ink900,
+                          Ledger.text,
                           isNext ? FontWeight.w800 : FontWeight.w500,
                         ),
                       ),
                       subtitle: isNext
-                          ? Text(
-                              'NEXT',
-                              style: LitType.cap(12, SupremeColors.ink900),
-                            )
+                          ? Text('NEXT', style: LitType.cap(12, Ledger.text))
                           : null,
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -148,8 +147,8 @@ class RotationScreen extends StatelessWidget {
             child: BigButton(
               label:
                   'SKIP ${(names[r.nextId] ?? r.nextId ?? '').toUpperCase()}',
-              colour: SupremeColors.bgStone,
-              ink: SupremeColors.ink900,
+              colour: Ledger.card2,
+              ink: Ledger.text,
               radius: SupremeShapes.rPill,
               fontSize: 24,
               onTap: r.order.length < 2 ? null : () => onChanged(r.skip()),

@@ -104,7 +104,7 @@ class ProgressScreen extends StatelessWidget {
     const side = SupremeShapes.gutter;
     return SupremeSurface(
       child: Scaffold(
-        backgroundColor: SupremeColors.bgPaper,
+        backgroundColor: Ledger.bg,
         body: SafeArea(
           child: ListView(
             // Arriving with a muscle to show (Home's recency card): build

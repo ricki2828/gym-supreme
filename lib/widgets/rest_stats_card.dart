@@ -73,9 +73,9 @@ class RestStatsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = stats;
-    final body = LedgerType.caption(SupremeColors.ink700);
-    final muted = LedgerType.caption(SupremeColors.ink600);
-    final kicker = LedgerType.kicker(SupremeColors.ink600);
+    final body = LedgerType.caption(Ledger.text2);
+    final muted = LedgerType.caption(Ledger.text3);
+    final kicker = LedgerType.kicker(Ledger.text3);
     if (s.firstTrend && !s.seenBefore && s.lastSets.isEmpty) {
       return LedgerCard(
         onTap: onTap,
@@ -121,7 +121,7 @@ class RestStatsCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(child: Text('Tap for all stats', style: muted)),
-                const Icon(Icons.chevron_right, color: SupremeColors.ink600),
+                const Icon(Icons.chevron_right, color: Ledger.text3),
               ],
             ),
           ],
@@ -153,7 +153,7 @@ class RestStatsCard extends StatelessWidget {
             text: '(${d.text})',
             style: TextStyle(
               fontWeight: FontWeight.w800,
-              color: d.up ? SupremeColors.okText : null,
+              color: d.up ? Ledger.success : null,
             ),
           ),
         ],
@@ -208,8 +208,7 @@ class RestStatsCard extends StatelessWidget {
           const SizedBox(width: 10),
           Text(
             oneDecimalKg(headline),
-            style: LedgerType.displayXL(SupremeColors.ink900)
-                .copyWith(fontSize: 36),
+            style: LedgerType.displayXL(Ledger.text).copyWith(fontSize: 36),
           ),
           Text(' kg', style: muted),
         ],
@@ -219,7 +218,7 @@ class RestStatsCard extends StatelessWidget {
         child: Text(
           change,
           style: muted.copyWith(
-            color: !s.newBest && pct > 0 ? SupremeColors.okText : null,
+            color: !s.newBest && pct > 0 ? Ledger.success : null,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -242,12 +241,12 @@ class _BestBadge extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.star_rounded, size: 16, color: SupremeColors.ink900),
+        const Icon(Icons.star_rounded, size: 16, color: Ledger.text),
         const SizedBox(width: 4),
         Flexible(
           child: Text(
             'NEW BEST EST. 1RM',
-            style: LedgerType.kicker(SupremeColors.ink900),
+            style: LedgerType.kicker(Ledger.text),
           ),
         ),
       ],
@@ -293,9 +292,9 @@ class RestTrendPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.5
         ..strokeJoin = StrokeJoin.round
-        ..color = SupremeColors.gym,
+        ..color = Ledger.accent,
     );
-    final dot = Paint()..color = SupremeColors.gym;
+    final dot = Paint()..color = Ledger.accent;
     for (var i = 0; i < points.length; i++) {
       final o = at(i);
       if (!points[i].today) {
@@ -306,8 +305,7 @@ class RestTrendPainter extends CustomPainter {
         ..drawCircle(
           o,
           8,
-          Paint()
-            ..color = best ? const Color(0xFFC6F442) : SupremeColors.bgCard,
+          Paint()..color = best ? const Color(0xFFC6F442) : Ledger.card,
         )
         ..drawCircle(
           o,
@@ -315,9 +313,9 @@ class RestTrendPainter extends CustomPainter {
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2.5
-            ..color = SupremeColors.ink900,
+            ..color = Ledger.text,
         )
-        ..drawCircle(o, 3, Paint()..color = SupremeColors.ink900);
+        ..drawCircle(o, 3, Paint()..color = Ledger.text);
     }
   }
 

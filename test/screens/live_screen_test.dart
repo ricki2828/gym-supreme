@@ -1,7 +1,9 @@
 import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gym_supreme/theme/supreme_theme.dart';
+
+import '../support/roll_finder.dart';
+
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:supreme_ui/supreme_ui.dart';
@@ -138,7 +140,7 @@ void main() {
             .backgroundColor;
         expect(Lit.sessionTypes, isNot(contains(bg)), reason: type.name);
         expect(bg, isNot(Lit.pb));
-        expect(bg, SupremeColors.bgPaper, reason: '${type.name} rest=$rest');
+        expect(bg, Ledger.bg, reason: '${type.name} rest=$rest');
       }
     }
   });
@@ -261,7 +263,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('1:15'), findsOneWidget);
+    expect(rollClock('1:15'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('15 seconds more rest'));
     await tester.tap(find.bySemanticsLabel('15 seconds less rest'));
     await tester.tap(find.text('SKIP REST'));

@@ -5,8 +5,9 @@ import '../widgets/lit_widgets.dart';
 import 'engine_adapter.dart' show unitOf;
 import 'live_screen.dart' show askNumber;
 import 'view_models.dart';
-import '../theme/supreme_theme.dart';
 import '../theme/supreme_widgets.dart';
+
+import 'package:supreme_ui/supreme_ui.dart' show Ledger;
 
 /// One lift on the starting-weights screen (0.3 S1).
 class StartingWeightRow {
@@ -69,7 +70,7 @@ class StartingWeightsScreen extends StatelessWidget {
     }
     final set = rows.where((r) => r.loadG != null).length;
     return Scaffold(
-      backgroundColor: SupremeColors.bgPaper,
+      backgroundColor: Ledger.bg,
       appBar: AppBar(
         title: Text(
           'STARTING WEIGHTS',
@@ -86,19 +87,19 @@ class StartingWeightsScreen extends StatelessWidget {
               'What you lift now, once per lift. Your first session of a '
               'lift starts there; after you log it, your history takes '
               'over. Not a workout: no PBs, no streak.',
-              style: LitType.body(15, SupremeColors.ink600),
+              style: LitType.body(15, Ledger.text3),
             ),
             const SizedBox(height: 6),
             Text(
               '$set of ${rows.length} set',
               key: const Key('start.count'),
-              style: LitType.body(14, SupremeColors.ink600, FontWeight.w600),
+              style: LitType.body(14, Ledger.text3, FontWeight.w600),
             ),
             if (rows.isEmpty) ...[
               const SizedBox(height: 14),
               Text(
                 'No loaded lifts at this gym. Open Gyms and tick the equipment it has.',
-                style: LitType.body(15, SupremeColors.ink900),
+                style: LitType.body(15, Ledger.text),
               ),
               const SizedBox(height: 24),
               const Center(child: SupremeSpotArt(SupremeArt.gymMascot)),
@@ -166,7 +167,7 @@ class _LiftTile extends StatelessWidget {
                             row.name,
                             style: LitType.body(
                               16,
-                              SupremeColors.ink900,
+                              Ledger.text,
                               FontWeight.w700,
                             ),
                           ),
@@ -175,17 +176,12 @@ class _LiftTile extends StatelessWidget {
                             key: Key('start.value.${row.exerciseId}'),
                             style: LitType.body(
                               15,
-                              row.loadG == null
-                                  ? SupremeColors.ink600
-                                  : SupremeColors.ink900,
+                              row.loadG == null ? Ledger.text3 : Ledger.text,
                               FontWeight.w600,
                             ),
                           ),
                           if (note != null)
-                            Text(
-                              note,
-                              style: LitType.body(13, SupremeColors.ink600),
-                            ),
+                            Text(note, style: LitType.body(13, Ledger.text3)),
                         ],
                       ),
                     ),
@@ -198,7 +194,7 @@ class _LiftTile extends StatelessWidget {
                 key: Key('start.clear.${row.exerciseId}'),
                 tooltip: 'Clear ${row.name}',
                 icon: const Icon(Icons.close),
-                color: SupremeColors.ink900,
+                color: Ledger.text,
                 onPressed: onClear,
               ),
           ],

@@ -4,7 +4,6 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gym_supreme/theme/supreme_theme.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_engine/cut2.dart' as c2;
 import 'package:gym_engine/gym_engine.dart' as eng;
@@ -18,6 +17,8 @@ import 'package:gym_supreme/screens/voice_hold.dart';
 import '../support/fake_voice_api.dart';
 import 'fixtures.dart';
 import 'flaky_port.dart';
+
+import 'package:supreme_ui/supreme_ui.dart' show Ledger;
 
 /// The real permission dialog sends inactive (and the app may go paused and
 /// back) while it is up; this fake does the same inside the ask.
@@ -899,7 +900,7 @@ void main() {
         }
         return true;
       });
-      var bg = SupremeColors.bgPaper;
+      var bg = Ledger.bg;
       for (final f in fills.reversed) {
         bg = Color.alphaBlend(f, bg);
       }

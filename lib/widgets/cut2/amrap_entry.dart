@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../lit_widgets.dart';
-import '../../theme/supreme_theme.dart';
+
+import 'package:supreme_ui/supreme_ui.dart' show Ledger;
 
 /// AMRAP result, entered at the end (R4).
 typedef AmrapResult = ({int rounds, int extraReps});
@@ -54,7 +55,7 @@ class _AmrapDialogState extends State<_AmrapDialog> {
           onChanged: (_) => setState(() {}),
         );
     return AlertDialog(
-      backgroundColor: SupremeColors.bgCard,
+      backgroundColor: Ledger.card,
       title: Text('HOW MANY ROUNDS?', style: LitType.display(26)),
       content: Column(
         mainAxisSize: MainAxisSize.min,

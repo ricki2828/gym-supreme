@@ -12,7 +12,6 @@ import 'package:gym_supreme/screens/progress_screen.dart';
 import 'package:gym_supreme/screens/session_summary_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/theme/supreme_icon.dart';
-import 'package:gym_supreme/theme/supreme_theme.dart';
 import 'package:gym_supreme/theme/supreme_widgets.dart';
 import 'package:gym_supreme/widgets/cut2/rotation_hero.dart';
 
@@ -22,6 +21,8 @@ import 'gym_setup_fixtures.dart';
 import 'progress_fixtures.dart' as pf;
 import 'session_summary_fixtures.dart';
 import 'summary_fixtures.dart';
+
+import 'package:supreme_ui/supreme_ui.dart' show Ledger;
 
 void main() {
   testWidgets(
@@ -125,7 +126,7 @@ void main() {
         plan: pushPlan,
       ),
     );
-    expect(c, SupremeColors.bgPaper);
+    expect(c, Ledger.bg);
   });
 
   testWidgets('gym setup is on Supreme paper', (tester) async {
@@ -139,12 +140,12 @@ void main() {
         presets: presetsFixture,
       ),
     );
-    expect(c, SupremeColors.bgPaper);
+    expect(c, Ledger.bg);
   });
 
   testWidgets('session summary leads with a tinted hero', (tester) async {
     final c = await ground(tester, SessionSummaryScreen(view: fullSummary));
-    expect(c, SupremeColors.bgPaper);
+    expect(c, Ledger.bg);
     expect(find.byType(SupremeHeroCard), findsOneWidget);
   });
 
@@ -152,7 +153,7 @@ void main() {
     tester,
   ) async {
     final c = await ground(tester, PostWorkoutScreen(view: pushDone));
-    expect(c, SupremeColors.bgPaper);
+    expect(c, Ledger.bg);
     expect(find.byType(SupremeHeroCard), findsOneWidget);
   });
 

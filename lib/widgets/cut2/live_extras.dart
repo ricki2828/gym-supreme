@@ -4,7 +4,8 @@ import 'package:gym_engine/cut2.dart' as c2;
 import '../lit_widgets.dart' show BigButton;
 import 'ghost_lines.dart';
 import 'timer_panel.dart';
-import '../../theme/supreme_theme.dart';
+
+import 'package:supreme_ui/supreme_ui.dart' show Ledger;
 
 /// The widgets LiveFlow puts on the live set screen (setExtra and the ADD
 /// TIMER action). LiveFlow and the contrast test both build them here, so
@@ -39,8 +40,8 @@ Widget liveGhostExtra({required c2.SetGhostLine line, bool perHand = false}) =>
 /// "ADD TIMER" under a set that has no timer block.
 Widget liveAddTimerButton({required VoidCallback onTap}) => BigButton(
   label: 'ADD TIMER',
-  colour: SupremeColors.bgStone,
-  ink: SupremeColors.ink900,
+  colour: Ledger.card2,
+  ink: Ledger.text,
   fontSize: 22,
   height: 52,
   onTap: onTap,

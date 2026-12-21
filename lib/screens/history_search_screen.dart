@@ -4,7 +4,8 @@ import 'package:gym_engine/gym_engine.dart' as eng;
 import '../widgets/lit_widgets.dart';
 import 'history_screen.dart';
 import 'view_models.dart';
-import '../theme/supreme_theme.dart';
+
+import 'package:supreme_ui/supreme_ui.dart' show Ledger;
 
 /// F19: all finished workouts, searchable by exercise name, filtered by type,
 /// gym and date range, paged. Reached from "See all" on Today.
@@ -97,18 +98,16 @@ class _HistorySearchScreenState extends State<HistorySearchScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: ShapeDecoration(
-              color: on ? SupremeColors.ink900 : SupremeColors.bgCard,
+              color: on ? Ledger.text : Ledger.card,
               shape: StadiumBorder(
-                side: BorderSide(
-                  color: on ? SupremeColors.ink900 : SupremeColors.line200,
-                ),
+                side: BorderSide(color: on ? Ledger.text : Ledger.divider),
               ),
             ),
             child: Text(
               label,
               style: LitType.body(
                 13,
-                on ? SupremeColors.bgCard : SupremeColors.ink900,
+                on ? Ledger.card : Ledger.text,
                 FontWeight.w800,
               ),
             ),
@@ -128,7 +127,7 @@ class _HistorySearchScreenState extends State<HistorySearchScreen> {
     final hasMore = fetched.length > _shown;
     final rows = fetched.take(_shown).toList();
     return Scaffold(
-      backgroundColor: SupremeColors.bgPaper,
+      backgroundColor: Ledger.bg,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
@@ -230,7 +229,7 @@ class _HistorySearchScreenState extends State<HistorySearchScreen> {
                       : 'No workout matches. Clear a filter or change the '
                             'search.',
                   key: const Key('history.empty'),
-                  style: LitType.body(15, SupremeColors.ink600),
+                  style: LitType.body(15, Ledger.text3),
                 ),
               )
             else
@@ -253,11 +252,7 @@ class _HistorySearchScreenState extends State<HistorySearchScreen> {
                   style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                   child: Text(
                     'Load more',
-                    style: LitType.body(
-                      15,
-                      SupremeColors.ink900,
-                      FontWeight.w800,
-                    ),
+                    style: LitType.body(15, Ledger.text, FontWeight.w800),
                   ),
                 ),
               ),

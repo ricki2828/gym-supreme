@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/theme/supreme_theme.dart';
-import 'package:supreme_ui/supreme_ui.dart' show LedgerRadius;
+import 'package:supreme_ui/supreme_ui.dart' show Ledger, LedgerRadius;
 
 void main() {
   test('pushed screens inherit the Supreme system', () {
     final t = gymAppTheme();
     expect(t.extension<SupremeTheme>(), isNotNull);
-    expect(t.scaffoldBackgroundColor, SupremeColors.bgPaper);
+    expect(t.scaffoldBackgroundColor, Ledger.bg);
     final card = t.cardTheme.shape! as RoundedRectangleBorder;
     expect(card.borderRadius, BorderRadius.circular(SupremeShapes.rMd));
-    expect(card.side.color, SupremeColors.line200);
+    expect(card.side.color, Ledger.divider);
     expect(t.filledButtonTheme.style!.shape!.resolve({}), isA<StadiumBorder>());
   });
 
@@ -35,7 +35,7 @@ void main() {
     void expectLive(BuildContext c) {
       final t = Theme.of(c);
       expect(SupremeTheme.maybeOf(c), isNotNull);
-      expect(t.scaffoldBackgroundColor, SupremeColors.bgPaper);
+      expect(t.scaffoldBackgroundColor, Ledger.bg);
       // Colour and shape change; the sizes a thumb knows do not.
       final filled = t.filledButtonTheme.style!;
       expect(filled.minimumSize!.resolve({}), const Size.fromHeight(64));

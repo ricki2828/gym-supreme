@@ -43,11 +43,11 @@ class _Btn extends StatelessWidget {
     excludeSemantics: true,
     onTap: onTap,
     child: Material(
-      color: filled ? SupremeColors.ink900 : Colors.transparent,
+      color: filled ? Ledger.text : Colors.transparent,
       shape: StadiumBorder(
         side: filled
             ? BorderSide.none
-            : const BorderSide(color: SupremeColors.ink600, width: 1.5),
+            : const BorderSide(color: Ledger.text3, width: 1.5),
       ),
       child: InkWell(
         onTap: onTap,
@@ -62,7 +62,7 @@ class _Btn extends StatelessWidget {
               label,
               style: LitType.body(
                 16,
-                filled ? SupremeColors.bgCard : SupremeColors.ink900,
+                filled ? Ledger.card : Ledger.text,
                 FontWeight.w800,
               ),
             ),
@@ -74,10 +74,10 @@ class _Btn extends StatelessWidget {
 }
 
 BoxDecoration _coachCard() => BoxDecoration(
-  color: SupremeColors.bgCard,
+  color: Ledger.card,
   borderRadius: BorderRadius.circular(SupremeShapes.rMd),
   // No magenta outline: the coach is one calm card, marked by its kicker dot.
-  border: Border.all(color: SupremeColors.line200),
+  border: Border.all(color: Ledger.divider),
 );
 
 /// "• COACH": a gym-pink dot (a mark, 4.21:1 on white) and the label in ink700
@@ -93,13 +93,11 @@ class _CoachKicker extends StatelessWidget {
         height: 8,
         margin: const EdgeInsets.only(right: 8),
         decoration: const BoxDecoration(
-          color: SupremeColors.gym,
+          color: Ledger.accent,
           shape: BoxShape.circle,
         ),
       ),
-      Flexible(
-        child: Text(text, style: LedgerType.kicker(SupremeColors.ink700)),
-      ),
+      Flexible(child: Text(text, style: LedgerType.kicker(Ledger.text2))),
     ],
   );
 }
@@ -129,12 +127,9 @@ class CoachChip extends StatelessWidget {
       children: [
         const _CoachKicker('COACH'),
         const SizedBox(height: 6),
-        Text(
-          title,
-          style: LitType.body(17, SupremeColors.ink900, FontWeight.w800),
-        ),
+        Text(title, style: LitType.body(17, Ledger.text, FontWeight.w800)),
         const SizedBox(height: 2),
-        Text('Why: $why', style: LitType.body(14, SupremeColors.ink600)),
+        Text('Why: $why', style: LitType.body(14, Ledger.text3)),
         const SizedBox(height: 12),
         Wrap(
           spacing: 10,
@@ -182,7 +177,7 @@ class CoachAdded extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             child: Text(
               text,
-              style: LitType.body(15, SupremeColors.ink900, FontWeight.w800),
+              style: LitType.body(15, Ledger.text, FontWeight.w800),
             ),
           ),
         ),
@@ -240,15 +235,12 @@ class CoachSuggestionRow extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            title,
-            style: LitType.body(18, SupremeColors.ink900, FontWeight.w800),
-          ),
+          Text(title, style: LitType.body(18, Ledger.text, FontWeight.w800)),
           const SizedBox(height: 2),
-          Text(why, style: LitType.body(14, SupremeColors.ink600)),
+          Text(why, style: LitType.body(14, Ledger.text3)),
           if (values.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Text(evidenceLabel, style: LedgerType.kicker(SupremeColors.ink600)),
+            Text(evidenceLabel, style: LedgerType.kicker(Ledger.text3)),
             const SizedBox(height: 6),
             UsualLineColumns(
               values: [for (final v in values) v.toDouble()],
@@ -301,18 +293,18 @@ class CoachEmpty extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: SupremeShapes.cardGap),
       padding: const EdgeInsets.all(SupremeShapes.cardPad),
       decoration: BoxDecoration(
-        color: SupremeColors.bgCard,
+        color: Ledger.card,
         borderRadius: BorderRadius.circular(SupremeShapes.rMd),
-        border: Border.all(color: SupremeColors.line200),
+        border: Border.all(color: Ledger.divider),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('COACH', style: LedgerType.kicker(SupremeColors.ink600)),
+          Text('COACH', style: LedgerType.kicker(Ledger.text3)),
           const SizedBox(height: 6),
           Text(
             'Needs ${needed ~/ 7} weeks of sessions to suggest anything.',
-            style: LitType.body(16, SupremeColors.ink900, FontWeight.w800),
+            style: LitType.body(16, Ledger.text, FontWeight.w800),
           ),
           const SizedBox(height: 2),
           Text(
@@ -320,7 +312,7 @@ class CoachEmpty extends StatelessWidget {
                 ? 'Log a session to start.'
                 : '$days ${days == 1 ? 'day' : 'days'} so far, '
                       '$left to go.',
-            style: LitType.body(14, SupremeColors.ink600),
+            style: LitType.body(14, Ledger.text3),
           ),
         ],
       ),
@@ -342,7 +334,7 @@ Future<bool?> showCoachReview(
   context: context,
   isScrollControlled: true,
   showDragHandle: true,
-  backgroundColor: SupremeColors.bgPaper,
+  backgroundColor: Ledger.bg,
   builder: (ctx) => CoachReview(
     kicker: kicker,
     before: before,
@@ -391,9 +383,9 @@ class CoachReview extends StatelessWidget {
           decoration: l.tag == null
               ? null
               : BoxDecoration(
-                  color: SupremeColors.bgCard,
+                  color: Ledger.card,
                   borderRadius: BorderRadius.circular(SupremeShapes.rSm),
-                  border: Border.all(color: SupremeColors.gym, width: 2),
+                  border: Border.all(color: Ledger.accent, width: 2),
                 ),
           child: Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -403,7 +395,7 @@ class CoachReview extends StatelessWidget {
                 l.text,
                 style: LitType.body(
                   16,
-                  changed ? SupremeColors.ink900 : SupremeColors.ink600,
+                  changed ? Ledger.text : Ledger.text3,
                   l.tag == null ? FontWeight.w600 : FontWeight.w800,
                 ),
               ),
@@ -414,16 +406,12 @@ class CoachReview extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: SupremeColors.ok.withValues(alpha: 0.14),
+                    color: Ledger.success.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(SupremeShapes.rPill),
                   ),
                   child: Text(
                     l.tag!,
-                    style: LitType.body(
-                      13,
-                      SupremeColors.okText,
-                      FontWeight.w800,
-                    ),
+                    style: LitType.body(13, Ledger.success, FontWeight.w800),
                   ),
                 ),
             ],
@@ -440,35 +428,28 @@ class CoachReview extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(kicker, style: LedgerType.kicker(SupremeColors.ink600)),
+          Text(kicker, style: LedgerType.kicker(Ledger.text3)),
           const SizedBox(height: 4),
-          Text(
-            'REVIEW CHANGE',
-            style: LitType.display(40, SupremeColors.ink900),
-          ),
+          Text('REVIEW CHANGE', style: LitType.display(40, Ledger.text)),
           const SizedBox(height: 14),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(SupremeShapes.cardPad),
             decoration: BoxDecoration(
-              color: SupremeColors.bgCard,
+              color: Ledger.card,
               borderRadius: BorderRadius.circular(SupremeShapes.rMd),
-              border: Border.all(color: SupremeColors.line200),
+              border: Border.all(color: Ledger.divider),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('BEFORE', style: LedgerType.kicker(SupremeColors.ink900)),
+                Text('BEFORE', style: LedgerType.kicker(Ledger.text)),
                 const SizedBox(height: 4),
                 _lines(before, changed: false),
                 const SizedBox(height: 6),
                 Text(
                   beforeMinutes,
-                  style: LitType.body(
-                    16,
-                    SupremeColors.ink900,
-                    FontWeight.w800,
-                  ),
+                  style: LitType.body(16, Ledger.text, FontWeight.w800),
                 ),
               ],
             ),
@@ -478,16 +459,14 @@ class CoachReview extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(SupremeShapes.cardPad),
             decoration: BoxDecoration(
-              color: SupremeColors.gymSoft,
+              color: Ledger.accentSoft,
               borderRadius: BorderRadius.circular(SupremeShapes.rMd),
-              border: Border.all(
-                color: SupremeColors.gym.withValues(alpha: 0.25),
-              ),
+              border: Border.all(color: Ledger.accent.withValues(alpha: 0.25)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('AFTER', style: LedgerType.kicker(SupremeColors.ink900)),
+                Text('AFTER', style: LedgerType.kicker(Ledger.text)),
                 const SizedBox(height: 4),
                 _lines(after, changed: true),
                 const SizedBox(height: 6),
@@ -497,18 +476,14 @@ class CoachReview extends StatelessWidget {
                   children: [
                     Text(
                       afterMinutes,
-                      style: LitType.body(
-                        16,
-                        SupremeColors.ink900,
-                        FontWeight.w800,
-                      ),
+                      style: LitType.body(16, Ledger.text, FontWeight.w800),
                     ),
                     if (minutesDelta != null)
                       Text(
                         minutesDelta!,
                         style: LitType.body(
                           14,
-                          SupremeColors.okText,
+                          Ledger.success,
                           FontWeight.w800,
                         ),
                       ),
@@ -520,15 +495,12 @@ class CoachReview extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              const Icon(
-                Icons.smartphone_outlined,
-                color: SupremeColors.ink600,
-              ),
+              const Icon(Icons.smartphone_outlined, color: Ledger.text3),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   coachPrivacyLine,
-                  style: LitType.body(15, SupremeColors.ink600),
+                  style: LitType.body(15, Ledger.text3),
                 ),
               ),
             ],

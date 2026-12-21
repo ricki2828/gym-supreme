@@ -3,7 +3,6 @@ import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/view_models.dart' show LoadUnit;
-import '../theme/supreme_theme.dart';
 import 'ledger/ledger_widgets.dart';
 import 'rest_stats_card.dart';
 
@@ -32,8 +31,8 @@ class RestStatsFull extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final kicker = LedgerType.kicker(SupremeColors.ink600);
-    final muted = LedgerType.caption(SupremeColors.ink600);
+    final kicker = LedgerType.kicker(Ledger.text3);
+    final muted = LedgerType.caption(Ledger.text3);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -48,7 +47,7 @@ class RestStatsFull extends StatelessWidget {
               else if (!stats.seenBefore && stats.lastSets.isEmpty) ...[
                 Text(
                   'FIRST TIME',
-                  style: LedgerType.displayXL(SupremeColors.ink900)
+                  style: LedgerType.displayXL(Ledger.text)
                       .copyWith(fontSize: 30),
                 ),
                 Text(
@@ -107,8 +106,7 @@ class RestStatsFull extends StatelessWidget {
         children: [
           Text(
             oneDecimalKg(headline),
-            style: LedgerType.displayXL(SupremeColors.ink900)
-                .copyWith(fontSize: 48),
+            style: LedgerType.displayXL(Ledger.text).copyWith(fontSize: 48),
           ),
           Text(
             s.newBest
@@ -168,8 +166,7 @@ class RestStatsFull extends StatelessWidget {
     };
     final last = byNumber(s.lastSets), today = byNumber(s.todaySets);
     final rows = {...last.keys, ...today.keys}.toList()..sort();
-    final cell = LedgerType.displayXL(SupremeColors.ink900)
-        .copyWith(fontSize: 20);
+    final cell = LedgerType.displayXL(Ledger.text).copyWith(fontSize: 20);
     Widget set(eng.RestSet? x, Color colour) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Text(
@@ -201,8 +198,8 @@ class RestStatsFull extends StatelessWidget {
             TableRow(
               children: [
                 Text('$n', style: kicker),
-                set(last[n], SupremeColors.ink600),
-                set(today[n], SupremeColors.ink900),
+                set(last[n], Ledger.text3),
+                set(today[n], Ledger.text),
               ],
             ),
         ],
@@ -220,20 +217,19 @@ class RestStatsFull extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         decoration: BoxDecoration(
-          color: SupremeColors.bgStone,
+          color: Ledger.card2,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
           children: [
             Text(
               '$reps reps',
-              style: LedgerType.caption(SupremeColors.ink700),
+              style: LedgerType.caption(Ledger.text2),
               textAlign: TextAlign.center,
             ),
             Text(
               g == null ? '—' : plainKg(g),
-              style: LedgerType.displayXL(SupremeColors.ink900)
-                  .copyWith(fontSize: 22),
+              style: LedgerType.displayXL(Ledger.text).copyWith(fontSize: 22),
             ),
           ],
         ),

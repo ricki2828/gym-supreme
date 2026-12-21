@@ -89,7 +89,7 @@ class PickerScreen extends StatelessWidget {
     final big = MediaQuery.textScalerOf(context).scale(10) > 12.5;
     // A Mixed pick has no type colour: draw it mid-light so it reads against
     // the unlit figure on the dark canvas.
-    final mapPick = plan?.type == null ? SupremeColors.ink600 : _pickColour;
+    final mapPick = plan?.type == null ? Ledger.text3 : _pickColour;
     final fills = {for (final m in selected) m: mapPick};
     final resting = {
       for (final e in days.entries)
@@ -124,8 +124,8 @@ class PickerScreen extends StatelessWidget {
       fills: fills,
       resting: resting,
       noKit: noKit,
-      unlit: SupremeColors.bgStone,
-      outline: SupremeColors.ink600,
+      unlit: Ledger.card2,
+      outline: Ledger.text3,
       width: big ? 150 : 176,
       onTapMuscle: onToggleGroup == null
           ? null
@@ -141,7 +141,7 @@ class PickerScreen extends StatelessWidget {
     );
 
     return Scaffold(
-      backgroundColor: SupremeColors.bgPaper,
+      backgroundColor: Ledger.bg,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -332,8 +332,8 @@ class PickerScreen extends StatelessWidget {
               ),
               BigButton(
                 label: 'START',
-                colour: SupremeColors.ink900,
-                ink: SupremeColors.bgCard,
+                colour: Ledger.text,
+                ink: Ledger.card,
                 onTap: has ? onStart : null,
                 height: SupremeShapes.cta,
                 width: 100,
@@ -381,8 +381,8 @@ class PickerScreen extends StatelessWidget {
             const SizedBox(height: 14),
             const BigButton(
               label: 'PICK A MUSCLE',
-              colour: SupremeColors.ink900,
-              ink: SupremeColors.bgCard,
+              colour: Ledger.text,
+              ink: Ledger.card,
               onTap: null,
               radius: SupremeShapes.rPill,
             ),
@@ -429,8 +429,8 @@ class PickerScreen extends StatelessWidget {
     ];
     final start = BigButton(
       label: p.type == null ? 'START' : 'START ${p.type!.label.toUpperCase()}',
-      colour: SupremeColors.ink900,
-      ink: SupremeColors.bgCard,
+      colour: Ledger.text,
+      ink: Ledger.card,
       height: SupremeShapes.cta,
       radius: SupremeShapes.rPill,
       onTap: readOnly ? onStartHere : onStart,
@@ -472,7 +472,7 @@ class _InkNote extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     decoration: BoxDecoration(
-      color: SupremeColors.bgStone,
+      color: Ledger.card2,
       borderRadius: BorderRadius.circular(SupremeShapes.rSm),
     ),
     child: Text(text, style: LitType.body(13, Lit.ink, FontWeight.w600)),
@@ -511,7 +511,7 @@ class _GroupRow extends StatelessWidget {
         ? '${daysLabel(since).toUpperCase()} · RESTING'
         : daysLabel(since).toUpperCase();
     final fg = on ? onPick : (quiet ? Lit.inkQuiet : Lit.ink);
-    final border = on ? pickColour : SupremeColors.line200;
+    final border = on ? pickColour : Ledger.divider;
 
     final semantics = [
       group.label,
@@ -532,9 +532,7 @@ class _GroupRow extends StatelessWidget {
       excludeSemantics: true,
       onTap: noKit && !on ? null : onTap,
       child: Material(
-        color: on
-            ? pickColour
-            : (noKit ? SupremeColors.bgPaper : SupremeColors.bgCard),
+        color: on ? pickColour : (noKit ? Ledger.bg : Ledger.card),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(SupremeShapes.rSm),
           side: BorderSide(color: border, width: 1.5),

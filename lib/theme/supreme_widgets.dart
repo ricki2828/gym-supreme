@@ -3,18 +3,20 @@ import 'package:flutter/material.dart';
 import '../screens/view_models.dart';
 import 'supreme_theme.dart';
 
+import 'package:supreme_ui/supreme_ui.dart' show Ledger;
+
 /// A session type's accent: its data colour, so heroes, the picker and the
 /// chips agree. A mixed session is ink.
-Color supremeAccent(WorkoutType? type) => type?.colour ?? SupremeColors.ink900;
+Color supremeAccent(WorkoutType? type) => type?.colour ?? Ledger.text;
 
 /// The flat bordered card.
 BoxDecoration supremeCard({
   double radius = SupremeShapes.rMd,
-  Color color = SupremeColors.bgCard,
+  Color color = Ledger.card,
 }) => BoxDecoration(
   color: color,
   borderRadius: BorderRadius.circular(radius),
-  border: Border.all(color: SupremeColors.line200),
+  border: Border.all(color: Ledger.divider),
 );
 
 /// The one hero of a screen: a soft tint of the accent, a faint accent edge.
@@ -22,7 +24,7 @@ class SupremeHeroCard extends StatelessWidget {
   const SupremeHeroCard({
     super.key,
     required this.child,
-    this.accent = SupremeColors.gym,
+    this.accent = Ledger.accent,
     this.padding = const EdgeInsets.all(SupremeShapes.heroPad),
     this.margin = const EdgeInsets.only(bottom: SupremeShapes.cardGap),
   });
@@ -37,7 +39,7 @@ class SupremeHeroCard extends StatelessWidget {
     margin: margin,
     padding: padding,
     decoration: BoxDecoration(
-      color: SupremeColors.wash(accent),
+      color: Ledger.wash(accent),
       borderRadius: BorderRadius.circular(SupremeShapes.rLg),
       border: Border.all(color: accent.withValues(alpha: 0.18)),
     ),

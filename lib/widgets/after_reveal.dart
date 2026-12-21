@@ -5,8 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
-import '../screens/view_models.dart' show thousands;
-import '../theme/supreme_theme.dart';
+import '../screens/view_models.dart' show LoadUnit, setText, thousands;
 import 'lit_widgets.dart' show LitType;
 
 /// The after-workout animation. One [AfterReveal] per screen holds what has
@@ -341,6 +340,77 @@ class LightUp extends StatelessWidget {
   }
 }
 
+/// A new best's set text with its load climbing from the old best to the new
+/// one ("10 × 22.5 kg" up to "10 × 25 kg"), in half-kilo steps, starting with
+/// the NEW PB badge. It shows the old best through the delay, takes the final
+/// text's space from the first frame, reads as the final value to a screen
+/// reader, and is just the final text in History, after a tap or with reduce
+/// motion.
+class PbCountUp extends StatelessWidget {
+  const PbCountUp({
+    super.key,
+    required this.index,
+    required this.reps,
+    required this.fromG,
+    required this.toG,
+    required this.unit,
+    required this.style,
+  });
+  final int index;
+  final int reps;
+  final int fromG;
+  final int toG;
+  final LoadUnit unit;
+  final TextStyle style;
+
+  /// The load [t] (0..1) into the climb: the old best at 0, exactly the new
+  /// one at 1, half-kilo steps between, never past either end.
+  static int loadAt(int fromG, int toG, double t) {
+    if (t >= 1) return toG;
+    if (t <= 0) return fromG;
+    final raw = fromG + (toG - fromG) * Curves.easeOutCubic.transform(t);
+    final step = (raw / 500).round() * 500;
+    final lo = fromG < toG ? fromG : toG;
+    final hi = fromG < toG ? toG : fromG;
+    return step.clamp(lo, hi);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final end = setText(reps, toG, unit);
+    return Reveal(
+      id: 'pbwt$index',
+      delay: Duration(milliseconds: 700 + 60 * index),
+      duration: const Duration(milliseconds: 600),
+      seen: 24,
+      builder: (context, t) {
+        if (t >= 1) return Text(end, style: style);
+        return Semantics(
+          label: end,
+          excludeSemantics: true,
+          child: Stack(
+            children: [
+              Opacity(opacity: 0, child: Text(end, style: style)),
+              Positioned.fill(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    setText(reps, loadAt(fromG, toG, t), unit),
+                    key: const Key('after.pb_weight'),
+                    style: style,
+                    maxLines: 1,
+                    softWrap: false,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// A new best: one ring bursting from the card's right edge, with one tap of
 /// haptic as it starts.
 class BestRing extends StatelessWidget {
@@ -422,10 +492,7 @@ class NewPbBadge extends StatelessWidget {
                 color: Ledger.text,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Text(
-                'NEW PB',
-                style: LitType.cap(11, SupremeColors.glintLime),
-              ),
+              child: Text('NEW PB', style: LitType.cap(11, Ledger.glintLime)),
             ),
           ),
         ),
