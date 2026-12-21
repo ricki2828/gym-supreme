@@ -37,7 +37,7 @@ abstract final class BoundaryMorph {
     if (!ok) {
       r = null;
       for (final s in _live) {
-        if (s.name == name && s._rectNow != null) {
+        if (s.name == name && !s._handedOver && s._rectNow != null) {
           r = s._rectNow;
           s._handedOver = true; // its own detach must not re-arm it
         }
@@ -88,11 +88,17 @@ class _SourceState extends State<BoundaryMorphSource> {
 
   // A scroll moves the card's layer without repainting it, so look again once
   // the frame has laid out.
-  void _scrolled() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (!mounted) return;
+  void _scrolled() {
+    // Until it is measured again the old rect is not to be trusted: a fling
+    // can unmount the card before the frame finishes.
     final r = context.findRenderObject();
-    if (r is _RenderSource) r.refresh();
-  });
+    if (r is _RenderSource) r._last = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final r = context.findRenderObject();
+      if (r is _RenderSource) r.refresh();
+    });
+  }
 
   @override
   void dispose() {
@@ -267,6 +273,9 @@ class _RenderMorph extends RenderProxyBox {
   /// How far below its home the title may start (the gap above the hero).
   static const double maxDrop = 12;
 
+  /// How far above its home it may start.
+  static const double maxRise = 40;
+
   _RenderMorph(this._from, this._t);
   Rect _from;
   double _t;
@@ -305,9 +314,11 @@ class _RenderMorph extends RenderProxyBox {
     final scale = s0 + (1 - s0) * e;
     final dx = (_from.left - to.dx) * (1 - e);
     // Later siblings (the hero card below the title) paint over this box, so
-    // the flight may start at most a short step below home: from further down
-    // it would run behind them. A full cross-screen flight needs an overlay.
-    final dy = (_from.top - to.dy).clamp(-double.infinity, maxDrop) * (1 - e);
+    // the flight may start at most a short step below home; above, a short
+    // rise keeps it clear of bars and clips. A stale or scrolled source can
+    // therefore only ever give a small slide, never a wild one. A full
+    // cross-screen flight needs an overlay.
+    final dy = (_from.top - to.dy).clamp(-maxRise, maxDrop) * (1 - e);
     final m = Matrix4.translationValues(dx, dy, 0)
       ..scaleByDouble(scale, scale, 1, 1);
     layer = context.pushTransform(
