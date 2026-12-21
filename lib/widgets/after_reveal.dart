@@ -356,7 +356,12 @@ class BodyIgnition extends StatelessWidget {
   final Widget Function(List<String> order, double t) builder;
 
   @override
-  Widget build(BuildContext context) => Reveal(
+  Widget build(BuildContext context) => order.isEmpty
+      // A light session lights nothing: no clock for an unchanged picture.
+      ? builder(order, 1)
+      : _ignite();
+
+  Widget _ignite() => Reveal(
     id: 'muscles',
     delay: const Duration(milliseconds: 250),
     duration: BodyMap.igniteDuration(order.length),

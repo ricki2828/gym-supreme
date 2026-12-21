@@ -3353,12 +3353,15 @@ class _UpNextCardState extends State<_UpNextCard>
             ],
           ),
           const SizedBox(height: 2),
-          Text(
-            v.exerciseName.toUpperCase(),
-            key: const Key('rest.up_next_name'),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: _num(widget.small ? 26 : 32, ink),
+          BoundaryMorphSource(
+            name: v.exerciseName,
+            child: Text(
+              v.exerciseName.toUpperCase(),
+              key: const Key('rest.up_next_name'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: _num(widget.small ? 26 : 32, ink),
+            ),
           ),
           Text(
             widget.inPlan ? '${widget.next} · in your plan' : widget.next,

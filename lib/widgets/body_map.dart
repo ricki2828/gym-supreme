@@ -100,7 +100,7 @@ class BodyMap extends StatelessWidget {
       igniteT: igniteT,
     );
     Widget child = CustomPaint(size: Size(width, height), painter: painter);
-    if (igniteOrder != null && igniteT < 1) {
+    if (igniteOrder != null) {
       child = RepaintBoundary(child: child);
     }
     if (onTapMuscle != null) {

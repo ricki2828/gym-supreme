@@ -17,6 +17,17 @@ import 'package:supreme_ui/supreme_ui.dart';
 /// Stage 4 motion: rolling digits, count-up PB weight, the gliding tab pill,
 /// the weighted DONE press, the set ring and the scroll-linked title. Each one
 /// honours reduce motion and moves by transform/opacity/paint only.
+double _probeX = 0;
+
+/// Records the canvas x it is painted at, to see a paint-time flight.
+class _Probe extends CustomPainter {
+  const _Probe();
+  @override
+  void paint(Canvas canvas, Size size) => _probeX = canvas.getTransform()[12];
+  @override
+  bool shouldRepaint(_Probe old) => true;
+}
+
 void main() {
   Widget host(Widget child, {bool reduce = false}) => MaterialApp(
     home: MediaQuery(
@@ -716,6 +727,22 @@ void main() {
       expect(t.hasRunningAnimations, isFalse);
     });
 
+    testWidgets('a light session (no muscles) runs no clock', (t) async {
+      await t.pumpWidget(
+        host(
+          AfterReveal(
+            child: BodyIgnition(
+              order: const [],
+              builder: (o, tt) =>
+                  BodyMap(fills: const {}, igniteOrder: o, igniteT: tt),
+            ),
+          ),
+        ),
+      );
+      await t.pump();
+      expect(t.hasRunningAnimations, isFalse);
+    });
+
     testWidgets('a tap jumps to the final picture', (t) async {
       await t.pumpWidget(ignition());
       await t.pump();
@@ -780,6 +807,10 @@ void main() {
   group('Exercise boundary morph (U5, flagged)', () {
     setUp(BoundaryMorph.reset);
 
+    /// The flight is a paint transform: the child records where it is drawn.
+    bool flying(WidgetTester t) =>
+        _probeX < t.getTopLeft(find.byKey(const Key('title'))).dx - 40;
+
     Widget source() => host(
       const Align(
         alignment: Alignment.topLeft,
@@ -794,13 +825,15 @@ void main() {
         alignment: Alignment.bottomRight,
         child: BoundaryMorphTarget(
           name: name,
-          child: const SizedBox(key: Key('title'), width: 120, height: 40),
+          child: CustomPaint(
+            key: const Key('title'),
+            size: const Size(120, 40),
+            painter: const _Probe(),
+          ),
         ),
       ),
       reduce: reduce,
     );
-
-    Offset at(WidgetTester t) => t.getTopLeft(find.byKey(const Key('title')));
 
     test('ships on; one const to flip it off', () {
       expect(kExerciseBoundaryMorph, isTrue);
@@ -811,16 +844,78 @@ void main() {
       await t.pump();
       await t.pump(const Duration(seconds: 1));
       await t.pumpWidget(target());
-      // The frame it is measured in, then mid-flight.
+      // The very first frame already paints at the old place: no hidden frame.
+      expect(flying(t), isTrue, reason: 'frame one is at the old title');
+      expect(
+        find.ancestor(
+          of: find.byKey(const Key('title')),
+          matching: find.byType(Opacity),
+        ),
+        findsNothing,
+      );
       await t.pump();
       await t.pump(const Duration(milliseconds: 60));
-      final moving = at(t);
+      expect(flying(t), isTrue, reason: 'mid-flight');
       await t.pumpAndSettle();
-      final home = at(t);
-      expect(moving.dx, lessThan(home.dx), reason: 'starts left of home');
-      expect(moving.dy, lessThan(home.dy), reason: 'and above it');
+      expect(flying(t), isFalse);
       expect(t.hasRunningAnimations, isFalse);
       expect(t.takeException(), isNull);
+    });
+
+    testWidgets('leaving mid-flight disposes cleanly', (t) async {
+      await t.pumpWidget(source());
+      await t.pump();
+      await t.pumpWidget(target());
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 80));
+      await t.pumpWidget(host(const SizedBox()));
+      await t.pump(const Duration(seconds: 1));
+      expect(t.takeException(), isNull);
+      expect(t.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('a source that is still mounted hands over too', (t) async {
+      await t.pumpWidget(
+        host(
+          const Align(
+            alignment: Alignment.topLeft,
+            child: BoundaryMorphSource(
+              name: 'Squat',
+              child: SizedBox(width: 100, height: 30),
+            ),
+          ),
+        ),
+      );
+      await t.pump();
+      await t.pumpWidget(
+        host(
+          const Stack(
+            children: [
+              Align(
+                alignment: Alignment.topLeft,
+                child: BoundaryMorphSource(
+                  name: 'Squat',
+                  child: SizedBox(width: 100, height: 30),
+                ),
+              ),
+              Align(
+                alignment: Alignment.bottomRight,
+                child: BoundaryMorphTarget(
+                  name: 'Squat',
+                  child: CustomPaint(
+                    key: Key('title'),
+                    size: Size(120, 40),
+                    painter: _Probe(),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(flying(t), isTrue);
+      await t.pumpAndSettle();
+      expect(flying(t), isFalse);
     });
 
     testWidgets('reduce motion snaps: nothing animates', (t) async {
@@ -828,7 +923,13 @@ void main() {
       await t.pump();
       await t.pumpWidget(target(reduce: true));
       await t.pump();
+      expect(flying(t), isFalse);
       expect(t.hasRunningAnimations, isFalse);
+      // The snap used the handoff up: the next screen does not replay it.
+      await t.pumpWidget(host(const SizedBox()));
+      await t.pumpWidget(target());
+      await t.pump();
+      expect(flying(t), isFalse);
       expect(find.byKey(const Key('title')), findsOneWidget);
       expect(
         find.ancestor(
@@ -844,6 +945,7 @@ void main() {
       await t.pump();
       await t.pumpWidget(target(name: 'Deadlift'));
       await t.pump();
+      expect(flying(t), isFalse);
       expect(t.hasRunningAnimations, isFalse);
     });
 
@@ -854,6 +956,7 @@ void main() {
       await t.pump(const Duration(seconds: 5));
       await t.pumpWidget(target());
       await t.pump();
+      expect(flying(t), isFalse);
       expect(t.hasRunningAnimations, isFalse);
     });
   });

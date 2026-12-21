@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 
 /// U5 flag. Flip to false to ship without the exercise-boundary morph; no
@@ -18,23 +19,25 @@ abstract final class BoundaryMorph {
   static const Duration fresh = Duration(milliseconds: 1500);
   static const Duration duration = Duration(milliseconds: 270);
 
+  /// Sources still mounted: when the new screen builds before the old one is
+  /// torn down, their rect right now is the handoff.
+  static final Set<_RenderSource> _live = {};
+
   static void _record(String name, Rect rect, Duration stamp) {
     _name = name;
     _rect = rect;
     _stamp = stamp;
   }
 
-  /// Sources still mounted: when the new screen builds before the old one is
-  /// torn down, their last measured rect is the handoff.
-  static final Set<_SourceState> _live = {};
-
+  /// The handoff for [name], once; always clears the registry.
   static Rect? _take(String name, Duration now) {
     var r = _rect;
-    var ok = r != null && _name == name && now - _stamp <= fresh;
+    final age = now - _stamp;
+    var ok = r != null && _name == name && !age.isNegative && age <= fresh;
     if (!ok) {
       r = null;
       for (final s in _live) {
-        if (s.widget.name == name && s._last != null) r = s._last;
+        if (s.name == name) r = s._rectNow ?? r;
       }
       ok = r != null;
     }
@@ -53,66 +56,58 @@ abstract final class BoundaryMorph {
 
 Duration _now() => SchedulerBinding.instance.currentSystemFrameTimeStamp;
 
-/// Wraps the "what's next" title: remembers where it was drawn, and stamps the
-/// moment it leaves the tree.
-class BoundaryMorphSource extends StatefulWidget {
-  const BoundaryMorphSource({
-    super.key,
-    required this.name,
-    required this.child,
-  });
+/// Wraps the "what's next" title: remembers where it was last painted (so a
+/// scroll counts), and hands that rect over as it leaves the tree.
+class BoundaryMorphSource extends SingleChildRenderObjectWidget {
+  const BoundaryMorphSource({super.key, required this.name, super.child});
   final String name;
-  final Widget child;
 
   @override
-  State<BoundaryMorphSource> createState() => _SourceState();
+  RenderObject createRenderObject(BuildContext context) => _RenderSource(name);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderSource).name = name;
 }
 
-class _SourceState extends State<BoundaryMorphSource> {
+class _RenderSource extends RenderProxyBox {
+  _RenderSource(this.name);
+  String name;
   Rect? _last;
 
+  Rect? get _rectNow => _last;
+
   @override
-  void initState() {
-    super.initState();
-    BoundaryMorph._live.add(this);
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    if (kExerciseBoundaryMorph) BoundaryMorph._live.add(this);
   }
 
   @override
-  void dispose() {
+  void paint(PaintingContext context, Offset offset) {
+    if (kExerciseBoundaryMorph && hasSize) {
+      _last = localToGlobal(Offset.zero) & size;
+    }
+    super.paint(context, offset);
+  }
+
+  /// Runs as the element leaves the tree, before the next screen builds or
+  /// right after: either way the registry has it.
+  @override
+  void detach() {
     BoundaryMorph._live.remove(this);
-    super.dispose();
-  }
-
-  void _measure() {
-    if (!mounted) return;
-    final box = context.findRenderObject();
-    if (box is RenderBox && box.attached && box.hasSize) {
-      _last = box.localToGlobal(Offset.zero) & box.size;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (kExerciseBoundaryMorph) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-    }
-    return widget.child;
-  }
-
-  @override
-  void deactivate() {
     final r = _last;
     if (kExerciseBoundaryMorph && r != null) {
-      BoundaryMorph._record(widget.name, r, _now());
+      BoundaryMorph._record(name, r, _now());
     }
-    super.deactivate();
+    super.detach();
   }
 }
 
 /// Wraps the live hero exercise title. If the same exercise's "what's next"
 /// title was just on screen, the title flies from there: translate + scale
-/// only, 270 ms, no layout. Snaps (no motion) with reduce motion, the flag
-/// off, or no fresh source.
+/// applied at paint time only (no layout, no hidden first frame), 270 ms.
+/// Snaps (no motion) with reduce motion, the flag off, or no fresh source.
 class BoundaryMorphTarget extends StatefulWidget {
   const BoundaryMorphTarget({
     super.key,
@@ -128,74 +123,126 @@ class BoundaryMorphTarget extends StatefulWidget {
 
 class _TargetState extends State<BoundaryMorphTarget>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: BoundaryMorph.duration,
-  );
+  AnimationController? _c;
   Rect? _from;
-  Rect? _to;
   bool _checked = false;
-  bool _armed = false; // hidden for the one frame before it is measured
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_checked) return;
     _checked = true;
-    if (!kExerciseBoundaryMorph || MediaQuery.disableAnimationsOf(context)) {
-      return;
-    }
+    if (!kExerciseBoundaryMorph) return;
+    // Always consumed, so a snap never leaves a stale handoff behind.
     final from = BoundaryMorph._take(widget.name, _now());
-    if (from == null) return;
+    if (from == null || MediaQuery.disableAnimationsOf(context)) return;
     _from = from;
-    _armed = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+    final c = _c = AnimationController(
+      vsync: this,
+      duration: BoundaryMorph.duration,
+    );
+    c.addStatusListener((s) {
+      if (s == AnimationStatus.completed && mounted) {
+        setState(() => _from = null);
+      }
+    });
+    // Frame one paints at the old title's place (t = 0); motion starts after.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) c.forward();
+    });
   }
 
-  void _start() {
-    if (!mounted) return;
-    // Measured while still untransformed, so the flight never feeds back.
-    final box = context.findRenderObject();
-    if (box is RenderBox && box.hasSize) {
-      _to = box.localToGlobal(Offset.zero) & box.size;
+  @override
+  void didUpdateWidget(BoundaryMorphTarget old) {
+    super.didUpdateWidget(old);
+    // Another exercise (swap, undo) mid-flight: the old flight no longer fits.
+    if (old.name != widget.name && _from != null) {
+      _c?.stop();
+      _from = null;
     }
-    setState(() => _armed = false);
-    if (_to != null) _c.forward(from: 0);
   }
 
   @override
   void dispose() {
-    _c.dispose();
+    _c?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final from = _from;
-    if (from == null) return widget.child;
+    final from = _from, c = _c;
+    if (from == null || c == null) return widget.child;
     return AnimatedBuilder(
-      animation: _c,
+      animation: c,
       child: widget.child,
-      builder: (context, child) {
-        if (_armed) return Opacity(opacity: 0, child: child);
-        final to = _to;
-        if (to == null || !_c.isAnimating) return child!;
-        final e = Curves.easeOutCubic.transform(_c.value);
-        final scale0 = to.width == 0
-            ? 1.0
-            : (from.width / to.width).clamp(0.4, 1.0);
-        final scale = scale0 + (1 - scale0) * e;
-        final dx = (from.left - to.left) * (1 - e);
-        final dy = (from.top - to.top) * (1 - e);
-        return Transform.translate(
-          offset: Offset(dx, dy),
-          child: Transform.scale(
-            scale: scale,
-            alignment: Alignment.topLeft,
-            child: child,
-          ),
-        );
-      },
+      builder: (context, child) =>
+          _MorphPaint(from: from, t: c.value, child: child),
+    );
+  }
+}
+
+class _MorphPaint extends SingleChildRenderObjectWidget {
+  const _MorphPaint({required this.from, required this.t, super.child});
+  final Rect from;
+  final double t;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMorph(from, t);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderMorph)
+        ..from = from
+        ..t = t;
+}
+
+/// Paints its child shifted and scaled from [from] toward its own place.
+/// Layout and hit testing are the child's, untouched.
+class _RenderMorph extends RenderProxyBox {
+  _RenderMorph(this._from, this._t);
+  Rect _from;
+  double _t;
+
+  set from(Rect v) {
+    if (v == _from) return;
+    _from = v;
+    markNeedsPaint();
+  }
+
+  set t(double v) {
+    if (v == _t) return;
+    _t = v;
+    markNeedsPaint();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final child = this.child;
+    if (child == null) return;
+    if (_t >= 1 || !hasSize || size.isEmpty) {
+      layer = null;
+      context.paintChild(child, offset);
+      return;
+    }
+    // Where this box sits now (ancestors only: our own flight is applied
+    // below, so there is no feedback).
+    final to = localToGlobal(Offset.zero);
+    final e = Curves.easeOutCubic.transform(_t);
+    // Line heights follow font size, so the height ratio is the type ratio
+    // even when the destination is stretched wider than its text.
+    final s0 = (_from.height / size.height).clamp(0.4, 1.0).toDouble();
+    final scale = s0 + (1 - s0) * e;
+    final dx = (_from.left - to.dx) * (1 - e);
+    final dy = (_from.top - to.dy) * (1 - e);
+    final m = Matrix4.translationValues(dx, dy, 0)
+      ..scaleByDouble(scale, scale, 1, 1);
+    layer = context.pushTransform(
+      needsCompositing,
+      offset,
+      m,
+      (ctx, o) => ctx.paintChild(child, o),
+      oldLayer: layer as TransformLayer?,
     );
   }
 }
