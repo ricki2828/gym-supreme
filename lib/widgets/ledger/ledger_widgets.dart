@@ -157,13 +157,8 @@ class LedgerQuiet extends StatelessWidget {
 class LedgerDivider extends StatelessWidget {
   const LedgerDivider({super.key});
   @override
-  Widget build(BuildContext context) => Divider(
-    height: 1,
-    thickness: 1,
-    color: SupremeTheme.maybeOf(context) != null
-        ? Ledger.divider
-        : Ledger.divider,
-  );
+  Widget build(BuildContext context) =>
+      Divider(height: 1, thickness: 1, color: Ledger.divider);
 }
 
 /// Secondary button: `card2`, `text` label, 48 px minimum, 16 px radius. The
@@ -181,7 +176,7 @@ class LedgerButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: SupremeTheme.maybeOf(context) != null ? Ledger.card2 : Ledger.card2,
+    color: Ledger.card2,
     borderRadius: BorderRadius.circular(
       SupremeTheme.maybeOf(context) != null
           ? SupremeShapes.rPill

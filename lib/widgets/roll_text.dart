@@ -58,7 +58,12 @@ class _RollTextState extends State<RollText>
       return;
     }
     _drop();
-    _gone = _OldNumber(old.text, widget.style, Directionality.of(context));
+    _gone = _OldNumber(
+      old.text,
+      widget.style,
+      Directionality.of(context),
+      MediaQuery.textScalerOf(context),
+    );
     _dir = widget.direction ?? RollText.directionOf(old.text, widget.text);
     _c.forward(from: 0);
   }
@@ -114,10 +119,11 @@ class _RollTextState extends State<RollText>
 /// The outgoing number. Its [TextPainter] is built and laid out once, painted
 /// every frame of the roll, and released with [dispose].
 class _OldNumber extends CustomPainter {
-  _OldNumber(String text, TextStyle style, TextDirection dir)
+  _OldNumber(String text, TextStyle style, TextDirection dir, TextScaler scaler)
     : _tp = TextPainter(
         text: TextSpan(text: text, style: style),
         textDirection: dir,
+        textScaler: scaler,
       )..layout();
 
   final TextPainter _tp;

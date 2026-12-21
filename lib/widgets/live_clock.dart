@@ -31,7 +31,7 @@ class LiveClockScope extends InheritedWidget {
   final ValueListenable<LiveClock> clock;
 
   static ValueListenable<LiveClock>? maybeOf(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<LiveClockScope>()?.clock;
+      context.dependOnInheritedWidgetOfExactType<LiveClockScope>()?.clock;
 
   @override
   bool updateShouldNotify(LiveClockScope old) => !identical(old.clock, clock);

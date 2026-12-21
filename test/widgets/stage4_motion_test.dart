@@ -415,6 +415,101 @@ void main() {
     });
   });
 
+  group('review fixes', () {
+    testWidgets('PressWeight: disabled mid-press lets go of the weight', (
+      t,
+    ) async {
+      Widget w(bool on) => host(
+        Center(
+          child: PressWeight(
+            enabled: on,
+            child: const ColoredBox(
+              color: Colors.red,
+              child: SizedBox(width: 100, height: 60),
+            ),
+          ),
+        ),
+      );
+      await t.pumpWidget(w(true));
+      final g = await t.startGesture(t.getCenter(find.byType(PressWeight)));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 120));
+      expect(
+        t
+            .widget<Transform>(find.byKey(const Key('press.weight')))
+            .transform
+            .storage[0],
+        lessThan(1),
+      );
+      await t.pumpWidget(w(false));
+      await g.up();
+      await t.pump();
+      expect(
+        t
+            .widget<Transform>(find.byKey(const Key('press.weight')))
+            .transform
+            .storage[0],
+        1,
+      );
+    });
+
+    testWidgets('ScrollCompress: a list that shrinks puts the strip away', (
+      t,
+    ) async {
+      late StateSetter set;
+      var rows = 40;
+      await t.pumpWidget(
+        host(
+          StatefulBuilder(
+            builder: (context, s) {
+              set = s;
+              return ScrollCompress(
+                title: 'BENCH PRESS',
+                style: const TextStyle(fontSize: 24),
+                side: 20,
+                child: ListView(
+                  children: [
+                    for (var i = 0; i < rows; i++)
+                      SizedBox(height: 60, child: Text('row $i')),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      await t.drag(find.byType(ListView), const Offset(0, -500));
+      await t.pump();
+      expect(find.byKey(const Key('live.compress')), findsOneWidget);
+      set(() => rows = 3);
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('live.compress')), findsNothing);
+    });
+
+    testWidgets('ScrollCompress strip is out of the semantics tree', (t) async {
+      final h = t.ensureSemantics();
+      await t.pumpWidget(
+        host(
+          ScrollCompress(
+            title: 'BENCH PRESS',
+            style: const TextStyle(fontSize: 24),
+            side: 20,
+            child: ListView(
+              children: [
+                for (var i = 0; i < 40; i++)
+                  SizedBox(height: 60, child: Text('row $i')),
+              ],
+            ),
+          ),
+        ),
+      );
+      await t.drag(find.byType(ListView), const Offset(0, -500));
+      await t.pump();
+      expect(find.bySemanticsLabel('BENCH PRESS'), findsNothing);
+      h.dispose();
+    });
+  });
+
   group('ScrollCompress', () {
     test('progress: nothing before 70, whole by 130', () {
       expect(ScrollCompress.progress(0), 0);

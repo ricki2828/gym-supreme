@@ -36,8 +36,19 @@ class _PressWeightState extends State<PressWeight>
     value: 1,
   );
 
+  @override
+  void didUpdateWidget(PressWeight old) {
+    super.didUpdateWidget(old);
+    // Disabled mid-press: let go of the finger's weight.
+    if (!widget.enabled && _s.value != 1) _s.value = 1;
+  }
+
   void _to(double scale) {
-    if (!widget.enabled || MediaQuery.disableAnimationsOf(context)) return;
+    if (!widget.enabled || MediaQuery.disableAnimationsOf(context)) {
+      // A lift or cancel must still land at 1, never leave it sunk.
+      if (_s.value != 1) _s.value = 1;
+      return;
+    }
     _s.animateWith(SpringSimulation(tapSpring, _s.value, scale, _s.velocity));
   }
 

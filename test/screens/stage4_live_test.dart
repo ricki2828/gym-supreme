@@ -121,6 +121,42 @@ void main() {
     expect(find.byKey(const Key('live.set_ring')), findsNothing);
   });
 
+  testWidgets('the next set straight after (same tree, no rest) rings too', (
+    t,
+  ) async {
+    phone(t);
+    await t.pumpWidget(screen(liveView(setId: 's3')));
+    await t.pumpAndSettle();
+    await t.pumpWidget(screen(liveView(setId: 's4')));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const Key('live.set_ring')), findsOneWidget);
+    await t.pumpAndSettle();
+  });
+
+  testWidgets('all done: the summary time follows the scoped clock', (t) async {
+    phone(t);
+    final clock = ValueNotifier(const LiveClock(600, null));
+    addTearDown(clock.dispose);
+    await t.pumpWidget(
+      screen(
+        liveView(allDone: true, doneSets: 5),
+        wrap: (s) => LiveClockScope(clock: clock, child: s),
+      ),
+    );
+    expect(find.textContaining('10:00'), findsWidgets);
+    clock.value = const LiveClock(601, null);
+    await t.pump();
+    expect(find.textContaining('10:01'), findsWidgets);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('live.allDoneSummary')),
+        matching: find.text('10:01'),
+      ),
+      findsOneWidget,
+      reason: 'the summary card moves with the header clock',
+    );
+  });
+
   testWidgets('a first set (nothing ticked) has no ring', (t) async {
     phone(t);
     await t.pumpWidget(screen(liveView(setId: 's1', atExerciseEnd: true)));

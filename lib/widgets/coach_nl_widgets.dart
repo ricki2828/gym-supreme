@@ -711,7 +711,7 @@ class NlChecklistBody extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
               decoration: BoxDecoration(
-                color: Ledger.success.withValues(alpha: 0.14),
+                color: Ledger.card2,
                 borderRadius: BorderRadius.circular(SupremeShapes.rPill),
               ),
               child: Text(

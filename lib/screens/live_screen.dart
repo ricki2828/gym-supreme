@@ -695,6 +695,7 @@ class LiveScreen extends StatelessWidget {
               // The set strip runs across the screen (it used to be a column
               // on the right edge that collided with the content).
               _SetRail(
+                key: ValueKey(view.setId),
                 rail: view.rail,
                 accent: view.type?.colour ?? Ledger.text,
                 onTap: onOpenLog,
@@ -2454,6 +2455,7 @@ class _Pill extends StatelessWidget {
 /// workout type's colour (data), the rest are greyscale.
 class _SetRail extends StatefulWidget {
   const _SetRail({
+    super.key,
     required this.rail,
     required this.accent,
     this.onTap,
@@ -3459,13 +3461,18 @@ class _SummaryCard extends StatelessWidget {
   const _SummaryCard({required this.view});
   final LiveView view;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LiveClockBuilder(
+    fallback: LiveClock(view.elapsedS, view.restLeftS),
+    builder: (context, c) => _card(c.elapsedS),
+  );
+
+  Widget _card(int elapsedS) {
     final n = view.doneSets;
     final kg = view.volumeKg.round();
     final parts = [
       '$n ${n == 1 ? 'set' : 'sets'}',
       if (kg > 0) '${_thousands(kg)} kg',
-      clock(view.elapsedS),
+      clock(elapsedS),
     ];
     return SizedBox(
       key: const Key('live.allDoneSummary'),

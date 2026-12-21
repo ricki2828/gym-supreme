@@ -46,9 +46,9 @@ class _ScrollCompressState extends State<ScrollCompress> {
   /// The list's scroll offset, as the last notification said.
   final _offset = ValueNotifier<double>(0);
 
-  bool _onScroll(ScrollNotification n) {
-    if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
-      _offset.value = n.metrics.pixels;
+  bool _onMetrics(int depth, ScrollMetrics m) {
+    if (depth == 0 && m.axis == Axis.vertical) {
+      _offset.value = m.pixels;
     }
     return false;
   }
@@ -64,9 +64,14 @@ class _ScrollCompressState extends State<ScrollCompress> {
     final still = MediaQuery.disableAnimationsOf(context);
     return Stack(
       children: [
-        NotificationListener<ScrollNotification>(
-          onNotification: _onScroll,
-          child: widget.child,
+        // A list that gets shorter clamps its offset without a scroll
+        // notification: the metrics one is how the strip learns it is home.
+        NotificationListener<ScrollMetricsNotification>(
+          onNotification: (n) => _onMetrics(n.depth, n.metrics),
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (n) => _onMetrics(n.depth, n.metrics),
+            child: widget.child,
+          ),
         ),
         Positioned(
           top: 0,
@@ -79,30 +84,35 @@ class _ScrollCompressState extends State<ScrollCompress> {
               var t = ScrollCompress.progress(_offset.value);
               if (still) t = t >= 1 ? 1 : 0;
               if (t == 0) return const SizedBox.shrink();
-              return IgnorePointer(
-                child: RepaintBoundary(
-                  child: Opacity(
-                    opacity: t,
-                    child: Transform.translate(
-                      key: const Key('live.compress'),
-                      offset: Offset(0, -10 * (1 - t)),
-                      child: Container(
-                        decoration: const BoxDecoration(
-                          color: Ledger.bg,
-                          border: Border(
-                            bottom: BorderSide(color: Ledger.divider),
+              // The real title stays in the list for a screen reader.
+              return ExcludeSemantics(
+                child: IgnorePointer(
+                  child: RepaintBoundary(
+                    child: Opacity(
+                      opacity: t,
+                      child: Transform.translate(
+                        key: const Key('live.compress'),
+                        offset: Offset(0, -10 * (1 - t)),
+                        child: Container(
+                          decoration: const BoxDecoration(
+                            color: Ledger.bg,
+                            border: Border(
+                              bottom: BorderSide(color: Ledger.divider),
+                            ),
                           ),
-                        ),
-                        padding: EdgeInsets.symmetric(horizontal: widget.side),
-                        alignment: Alignment.centerLeft,
-                        child: Transform.scale(
-                          scale: 0.85 + 0.15 * t,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: widget.side,
+                          ),
                           alignment: Alignment.centerLeft,
-                          child: Text(
-                            widget.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: widget.style,
+                          child: Transform.scale(
+                            scale: 0.85 + 0.15 * t,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              widget.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: widget.style,
+                            ),
                           ),
                         ),
                       ),

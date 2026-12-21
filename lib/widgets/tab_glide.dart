@@ -63,42 +63,49 @@ class _GlideNavBarState extends State<GlideNavBar>
         const Positioned.fill(child: ColoredBox(color: Ledger.card)),
         // The pill, behind the bar. Its own layer: it moves, the bar does not.
         Positioned.fill(
-          child: IgnorePointer(
-            child: LayoutBuilder(
-              builder: (context, box) {
-                final slot = box.maxWidth / n;
-                return RepaintBoundary(
-                  child: AnimatedBuilder(
-                    animation: _at,
-                    builder: (context, _) => Align(
-                      alignment: Alignment.topLeft,
-                      child: Transform.translate(
-                        offset: Offset(
-                          _at.value * slot + GlideNavBar.pillInset,
-                          (GlideNavBar.barHeight - GlideNavBar.pillHeight) / 2,
-                        ),
-                        child: Container(
-                          key: const Key('tabs.pill'),
-                          width: slot - 2 * GlideNavBar.pillInset,
-                          height: GlideNavBar.pillHeight,
-                          decoration: BoxDecoration(
-                            color: Ledger.card2,
-                            borderRadius: BorderRadius.circular(
-                              LedgerRadius.button,
+          // The same horizontal insets as the bar's own SafeArea (cutouts).
+          child: SafeArea(
+            top: false,
+            bottom: false,
+            child: IgnorePointer(
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final slot = box.maxWidth / n;
+                  return RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: _at,
+                      builder: (context, _) => Align(
+                        alignment: Alignment.topLeft,
+                        child: Transform.translate(
+                          offset: Offset(
+                            _at.value * slot + GlideNavBar.pillInset,
+                            (GlideNavBar.barHeight - GlideNavBar.pillHeight) /
+                                2,
+                          ),
+                          child: Container(
+                            key: const Key('tabs.pill'),
+                            width: slot - 2 * GlideNavBar.pillInset,
+                            height: GlideNavBar.pillHeight,
+                            decoration: BoxDecoration(
+                              color: Ledger.card2,
+                              borderRadius: BorderRadius.circular(
+                                LedgerRadius.button,
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
         ),
         NavigationBar(
           height: GlideNavBar.barHeight,
           backgroundColor: Colors.transparent,
+          indicatorColor: Colors.transparent,
           selectedIndex: widget.selectedIndex,
           onDestinationSelected: widget.onSelected,
           destinations: widget.destinations,
@@ -148,9 +155,11 @@ class _TabFadeInState extends State<TabFadeIn>
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) => FadeTransition(
-    opacity: CurvedAnimation(parent: _c, curve: LedgerMotion.curve),
-    child: widget.child,
+  late final Animation<double> _opacity = _c.drive(
+    CurveTween(curve: LedgerMotion.curve),
   );
+
+  @override
+  Widget build(BuildContext context) =>
+      FadeTransition(opacity: _opacity, child: widget.child);
 }

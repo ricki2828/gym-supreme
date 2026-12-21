@@ -378,6 +378,12 @@ class PbCountUp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final end = setText(reps, toG, unit);
+    // The widest it gets on the way: a whole-kilo best climbs through x.5.
+    final widest = [
+      end,
+      setText(reps, toG - 500, unit),
+      setText(reps, fromG, unit),
+    ].reduce((a, b) => b.length > a.length ? b : a);
     return Reveal(
       id: 'pbwt$index',
       delay: Duration(milliseconds: 700 + 60 * index),
@@ -391,6 +397,8 @@ class PbCountUp extends StatelessWidget {
           child: Stack(
             children: [
               Opacity(opacity: 0, child: Text(end, style: style)),
+              if (widest != end)
+                Opacity(opacity: 0, child: Text(widest, style: style)),
               Positioned.fill(
                 child: Align(
                   alignment: Alignment.centerLeft,
