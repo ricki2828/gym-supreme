@@ -15,6 +15,8 @@ class ScrollCompress extends StatefulWidget {
     required this.style,
     required this.side,
     required this.child,
+    this.start = from,
+    this.end = to,
   });
 
   /// The title shown in the strip once the big one has scrolled away.
@@ -30,13 +32,22 @@ class ScrollCompress extends StatefulWidget {
   /// The strip's height.
   static const double height = 40;
 
-  /// Scroll offsets between which the strip comes in.
+  /// Scroll offsets between which the strip comes in, by default: for a list
+  /// whose big title sits near the top. A list with more above its title
+  /// passes its own [start] and [end].
   static const double from = 70;
   static const double to = 130;
 
+  /// The offsets this strip comes in between.
+  final double start;
+  final double end;
+
   /// How far in the strip is at scroll [offset]: 0 before [from], 1 from [to].
-  static double progress(double offset) =>
-      ((offset - from) / (to - from)).clamp(0.0, 1.0);
+  static double progress(
+    double offset, {
+    double from = ScrollCompress.from,
+    double to = ScrollCompress.to,
+  }) => ((offset - from) / (to - from)).clamp(0.0, 1.0);
 
   @override
   State<ScrollCompress> createState() => _ScrollCompressState();
@@ -81,7 +92,11 @@ class _ScrollCompressState extends State<ScrollCompress> {
           child: AnimatedBuilder(
             animation: _offset,
             builder: (context, _) {
-              var t = ScrollCompress.progress(_offset.value);
+              var t = ScrollCompress.progress(
+                _offset.value,
+                from: widget.start,
+                to: widget.end,
+              );
               if (still) t = t >= 1 ? 1 : 0;
               if (t == 0) return const SizedBox.shrink();
               // The real title stays in the list for a screen reader.

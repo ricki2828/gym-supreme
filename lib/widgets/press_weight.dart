@@ -40,7 +40,7 @@ class _PressWeightState extends State<PressWeight>
   void didUpdateWidget(PressWeight old) {
     super.didUpdateWidget(old);
     // Disabled mid-press: let go of the finger's weight.
-    if (!widget.enabled && _s.value != 1) _s.value = 1;
+    if (!widget.enabled && (_s.isAnimating || _s.value != 1)) _s.value = 1;
   }
 
   void _to(double scale) {

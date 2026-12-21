@@ -682,6 +682,10 @@ class LiveScreen extends StatelessWidget {
           title: view.exerciseName.toUpperCase(),
           style: _num(24, ink),
           side: side,
+          // The big title sits below the header and the set strip here, so
+          // the strip waits until it has actually left the top.
+          start: 130,
+          end: 190,
           child: ListView(
             padding: EdgeInsets.fromLTRB(side, 16, side, 24),
             children: [

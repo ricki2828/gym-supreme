@@ -7,6 +7,7 @@ import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/widgets/live_clock.dart';
 import 'package:gym_supreme/widgets/roll_text.dart';
+import 'package:gym_supreme/widgets/scroll_compress.dart';
 import 'package:gym_supreme/widgets/set_ring.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
@@ -180,6 +181,49 @@ void main() {
       find.descendant(of: strip, matching: find.text('DUMBBELL BENCH PRESS')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('the strip is only whole once the big title has left', (t) async {
+    t.view.physicalSize = const Size(720, 900);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(screen(liveView()));
+    final big = find.byWidgetPredicate(
+      (w) =>
+          w is Text &&
+          w.data == 'DUMBBELL BENCH PRESS' &&
+          (w.style?.fontSize ?? 0) > 30,
+    );
+    final top = t.getTopLeft(big).dy;
+    final bottom = t.getBottomLeft(big).dy;
+    final strip = find.byKey(const Key('live.compress'));
+    // Walk the list up; the moment the strip is whole, the title is clear.
+    for (var i = 0; i < 40; i++) {
+      await t.drag(find.byType(ListView).first, const Offset(0, -8));
+      await t.pump();
+      if (strip.evaluate().isEmpty) {
+        if (big.evaluate().isEmpty) continue;
+        expect(
+          t.getBottomLeft(big).dy,
+          greaterThan(ScrollCompress.height - 1),
+          reason: 'no strip while the big title is still under its place',
+        );
+        continue;
+      }
+      final o = t.widget<Opacity>(
+        find.ancestor(of: strip, matching: find.byType(Opacity)).first,
+      );
+      if (o.opacity == 1) {
+        if (big.evaluate().isEmpty) return; // long gone
+        expect(
+          t.getBottomLeft(big).dy,
+          lessThanOrEqualTo(ScrollCompress.height),
+          reason: 'whole strip while the title ($top..$bottom) still shows',
+        );
+        return;
+      }
+    }
+    fail('the strip never became whole');
   });
 
   test('D2: the pink accent is never small text on white', () {
