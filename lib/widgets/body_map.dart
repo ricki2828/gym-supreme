@@ -252,9 +252,18 @@ class _BodyPainter extends CustomPainter {
     this.ledger = false,
     this.igniteOrder,
     this.igniteT = 1,
-  }) : _rank = {
-         for (final (i, id) in (igniteOrder ?? const <String>[]).indexed) id: i,
-       };
+  }) : _rank = _rankOf(igniteOrder);
+
+  /// Each muscle's place, first mention wins, so ranks run 0..n-1 even if a
+  /// caller repeats an id.
+  static Map<String, int> _rankOf(List<String>? order) {
+    final out = <String, int>{};
+    for (final id in order ?? const <String>[]) {
+      out.putIfAbsent(id, () => out.length);
+    }
+    return out;
+  }
+
   final List<String>? igniteOrder;
   final double igniteT;
   final Map<String, int> _rank;

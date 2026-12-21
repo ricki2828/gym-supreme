@@ -918,6 +918,44 @@ void main() {
       expect(flying(t), isFalse);
     });
 
+    testWidgets('a handoff is used once, even from a live source', (t) async {
+      Widget both({required bool target1, required bool target2}) => host(
+        Stack(
+          children: [
+            if (target1 || target2)
+              const Align(
+                alignment: Alignment.topLeft,
+                child: BoundaryMorphSource(
+                  name: 'Squat',
+                  child: SizedBox(width: 100, height: 30),
+                ),
+              ),
+            if (target1)
+              Align(
+                alignment: Alignment.bottomRight,
+                child: BoundaryMorphTarget(
+                  name: 'Squat',
+                  child: CustomPaint(
+                    key: const Key('title'),
+                    size: const Size(120, 40),
+                    painter: const _Probe(),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+      await t.pumpWidget(both(target1: false, target2: true));
+      await t.pump();
+      await t.pumpWidget(both(target1: true, target2: true));
+      await t.pumpAndSettle();
+      // Source leaves, a second target for the same exercise arrives.
+      await t.pumpWidget(host(const SizedBox()));
+      await t.pumpWidget(target());
+      await t.pump();
+      expect(flying(t), isFalse);
+    });
+
     testWidgets('reduce motion snaps: nothing animates', (t) async {
       await t.pumpWidget(source());
       await t.pump();

@@ -37,7 +37,10 @@ abstract final class BoundaryMorph {
     if (!ok) {
       r = null;
       for (final s in _live) {
-        if (s.name == name) r = s._rectNow ?? r;
+        if (s.name == name && s._rectNow != null) {
+          r = s._rectNow;
+          s._handedOver = true; // its own detach must not re-arm it
+        }
       }
       ok = r != null;
     }
@@ -56,26 +59,85 @@ abstract final class BoundaryMorph {
 
 Duration _now() => SchedulerBinding.instance.currentSystemFrameTimeStamp;
 
-/// Wraps the "what's next" title: remembers where it was last painted (so a
-/// scroll counts), and hands that rect over as it leaves the tree.
-class BoundaryMorphSource extends SingleChildRenderObjectWidget {
-  const BoundaryMorphSource({super.key, required this.name, super.child});
+/// Wraps the "what's next" title: remembers where it was last painted or
+/// scrolled to, and hands that rect over as it leaves the tree.
+class BoundaryMorphSource extends StatefulWidget {
+  const BoundaryMorphSource({
+    super.key,
+    required this.name,
+    required this.child,
+  });
+  final String name;
+  final Widget child;
+
+  @override
+  State<BoundaryMorphSource> createState() => _SourceState();
+}
+
+class _SourceState extends State<BoundaryMorphSource> {
+  ScrollPosition? _position;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final p = Scrollable.maybeOf(context)?.position;
+    if (p == _position) return;
+    _position?.removeListener(_scrolled);
+    _position = p?..addListener(_scrolled);
+  }
+
+  // A scroll moves the card's layer without repainting it, so look again once
+  // the frame has laid out.
+  void _scrolled() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) return;
+    final r = context.findRenderObject();
+    if (r is _RenderSource) r.refresh();
+  });
+
+  @override
+  void dispose() {
+    _position?.removeListener(_scrolled);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _SourceRender(name: widget.name, child: widget.child);
+}
+
+class _SourceRender extends SingleChildRenderObjectWidget {
+  const _SourceRender({required this.name, super.child});
   final String name;
 
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderSource(name);
 
   @override
-  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
-      (renderObject as _RenderSource).name = name;
+  void updateRenderObject(BuildContext context, RenderObject renderObject) {
+    final r = renderObject as _RenderSource;
+    if (r.name != name) {
+      // Another exercise: the old rect, and any handoff, are not its.
+      r._last = null;
+      r._handedOver = false;
+    }
+    r.name = name;
+  }
 }
 
 class _RenderSource extends RenderProxyBox {
   _RenderSource(this.name);
   String name;
   Rect? _last;
+  bool _handedOver = false;
 
   Rect? get _rectNow => _last;
+
+  /// Re-measure where it is now (after a scroll).
+  void refresh() {
+    if (kExerciseBoundaryMorph && attached && hasSize) {
+      _last = localToGlobal(Offset.zero) & size;
+    }
+  }
 
   @override
   void attach(PipelineOwner owner) {
@@ -97,7 +159,7 @@ class _RenderSource extends RenderProxyBox {
   void detach() {
     BoundaryMorph._live.remove(this);
     final r = _last;
-    if (kExerciseBoundaryMorph && r != null) {
+    if (kExerciseBoundaryMorph && r != null && !_handedOver) {
       BoundaryMorph._record(name, r, _now());
     }
     super.detach();
@@ -148,7 +210,7 @@ class _TargetState extends State<BoundaryMorphTarget>
     });
     // Frame one paints at the old title's place (t = 0); motion starts after.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) c.forward();
+      if (mounted && _from != null) c.forward();
     });
   }
 
@@ -219,7 +281,10 @@ class _RenderMorph extends RenderProxyBox {
   @override
   void paint(PaintingContext context, Offset offset) {
     final child = this.child;
-    if (child == null) return;
+    if (child == null) {
+      layer = null;
+      return;
+    }
     if (_t >= 1 || !hasSize || size.isEmpty) {
       layer = null;
       context.paintChild(child, offset);
