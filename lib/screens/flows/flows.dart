@@ -3204,6 +3204,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
                   onSkipSet: () => c.skipSet(setId: v.setId),
                   onRestDelta: c.restDelta,
                   onRestPlanDelta: c.restPlanDelta,
+                  onRestPlanSet: c.restPlanSet,
                   onSkipRest: c.skipRest,
                   onReorder: c.reorderQueue,
                   onDoLater: c.doLater,
