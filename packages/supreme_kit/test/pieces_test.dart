@@ -270,6 +270,46 @@ void main() {
     });
   });
 
+  group('SetPip slim', () {
+    Widget pip(SetPipState state, {bool still = false}) => host(
+      Align(
+        alignment: Alignment.topLeft,
+        child: SetPip(number: 3, state: state, slim: true, look: gymLook),
+      ),
+      still: still,
+    );
+    double lap(WidgetTester tester) => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((p) => p.painter)
+        .whereType<SlimPipPainter>()
+        .single
+        .lap;
+
+    testWidgets('10 high in every state, one lap when logged', (tester) async {
+      for (final state in SetPipState.values) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(pip(state));
+        expect(tester.getSize(find.byType(SetPip)).height, SetPip.slimHeight);
+        expect(lap(tester), 1);
+        idle(tester);
+      }
+      await tester.pumpWidget(pip(SetPipState.now));
+      await tester.pumpWidget(pip(SetPipState.logged));
+      expect(lap(tester), 0);
+      await tester.pump(ms * 310);
+      expect(lap(tester), closeTo(0.5, 0.01));
+      await tester.pumpAndSettle();
+      expect(lap(tester), 1);
+    });
+
+    testWidgets('reduced motion: settled', (tester) async {
+      await tester.pumpWidget(pip(SetPipState.now, still: true));
+      await tester.pumpWidget(pip(SetPipState.logged, still: true));
+      expect(lap(tester), 1);
+      idle(tester);
+    });
+  });
+
   group('RestClock', () {
     Widget clock(int seconds, {bool over = false, bool still = false}) => host(
       RestClock(
@@ -612,19 +652,23 @@ void main() {
   });
 
   group('BestMoment', () {
-    Widget best({bool still = false, String was = 'was 22 kg x 10 on 8 Dec'}) =>
-        host(
-          BestMoment(
-            title: 'NEW BEST',
-            subject: 'DUMBBELL BENCH PRESS',
-            previous: '22',
-            value: '24',
-            rest: const ['KG', 'x', '10'],
-            was: was,
-            look: gymLook,
-          ),
-          still: still,
-        );
+    Widget best({
+      bool still = false,
+      bool compact = false,
+      String was = 'was 22 kg x 10 on 8 Dec',
+    }) => host(
+      BestMoment(
+        compact: compact,
+        title: 'NEW BEST',
+        subject: 'DUMBBELL BENCH PRESS',
+        previous: '22',
+        value: '24',
+        rest: const ['KG', 'x', '10'],
+        was: was,
+        look: gymLook,
+      ),
+      still: still,
+    );
     double clock(WidgetTester tester) => tester
         .widgetList<CustomPaint>(find.byType(CustomPaint))
         .map((p) => p.painter)
@@ -678,6 +722,38 @@ void main() {
       expect(find.text('24'), findsOneWidget);
       expect(haptics, [SupremeHaptic.boundary]);
       idle(tester);
+    });
+
+    testWidgets('compact: about half the height, the same words and end', (
+      tester,
+    ) async {
+      final haptics = recordHaptics();
+      final card = find.descendant(
+        of: find.byType(BestMoment),
+        matching: find.byType(ClipRRect),
+      );
+      double tall() => tester
+          .getSize(
+            find.descendant(of: card, matching: find.byType(Column)).first,
+          )
+          .height;
+      await tester.pumpWidget(best(still: true));
+      final full = tall();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(best(compact: true));
+      expect(shown(tester), '22');
+      await tester.pumpAndSettle();
+      expect(tall(), lessThan(full * 0.6));
+      expect(clock(tester), 1600);
+      expect(haptics, hasLength(2));
+      for (final words in [
+        'NEW BEST',
+        'DUMBBELL BENCH PRESS',
+        '24',
+        'was 22 kg x 10 on 8 Dec',
+      ]) {
+        expect(find.text(words), findsOneWidget);
+      }
     });
 
     testWidgets('read as one sentence', (tester) async {

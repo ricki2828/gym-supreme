@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/view_models.dart';
@@ -370,7 +371,7 @@ class PlanList extends StatelessWidget {
                 enabled:
                     (onReorder != null || onMoveItem != null) &&
                     (canUp || canDown),
-                icon: Icon(Icons.more_vert, color: fg),
+                icon: LaneIcon(LaneIcons.more, color: fg),
                 onSelected: (d) => onMoveItem != null
                     ? onMoveItem!(p.exerciseId, d)
                     : onReorder!(i, i + d),

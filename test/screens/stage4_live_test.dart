@@ -9,7 +9,7 @@ import 'package:gym_supreme/widgets/live_clock.dart';
 import 'package:gym_supreme/widgets/roll_text.dart';
 import 'package:gym_supreme/widgets/scroll_compress.dart';
 import 'package:supreme_kit/supreme_kit.dart'
-    show LaneIcon, SetPip, SetPipState;
+    show LaneIcon, SetPip, SetPipState, SlimPipPainter;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../support/roll_finder.dart';
@@ -116,6 +116,10 @@ void main() {
       (w) => w is SetPip && w.state == SetPipState.logged,
     );
     if (pip.evaluate().isEmpty) return null;
+    if (t.widget<SetPip>(pip).slim) {
+      final bar = find.descendant(of: pip, matching: find.byType(CustomPaint));
+      return (t.widget<CustomPaint>(bar).painter! as SlimPipPainter).lap;
+    }
     return t
         .widget<LaneIcon>(
           find.descendant(of: pip, matching: find.byType(LaneIcon)),

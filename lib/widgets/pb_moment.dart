@@ -58,6 +58,7 @@ class PbMoment extends StatelessWidget {
         child: TickerMode(
           enabled: t > 0,
           child: BestMoment(
+            compact: true,
             title: 'NEW BEST',
             subject: pb.exercise.toUpperCase(),
             previous: previous,

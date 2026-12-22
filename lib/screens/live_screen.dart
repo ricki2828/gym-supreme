@@ -1144,6 +1144,7 @@ class LiveScreen extends StatelessWidget {
                       key: ValueKey(view.setId),
                       rail: view.rail,
                       freshKey: view.setId,
+                      slim: true,
                     ),
                     if (view.atExerciseEnd && onPickNext != null) ...[
                       const SizedBox(height: 12),
@@ -2443,6 +2444,7 @@ class _SetRail extends StatefulWidget {
     this.onTap,
     this.label = 'Session log',
     this.freshKey,
+    this.slim = false,
   });
   final String label;
   final List<SetTile> rail;
@@ -2453,6 +2455,9 @@ class _SetRail extends StatefulWidget {
   /// The set screen this rail belongs to: the pip just before the current one
   /// turns from its number to the check the first time the screen shows.
   final Object? freshKey;
+
+  /// Bars with no numbers, for the zones layout: its links stay on screen.
+  final bool slim;
 
   @override
   State<_SetRail> createState() => _SetRailState();
@@ -2485,7 +2490,7 @@ class _SetRailState extends State<_SetRail> {
     final logged = _logged;
     final tiles = ExcludeSemantics(
       child: SizedBox(
-        height: 48,
+        height: widget.slim ? SetPip.slimHeight : 48,
         child: Row(
           children: [
             for (var i = 0; i < rail.length; i++) ...[
@@ -2515,11 +2520,12 @@ class _SetRailState extends State<_SetRail> {
   Widget _pip(int i, bool logged) {
     final tile = rail[i];
     // The kit has no skipped set, and a long rail leaves no room for a check.
-    if (tile == SetTile.skipped || rail.length > 8) {
+    if (!widget.slim && (tile == SetTile.skipped || rail.length > 8)) {
       return _plain(i + 1, tile);
     }
     return SetPip(
       number: i + 1,
+      slim: widget.slim,
       look: gymKitLook,
       state: switch (tile) {
         SetTile.done when logged && _asLeft => SetPipState.now,

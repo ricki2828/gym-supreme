@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/widgets/lit_widgets.dart';
+import 'package:supreme_kit/supreme_kit.dart' show SetPip;
 
 import 'live_fixtures.dart';
 
@@ -105,6 +106,19 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('the set strip is a slim bar; the classic one is numbered', (
+    tester,
+  ) async {
+    screen(tester, 360, 800);
+    await tester.pumpWidget(host());
+    for (final e in find.byType(SetPip, skipOffstage: false).evaluate()) {
+      expect(e.size!.height, SetPip.slimHeight);
+    }
+    expect(find.byType(SetPip, skipOffstage: false), findsWidgets);
+    await tester.pumpWidget(host(zones: false));
+    expect(tester.getSize(find.byType(SetPip).first).height, greaterThan(40));
+  });
 
   testWidgets('no pinned Finish bar; Finish asks, from the menu', (
     tester,
