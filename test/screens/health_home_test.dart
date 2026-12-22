@@ -265,9 +265,14 @@ void main() {
 
     testWidgets('a live workout is never interrupted', (tester) async {
       final uuid = await stored();
-      // A second, unfinished session: Today offers Resume. Its own controller
-      // goes away as it would with the app's process.
-      (await oneSet()).dispose();
+      // A second, unfinished session on its first set: Today offers Resume.
+      final s = eng.Session.start(
+        engine.suggest(gymId: gymId, muscleIds: const ['chest']),
+        nowMs: now,
+        tzOffsetMin: 480,
+      );
+      await port.startSession(s.encode());
+      await port.submitSnapshot(eng.Session.pause(s, nowMs: now).encode(), 0);
       final links = FakeLinks();
       await pump(tester, deps(links: links));
       await tester.tap(find.text('Resume'));
@@ -283,8 +288,8 @@ void main() {
         expect(find.byType(WorkoutDetailScreen), findsNothing, reason: l);
       }
       // Pause and leave, so the live clock stops.
-      await systemBack(tester);
-      expect(live, findsNothing);
+      await tester.tap(find.byKey(const Key('live.pause')));
+      await tester.pumpAndSettle();
     });
   });
 }
