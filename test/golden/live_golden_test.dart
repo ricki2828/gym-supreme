@@ -92,17 +92,13 @@ void main() {
       ),
     ),
   );
-  testWidgets(
-    'rest',
-    (t) => shot(t, 'rest', liveView(doneSets: 2, restLeftS: 75)),
-  );
+  testWidgets('rest', (t) => shot(t, 'rest', liveView(restLeftS: 75)));
   testWidgets(
     'rest, last seconds, on a bar',
     (t) => shot(
       t,
       'rest_plates',
       liveView(
-        doneSets: 2,
         name: 'Barbell bench press',
         unit: LoadUnit.kg,
         loadG: 112500,
@@ -120,12 +116,7 @@ void main() {
     (t) => shot(
       t,
       'rest_pull',
-      liveView(
-        doneSets: 2,
-        restLeftS: 75,
-        type: WorkoutType.pull,
-        name: 'Lat pulldown',
-      ),
+      liveView(restLeftS: 75, type: WorkoutType.pull, name: 'Lat pulldown'),
     ),
   );
   // Mixed session (no type colour): the dark canvas with light ink.
@@ -173,7 +164,7 @@ void main() {
     (t) => shot(
       t,
       'rest_planner',
-      liveView(doneSets: 2, restLeftS: 75),
+      liveView(restLeftS: 75),
       planner: fakePlanner(),
     ),
   );
@@ -182,7 +173,7 @@ void main() {
     (t) => shot(
       t,
       'rest_planner_large_font',
-      liveView(doneSets: 2, restLeftS: 75),
+      liveView(restLeftS: 75),
       textScale: 1.3,
       planner: fakePlanner(),
     ),
