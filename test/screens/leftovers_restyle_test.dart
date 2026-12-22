@@ -5,6 +5,7 @@ import 'package:gym_supreme/screens/starting_weights_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/screens/workout_detail_screen.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
+import 'package:supreme_kit/supreme_kit.dart' show SetPip, SetPipState;
 
 import 'fixtures.dart';
 import 'summary_fixtures.dart';
@@ -47,6 +48,17 @@ void main() {
           .map((c) => c.decoration)
           .whereType<BoxDecoration>();
       expect(fills.first.color, WorkoutType.legs.colour);
+      // The strip says what the live screen's does: the current lift loudest.
+      final strip = t.widgetList<SetPip>(find.byType(SetPip)).toList();
+      expect(strip.map((p) => p.state), const [
+        SetPipState.done,
+        SetPipState.done,
+        SetPipState.now,
+        SetPipState.todo,
+        SetPipState.todo,
+        SetPipState.todo,
+      ]);
+      expect(strip.first.look!.accent, WorkoutType.legs.colour);
     },
   );
 
