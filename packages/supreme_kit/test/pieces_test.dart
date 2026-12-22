@@ -658,13 +658,13 @@ void main() {
       String was = 'was 22 kg x 10 on 8 Dec',
     }) => host(
       BestMoment(
-        compact: compact,
         title: 'NEW BEST',
         subject: 'DUMBBELL BENCH PRESS',
         previous: '22',
         value: '24',
         rest: const ['KG', 'x', '10'],
         was: was,
+        compact: compact,
         look: gymLook,
       ),
       still: still,
@@ -724,36 +724,32 @@ void main() {
       idle(tester);
     });
 
-    testWidgets('compact: about half the height, the same words and end', (
+    testWidgets('compact: every word, the same clock, under half as tall', (
       tester,
     ) async {
       final haptics = recordHaptics();
-      final card = find.descendant(
-        of: find.byType(BestMoment),
-        matching: find.byType(ClipRRect),
-      );
-      double tall() => tester
-          .getSize(
-            find.descendant(of: card, matching: find.byType(Column)).first,
-          )
-          .height;
-      await tester.pumpWidget(best(still: true));
-      final full = tall();
+      await tester.pumpWidget(best());
+      await tester.pumpAndSettle();
+      final tall = tester.getSize(find.byType(BestMoment)).height;
       await tester.pumpWidget(const SizedBox());
+      haptics.clear();
       await tester.pumpWidget(best(compact: true));
       expect(shown(tester), '22');
       await tester.pumpAndSettle();
-      expect(tall(), lessThan(full * 0.6));
       expect(clock(tester), 1600);
-      expect(haptics, hasLength(2));
-      for (final words in [
+      expect(haptics, [SupremeHaptic.boundary]);
+      for (final word in [
         'NEW BEST',
         'DUMBBELL BENCH PRESS',
         '24',
+        'KG',
         'was 22 kg x 10 on 8 Dec',
       ]) {
-        expect(find.text(words), findsOneWidget);
+        expect(find.text(word), findsOneWidget, reason: word);
       }
+      final height = tester.getSize(find.byType(BestMoment)).height;
+      expect(height, lessThan(tall / 2));
+      expect(height, lessThan(185));
     });
 
     testWidgets('read as one sentence', (tester) async {

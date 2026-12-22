@@ -16,9 +16,6 @@ import 'tokens.dart';
 /// five stripes under the lift, one lime line runs above them, and [previous]
 /// clicks over to [value]. [was] says the old best and stays.
 ///
-/// [compact] is about half as tall, for a best among other cards; the
-/// full card is for one with the screen to itself.
-///
 /// Show it only for a real best. It plays when first built and never again.
 class BestMoment extends StatelessWidget {
   const BestMoment({
@@ -52,6 +49,9 @@ class BestMoment extends StatelessWidget {
   /// "was 22 kg x 10 on 8 Dec".
   final String was;
   final LaneIconData icon;
+
+  /// About 170 high in place of 380, for a page that has more to show: icon,
+  /// [title] and [subject] on one line, a smaller figure. Same clock.
   final bool compact;
 
   /// Null: the host buzzes itself.
@@ -101,74 +101,87 @@ class BestMoment extends StatelessWidget {
     );
   }
 
-  Widget _card(KitLook look, Animation<double> ms) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      // The track's box ends [_foot] below the lift, so the stripes are placed
-      // from its foot, whatever the text above measures.
-      CustomPaint(
-        painter: BestTrackPainter(ms, look.zones, look.glint, under: _foot),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(18, compact ? 12 : 22, 18, _foot),
-          child: Column(
-            children: [
-              if (compact) ...[
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _medalIcon(look, ms, 26),
-                      const SizedBox(width: 8),
-                      _titleLine(look, ms, 26),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 4),
-                _line(subject, look.displayAt(18, look.inkMuted)),
-                const SizedBox(height: 8),
-                _lift(look, ms, 48),
-              ] else ...[
-                _medalIcon(look, ms, 64),
-                const SizedBox(height: 8),
-                _titleLine(look, ms, 40),
-                const SizedBox(height: 8),
-                _line(subject, look.displayAt(24, look.inkMuted)),
-                const SizedBox(height: 26),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 78),
-                  child: Center(heightFactor: 1, child: _lift(look, ms, 72)),
+  Widget _card(KitLook look, Animation<double> ms) {
+    final foot = compact ? 34.0 : BestTrackPainter.tallFoot;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // The track's box ends [foot] below the lift, so the stripes are
+        // placed from its foot, whatever the text above measures.
+        CustomPaint(
+          painter: BestTrackPainter(ms, look.zones, look.glint, foot: foot),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(18, compact ? 26 : 22, 18, foot),
+            child: Column(
+              children: compact ? _short(look, ms) : _tall(look, ms),
+            ),
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(18, 0, 18, compact ? 14 : 20),
+          child: AnimatedBuilder(
+            animation: ms,
+            child: Text(
+              was,
+              textAlign: TextAlign.center,
+              style: look.bodyAt(16, 22, color: look.inkMuted),
+            ),
+            builder: (context, child) => Opacity(
+              opacity: phase(ms.value, 120, 160, SupremeMotion.standard),
+              child: child,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _tall(KitLook look, Animation<double> ms) => [
+    _drawn(look, ms, 64),
+    const SizedBox(height: 8),
+    _slide(ms, _line(title, look.displayAt(40))),
+    const SizedBox(height: 8),
+    _line(subject, look.displayAt(24, look.inkMuted)),
+    const SizedBox(height: 26),
+    ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 78),
+      child: Center(heightFactor: 1, child: _lift(look, ms, 72)),
+    ),
+  ];
+
+  // Title and subject slide as one: apart, they would cross.
+  List<Widget> _short(KitLook look, Animation<double> ms) => [
+    FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _drawn(look, ms, 26),
+          const SizedBox(width: 8),
+          _slide(
+            ms,
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(title, style: look.displayAt(24), softWrap: false),
+                const SizedBox(width: 10),
+                Text(
+                  subject,
+                  style: look.displayAt(24, look.inkMuted),
+                  softWrap: false,
                 ),
               ],
-            ],
+            ),
           ),
-        ),
+        ],
       ),
-      Padding(
-        padding: EdgeInsets.fromLTRB(18, 0, 18, compact ? 10 : 20),
-        child: AnimatedBuilder(
-          animation: ms,
-          child: Text(
-            was,
-            textAlign: TextAlign.center,
-            style: compact
-                ? look.bodyAt(14, 18, color: look.inkMuted)
-                : look.bodyAt(16, 22, color: look.inkMuted),
-          ),
-          builder: (context, child) => Opacity(
-            opacity: phase(ms.value, 120, 160, SupremeMotion.standard),
-            child: child,
-          ),
-        ),
-      ),
-    ],
-  );
+    ),
+    const SizedBox(height: 4),
+    _lift(look, ms, 48),
+  ];
 
-  double get _foot =>
-      compact ? BestTrackPainter.compactFoot : BestTrackPainter.foot;
-
-  Widget _medalIcon(KitLook look, Animation<double> ms, double size) =>
+  Widget _drawn(KitLook look, Animation<double> ms, double size) =>
       AnimatedBuilder(
         animation: ms,
         builder: (context, _) {
@@ -184,21 +197,20 @@ class BestMoment extends StatelessWidget {
         },
       );
 
-  Widget _titleLine(KitLook look, Animation<double> ms, double size) =>
-      AnimatedBuilder(
-        animation: ms,
-        child: _line(title, look.displayAt(size)),
-        builder: (context, child) {
-          final t = phase(ms.value, _title, 400);
-          return Opacity(
-            opacity: t,
-            child: Transform.translate(
-              offset: Offset(36 * (1 - t), 0),
-              child: child,
-            ),
-          );
-        },
+  Widget _slide(Animation<double> ms, Widget child) => AnimatedBuilder(
+    animation: ms,
+    child: child,
+    builder: (context, child) {
+      final t = phase(ms.value, _title, 400);
+      return Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(36 * (1 - t), 0),
+          child: child,
+        ),
       );
+    },
+  );
 
   Widget _line(String text, TextStyle style) => FittedBox(
     fit: BoxFit.scaleDown,
@@ -221,7 +233,7 @@ class BestMoment extends StatelessWidget {
         ),
         for (final word in rest)
           Padding(
-            padding: EdgeInsets.only(left: size * 0.18),
+            padding: const EdgeInsets.only(left: compact ? 9 : 13),
             child: Text(word, style: look.displayAt(size), softWrap: false),
           ),
       ],
@@ -232,7 +244,7 @@ class BestMoment extends StatelessWidget {
 /// Five lanes in from the top right, along the top, down round the left edge
 /// and into the home straight. Lane 5 is outside.
 class BestTrackPainter extends CustomPainter {
-  BestTrackPainter(this.ms, this.zones, this.glint, {this.under = foot})
+  BestTrackPainter(this.ms, this.zones, this.glint, {this.foot = tallFoot})
     : super(repaint: ms);
 
   final Animation<double> ms;
@@ -240,9 +252,8 @@ class BestTrackPainter extends CustomPainter {
   final Color glint;
 
   /// Space under the lift: the stripes start [_first] into it.
-  final double under;
-  static const double foot = 50;
-  static const double compactFoot = 34;
+  final double foot;
+  static const double tallFoot = 50;
   static const double _first = 9;
   static const double _pitch = 4.4;
   static const double _stroke = 3;
@@ -259,7 +270,7 @@ class BestTrackPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final now = ms.value;
     final straight = size.width - 2 * _side;
-    final top = size.height - under + _first;
+    final top = size.height - foot + _first;
     if (straight <= 0) return;
     for (var i = 0; i < zones.length; i++) {
       final outside = zones.length - 1 - i;
@@ -307,7 +318,7 @@ class BestTrackPainter extends CustomPainter {
   @override
   bool shouldRepaint(BestTrackPainter old) =>
       old.ms != ms ||
+      old.foot != foot ||
       old.glint != glint ||
-      old.zones != zones ||
-      old.under != under;
+      old.zones != zones;
 }
