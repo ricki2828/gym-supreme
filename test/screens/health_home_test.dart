@@ -81,18 +81,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  LiveController controller() {
-    final c = LiveController(
-      store: store,
-      engine: engine,
-      port: port,
-      nowMs: () => now,
-      tzOffsetMin: 480,
-      tick: const Duration(days: 1),
-    );
-    addTearDown(c.dispose);
-    return c;
-  }
+  LiveController controller() => LiveController(
+    store: store,
+    engine: engine,
+    port: port,
+    nowMs: () => now,
+    tzOffsetMin: 480,
+    tick: const Duration(days: 1),
+  );
 
   Future<LiveController> oneSet() async {
     final c = controller();
@@ -110,7 +106,12 @@ void main() {
     return c;
   }
 
-  Future<String> stored() async => (await (await oneSet()).finish())!;
+  Future<String> stored() async {
+    final c = await oneSet();
+    final uuid = (await c.finish())!;
+    c.dispose();
+    return uuid;
+  }
 
   Text scoreText(WidgetTester t) => t.widget<Text>(find.byKey(score));
 
@@ -264,8 +265,9 @@ void main() {
 
     testWidgets('a live workout is never interrupted', (tester) async {
       final uuid = await stored();
-      // A second, unfinished session: Today offers Resume.
-      await oneSet();
+      // A second, unfinished session: Today offers Resume. Its own controller
+      // goes away as it would with the app's process.
+      (await oneSet()).dispose();
       final links = FakeLinks();
       await pump(tester, deps(links: links));
       await tester.tap(find.text('Resume'));
@@ -280,6 +282,9 @@ void main() {
         expect(live, findsOneWidget, reason: l);
         expect(find.byType(WorkoutDetailScreen), findsNothing, reason: l);
       }
+      // Pause and leave, so the live clock stops.
+      await tester.tap(find.byKey(const Key('live.pause')));
+      await tester.pumpAndSettle();
     });
   });
 }
