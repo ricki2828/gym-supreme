@@ -156,7 +156,7 @@ void main() {
     ),
   );
 
-  // The chalk burst half way through. It lives in the overlay, so the shot is
+  // DONE's lanes part way through. It lives in the overlay, so the shot is
   // of the whole app.
   testWidgets('ledger_live_zones done burst', (tester) async {
     ledgerPhone(tester);

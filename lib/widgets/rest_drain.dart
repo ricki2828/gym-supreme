@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 /// The pulse covers the leading edge in the rest's last seconds.
 const int restPulseS = 5;
 
-/// A slim bar of the rest still to run. It has no clock of its own: each time
+/// Two lanes of the rest still to run. It has no clock of its own: each time
 /// the view's [left] or [total] moves (once a second) it glides there, and in
-/// the last [restPulseS] seconds the leading edge glows once per step, so
-/// nothing loops. Reduce motion: it just steps.
+/// the last [restPulseS] seconds the lanes join at the leading edge once per
+/// step, so nothing loops. Reduce motion: it just steps.
 class RestDrain extends StatefulWidget {
   const RestDrain({
     super.key,
@@ -71,7 +71,7 @@ class _RestDrainState extends State<RestDrain>
         animation: _step,
         builder: (context, _) => CustomPaint(
           key: const Key('rest.drain'),
-          size: const Size(double.infinity, 5),
+          size: const Size(double.infinity, RestDrainPainter.height),
           painter: RestDrainPainter(
             fraction: still ? _share : _now,
             // Up fast, then fades over the rest of the second.
@@ -86,8 +86,8 @@ class _RestDrainState extends State<RestDrain>
   }
 }
 
-/// The draining rest bar's paint: [fraction] of the rest still to run, and
-/// [pulse] (0..1), the glow on the leading edge in the last seconds.
+/// The draining lanes' paint: [fraction] of the rest still to run, and
+/// [pulse] (0..1), the join at the leading edge in the last seconds.
 class RestDrainPainter extends CustomPainter {
   const RestDrainPainter({
     required this.fraction,
@@ -98,25 +98,25 @@ class RestDrainPainter extends CustomPainter {
   final double fraction, pulse;
   final Color ink;
 
+  static const double lane = 4;
+  static const double gap = 3;
+  static const double height = 2 * lane + gap;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final r = Radius.circular(size.height / 2);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Offset.zero & size, r),
-      Paint()..color = ink.withValues(alpha: 0.2),
-    );
+    void lanes(double width, Paint paint) {
+      canvas.drawRect(Rect.fromLTWH(0, 0, width, lane), paint);
+      canvas.drawRect(Rect.fromLTWH(0, lane + gap, width, lane), paint);
+    }
+
+    lanes(size.width, Paint()..color = ink.withValues(alpha: 0.16));
     if (fraction <= 0) return;
-    final w = max(size.height, size.width * fraction);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, w, size.height), r),
-      Paint()..color = ink,
-    );
+    final w = max(lane, size.width * fraction);
+    lanes(w, Paint()..color = ink);
     if (pulse <= 0) return;
-    final edge = Offset(w - size.height / 2, size.height / 2);
-    canvas.drawCircle(
-      edge,
-      size.height * (0.8 + pulse),
-      Paint()..color = ink.withValues(alpha: 0.45 * pulse),
+    canvas.drawRect(
+      Rect.fromLTRB(max(0, w - 3 * lane), lane, w, lane + gap),
+      Paint()..color = ink.withValues(alpha: pulse),
     );
   }
 

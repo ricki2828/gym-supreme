@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:supreme_kit/supreme_kit.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../widgets/boundary_morph.dart';
@@ -14,8 +14,8 @@ import '../widgets/roll_text.dart';
 import '../widgets/plate_sleeve.dart';
 import '../widgets/rest_drain.dart';
 import '../widgets/scroll_compress.dart';
-import '../widgets/set_ring.dart';
 import 'view_models.dart';
+import '../theme/kit_look.dart';
 import '../theme/supreme_theme.dart';
 
 /// Ledger text for the live screens (spec section 2): display numerals are
@@ -702,10 +702,9 @@ class LiveScreen extends StatelessWidget {
               _SetRail(
                 key: ValueKey(view.setId),
                 rail: view.rail,
-                accent: view.type?.colour ?? Ledger.text,
                 onTap: onOpenLog,
                 label: _logLabel(view),
-                ringKey: view.setId,
+                freshKey: view.setId,
               ),
               const SizedBox(height: 16),
               _TypeKicker(view.type),
@@ -940,7 +939,7 @@ class LiveScreen extends StatelessWidget {
           740 &&
       MediaQuery.textScalerOf(context).scale(10) <= 11.5;
 
-  /// DONE, then the chalk burst: the set is logged before anything is drawn.
+  /// DONE, then its two lanes and the check: the set is logged before anything is drawn.
   VoidCallback? _doneTap(BuildContext button) {
     final done = onDone;
     final loaded = view.unit == LoadUnit.kg || view.unit == LoadUnit.kgEach;
@@ -954,7 +953,7 @@ class LiveScreen extends StatelessWidget {
       // Measured before the log swaps the screen; shown once it is accepted.
       final burst = doneBurst(button);
       final FutureOr<void> logged = done();
-      HapticFeedback.mediumImpact();
+      SupremeHaptics.done();
       if (logged is Future<bool>) {
         logged.then((ok) {
           if (ok) burst?.call();
@@ -1141,7 +1140,11 @@ class LiveScreen extends StatelessWidget {
                         ],
                       ),
                     const SizedBox(height: 12),
-                    _SetSegments(rail: view.rail, ink: ink),
+                    _SetRail(
+                      key: ValueKey(view.setId),
+                      rail: view.rail,
+                      freshKey: view.setId,
+                    ),
                     if (view.atExerciseEnd && onPickNext != null) ...[
                       const SizedBox(height: 12),
                       _WhatsNext(view: view, ink: ink, onPick: onPickNext),
@@ -1497,38 +1500,6 @@ class _RestSheet extends StatelessWidget {
 }
 
 /// One segment per set: done filled, current thick outline, pending thin.
-class _SetSegments extends StatelessWidget {
-  const _SetSegments({required this.rail, required this.ink});
-  final List<SetTile> rail;
-  final Color ink;
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Row(
-      children: [
-        for (var i = 0; i < rail.length; i++) ...[
-          if (i > 0) const SizedBox(width: 6),
-          Expanded(
-            child: Container(
-              height: 10,
-              decoration: BoxDecoration(
-                color: rail[i] == SetTile.done ? ink : Colors.transparent,
-                border: Border.all(
-                  color:
-                      rail[i] == SetTile.pending || rail[i] == SetTile.skipped
-                      ? ink.withValues(alpha: 0.45)
-                      : ink,
-                  width: rail[i] == SetTile.current ? 3 : 2,
-                ),
-                borderRadius: BorderRadius.circular(5),
-              ),
-            ),
-          ),
-        ],
-      ],
-    ),
-  );
-}
-
 /// The pinned NEXT strip: the lift after this one, and the order sheet.
 class _NextStrip extends StatelessWidget {
   const _NextStrip({required this.view, this.onChangeOrder});
@@ -2464,28 +2435,25 @@ class _Pill extends StatelessWidget {
   }
 }
 
-/// The set strip across the screen (it was a column on the right edge, which
-/// collided with the content). One tile per set; the current one wears the
-/// workout type's colour (data), the rest are greyscale.
+/// The set strip across the screen: one pip per set. The set just logged is
+/// filled, its check with one lane lit; earlier ones carry a quiet check.
 class _SetRail extends StatefulWidget {
   const _SetRail({
     super.key,
     required this.rail,
-    required this.accent,
     this.onTap,
     this.label = 'Session log',
-    this.ringKey,
+    this.freshKey,
   });
   final String label;
   final List<SetTile> rail;
-  final Color accent;
 
-  /// F3: a tap on any tile opens the session log.
+  /// F3: a tap on any pip opens the session log.
   final VoidCallback? onTap;
 
-  /// The set screen this rail belongs to; the tile just before the current
-  /// one rings the first time the screen shows.
-  final Object? ringKey;
+  /// The set screen this rail belongs to: the pip just before the current one
+  /// turns from its number to the check the first time the screen shows.
+  final Object? freshKey;
 
   @override
   State<_SetRail> createState() => _SetRailState();
@@ -2493,28 +2461,37 @@ class _SetRail extends StatefulWidget {
 
 class _SetRailState extends State<_SetRail> {
   List<SetTile> get rail => widget.rail;
-  Color get accent => widget.accent;
 
-  /// The tile that has just been ticked off, or null.
-  late final int? _ring = _justTicked();
+  /// The first frame shows the set just logged as it was left (its number);
+  /// the next one has it logged.
+  late bool _asLeft = _logged != null && claimFreshSet(widget.freshKey);
 
-  int? _justTicked() {
-    final cur = rail.indexOf(SetTile.current);
-    if (cur < 1 || rail[cur - 1] != SetTile.done) return null;
-    return SetRing.claim(widget.ringKey) ? cur - 1 : null;
+  /// The pip of the set done just before the current one, or null.
+  int? get _logged {
+    final before = rail.indexOf(SetTile.current) - 1;
+    return before >= 0 && rail[before] == SetTile.done ? before : null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_asLeft) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _asLeft = false);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final logged = _logged;
     final tiles = ExcludeSemantics(
       child: SizedBox(
         height: 48,
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             for (var i = 0; i < rail.length; i++) ...[
               if (i > 0) const SizedBox(width: 6),
-              Expanded(child: _tile(i + 1, rail[i], ring: i == _ring)),
+              Expanded(child: _pip(i, i == logged)),
             ],
           ],
         ),
@@ -2536,15 +2513,34 @@ class _SetRailState extends State<_SetRail> {
     );
   }
 
-  Widget _tile(int number, SetTile t, {bool ring = false}) {
+  Widget _pip(int i, bool logged) {
+    final tile = rail[i];
+    // The kit has no skipped set, and a long rail leaves no room for a check.
+    if (tile == SetTile.skipped || rail.length > 8) {
+      return _plain(i + 1, tile);
+    }
+    return SetPip(
+      number: i + 1,
+      look: gymKitLook,
+      state: switch (tile) {
+        SetTile.done when logged && _asLeft => SetPipState.now,
+        SetTile.done when logged => SetPipState.logged,
+        SetTile.done => SetPipState.done,
+        SetTile.current => SetPipState.now,
+        SetTile.pending || SetTile.skipped => SetPipState.todo,
+      },
+    );
+  }
+
+  Widget _plain(int number, SetTile t) {
     final (Color fill, Color border, Color text) = switch (t) {
-      SetTile.done => (Ledger.card2, Ledger.card2, Ledger.text),
-      SetTile.current => (accent, accent, Ledger.labelOn(accent)),
-      SetTile.pending => (Colors.transparent, Ledger.text3, Ledger.text2),
+      SetTile.done => (Ledger.text, Ledger.text, Ledger.card),
+      SetTile.current => (Colors.transparent, Ledger.text, Ledger.text),
+      SetTile.pending => (Ledger.card2, Ledger.card2, Ledger.text2),
       SetTile.skipped => (Colors.transparent, Ledger.divider, Ledger.text3),
     };
-    final tile = Container(
-      height: 36,
+    return Container(
+      height: 44,
       decoration: BoxDecoration(
         color: fill,
         border: Border.all(color: border, width: 1.5),
@@ -2554,20 +2550,27 @@ class _SetRailState extends State<_SetRail> {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(
-          t == SetTile.skipped ? '–' : '$number',
+          t == SetTile.skipped ? '\u2013' : '$number',
           style: _body(14, text, FontWeight.w800),
         ),
       ),
     );
-    if (!ring) return tile;
-    return SetRing(
-      play: true,
-      colour: accent,
-      radius: SupremeShapes.rSm,
-      child: tile,
-    );
   }
 }
+
+/// One turn per set screen: true the first time [key] is seen, so coming back
+/// to the same screen (a resume, a rebuild) does not replay it.
+@visibleForTesting
+bool claimFreshSet(Object? key) {
+  if (key == null || key == _lastFreshSet) return false;
+  _lastFreshSet = key;
+  return true;
+}
+
+Object? _lastFreshSet;
+
+@visibleForTesting
+void resetFreshSet() => _lastFreshSet = null;
 
 /// What a screen reader says about the rest clock. The label only changes at
 /// a minute mark (over a minute left) or a 10 s mark, so the live region does
@@ -2672,8 +2675,8 @@ class _RestScreen extends StatelessWidget {
     onTap: onSkipRest,
   );
 
-  /// The rest clock with the draining bar in its descender space, so the bar
-  /// adds no height: SKIP REST and the rows below stay where they were. The
+  /// The rest clock with the draining lanes in its descender space, so they
+  /// add no height: SKIP REST and the rows below stay where they were. The
   /// digits roll one at a time; only this block rebuilds each second.
   Widget _restClock(
     double size, {
@@ -2684,8 +2687,8 @@ class _RestScreen extends StatelessWidget {
       final left = c.restLeftS ?? 0;
       return RepaintBoundary(
         child: Stack(
-          // Barlow's figures sit low in their line: the bar hangs 3 dp
-          // under it.
+          // The lanes sit in the space under the figures' baseline and hang
+          // 5 dp below the line.
           clipBehavior: Clip.none,
           children: [
             SizedBox(
@@ -2712,7 +2715,7 @@ class _RestScreen extends StatelessWidget {
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: -3,
+                bottom: -5,
                 child: RestDrain(left: left, total: total, ink: Ledger.text),
               ),
           ],

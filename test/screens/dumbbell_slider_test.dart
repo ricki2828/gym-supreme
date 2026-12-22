@@ -10,7 +10,7 @@ import 'package:gym_supreme/widgets/lit_widgets.dart';
 
 import 'live_fixtures.dart';
 
-/// The dumbbell weight slider beside - / +, and the DONE chalk burst.
+/// The dumbbell weight slider beside - / +, and DONE's lanes.
 void main() {
   final loads = <int>[];
   final picks = <int>[];
@@ -133,14 +133,23 @@ void main() {
     });
   }
 
-  test('the DONE tick is drawn in full by 45 % of the burst, never undone', () {
-    expect(DoneTick.drawn(0), 0);
-    expect(DoneTick.drawn(0.45), 1);
-    expect(DoneTick.drawn(1), 1);
+  test('DONE: the check is whole before the button goes, never undone', () {
+    expect(DoneLanes.drawn(0), 0);
+    expect(DoneLanes.drawn(1), 1);
+    expect(DoneLanes.opacity(0), 1);
+    expect(DoneLanes.opacity(1), 0);
+    for (final lane in [0, 1]) {
+      expect(DoneLanes.lap(0, lane), 0);
+      expect(DoneLanes.lap(1, lane), 1);
+    }
     var last = 0.0;
     for (var t = 0.0; t <= 1; t += 0.05) {
-      expect(DoneTick.drawn(t), greaterThanOrEqualTo(last));
-      last = DoneTick.drawn(t);
+      expect(DoneLanes.drawn(t), greaterThanOrEqualTo(last));
+      last = DoneLanes.drawn(t);
+      if (DoneLanes.opacity(t) < 1) {
+        expect(last, 1);
+        expect(DoneLanes.lap(t, 1), greaterThan(0.99));
+      }
     }
   });
 

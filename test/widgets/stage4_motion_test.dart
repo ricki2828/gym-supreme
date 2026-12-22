@@ -10,7 +10,6 @@ import 'package:gym_supreme/widgets/lit_widgets.dart';
 import 'package:gym_supreme/widgets/press_weight.dart';
 import 'package:gym_supreme/widgets/roll_text.dart';
 import 'package:gym_supreme/widgets/scroll_compress.dart';
-import 'package:gym_supreme/widgets/set_ring.dart';
 import 'package:gym_supreme/widgets/tab_glide.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
@@ -370,63 +369,6 @@ void main() {
       await t.pump(const Duration(milliseconds: 80));
       expect(scaleOf(t), 1);
       await g.up();
-    });
-  });
-
-  group('SetRing', () {
-    setUp(SetRing.reset);
-
-    test('claim is once per set screen', () {
-      expect(SetRing.claim('a'), isTrue);
-      expect(SetRing.claim('a'), isFalse);
-      expect(SetRing.claim('b'), isTrue);
-      expect(SetRing.claim(null), isFalse);
-    });
-
-    test('ring draws out and the tile swells then settles', () {
-      expect(SetRing.drawn(0), 0);
-      expect(SetRing.drawn(1), 1);
-      expect(SetRing.scaleAt(0), 1);
-      expect(SetRing.scaleAt(0.5), closeTo(1.06, 1e-9));
-      expect(SetRing.scaleAt(1), closeTo(1, 1e-9));
-    });
-
-    testWidgets('plays once and leaves the plain tile', (t) async {
-      await t.pumpWidget(
-        host(
-          const Center(
-            child: SetRing(
-              play: true,
-              colour: Colors.pink,
-              radius: 12,
-              child: SizedBox(width: 60, height: 36),
-            ),
-          ),
-        ),
-      );
-      await t.pump(const Duration(milliseconds: 100));
-      expect(find.byKey(const Key('live.set_ring')), findsOneWidget);
-      await t.pumpAndSettle();
-      expect(find.byKey(const Key('live.set_ring')), findsNothing);
-      expect(t.hasRunningAnimations, isFalse);
-    });
-
-    testWidgets('reduce motion: no ring', (t) async {
-      await t.pumpWidget(
-        host(
-          const Center(
-            child: SetRing(
-              play: true,
-              colour: Colors.pink,
-              radius: 12,
-              child: SizedBox(width: 60, height: 36),
-            ),
-          ),
-          reduce: true,
-        ),
-      );
-      await t.pump(const Duration(milliseconds: 100));
-      expect(find.byKey(const Key('live.set_ring')), findsNothing);
     });
   });
 
