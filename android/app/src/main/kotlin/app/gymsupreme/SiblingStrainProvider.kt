@@ -9,7 +9,6 @@ import android.os.Binder
 import android.os.Bundle
 import android.os.Process
 import app.gymsupreme.core.strain.SessionStrains
-import java.security.MessageDigest
 
 /**
  * Health Supreme calls this once it has scored a gym session from band heart rate:
@@ -39,7 +38,7 @@ class SiblingStrainProvider : ContentProvider() {
         // covers every package of the uid (a shared uid cannot hide one behind a named one).
         val named = callingPackage
         if (named != null && named !in packages) return reject("caller")
-        if (!SessionStrains.callerAllowed(packages) { pkg -> certDigests(pm, pkg) }) return reject("caller")
+        if (!SessionStrains.callerAllowed(packages) { pkg -> SigningCerts.digests(pm, pkg) }) return reject("caller")
         val map = HashMap<String, Any?>()
         try {
             if (extras != null) {
@@ -62,18 +61,6 @@ class SiblingStrainProvider : ContentProvider() {
     private fun reject(reason: String) = Bundle().apply {
         putBoolean("ok", false)
         putString("reason", reason)
-    }
-
-    @Suppress("DEPRECATION")
-    private fun certDigests(pm: PackageManager, pkg: String): Set<String>? = try {
-        pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES)
-            .signingInfo?.apkContentsSigners
-            ?.map { sig ->
-                MessageDigest.getInstance("SHA-256").digest(sig.toByteArray())
-                    .joinToString("") { "%02x".format(it) }
-            }?.toSet()
-    } catch (e: PackageManager.NameNotFoundException) {
-        null
     }
 
     // A call-only provider: no data is served.

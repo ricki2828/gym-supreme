@@ -1,7 +1,6 @@
 package app.gymsupreme
 
 import android.content.Context
-import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -63,7 +62,11 @@ object SiblingSignal {
     private fun deliver(context: Context, extras: Bundle): Outcome {
         if (installStamp(context) == null) return Outcome("not_installed", null)
         return try {
-            val reply = context.contentResolver.call(Uri.parse("content://$AUTHORITY"), METHOD, null, extras)
+            // UNSTABLE client: with a stable one Android kills this process (a live workout too)
+            // when Health dies during the call. No client: no such provider.
+            val client = context.contentResolver.acquireUnstableContentProviderClient(AUTHORITY)
+                ?: return Outcome("error", "no_provider")
+            val reply = client.use { it.call(METHOD, null, extras) }
             classify(reply != null, reply?.getBoolean("ok", false) ?: false, reply?.getString("reason"))
         } catch (_: IllegalArgumentException) {
             // Installed but no such provider: a Health Supreme build from before the sibling signal.

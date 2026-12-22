@@ -6,12 +6,15 @@ import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../../app/feature_flags.dart';
+import '../../app/health_brief.dart';
 import '../../app/health_sync.dart';
 import '../../app/health_weight.dart';
 import '../../app/nl_link.dart' show NlLinkApi;
 import '../../app/session_strain.dart';
 import '../../app/sibling_signal.dart';
 import '../../app/workout_port.dart';
+import '../../platform/deep_links.dart';
+import '../../platform/hs_brief.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/supreme_icon.dart';
 import '../../theme/supreme_theme.dart';
@@ -49,6 +52,7 @@ import '../view_models.dart';
 import '../voice_hold.dart';
 import '../weight_list_screen.dart';
 import '../workout_detail_screen.dart';
+import '../../widgets/health_row.dart';
 import '../../widgets/home_stats.dart';
 import '../../widgets/ledger/ledger_widgets.dart';
 import '../../widgets/lit_widgets.dart';
@@ -77,9 +81,28 @@ class GymDeps {
     this.nlClient,
     this.nlLink,
     this.strain,
+    this.healthBrief,
+    this.openHealth,
+    this.links,
   }) : nowMs = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch),
        tzOffsetMin =
            tzOffsetMin ?? (() => DateTime.now().timeZoneOffset.inMinutes);
+
+  /// Health Supreme's cached readiness brief (Today's Health row). Null:
+  /// no row.
+  final HsBriefReader? healthBrief;
+
+  /// Opens Health Supreme on a link. Null: nothing there is tappable.
+  final Future<void> Function(String? link)? openHealth;
+
+  /// `gymsupreme://` links that open a screen. Null: none arrive.
+  final LinkSource? links;
+
+  /// A tap on [uuid]'s strain.
+  VoidCallback? openStrain(String uuid) {
+    final open = openHealth;
+    return open == null ? null : () => unawaited(open(healthSessionLink(uuid)));
+  }
 
   final restStatsSide = RestStatsSide();
   final eng.GymApi engine;
@@ -316,6 +339,52 @@ class _GymRootState extends State<GymRoot> {
   // False until the first tab change: the opening tab does not fade in.
   bool _swapped = false;
 
+  HealthBrief? _health;
+
+  /// A live workout is on screen: links do nothing.
+  bool _live = false;
+
+  /// A link that arrived before the workout in progress was restored.
+  GymLink? _queuedLink;
+
+  void _onLink(String? raw) {
+    final link = parseGymLink(raw);
+    if (link == null || !mounted) return;
+    if (_recovering) {
+      _queuedLink = link;
+      return;
+    }
+    _openLink(link);
+  }
+
+  /// Only opens a screen. Never during a live workout or first-run setup, and
+  /// only workout pages opened this way (or from History) are ever closed.
+  void _openLink(GymLink link) {
+    if (_live || _gymId == null) return;
+    final nav = Navigator.of(context);
+    bool keep(Route<Object?> r) => r.settings.name != _workoutRoute;
+    switch (link) {
+      case GymTodayLink():
+        nav.popUntil(keep);
+        if (_tab != 0) _goTab(0);
+      case GymWorkoutLink(:final id):
+        if (widget.deps.store?.workout(id) == null) return;
+        nav.popUntil(keep);
+        nav
+            .push(
+              MaterialPageRoute<void>(
+                settings: const RouteSettings(name: _workoutRoute),
+                builder: (_) => WorkoutDetailFlow(
+                  deps: widget.deps,
+                  uuid: id,
+                  onChanged: _historyChanged,
+                ),
+              ),
+            )
+            .then((_) => _historyChanged());
+    }
+  }
+
   void _goTab(int i) => setState(() {
     _swapped = true;
     _tab = i;
@@ -333,15 +402,35 @@ class _GymRootState extends State<GymRoot> {
     // Nothing else; no data is read or changed here.
     final st = widget.deps.store;
     if (st != null) eng.ensurePerHandLabelSince(st, widget.deps.nowMs());
+    final links = widget.deps.links;
+    if (links != null) {
+      links.onLink = _onLink;
+      unawaited(links.take().then(_onLink));
+    }
+    final reader = widget.deps.healthBrief;
+    if (reader != null) {
+      _health = HealthBrief(
+        reader,
+        () => DateTime.fromMillisecondsSinceEpoch(widget.deps.nowMs()),
+      );
+      unawaited(_health!.refresh());
+    }
     _recover();
     _checkNotifications();
     // Back from the settings page: drop the banner once they are on.
-    _life = AppLifecycleListener(onResume: _checkNotifications);
+    _life = AppLifecycleListener(
+      onResume: () {
+        _checkNotifications();
+        _health?.resumed();
+      },
+    );
   }
 
   @override
   void dispose() {
     _life.dispose();
+    widget.deps.links?.onLink = null;
+    _health?.dispose();
     _progressFocus.dispose();
     super.dispose();
   }
@@ -434,6 +523,14 @@ class _GymRootState extends State<GymRoot> {
           _recovering = false;
           _gymId = _pickGym();
         });
+        final link = _queuedLink;
+        _queuedLink = null;
+        // After the frame that leaves the blank recovery screen.
+        if (link != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _openLink(link);
+          });
+        }
       }
     }
   }
@@ -582,6 +679,7 @@ class _GymRootState extends State<GymRoot> {
   int _historyEpoch = 0;
 
   Future<void> _runLive(LiveController c) async {
+    _live = true;
     final uuid = await Navigator.of(context).push<String>(
       MaterialPageRoute(
         builder: (_) => LiveTheme(
@@ -593,6 +691,7 @@ class _GymRootState extends State<GymRoot> {
         ),
       ),
     );
+    _live = false;
     // Anything not stored stays offered as Resume (paused, or a finish that
     // failed half way: its journal is still on disk).
     final paused = c.finishedUuid == null ? c.snapshot : null;
@@ -642,6 +741,7 @@ class _GymRootState extends State<GymRoot> {
         historyEpoch: _historyEpoch,
         deps: widget.deps,
         gym: gym,
+        health: _health,
         heroOverride: widget.todayHero,
         pending: _pending,
         onStart: _openPicker,
@@ -750,7 +850,10 @@ class _Today extends StatefulWidget {
   final int scrollEpoch;
   final int historyEpoch;
 
+  final HealthBrief? health;
+
   const _Today({
+    this.health,
     this.scrollEpoch = 0,
     this.historyEpoch = 0,
     required this.deps,
@@ -1004,6 +1107,17 @@ class _TodayState extends State<_Today> {
                     : 'Finish or resume the paused session first',
               ),
             const SizedBox(height: 12),
+            // Health Supreme, below the start action; information only.
+            if (widget.health case final health?)
+              ListenableBuilder(
+                listenable: health,
+                builder: (context, _) => HealthRow(
+                  brief: health.brief,
+                  now: DateTime.fromMillisecondsSinceEpoch(deps.nowMs()),
+                  onTap: () =>
+                      unawaited(deps.openHealth?.call(healthTodayLink)),
+                ),
+              ),
             // How recently each muscle was trained (replaces the swiping
             // card, D2). Nothing for a new lifter.
             HomeRecencyCard(
@@ -1140,6 +1254,9 @@ class _LastWorkoutCard extends StatelessWidget {
   }
 }
 
+/// Route name of a stored workout's page: the only pages a link may close.
+const String _workoutRoute = 'workout';
+
 /// History page size: the list grows by this many rows per "Load more" (B39).
 const int _historyPage = 50;
 
@@ -1272,6 +1389,7 @@ class _HistoryTabState extends State<_HistoryTab>
               if (w == null) return;
               await Navigator.of(context).push<void>(
                 MaterialPageRoute(
+                  settings: const RouteSettings(name: _workoutRoute),
                   builder: (_) => WorkoutDetailFlow(
                     deps: deps,
                     uuid: uuid,
@@ -1293,6 +1411,7 @@ class _HistoryTabState extends State<_HistoryTab>
     Navigator.of(context)
         .push(
           MaterialPageRoute<void>(
+            settings: const RouteSettings(name: _workoutRoute),
             builder: (_) => WorkoutDetailFlow(
               deps: deps,
               uuid: uuid,
@@ -1739,6 +1858,7 @@ class _ProgressTabState extends State<ProgressTab> {
     if (uuid == null) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
+        settings: const RouteSettings(name: _workoutRoute),
         builder: (_) => WorkoutDetailFlow(deps: widget.deps, uuid: uuid),
       ),
     );
@@ -3345,6 +3465,7 @@ class PostWorkoutFlow extends StatelessWidget {
           strain: strain,
         ),
         ghostTotal: _ghostTotal(),
+        onOpenStrain: deps.openStrain(uuid),
         onDone: () => Navigator.of(context).pop(),
       );
     }
@@ -3357,6 +3478,7 @@ class PostWorkoutFlow extends StatelessWidget {
         strain: strain,
       ),
       totalExtra: _ghostTotal(),
+      onOpenStrain: deps.openStrain(uuid),
       onDone: () => Navigator.of(context).pop(),
     );
   }
@@ -3476,6 +3598,7 @@ class _SessionSummaryFlowState extends State<SessionSummaryFlow>
     if (view == null) return const _WorkoutGone();
     return SessionSummaryScreen(
       view: view,
+      onOpenStrain: widget.deps.openStrain(widget.uuid),
       onDone: () => Navigator.of(context).pop(),
     );
   }
@@ -4194,6 +4317,7 @@ class _WorkoutDetailFlowState extends State<WorkoutDetailFlow>
             ],
       onHalve: card == null ? null : () => _halve(card),
       onKeep: card == null ? null : _keep,
+      onOpenStrain: _deps.openStrain(widget.uuid),
       onDelete: _delete,
       onEditSet: _edit,
       onRemoveSet: _remove,

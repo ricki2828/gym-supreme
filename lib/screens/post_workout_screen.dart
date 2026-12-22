@@ -93,11 +93,15 @@ List<String> ignitionOrderOf(PostWorkoutView view) {
 class PostWorkoutScreen extends StatelessWidget {
   const PostWorkoutScreen({
     super.key,
+    this.onOpenStrain,
     required this.view,
     this.onDone,
     this.onShare,
     this.totalExtra,
   });
+
+  /// A tap on the strain chip.
+  final VoidCallback? onOpenStrain;
   final PostWorkoutView view;
   final VoidCallback? onDone;
 
@@ -208,7 +212,10 @@ class PostWorkoutScreen extends StatelessWidget {
                           StackIn(
                             id: 'strain',
                             delay: const Duration(milliseconds: 90),
-                            child: StrainChip(strain: view.strain!),
+                            child: StrainChip(
+                              strain: view.strain!,
+                              onTap: onOpenStrain,
+                            ),
                           ),
                         if (view.setsPerGroup.isNotEmpty)
                           StackIn(

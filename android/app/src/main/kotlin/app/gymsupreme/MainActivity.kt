@@ -297,6 +297,11 @@ class MainActivity : FlutterActivity() {
         voice?.pause()
     }
 
+    override fun onPostResume() {
+        super.onPostResume()
+        LinkChannel.deliver()
+    }
+
     override fun onResume() {
         super.onResume()
         // S5 (CI emulators): the service starts only from the visible activity, so the
@@ -351,6 +356,8 @@ class MainActivity : FlutterActivity() {
         snapshots = SnapshotsStream(this).also { SnapshotsStreamHandler.register(messenger, it) }
         spike = SpikeChannel(this, messenger)
         SiblingSignal.register(this, messenger)
+        HealthAppChannel.register(this, messenger)
+        LinkChannel.register(messenger)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -370,6 +377,7 @@ class MainActivity : FlutterActivity() {
         spike?.dispose()
         spike = null
         SessionStrainChannel.unregister(messenger)
+        LinkChannel.unregister(messenger)
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

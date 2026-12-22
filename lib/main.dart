@@ -14,6 +14,9 @@ import 'app/sibling_backfill.dart';
 import 'app/sibling_signal.dart';
 import 'app/services.dart';
 import 'app/workout_port.dart';
+import 'platform/deep_links.dart';
+import 'platform/health_app.dart';
+import 'platform/hs_brief.dart';
 import 'platform/platform_api.g.dart' show VoiceApi, voiceEvents;
 import 'screens/flows/flows.dart';
 import 'screens/voice_hold.dart' show VoiceLink;
@@ -113,6 +116,8 @@ class GymSupremeApp extends StatefulWidget {
 class _GymSupremeAppState extends State<GymSupremeApp> {
   late final AppLifecycleListener _life;
   final _nav = GlobalKey<NavigatorState>();
+  final _healthBrief = HsBriefReader();
+  final _links = ChannelLinkSource();
 
   @override
   void initState() {
@@ -222,6 +227,11 @@ class _GymSupremeAppState extends State<GymSupremeApp> {
           nlLink: s.nl?.link,
           // Health Supreme session strain (band-scored; hidden when absent).
           strain: s.strain,
+          // Health Supreme's cached brief (Today's Health row), opening it,
+          // and gymsupreme:// links into this app.
+          healthBrief: _healthBrief,
+          openHealth: HealthApp.openLink,
+          links: _links,
         ),
         onOpenDiagnostics: showDiagnostics
             ? () => _nav.currentState!.push(
