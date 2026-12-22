@@ -127,6 +127,15 @@ HsBrief? parseHsBrief(Map<Object?, Object?> reply) {
     if (maxHr != null && rest != null && rest >= maxHr) return null;
     final ill = reply['illness_watch'];
     if (ill != null && ill is! bool) return null;
+    final day = _day(reply['score_day']);
+    final score = _int(reply['score'], 0, 100);
+    final delta = _int(reply['score_delta'], -100, 100);
+    final parts = _int(reply['score_parts'], 0, 10);
+    final of = _int(reply['score_of'], 1, 10);
+    if (score != null && day == null) return null;
+    if (delta != null && score == null) return null;
+    if ((parts == null) != (of == null)) return null;
+    if (parts != null && (day == null || parts > of!)) return null;
     return HsBrief(
       asOf: asOf,
       deriveVersion: derive,
@@ -141,6 +150,9 @@ HsBrief? parseHsBrief(Map<Object?, Object?> reply) {
       illnessWatch: ill as bool?,
       maxHrUsed: maxHr,
       restingHr: rest,
+      scoreDay: day,
+      score: score,
+      scoreDelta: delta,
     );
   } on _Bad {
     return null;

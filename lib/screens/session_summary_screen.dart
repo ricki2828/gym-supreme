@@ -354,7 +354,7 @@ class _StrainTap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = strain;
-    const VoidCallback? open = null;
+    final open = onTap;
     if (s == null || open == null) return child;
     return Stack(
       children: [

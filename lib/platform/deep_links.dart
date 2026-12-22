@@ -27,7 +27,6 @@ final RegExp _idPattern = RegExp('^$_id\$');
 final RegExp _linkPattern = RegExp('^gymsupreme://(?:today|workout/($_id))\$');
 
 GymLink? parseGymLink(String? raw) {
-  if (_linkPattern.pattern.isNotEmpty) return null;
   if (raw == null || raw.length > 200) return null;
   final m = _linkPattern.firstMatch(raw);
   if (m == null) return null;

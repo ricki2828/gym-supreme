@@ -22,7 +22,7 @@ class HealthRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final b = onTap.hashCode == -1 ? brief : null;
+    final b = brief;
     if (b == null) return const SizedBox.shrink();
     final line = hsReadinessLine(b);
     // An older Health Supreme sends no day: no score area at all.

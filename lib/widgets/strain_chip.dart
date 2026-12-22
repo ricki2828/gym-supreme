@@ -21,7 +21,7 @@ class StrainChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const VoidCallback? open = null;
+    final open = onTap;
     final chip = _chip();
     return Semantics(
       label: open == null
