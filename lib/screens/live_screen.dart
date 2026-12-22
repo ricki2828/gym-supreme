@@ -90,13 +90,13 @@ class _EachHand extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.fitness_center,
+                    LaneIcon(
+                      LaneIcons.strength,
                       size: 14,
                       color: Ledger.accentSoft,
                     ),
-                    Icon(
-                      Icons.fitness_center,
+                    LaneIcon(
+                      LaneIcons.strength,
                       size: 14,
                       color: Ledger.accentSoft,
                     ),
@@ -1036,7 +1036,7 @@ class LiveScreen extends StatelessWidget {
                           const SizedBox(width: 8),
                           _ZoneButton(
                             label: 'Swap',
-                            icon: Icons.swap_horiz,
+                            icon: LaneIcons.swap,
                             ink: ink,
                             onTap: onSwap,
                             buttonKey: const Key('live.swap'),
@@ -1170,7 +1170,7 @@ class LiveScreen extends StatelessWidget {
   Widget _menu(BuildContext context) => PopupMenuButton<String>(
     key: const Key('live.menu'),
     tooltip: 'Menu',
-    icon: const Icon(Icons.more_vert, color: Ledger.text),
+    icon: const LaneIcon(LaneIcons.more, color: Ledger.text),
     onSelected: (v) {
       switch (v) {
         case 'pause':
@@ -1276,7 +1276,7 @@ class _TopBar extends StatelessWidget {
             child: IconButton(
               key: const Key('live.pause'),
               onPressed: onPause,
-              icon: const Icon(Icons.chevron_left, color: Ledger.text),
+              icon: const LaneIcon(LaneIcons.chevronLeft, color: Ledger.text),
               iconSize: 30,
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             ),
@@ -1347,7 +1347,7 @@ class _ZoneButton extends StatelessWidget {
     required this.semantic,
   });
   final String label;
-  final IconData icon;
+  final LaneIconData icon;
   final Color ink;
   final VoidCallback? onTap;
   final Key buttonKey;
@@ -1362,7 +1362,7 @@ class _ZoneButton extends StatelessWidget {
     child: OutlinedButton.icon(
       key: buttonKey,
       onPressed: onTap,
-      icon: Icon(icon, size: 18),
+      icon: LaneIcon(icon, size: 18),
       label: Text(label, style: _body(14, ink, FontWeight.w800)),
       style: OutlinedButton.styleFrom(
         foregroundColor: ink,
@@ -1444,7 +1444,7 @@ class _RestPillState extends State<_RestPill> {
               style: _body(15, ink, FontWeight.w800),
             ),
             // An icon, not a ▾: the bundled fonts lack that glyph (tofu).
-            Icon(Icons.arrow_drop_down, color: ink, size: 24),
+            LaneIcon(LaneIcons.chevronDown, color: ink, size: 24),
           ],
         ),
       ),
@@ -1673,8 +1673,8 @@ class _Header extends StatelessWidget {
           // With the LOG pill on a narrow phone or at large text the label
           // would squeeze the set count out of the header: icon only (the
           // icon then carries the name for screen readers).
-          icon: Icon(
-            Icons.pause,
+          icon: LaneIcon(
+            LaneIcons.pause,
             size: 20,
             semanticLabel: onOpenLog != null && _narrowHeader(context)
                 ? 'Pause'
@@ -1709,7 +1709,7 @@ class _SetLinks extends StatelessWidget {
 
   Widget _link(
     String text,
-    IconData icon,
+    LaneIconData icon,
     VoidCallback onTap, {
     Key? key,
     String? semantic,
@@ -1725,7 +1725,7 @@ class _SetLinks extends StatelessWidget {
         foregroundColor: ink,
         minimumSize: const Size(48, 48),
       ),
-      icon: Icon(icon, size: 18),
+      icon: LaneIcon(icon, size: 18),
       label: Text(text, style: _body(14, ink, FontWeight.w700)),
     ),
   );
@@ -1737,7 +1737,7 @@ class _SetLinks extends StatelessWidget {
       if (undoLabel != null && onUndo != null)
         _link(
           'Undo last set',
-          Icons.undo,
+          LaneIcons.undo,
           onUndo!,
           key: const Key('live.undo'),
           semantic: undoLabel!.startsWith('skip: ')
@@ -1747,7 +1747,7 @@ class _SetLinks extends StatelessWidget {
       if (onSwap != null)
         _link(
           'Swap',
-          Icons.swap_horiz,
+          LaneIcons.swap,
           onSwap!,
           key: const Key('live.swap'),
           semantic: 'Swap this exercise',
@@ -1755,12 +1755,11 @@ class _SetLinks extends StatelessWidget {
       if (onAddSet != null)
         _link(
           'Add a set',
-          Icons.add,
+          LaneIcons.plus,
           onAddSet!,
           key: const Key('live.add_set'),
         ),
-      if (onSkipSet != null)
-        _link('Skip this set', Icons.skip_next, onSkipSet!),
+      if (onSkipSet != null) _link('Skip this set', LaneIcons.skip, onSkipSet!),
     ],
   );
 }
@@ -1782,7 +1781,7 @@ class _OrderActions extends StatelessWidget {
 
   Widget _button(
     String label,
-    IconData icon,
+    LaneIconData icon,
     VoidCallback onTap, {
     required Key key,
     required String semantic,
@@ -1809,7 +1808,7 @@ class _OrderActions extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 18),
+            LaneIcon(icon, size: 18),
             const SizedBox(width: 6),
             Text(label, style: _body(15, ink, FontWeight.w800)),
           ],
@@ -1839,7 +1838,7 @@ class _OrderActions extends StatelessWidget {
             Expanded(
               child: _button(
                 'Do later',
-                Icons.arrow_downward,
+                LaneIcons.down,
                 onDoLater!,
                 key: const Key('live.do_later'),
                 semantic: 'Do this exercise later: move it after the next one',
@@ -1851,7 +1850,7 @@ class _OrderActions extends StatelessWidget {
             Expanded(
               child: _button(
                 'Change order',
-                Icons.swap_vert,
+                LaneIcons.reorder,
                 onChangeOrder!,
                 key: const Key('live.change_order'),
                 semantic: 'Change order of the exercises still to do',
@@ -2033,7 +2032,7 @@ class _PickRow extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text('DO NOW', style: _cap(12, c)),
-              Icon(Icons.chevron_right, color: c),
+              LaneIcon(LaneIcons.chevronRight, color: c),
             ],
           ),
         ),
@@ -2167,7 +2166,7 @@ class _Stepper extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       _Round(
-        icon: Icons.remove,
+        icon: LaneIcons.minus,
         tip: 'Less $label',
         fill: ink,
         glyph: bg,
@@ -2203,7 +2202,7 @@ class _Stepper extends StatelessWidget {
       ),
       const SizedBox(width: 12),
       _Round(
-        icon: Icons.add,
+        icon: LaneIcons.plus,
         tip: 'More $label',
         fill: ink,
         glyph: bg,
@@ -2224,7 +2223,7 @@ class _Round extends StatefulWidget {
     required this.glyph,
     this.onTap,
   });
-  final IconData icon;
+  final LaneIconData icon;
   final String tip;
 
   /// The circle, and the glyph on it: ink on the surface the stepper sits on.
@@ -2287,7 +2286,7 @@ class _RoundState extends State<_Round> {
           child: SizedBox(
             width: 60,
             height: 60,
-            child: Icon(widget.icon, size: 30, color: widget.glyph),
+            child: LaneIcon(widget.icon, size: 30, color: widget.glyph),
           ),
         ),
       ),
@@ -2993,8 +2992,8 @@ class _RestScreen extends StatelessWidget {
                         children: const [
                           WidgetSpan(
                             alignment: PlaceholderAlignment.middle,
-                            child: Icon(
-                              Icons.check_rounded,
+                            child: LaneIcon(
+                              LaneIcons.check,
                               size: 16,
                               color: Ledger.text3,
                             ),
