@@ -4,7 +4,7 @@ import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/session_summary_screen.dart';
 import 'package:gym_supreme/screens/session_summary_view.dart';
 import 'package:gym_supreme/screens/view_models.dart' show WorkoutType;
-import 'package:supreme_kit/supreme_kit.dart' show LaneIcons;
+import 'package:supreme_kit/supreme_kit.dart' show BestMoment, LaneIcons;
 
 import '../support/lane_finder.dart';
 import 'fixtures.dart';
@@ -36,16 +36,29 @@ void main() {
     expect(find.text('48:12'), findsOneWidget);
     expect(find.text('1:34'), findsOneWidget);
     expect(find.text('14 rests · rest timer as run'), findsOneWidget);
-    expect(
-      find.text('Dumbbell bench press · 10 × 24 kg each hand'),
-      findsOneWidget,
-    );
-    expect(find.text('was 10 × 22 kg each hand'), findsOneWidget);
+    // The one best is the moment card's: no second card says it again.
+    expect(find.byType(BestMoment), findsOneWidget);
+    expect(find.text('Before: 10 × 22 kg each hand'), findsOneWidget);
+    expect(find.text('PERSONAL BESTS'), findsNothing);
+    expect(find.text('MORE BESTS'), findsNothing);
     expect(find.text('+6%'), findsOneWidget);
     expect(find.textContaining('e1RM 31.9 kg vs 30.2 kg'), findsOneWidget);
     expect(find.text('CHEST & FRONT DELTS'), findsOneWidget);
     expect(find.text('Other'), findsOneWidget);
     expect(find.textContaining('(you have 2)'), findsOneWidget);
+  });
+
+  testWidgets('two bests: one is the moment, the card lists the other', (
+    t,
+  ) async {
+    await pump(t, sixMuscleSummary);
+    expect(find.byType(BestMoment), findsOneWidget);
+    expect(find.text('MORE BESTS'), findsOneWidget);
+    expect(find.textContaining('Back squat ·'), findsNothing);
+    expect(
+      find.text('Dumbbell bench press · 10 × 24 kg each hand'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('first-ever session shows honest empty states', (t) async {

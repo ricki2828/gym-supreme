@@ -252,7 +252,7 @@ class _WeightListScreenState extends State<WeightListScreen> {
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: _fill,
-                          icon: const LaneIcon(LaneIcons.scale),
+                          icon: const LaneIcon(LaneIcons.settings),
                           label: const Text('Fill a range'),
                           style: _outline,
                         ),

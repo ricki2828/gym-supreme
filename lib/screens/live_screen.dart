@@ -60,7 +60,7 @@ class _Hero extends StatelessWidget {
 }
 
 /// Under a dumbbell weight on the hero: who the number belongs to (D1). A
-/// two-dumbbell glyph and "EACH HAND", then the both-hands total in words so
+/// dumbbell and "EACH HAND", then the both-hands total in words so
 /// 20 and 40 can't be mixed up. [compact] (a short screen) drops the
 /// sentence and keeps the tag; the zones layout hides both at big text on a
 /// short phone (see tight), where DONE's caption says "each hand".
@@ -78,7 +78,7 @@ class _EachHand extends StatelessWidget {
     return Column(
       children: [
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
           decoration: BoxDecoration(
             color: Ledger.text,
             borderRadius: BorderRadius.circular(SupremeShapes.rSm),
@@ -86,22 +86,10 @@ class _EachHand extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const ExcludeSemantics(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    LaneIcon(
-                      LaneIcons.strength,
-                      size: 14,
-                      color: Ledger.accentSoft,
-                    ),
-                    LaneIcon(
-                      LaneIcons.strength,
-                      size: 14,
-                      color: Ledger.accentSoft,
-                    ),
-                  ],
-                ),
+              const LaneIcon(
+                LaneIcons.strength,
+                size: 20,
+                color: Ledger.accentSoft,
               ),
               const SizedBox(width: 8),
               Text('EACH HAND', style: _cap(12, Ledger.accentSoft)),
@@ -1445,7 +1433,8 @@ class _RestPillState extends State<_RestPill> {
               style: _body(15, ink, FontWeight.w800),
             ),
             // An icon, not a ▾: the bundled fonts lack that glyph (tofu).
-            LaneIcon(LaneIcons.chevronDown, color: ink, size: 24),
+            const SizedBox(width: 6),
+            LaneIcon(LaneIcons.chevronDown, color: ink, size: 18),
           ],
         ),
       ),
@@ -2287,7 +2276,12 @@ class _RoundState extends State<_Round> {
           child: SizedBox(
             width: 60,
             height: 60,
-            child: LaneIcon(widget.icon, size: 30, color: widget.glyph),
+            child: LaneIcon(
+              widget.icon,
+              size: 30,
+              stroke: LaneIcon.bold,
+              color: widget.glyph,
+            ),
           ),
         ),
       ),
@@ -2435,8 +2429,8 @@ class _Pill extends StatelessWidget {
   }
 }
 
-/// The set strip across the screen: one pip per set. The set just logged is
-/// filled, its check with one lane lit; earlier ones carry a quiet check.
+/// The set strip across the screen: one pip per set. The current one is
+/// filled in the accent, logged ones carry a quiet check, the rest an outline.
 class _SetRail extends StatefulWidget {
   const _SetRail({
     super.key,
@@ -2539,9 +2533,9 @@ class _SetRailState extends State<_SetRail> {
 
   Widget _plain(int number, SetTile t) {
     final (Color fill, Color border, Color text) = switch (t) {
-      SetTile.done => (Ledger.text, Ledger.text, Ledger.card),
-      SetTile.current => (Colors.transparent, Ledger.text, Ledger.text),
-      SetTile.pending => (Ledger.card2, Ledger.card2, Ledger.text2),
+      SetTile.done => (Ledger.card2, Ledger.card2, Ledger.text2),
+      SetTile.current => (Ledger.accent, Ledger.accent, Ledger.heroInk),
+      SetTile.pending => (Colors.transparent, Ledger.text3, Ledger.text2),
       SetTile.skipped => (Colors.transparent, Ledger.divider, Ledger.text3),
     };
     return Container(
@@ -3164,7 +3158,7 @@ class _PlanStats extends StatelessWidget {
 }
 
 /// Overall workout set progress on the rest hero tile ("6 OF 15 SETS DONE",
-/// remaining count, and a slim progress bar).
+/// remaining count, and the same two lanes as the rest above it, filling).
 class _RestSetsProgress extends StatelessWidget {
   const _RestSetsProgress({required this.done, required this.left});
   final int done;
@@ -3206,19 +3200,13 @@ class _RestSetsProgress extends StatelessWidget {
               ],
             ],
           ),
-          const SizedBox(height: 5),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: Container(
-              height: 6,
-              width: double.infinity,
-              color: Ledger.text.withValues(alpha: 0.18),
-              alignment: Alignment.centerLeft,
-              child: FractionallySizedBox(
-                widthFactor: frac,
-                heightFactor: 1,
-                child: const ColoredBox(color: Ledger.text),
-              ),
+          const SizedBox(height: 4),
+          CustomPaint(
+            size: const Size(double.infinity, RestDrainPainter.height),
+            painter: RestDrainPainter(
+              fraction: frac,
+              pulse: 0,
+              ink: Ledger.text,
             ),
           ),
         ],

@@ -215,8 +215,10 @@ class GymChip extends StatelessWidget {
                       style: LitType.body(12, fg, FontWeight.w700),
                     ),
                   ),
-                  if (onTap != null)
-                    LaneIcon(LaneIcons.chevronDown, size: 16, color: fg),
+                  if (onTap != null) ...[
+                    const SizedBox(width: 4),
+                    LaneIcon(LaneIcons.chevronDown, size: 14, color: fg),
+                  ],
                 ],
               ),
             ),

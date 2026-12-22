@@ -75,6 +75,11 @@ class SessionSummaryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final type = view.type;
     final moment = PbMoment.of(view.pbs);
+    // The moment has said its own; the card below lists the rest.
+    final bests = [
+      for (final pb in view.pbs)
+        if (!identical(pb, moment)) pb,
+    ];
     final colour = supremeAccent(type);
     final typeLabel = (type?.label ?? 'Session').toUpperCase();
     final history = view.mode == SummaryMode.history;
@@ -202,13 +207,15 @@ class SessionSummaryScreen extends StatelessWidget {
                       id: 'rest',
                       child: _RestCard(rest: view.rest),
                     ),
-                    const SizedBox(height: 10),
-                    StackIn(
-                      id: 'pbs',
-                      child: view.pbs.isEmpty || moment != null
-                          ? _PbCard(pbs: view.pbs)
-                          : BestRing(child: _PbCard(pbs: view.pbs)),
-                    ),
+                    if (moment == null || bests.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      StackIn(
+                        id: 'pbs',
+                        child: bests.isEmpty || moment != null
+                            ? _PbCard(pbs: bests, more: moment != null)
+                            : BestRing(child: _PbCard(pbs: bests)),
+                      ),
+                    ],
                     const SizedBox(height: 10),
                     StackIn(
                       id: 'topSet',
@@ -658,8 +665,11 @@ class _RestCard extends StatelessWidget {
 }
 
 class _PbCard extends StatelessWidget {
-  const _PbCard({required this.pbs});
+  const _PbCard({required this.pbs, this.more = false});
   final List<PbView> pbs;
+
+  /// These come after the one the moment card shows.
+  final bool more;
 
   @override
   Widget build(BuildContext context) {
@@ -682,10 +692,12 @@ class _PbCard extends StatelessWidget {
       ],
     ];
     return _Card(
-      semantics: 'Personal bests, ${pbs.length}. ${lines.join('. ')}',
+      semantics:
+          '${more ? 'More' : 'Personal'} bests, ${pbs.length}. '
+          '${lines.join('. ')}',
       color: Ledger.glintLime,
       child: _InsightRow(
-        label: 'PERSONAL BESTS',
+        label: more ? 'MORE BESTS' : 'PERSONAL BESTS',
         icon: LaneIcons.star,
         accent: _Tone.text,
         lineColour: _Tone.text,

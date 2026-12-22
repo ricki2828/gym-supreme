@@ -494,7 +494,11 @@ class _RestPlannerState extends State<RestPlanner> {
           ),
           child: isUpNext
               ? const ExcludeSemantics(
-                  child: LaneIcon(LaneIcons.play, size: 15, color: Ledger.bg),
+                  child: LaneIcon(
+                    LaneIcons.playSolid,
+                    size: 15,
+                    color: Ledger.bg,
+                  ),
                 )
               : planOrder != null
               ? ExcludeSemantics(
@@ -697,7 +701,7 @@ class _RestPlannerState extends State<RestPlanner> {
       ),
       child: upNext
           ? const ExcludeSemantics(
-              child: LaneIcon(LaneIcons.play, size: 20, color: Ledger.bg),
+              child: LaneIcon(LaneIcons.playSolid, size: 20, color: Ledger.bg),
             )
           : planOrder != null
           ? ExcludeSemantics(

@@ -22,7 +22,7 @@ void main() {
     children: [
       Expanded(
         child: LiveScreen(
-          view: view ?? liveView(),
+          view: view ?? liveView(doneSets: 2),
           onReps: (_) {},
           onLoad: (_) {},
           onSlideLoad: (_, _) async {},
@@ -160,6 +160,7 @@ void main() {
         // Set 2 of 3 just logged at 8 x 24: the rest card's NEXT is set 3 of
         // 3 and carries the same numbers.
         view: liveView(
+          doneSets: 2,
           reps: 8,
           loadG: 24000,
           targetReps: 8,

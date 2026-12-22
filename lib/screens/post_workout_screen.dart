@@ -163,6 +163,9 @@ class PostWorkoutScreen extends StatelessWidget {
                           '${view.gymName.toUpperCase()} · ${clock(view.durationS)}',
                       musclesLit: view.musclesLit,
                       ignitionOrder: ignitionOrderOf(view),
+                      // Gives up what the best's card takes, so the numbers
+                      // under it stay clear of DONE.
+                      mapWidth: moment == null ? 260 : 212,
                       // Under 2 weighted sets a muscle is not lit (as on the
                       // Body tab): say so instead of "0 MUSCLES LIT".
                       headline: lit == 0
@@ -335,6 +338,7 @@ class _LitCard extends StatelessWidget {
     required this.musclesLit,
     required this.headline,
     this.ignitionOrder,
+    this.mapWidth = 260,
   });
 
   /// Lit muscles, hardest-worked group first; null keeps [musclesLit] order.
@@ -343,6 +347,7 @@ class _LitCard extends StatelessWidget {
   final String caption;
   final List<String> musclesLit;
   final String headline;
+  final double mapWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -365,7 +370,7 @@ class _LitCard extends StatelessWidget {
                   fills: {for (final m in musclesLit) m: colour},
                   unlit: unlit,
                   outline: Colors.transparent,
-                  width: 260,
+                  width: mapWidth,
                   igniteOrder: order,
                   igniteT: t,
                 ),

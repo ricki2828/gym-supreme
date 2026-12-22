@@ -54,13 +54,13 @@ void main() {
   });
 
   testWidgets('PB is the same lime on the session summary', (tester) async {
-    await pump(tester, SessionSummaryScreen(view: fullSummary));
+    await pump(tester, SessionSummaryScreen(view: sixMuscleSummary));
     await tester.scrollUntilVisible(
-      find.text('PERSONAL BESTS'),
+      find.text('MORE BESTS'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(fillAround(tester, find.text('PERSONAL BESTS')), Ledger.glintLime);
+    expect(fillAround(tester, find.text('MORE BESTS')), Ledger.glintLime);
   });
 
   final screens = <String, Widget Function()>{
