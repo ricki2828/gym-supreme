@@ -17,6 +17,7 @@ import 'package:gym_supreme/screens/progress_model.dart';
 import 'package:gym_supreme/screens/weight_list_screen.dart';
 import 'package:gym_supreme/screens/workout_detail_screen.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIconLap, LaneKitGallery;
 
 import 'fixtures.dart';
 import 'flaky_port.dart';
@@ -336,6 +337,28 @@ void main() {
     await tester.pumpAndSettle();
     await openTab(tester, 'Settings');
     expect(find.byKey(const Key('home.diagnostics')), findsNothing);
+    expect(find.byKey(const Key('settings.design_kit')), findsNothing);
+  });
+
+  testWidgets('Design kit preview: Settings > last row (2 taps)', (
+    tester,
+  ) async {
+    await pumpRoot(tester);
+    await openTab(tester, 'Settings');
+    await tapKey(tester, 'settings.design_kit');
+    expect(find.byType(LaneKitGallery), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tabs: the selected icon alone has its lane on', (tester) async {
+    await pumpRoot(tester);
+    List<bool> on() => [
+      for (final i in tester.widgetList<LaneIconLap>(find.byType(LaneIconLap)))
+        i.on,
+    ];
+    expect(on(), [true, false, false, false]);
+    await openTab(tester, 'Progress');
+    expect(on(), [false, false, true, false]);
   });
 
   testWidgets('Profile: Settings > Profile (2 taps with the tab)', (

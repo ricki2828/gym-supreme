@@ -13,7 +13,6 @@ import '../../app/session_strain.dart';
 import '../../app/sibling_signal.dart';
 import '../../app/workout_port.dart';
 import '../../theme/app_theme.dart';
-import '../../theme/supreme_icon.dart';
 import '../../theme/supreme_theme.dart';
 import '../../theme/supreme_widgets.dart';
 import '../../widgets/cut2/amrap_entry.dart';
@@ -697,24 +696,7 @@ class _GymRootState extends State<GymRoot> {
         child: GlideNavBar(
           selectedIndex: _tab,
           onSelected: _goTab,
-          destinations: const [
-            NavigationDestination(
-              icon: SupremeIcon(SupremeGlyph.home),
-              label: 'Today',
-            ),
-            NavigationDestination(
-              icon: SupremeIcon(SupremeGlyph.history),
-              label: 'History',
-            ),
-            NavigationDestination(
-              icon: SupremeIcon(SupremeGlyph.progress),
-              label: 'Progress',
-            ),
-            NavigationDestination(
-              icon: SupremeIcon(SupremeGlyph.settings),
-              label: 'Settings',
-            ),
-          ],
+          destinations: laneTabs(_tab),
         ),
       ),
     );

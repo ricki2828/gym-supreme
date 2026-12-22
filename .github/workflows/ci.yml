@@ -96,7 +96,7 @@ jobs:
       - run: tools/secret_scan.sh
 
   flutter:
-    name: analyze + packages (supreme_ui, supreme_visuals, gym_engine)
+    name: analyze + packages (supreme_ui, supreme_visuals, supreme_kit, gym_engine)
     needs: changes
     if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
@@ -114,6 +114,7 @@ jobs:
         run: |
           (cd packages/supreme_ui && flutter pub get)
           (cd packages/supreme_visuals && flutter pub get)
+          (cd packages/supreme_kit && flutter pub get)
           (cd packages/gym_engine && dart pub get)
       - name: Pigeon output is committed and current
         run: |
@@ -142,6 +143,12 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: packages/supreme_visuals
         run: flutter test
+      - name: supreme_kit tests (its goldens are checked in run-solo, where the kit is kept)
+        if: ${{ !cancelled() }}
+        working-directory: packages/supreme_kit
+        run: |
+          python3 tool/gen_icons.py --check
+          flutter test $(ls test/*_test.dart | grep -v goldens_test)
       - name: Exercise data is current (tools/build_exercises.py --check; unknown ids or asset drift fail)
         if: ${{ !cancelled() }}
         run: python3 tools/build_exercises.py --check

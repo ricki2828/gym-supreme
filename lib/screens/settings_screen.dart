@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:supreme_kit/supreme_kit.dart' show LaneKitGallery;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../app/feature_flags.dart';
 import '../app/sibling_backfill.dart';
 import '../app/sibling_signal.dart';
+import '../theme/kit_look.dart';
 import '../widgets/coach_nl_widgets.dart';
 import '../widgets/ledger/ledger_widgets.dart';
 import 'coach_nl_flow.dart';
@@ -19,7 +21,8 @@ import 'weight_list_screen.dart' show PlatePairsScreen, platePairsSummary;
 ///
 /// Rows: Profile, Gyms, Starting weights, Plates (flag `plates`, a gym with
 /// plates), Notifications (when the host can open them), and Diagnostics
-/// last, only when [onOpenDiagnostics] is set (dogfood and debug builds).
+/// and the design kit preview last, only when [onOpenDiagnostics] is set
+/// (dogfood and debug builds).
 class SettingsTab extends StatefulWidget {
   const SettingsTab({
     super.key,
@@ -321,6 +324,15 @@ class _SettingsTabState extends State<SettingsTab> {
                   rowKey: const Key('home.diagnostics'),
                   label: 'Diagnostics',
                   onTap: () => _then(widget.onOpenDiagnostics!),
+                ),
+                _MenuRow(
+                  rowKey: const Key('settings.design_kit'),
+                  label: 'Design kit preview',
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => LaneKitGallery(look: gymKitLook),
+                    ),
+                  ),
                 ),
               ],
             ),
