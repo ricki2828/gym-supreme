@@ -31,6 +31,7 @@ LiveView liveView({
   List<PlanItem>? queue,
   List<int>? loadStepsG,
   String? setId,
+  List<SetTile>? rail,
 }) => LiveView(
   // The condo dumbbells, 2 to 24 kg by 2.
   loadStepsG: loadStepsG ?? [for (var g = 2000; g <= 24000; g += 2000) g],
@@ -46,11 +47,17 @@ LiveView liveView({
   lift: 1,
   lifts: 5,
   // A boundary starts a fresh exercise: set 1 of N, all of it still to do.
-  set: atExerciseEnd ? 1 : 3,
-  sets: 3,
-  rail: atExerciseEnd
-      ? const [SetTile.current, SetTile.pending, SetTile.pending]
-      : const [SetTile.done, SetTile.done, SetTile.current],
+  set: rail != null
+      ? rail.indexOf(SetTile.current) + 1
+      : atExerciseEnd
+      ? 1
+      : 3,
+  sets: rail?.length ?? 3,
+  rail:
+      rail ??
+      (atExerciseEnd
+          ? const [SetTile.current, SetTile.pending, SetTile.pending]
+          : const [SetTile.done, SetTile.done, SetTile.current]),
   reps: reps,
   loadG: loadG,
   unit: unit,

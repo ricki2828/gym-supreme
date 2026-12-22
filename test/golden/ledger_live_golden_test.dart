@@ -145,6 +145,32 @@ void main() {
     height13: 1400,
   );
 
+  // Over 8 sets the strip has numbers only, no checks.
+  variants(
+    'ledger_live_set_ten',
+    () => live(
+      liveView(
+        type: WorkoutType.legs,
+        name: 'Goblet squat',
+        doneSets: 4,
+        rail: const [
+          SetTile.done,
+          SetTile.done,
+          SetTile.done,
+          SetTile.done,
+          SetTile.current,
+          SetTile.pending,
+          SetTile.pending,
+          SetTile.pending,
+          SetTile.pending,
+          SetTile.pending,
+        ],
+      ),
+    ),
+    height: 800,
+    height13: 1000,
+  );
+
   // 360x640: the slider goes under DONE, which stays where it was.
   testWidgets(
     'ledger_live_zones 360x640',

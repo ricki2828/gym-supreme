@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
+import 'package:gym_supreme/screens/view_models.dart' show WorkoutType;
 import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/widgets/live_clock.dart';
 import 'package:gym_supreme/widgets/roll_text.dart';
@@ -14,6 +15,18 @@ import 'package:supreme_ui/supreme_ui.dart';
 
 import '../support/roll_finder.dart';
 import 'live_fixtures.dart';
+
+/// WCAG luminance and contrast.
+double l(Color c) {
+  double f(double v) =>
+      v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4).toDouble();
+  return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+}
+
+double ratio(Color a, Color b) {
+  final x = l(a), y = l(b);
+  return (max(x, y) + 0.05) / (min(x, y) + 0.05);
+}
 
 /// Stage 4 on the live screen: the LOG chip is a real thumb target, the rest
 /// clock rolls and follows the scoped clock without rebuilding the screen, the
@@ -204,6 +217,23 @@ void main() {
     );
   });
 
+  for (final type in [...WorkoutType.values, null]) {
+    testWidgets('the current set is the lane colour, its number readable: '
+        '${type?.label ?? 'mixed'}', (t) async {
+      phone(t);
+      await t.pumpWidget(screen(liveView(type: type)));
+      await t.pumpAndSettle();
+      final now = t.widget<SetPip>(
+        find.byWidgetPredicate(
+          (w) => w is SetPip && w.state == SetPipState.now,
+        ),
+      );
+      final look = now.look!;
+      expect(look.accent, type?.colour ?? Ledger.text);
+      expect(ratio(look.ink, look.accent), greaterThanOrEqualTo(4.5));
+    });
+  }
+
   testWidgets('a first set (nothing logged) has no lit check', (t) async {
     phone(t);
     await t.pumpWidget(screen(liveView(setId: 's1', atExerciseEnd: true)));
@@ -273,17 +303,6 @@ void main() {
   });
 
   test('D2: the pink accent is never small text on white', () {
-    double l(Color c) {
-      double f(double v) =>
-          v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4).toDouble();
-      return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
-    }
-
-    double ratio(Color a, Color b) {
-      final x = l(a), y = l(b);
-      return (max(x, y) + 0.05) / (min(x, y) + 0.05);
-    }
-
     // The accent is 4.21:1 on white: it is for borders and fills. The kicker
     // and chip text on those cards is Ledger.text / text2.
     expect(ratio(Ledger.accent, Ledger.card), lessThan(4.5));

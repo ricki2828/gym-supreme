@@ -129,143 +129,154 @@ class PostWorkoutScreen extends StatelessWidget {
           child: Column(
             children: [
               Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(title, style: LitType.display(44)),
-                        ),
-                        if (view.weeklyStreak > 0)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Ledger.card2,
-                              borderRadius: BorderRadius.circular(
-                                SupremeShapes.rPill,
+                child: _FadeOut(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(
+                      16,
+                      20,
+                      16,
+                      _FadeOut.height,
+                    ),
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(title, style: LitType.display(44)),
+                          ),
+                          if (view.weeklyStreak > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Ledger.card2,
+                                borderRadius: BorderRadius.circular(
+                                  SupremeShapes.rPill,
+                                ),
+                              ),
+                              child: Text(
+                                '${view.weeklyStreak} WK STREAK',
+                                style: LitType.body(
+                                  14,
+                                  Lit.ink,
+                                  FontWeight.w800,
+                                ),
                               ),
                             ),
-                            child: Text(
-                              '${view.weeklyStreak} WK STREAK',
-                              style: LitType.body(14, Lit.ink, FontWeight.w800),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      _LitCard(
+                        colour: colour,
+                        caption:
+                            '${view.gymName.toUpperCase()} · ${clock(view.durationS)}',
+                        musclesLit: view.musclesLit,
+                        ignitionOrder: ignitionOrderOf(view),
+                        // Gives up what the best's card takes, so the numbers
+                        // under it stay clear of DONE.
+                        mapWidth: moment == null ? 260 : 216,
+                        // Under 2 weighted sets a muscle is not lit (as on the
+                        // Body tab): say so instead of "0 MUSCLES LIT".
+                        headline: lit == 0
+                            ? 'LIGHT SESSION'
+                            : lit == 1
+                            ? '1 MUSCLE LIT'
+                            : '$lit MUSCLES LIT',
+                      ),
+                      for (final (i, pb) in view.pbs.indexed) ...[
+                        const SizedBox(height: 8),
+                        StackIn(
+                          id: 'pb$i',
+                          delay: Duration(milliseconds: 400 + 60 * i),
+                          // One moment for the session: the first best that
+                          // beat an old one, else a ring on the first.
+                          child: identical(pb, moment)
+                              ? PbMoment(
+                                  pb: pb,
+                                  delay: const Duration(milliseconds: 620),
+                                )
+                              : i == 0 && moment == null
+                              ? BestRing(
+                                  delay: const Duration(milliseconds: 620),
+                                  child: _PbCard(pb: pb, index: i),
+                                )
+                              : _PbCard(pb: pb, index: i),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 28,
+                        runSpacing: 12,
+                        children: [
+                          StackIn(
+                            id: 'volume',
+                            child: _Stat(
+                              value: '${thousands(view.volumeKg.round())} KG',
+                              count: view.volumeKg.round(),
+                              label: volumeNote,
                             ),
                           ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    _LitCard(
-                      colour: colour,
-                      caption:
-                          '${view.gymName.toUpperCase()} · ${clock(view.durationS)}',
-                      musclesLit: view.musclesLit,
-                      ignitionOrder: ignitionOrderOf(view),
-                      // Gives up what the best's card takes, so the numbers
-                      // under it stay clear of DONE.
-                      mapWidth: moment == null ? 260 : 212,
-                      // Under 2 weighted sets a muscle is not lit (as on the
-                      // Body tab): say so instead of "0 MUSCLES LIT".
-                      headline: lit == 0
-                          ? 'LIGHT SESSION'
-                          : lit == 1
-                          ? '1 MUSCLE LIT'
-                          : '$lit MUSCLES LIT',
-                    ),
-                    for (final (i, pb) in view.pbs.indexed) ...[
-                      const SizedBox(height: 8),
-                      StackIn(
-                        id: 'pb$i',
-                        delay: Duration(milliseconds: 400 + 60 * i),
-                        // One moment for the session: the first best that
-                        // beat an old one, else a ring on the first.
-                        child: identical(pb, moment)
-                            ? PbMoment(
-                                pb: pb,
-                                delay: const Duration(milliseconds: 620),
-                              )
-                            : i == 0 && moment == null
-                            ? BestRing(
-                                delay: const Duration(milliseconds: 620),
-                                child: _PbCard(pb: pb, index: i),
-                              )
-                            : _PbCard(pb: pb, index: i),
+                          StackIn(
+                            id: 'sets',
+                            delay: const Duration(milliseconds: 60),
+                            child: _Stat(
+                              value: '${view.setCount}',
+                              label: 'sets',
+                            ),
+                          ),
+                          if (view.strain != null)
+                            StackIn(
+                              id: 'strain',
+                              delay: const Duration(milliseconds: 90),
+                              child: StrainChip(strain: view.strain!),
+                            ),
+                          if (view.setsPerGroup.isNotEmpty)
+                            StackIn(
+                              id: 'groups',
+                              delay: const Duration(milliseconds: 120),
+                              child: _Stat(
+                                value: view.setsPerGroup
+                                    .take(3)
+                                    .map((g) => '${g.$2}')
+                                    .join(' · '),
+                                label:
+                                    'sets: ${view.setsPerGroup.take(3).map((g) => g.$1.toLowerCase()).join(', ')}',
+                              ),
+                            ),
+                        ],
+                      ),
+                      ?totalExtra,
+                      const SizedBox(height: 12),
+                      Text(
+                        _weekLine(),
+                        style: LitType.body(
+                          15,
+                          Lit.inkSecondary,
+                          FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          for (final t in WorkoutType.values) ...[
+                            if (t != WorkoutType.values.first)
+                              const SizedBox(width: 8),
+                            Expanded(
+                              child: StackIn(
+                                id: t,
+                                delay: Duration(milliseconds: 60 * t.index),
+                                child: _TypeChip(
+                                  type: t,
+                                  on: view.weekTypes.contains(t),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ],
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 28,
-                      runSpacing: 12,
-                      children: [
-                        StackIn(
-                          id: 'volume',
-                          child: _Stat(
-                            value: '${thousands(view.volumeKg.round())} KG',
-                            count: view.volumeKg.round(),
-                            label: volumeNote,
-                          ),
-                        ),
-                        StackIn(
-                          id: 'sets',
-                          delay: const Duration(milliseconds: 60),
-                          child: _Stat(
-                            value: '${view.setCount}',
-                            label: 'sets',
-                          ),
-                        ),
-                        if (view.strain != null)
-                          StackIn(
-                            id: 'strain',
-                            delay: const Duration(milliseconds: 90),
-                            child: StrainChip(strain: view.strain!),
-                          ),
-                        if (view.setsPerGroup.isNotEmpty)
-                          StackIn(
-                            id: 'groups',
-                            delay: const Duration(milliseconds: 120),
-                            child: _Stat(
-                              value: view.setsPerGroup
-                                  .take(3)
-                                  .map((g) => '${g.$2}')
-                                  .join(' · '),
-                              label:
-                                  'sets: ${view.setsPerGroup.take(3).map((g) => g.$1.toLowerCase()).join(', ')}',
-                            ),
-                          ),
-                      ],
-                    ),
-                    ?totalExtra,
-                    const SizedBox(height: 12),
-                    Text(
-                      _weekLine(),
-                      style: LitType.body(
-                        15,
-                        Lit.inkSecondary,
-                        FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        for (final t in WorkoutType.values) ...[
-                          if (t != WorkoutType.values.first)
-                            const SizedBox(width: 8),
-                          Expanded(
-                            child: StackIn(
-                              id: t,
-                              delay: Duration(milliseconds: 60 * t.index),
-                              child: _TypeChip(
-                                type: t,
-                                on: view.weekTypes.contains(t),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
               ),
               Padding(
@@ -328,6 +339,41 @@ class PostWorkoutScreen extends StatelessWidget {
         : '${left.join(', ')} are left.';
     return 'This week: $n of 5 lit. $rest';
   }
+}
+
+/// The end of the scrolling part fades into the page, so a line cut there does
+/// not show as a sliver above DONE.
+class _FadeOut extends StatelessWidget {
+  const _FadeOut({required this.child});
+  final Widget child;
+
+  /// The list's own bottom padding too: at its end nothing is faded.
+  static const double height = 24;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Positioned.fill(child: child),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        height: height,
+        child: IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: const [0, 0.6],
+                colors: [Ledger.bg.withValues(alpha: 0), Ledger.bg],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 /// The hero: the muscles just worked, lit in the session's accent.

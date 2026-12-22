@@ -17,6 +17,7 @@ import '../widgets/scroll_compress.dart';
 import 'view_models.dart';
 import '../theme/kit_look.dart';
 import '../theme/supreme_theme.dart';
+import '../theme/supreme_widgets.dart' show supremeAccent;
 
 /// Ledger text for the live screens (spec section 2): display numerals are
 /// Barlow with tabular figures; body and kickers are Jakarta with no tnum.
@@ -690,6 +691,7 @@ class LiveScreen extends StatelessWidget {
               _SetRail(
                 key: ValueKey(view.setId),
                 rail: view.rail,
+                accent: supremeAccent(view.type),
                 onTap: onOpenLog,
                 label: _logLabel(view),
                 freshKey: view.setId,
@@ -1131,6 +1133,7 @@ class LiveScreen extends StatelessWidget {
                     _SetRail(
                       key: ValueKey(view.setId),
                       rail: view.rail,
+                      accent: supremeAccent(view.type),
                       freshKey: view.setId,
                       slim: true,
                     ),
@@ -1664,7 +1667,7 @@ class _Header extends StatelessWidget {
           // would squeeze the set count out of the header: icon only (the
           // icon then carries the name for screen readers).
           icon: LaneIcon(
-            LaneIcons.pause,
+            LaneIcons.pauseSolid,
             size: 20,
             semanticLabel: onOpenLog != null && _narrowHeader(context)
                 ? 'Pause'
@@ -2430,11 +2433,12 @@ class _Pill extends StatelessWidget {
 }
 
 /// The set strip across the screen: one pip per set. The current one is
-/// filled in the accent, logged ones carry a quiet check, the rest an outline.
+/// filled in the lane colour, logged ones carry a quiet check, the rest an outline.
 class _SetRail extends StatefulWidget {
   const _SetRail({
     super.key,
     required this.rail,
+    required this.accent,
     this.onTap,
     this.label = 'Session log',
     this.freshKey,
@@ -2442,6 +2446,9 @@ class _SetRail extends StatefulWidget {
   });
   final String label;
   final List<SetTile> rail;
+
+  /// The workout's lane colour, the current set's fill (as on the resume card).
+  final Color accent;
 
   /// F3: a tap on any pip opens the session log.
   final VoidCallback? onTap;
@@ -2517,24 +2524,34 @@ class _SetRailState extends State<_SetRail> {
     if (!widget.slim && (tile == SetTile.skipped || rail.length > 8)) {
       return _plain(i + 1, tile);
     }
+    final accent = widget.accent;
+    final state = switch (tile) {
+      SetTile.done when logged && _asLeft => SetPipState.now,
+      // A mixed session has no lane colour: its check would be ink on ink.
+      SetTile.done when logged && accent != Ledger.text => SetPipState.logged,
+      SetTile.done => SetPipState.done,
+      SetTile.current => SetPipState.now,
+      SetTile.pending || SetTile.skipped => SetPipState.todo,
+    };
     return SetPip(
       number: i + 1,
       slim: widget.slim,
-      look: gymKitLook,
-      state: switch (tile) {
-        SetTile.done when logged && _asLeft => SetPipState.now,
-        SetTile.done when logged => SetPipState.logged,
-        SetTile.done => SetPipState.done,
-        SetTile.current => SetPipState.now,
-        SetTile.pending || SetTile.skipped => SetPipState.todo,
-      },
+      look: gymKitLook.copyWith(
+        accent: accent,
+        ink: state == SetPipState.now ? Ledger.labelOn(accent) : null,
+      ),
+      state: state,
     );
   }
 
   Widget _plain(int number, SetTile t) {
     final (Color fill, Color border, Color text) = switch (t) {
       SetTile.done => (Ledger.card2, Ledger.card2, Ledger.text2),
-      SetTile.current => (Ledger.accent, Ledger.accent, Ledger.heroInk),
+      SetTile.current => (
+        widget.accent,
+        widget.accent,
+        Ledger.labelOn(widget.accent),
+      ),
       SetTile.pending => (Colors.transparent, Ledger.text3, Ledger.text2),
       SetTile.skipped => (Colors.transparent, Ledger.divider, Ledger.text3),
     };
