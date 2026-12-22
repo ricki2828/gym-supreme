@@ -7,6 +7,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../theme/supreme_theme.dart';
@@ -611,7 +612,7 @@ class NlEditorBody extends StatelessWidget {
         child: Row(
           children: [
             Expanded(child: Text(label, style: LedgerType.bodyL())),
-            const Icon(Icons.chevron_right, color: Ledger.text3),
+            const LaneIcon(LaneIcons.chevronRight, color: Ledger.text3),
           ],
         ),
       ),
@@ -658,7 +659,7 @@ class NlEditorBody extends StatelessWidget {
                 key: Key('nl.ed.remove.$i'),
                 tooltip: 'Remove',
                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                icon: const Icon(Icons.close),
+                icon: const LaneIcon(LaneIcons.close),
                 onPressed: () => onRemove(i),
               ),
             ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gym_engine/cut2.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 /// Ghost line under the current set, inside the gym hero tile
@@ -18,8 +19,8 @@ class GhostSetLine extends StatelessWidget {
     if (l == null || text == null) return const SizedBox.shrink();
     // Icons, not ▲/▼: the bundled fonts lack those glyphs (tofu).
     final icon = switch (l.verdict) {
-      GhostVerdict.ahead => Icons.arrow_drop_up,
-      GhostVerdict.behind => Icons.arrow_drop_down,
+      GhostVerdict.ahead => LaneIcons.trendUp,
+      GhostVerdict.behind => LaneIcons.trendDown,
       _ => null,
     };
     const ink = Ledger.text;
@@ -35,7 +36,7 @@ class GhostSetLine extends StatelessWidget {
             // Space kept when there is no arrow, so the lines align.
             SizedBox(
               width: 22,
-              child: icon == null ? null : Icon(icon, size: 22, color: ink),
+              child: icon == null ? null : LaneIcon(icon, size: 18, color: ink),
             ),
             Flexible(
               child: Text(

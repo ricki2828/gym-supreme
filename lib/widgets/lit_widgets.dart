@@ -216,7 +216,7 @@ class GymChip extends StatelessWidget {
                     ),
                   ),
                   if (onTap != null)
-                    Icon(Icons.arrow_drop_down, size: 16, color: fg),
+                    LaneIcon(LaneIcons.chevronDown, size: 16, color: fg),
                 ],
               ),
             ),
@@ -227,29 +227,13 @@ class GymChip extends StatelessWidget {
   }
 }
 
-/// Three-bar drag handle.
+/// The drag handle.
 class Grip extends StatelessWidget {
   const Grip({super.key, this.colour = Ledger.text3});
   final Color colour;
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 18,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < 3; i++) ...[
-          if (i > 0) const SizedBox(height: 4),
-          Container(
-            height: 2.5,
-            decoration: BoxDecoration(
-              color: colour,
-              borderRadius: BorderRadius.circular(1),
-            ),
-          ),
-        ],
-      ],
-    ),
-  );
+  Widget build(BuildContext context) =>
+      LaneIcon(LaneIcons.drag, size: 24, color: colour);
 }
 
 /// Planned exercises with drag handles; reorder through [onReorder]
@@ -313,7 +297,7 @@ class PlanList extends StatelessWidget {
             ? (dark ? const Color(0x558C93A4) : const Color(0x55121417))
             : (dark ? Ledger.text3 : Lit.onColour),
       );
-      // The handle: an opaque 48 x 56 target around the 18 dp bars.
+      // The handle: an opaque 48 x 56 target around the icon.
       final handle = moveMenu
           ? Container(
               key: Key('plan.handle.$i'),

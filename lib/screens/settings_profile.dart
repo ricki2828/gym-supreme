@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../app/health_weight.dart';
@@ -328,7 +329,7 @@ class _SettingsProfileScreenState extends State<SettingsProfileScreen> {
                       IconButton(
                         key: Key('profile.remove.${e.date}'),
                         tooltip: 'Remove',
-                        icon: const Icon(Icons.close),
+                        icon: const LaneIcon(LaneIcons.close),
                         color: Ledger.text3,
                         onPressed: () => _set((b) => b.withoutWeighIn(e.date)),
                       ),

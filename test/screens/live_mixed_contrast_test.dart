@@ -6,6 +6,7 @@ import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/widgets/cut2/ghost_lines.dart';
 import 'package:gym_supreme/widgets/cut2/live_extras.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 
 import 'fixtures.dart';
 import 'live_fixtures.dart';
@@ -83,14 +84,17 @@ void _expectReadable(WidgetTester t, String where) {
     final r = _contrast(Color.alphaBlend(c, bg), bg);
     if (r < 4.5) bad.add('text "$txt" ${r.toStringAsFixed(2)}:1');
   }
-  for (final el in find.byType(Icon).evaluate()) {
-    final c = (el.widget as Icon).color ?? IconTheme.of(el).color;
+  for (final el in find.byType(LaneIcon).evaluate()) {
+    final c = (el.widget as LaneIcon).color ?? IconTheme.of(el).color;
     if (c == null || _insideDisabledControl(el)) continue;
+    // The handle of a row that cannot be dragged is dimmed.
+    if ((el.widget as LaneIcon).icon == LaneIcons.drag && c.a < 0.5) continue;
     checked++;
     final bg = _backgroundBehind(el);
     final r = _contrast(Color.alphaBlend(c, bg), bg);
     if (r < 3) {
-      bad.add('icon ${(el.widget as Icon).icon} ${r.toStringAsFixed(2)}:1');
+      final name = (el.widget as LaneIcon).icon.name;
+      bad.add('icon $name ${r.toStringAsFixed(2)}:1');
     }
   }
   expect(checked, greaterThan(5), reason: 'found the screen text ($where)');

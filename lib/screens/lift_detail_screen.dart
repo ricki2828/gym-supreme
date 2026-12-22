@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../widgets/ledger/ledger_widgets.dart';
@@ -86,7 +87,10 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                   foregroundColor: Ledger.text2,
                   minimumSize: const Size(48, 48),
                 ),
-                icon: const Icon(Icons.chevron_left, color: Ledger.text2),
+                icon: const LaneIcon(
+                  LaneIcons.chevronLeft,
+                  color: Ledger.text2,
+                ),
                 label: Text('PROGRESS', style: LedgerType.kicker(Ledger.text2)),
               ),
             ),
@@ -455,8 +459,8 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                         style: LedgerType.bodyL(),
                       ),
                     ),
-                    Icon(
-                      _leftOpen ? Icons.expand_less : Icons.expand_more,
+                    LaneIcon(
+                      _leftOpen ? LaneIcons.chevronUp : LaneIcons.chevronDown,
                       color: Ledger.text2,
                     ),
                   ],

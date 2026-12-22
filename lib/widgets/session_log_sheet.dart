@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:supreme_kit/supreme_kit.dart'
+    show LaneIcon, LaneIconData, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/view_models.dart';
@@ -578,7 +580,7 @@ class _EditStepper extends StatelessWidget {
   final VoidCallback? onMinus;
   final VoidCallback onPlus;
 
-  Widget _btn(String key, IconData icon, String tip, VoidCallback? tap) =>
+  Widget _btn(String key, LaneIconData icon, String tip, VoidCallback? tap) =>
       Semantics(
         button: true,
         enabled: tap != null,
@@ -593,14 +595,14 @@ class _EditStepper extends StatelessWidget {
           disabledColor: Ledger.text3,
           iconSize: 28,
           constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
-          icon: Icon(icon),
+          icon: LaneIcon(icon),
         ),
       );
 
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      _btn('$keyBase.minus', Icons.remove, 'Less $label', onMinus),
+      _btn('$keyBase.minus', LaneIcons.minus, 'Less $label', onMinus),
       const SizedBox(width: 8),
       Expanded(
         child: Semantics(
@@ -625,7 +627,7 @@ class _EditStepper extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 8),
-      _btn('$keyBase.plus', Icons.add, 'More $label', onPlus),
+      _btn('$keyBase.plus', LaneIcons.plus, 'More $label', onPlus),
     ],
   );
 }

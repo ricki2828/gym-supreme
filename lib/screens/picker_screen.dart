@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../theme/supreme_theme.dart';
@@ -166,7 +167,11 @@ class PickerScreen extends StatelessWidget {
                       IconButton(
                         onPressed: onClose,
                         tooltip: 'Close',
-                        icon: const Icon(Icons.close, size: 30, color: Lit.ink),
+                        icon: const LaneIcon(
+                          LaneIcons.close,
+                          size: 30,
+                          color: Lit.ink,
+                        ),
                       ),
                     ],
                   ),
@@ -547,7 +552,7 @@ class _GroupRow extends StatelessWidget {
               child: Row(
                 children: [
                   if (on) ...[
-                    Icon(Icons.check, size: 15, color: fg),
+                    LaneIcon(LaneIcons.check, size: 15, color: fg),
                     const SizedBox(width: 4),
                   ],
                   // Label keeps most of the row so names wrap at words;

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../platform/platform_api.g.dart';
@@ -556,7 +557,7 @@ class VoiceButton extends StatelessWidget {
       textAlign: TextAlign.center,
       style: LedgerType.kicker(fg).copyWith(fontSize: 14),
     );
-    final icon = Icon(Icons.mic_rounded, size: stacked ? 24 : 32, color: fg);
+    final icon = LaneIcon(LaneIcons.mic, size: stacked ? 24 : 32, color: fg);
     return Semantics(
       button: true,
       label: listening ? voiceSemListening : voiceSemIdle,

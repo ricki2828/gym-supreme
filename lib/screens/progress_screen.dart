@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../theme/supreme_theme.dart';
@@ -915,8 +916,8 @@ class _GroupHeader extends StatelessWidget {
               ],
             ),
           ),
-          Icon(
-            open ? Icons.expand_less : Icons.expand_more,
+          LaneIcon(
+            open ? LaneIcons.chevronUp : LaneIcons.chevronDown,
             color: Ledger.text3,
           ),
         ],

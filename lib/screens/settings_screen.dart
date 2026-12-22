@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
-import 'package:supreme_kit/supreme_kit.dart' show LaneKitGallery;
+import 'package:supreme_kit/supreme_kit.dart'
+    show LaneIcon, LaneIcons, LaneKitGallery;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../app/feature_flags.dart';
@@ -418,7 +419,7 @@ class _MenuRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(Icons.chevron_right, color: Ledger.text3),
+              const LaneIcon(LaneIcons.chevronRight, color: Ledger.text3),
             ],
           ),
         ),
