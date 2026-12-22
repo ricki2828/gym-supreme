@@ -283,8 +283,8 @@ void main() {
         expect(find.byType(WorkoutDetailScreen), findsNothing, reason: l);
       }
       // Pause and leave, so the live clock stops.
-      await tester.tap(find.byKey(const Key('live.pause')));
-      await tester.pumpAndSettle();
+      await systemBack(tester);
+      expect(live, findsNothing);
     });
   });
 }
