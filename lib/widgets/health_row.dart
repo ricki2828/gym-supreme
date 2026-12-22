@@ -22,8 +22,10 @@ class HealthRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final b = brief;
-    if (b == null) return const SizedBox.shrink();
+    final read = brief;
+    if (read == null) return const SizedBox.shrink();
+    // Judged when shown: the day may have turned since it was read.
+    final b = hsBriefForToday(read, now);
     final line = hsReadinessLine(b);
     // An older Health Supreme sends no day: no score area at all.
     final hasScore = b.scoreDay != null;

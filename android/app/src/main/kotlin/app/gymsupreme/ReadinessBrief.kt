@@ -2,7 +2,6 @@ package app.gymsupreme
 
 import android.content.Context
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -29,7 +28,7 @@ object ReadinessBrief {
         "ok", "reason", "v", "as_of", "derive_version", "recovery_pct", "hrv_ms",
         "hrv_delta_pct", "sleep_min", "sleep_debt_min", "strain_today", "strain_lo",
         "strain_hi", "illness_watch", "max_hr_used", "resting_hr",
-        "score_day", "score", "score_delta", "score_parts", "score_of",
+        "readiness_day", "score_day", "score", "score_delta", "score_parts", "score_of",
     )
 
     private val io = Executors.newSingleThreadExecutor()
@@ -66,7 +65,10 @@ object ReadinessBrief {
                 if (!trusted(app.packageManager)) {
                     null
                 } else {
-                    toMap(app.contentResolver.call(Uri.parse("content://${SiblingSignal.AUTHORITY}"), METHOD, null, null))
+                    // UNSTABLE client: with a stable one Android kills this process (a live
+                    // workout too) when Health dies during the call; this way it only throws.
+                    app.contentResolver.acquireUnstableContentProviderClient(SiblingSignal.AUTHORITY)
+                        ?.use { toMap(it.call(METHOD, null, null)) }
                 }
             } catch (_: Throwable) {
                 // Not installed, killed mid-call, or refused.
