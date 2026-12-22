@@ -98,7 +98,7 @@ void main() {
     }
     for (final el in find.byType(LaneIcon).evaluate()) {
       final icon = el.widget as LaneIcon;
-      final c = icon.color;
+      final c = icon.color ?? IconTheme.of(el).color;
       if (c == null || c.a < 1) continue;
       icons++;
       final r = _contrast(c, _backgroundBehind(el));
