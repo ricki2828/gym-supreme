@@ -595,7 +595,7 @@ class _EditStepper extends StatelessWidget {
           disabledColor: Ledger.text3,
           iconSize: 28,
           constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
-          icon: LaneIcon(icon),
+          icon: LaneIcon(icon, stroke: LaneIcon.bold),
         ),
       );
 
