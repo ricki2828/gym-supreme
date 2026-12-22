@@ -12,15 +12,14 @@ import android.os.Bundle
 class LinkActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        LinkIntent.accept(intent?.action, intent?.dataString, intent?.flags ?: 0)?.let {
-            LinkChannel.hold(it)
-            startActivity(
-                Intent(this, MainActivity::class.java)
-                    .setAction(Intent.ACTION_MAIN)
-                    .addCategory(Intent.CATEGORY_LAUNCHER)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            )
-        }
+        // A link that is refused still opens the app, as normal.
+        LinkIntent.accept(intent?.action, intent?.dataString, intent?.flags ?: 0)?.let { LinkChannel.hold(it) }
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .setAction(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        )
         finish()
     }
 }

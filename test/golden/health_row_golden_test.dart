@@ -4,13 +4,17 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:gym_supreme/app/session_strain.dart';
 import 'package:gym_supreme/platform/hs_brief.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
+import 'package:gym_supreme/screens/post_workout_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
+import 'package:gym_supreme/screens/workout_detail_screen.dart';
 import 'package:gym_supreme/widgets/cut2/rotation_hero.dart';
 
 import '../screens/fixtures.dart' show pushPlan;
 import '../screens/flaky_port.dart';
+import '../screens/summary_fixtures.dart';
 import '../support/hs_brief_fakes.dart';
 import 'ledger_fixture.dart';
 
@@ -100,4 +104,68 @@ void main() {
     ),
   );
   testWidgets('absent', (t) => shot(t, 'health_row_absent', null));
+
+  // The strain chip as a 48 dp target on the two screens that draw it.
+  final strain = SessionStrain(
+    id: 'gym-0001-abcd',
+    startTs: 1766040000,
+    endTs: 1766043600,
+    strain: 11.4,
+    covered: 0.99,
+    isFinal: true,
+    scoredAt: 1766044000,
+  );
+
+  Future<void> screen(WidgetTester tester, String name, Widget child) async {
+    ledgerPhone(tester);
+    await tester.pumpWidget(ledgerWrap(child, reduceMotion: true));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/$name.png'),
+    );
+  }
+
+  testWidgets(
+    'workout detail strain',
+    (t) => screen(
+      t,
+      'health_strain_detail',
+      WorkoutDetailScreen(
+        view: WorkoutDetailView(
+          type: pushDetail.type,
+          startedAt: pushDetail.startedAt,
+          gymName: pushDetail.gymName,
+          durationS: pushDetail.durationS,
+          volumeKg: pushDetail.volumeKg,
+          lifts: pushDetail.lifts,
+          strain: strain,
+        ),
+        onOpenStrain: () {},
+      ),
+    ),
+  );
+  testWidgets(
+    'post workout strain',
+    (t) => screen(
+      t,
+      'health_strain_post',
+      PostWorkoutScreen(
+        view: PostWorkoutView(
+          type: pushDone.type,
+          gymName: pushDone.gymName,
+          durationS: pushDone.durationS,
+          volumeKg: pushDone.volumeKg,
+          setCount: pushDone.setCount,
+          musclesLit: pushDone.musclesLit,
+          setsPerGroup: pushDone.setsPerGroup,
+          weeklyStreak: pushDone.weeklyStreak,
+          strain: strain,
+        ),
+        onDone: () {},
+        onOpenStrain: () {},
+      ),
+    ),
+  );
 }

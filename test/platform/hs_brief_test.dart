@@ -32,6 +32,8 @@ void main() {
     }
   });
 
+  final noon = DateTime(2026, 11, 24, 12);
+
   HsBrief brief(Map<String, Object?> extra) =>
       parseHsBrief(briefReply(now, extra: extra))!;
 
@@ -54,6 +56,40 @@ void main() {
     expect(b.scoreDelta, isNull);
     expect(hsReadinessLine(b), isNull);
     expect(hsBriefTakeItEasy(b), isFalse);
+  });
+
+  test(
+    "yesterday's morning figures are dropped, today's strain kept",
+    () async {
+      Future<HsBrief?> read(Map<String, Object?> extra) => HsBriefReader(
+        transport: FakeBriefTransport(briefReply(noon, extra: extra)),
+        now: () => noon,
+      ).read();
+      final b = (await read({
+        'readiness_day': '2026-11-23',
+        'illness_watch': true,
+        'strain_today': 4.2,
+      }))!;
+      expect(b.recoveryPct, isNull);
+      expect(b.sleepMin, isNull);
+      expect(b.illnessWatch, isNull);
+      expect(b.strainToday, 4.2);
+      expect((await read({'readiness_day': '2026-11-24'}))!.recoveryPct, 84);
+    },
+  );
+
+  test('no readiness_day: the day it was written decides', () async {
+    final night = DateTime(2026, 11, 24, 0, 30);
+    final b = await HsBriefReader(
+      transport: FakeBriefTransport(
+        briefReply(
+          night,
+          extra: {'as_of': night.millisecondsSinceEpoch ~/ 1000 - 3600},
+        ),
+      ),
+      now: () => night,
+    ).read();
+    expect(b!.recoveryPct, isNull);
   });
 
   test('a day that is not a real date is refused', () {

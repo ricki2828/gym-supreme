@@ -360,7 +360,7 @@ class _GymRootState extends State<GymRoot> {
   /// Only opens a screen. Never during a live workout or first-run setup, and
   /// only workout pages opened this way (or from History) are ever closed.
   void _openLink(GymLink link) {
-    if (_live || _gymId == null) return;
+    if (_gymId == null) return;
     final nav = Navigator.of(context);
     bool keep(Route<Object?> r) => r.settings.name != _workoutRoute;
     switch (link) {

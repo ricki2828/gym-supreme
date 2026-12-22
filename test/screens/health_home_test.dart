@@ -185,6 +185,32 @@ void main() {
       expect(scoreText(tester).data, '\u2013');
     });
 
+    testWidgets("yesterday's recovery is never shown as today's", (
+      tester,
+    ) async {
+      transport.reply = briefReply(
+        clock(),
+        extra: {'readiness_day': '2026-11-23', 'recovery_pct': 20},
+      );
+      await pump(tester, deps());
+      expect(find.textContaining('ecovery'), findsNothing);
+      expect(find.textContaining('Take it easy'), findsNothing);
+      expect(scoreText(tester).data, '71');
+    });
+
+    testWidgets('midnight drops the line while the app stays open', (
+      tester,
+    ) async {
+      now = DateTime(2026, 11, 24, 23, 59).millisecondsSinceEpoch;
+      transport.reply = briefReply(clock());
+      await pump(tester, deps());
+      expect(find.byKey(const Key('today.health.line')), findsOneWidget);
+      now += 2 * 60000;
+      await tester.pump(const Duration(minutes: 2));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('today.health.line')), findsNothing);
+    });
+
     testWidgets('resume reads it again', (tester) async {
       await pump(tester, deps());
       expect(find.byKey(row), findsNothing);
