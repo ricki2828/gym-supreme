@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:supreme_kit/supreme_kit.dart'
+    show LaneIcon, LaneIconData, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../theme/supreme_theme.dart';
@@ -580,7 +582,7 @@ class _InsightRow extends StatelessWidget {
     this.lineColour = _Tone.muted,
   });
   final Color lineColour;
-  final IconData? icon;
+  final LaneIconData? icon;
   final String label;
   final Color accent;
   final List<String> lines;
@@ -596,8 +598,8 @@ class _InsightRow extends StatelessWidget {
           children: [
             Row(
               children: [
-                if (icon != null) ...[
-                  Icon(icon, size: 14, color: accent),
+                if (icon case final icon?) ...[
+                  LaneIcon(icon, size: 14, color: accent),
                   const SizedBox(width: 5),
                 ],
                 Flexible(child: Text(label, style: LitType.cap(12, accent))),
@@ -635,7 +637,7 @@ class _RestCard extends StatelessWidget {
         semantics: 'Average rest. Still building, needs 3 timed rests.',
         child: _InsightRow(
           label: 'AVERAGE REST',
-          icon: Icons.schedule_rounded,
+          icon: LaneIcons.clock,
           accent: _Tone.rest,
           lines: ['Still building — needs 3 timed rests'],
         ),
@@ -646,7 +648,7 @@ class _RestCard extends StatelessWidget {
           'Average rest ${clock(r.avgS)}, ${r.count} rests, rest timer as run.',
       child: _InsightRow(
         label: 'AVERAGE REST',
-        icon: Icons.schedule_rounded,
+        icon: LaneIcons.clock,
         accent: _Tone.rest,
         lines: ['${r.count} rests · rest timer as run'],
         numeral: clock(r.avgS),
@@ -684,7 +686,7 @@ class _PbCard extends StatelessWidget {
       color: Ledger.glintLime,
       child: _InsightRow(
         label: 'PERSONAL BESTS',
-        icon: Icons.star_rounded,
+        icon: LaneIcons.star,
         accent: _Tone.text,
         lineColour: _Tone.text,
         lines: lines,
@@ -739,10 +741,10 @@ class _TopSetCard extends StatelessWidget {
       child: _InsightRow(
         label: 'TOP SET VS USUAL',
         icon: pct > 0
-            ? Icons.north_east_rounded
+            ? LaneIcons.trendUp
             : pct < 0
-            ? Icons.south_east_rounded
-            : Icons.remove_rounded,
+            ? LaneIcons.trendDown
+            : LaneIcons.minus,
         accent: pct > 0 ? _Tone.topSet : _Tone.muted,
         lines: [line],
         numeral: signed,

@@ -4,7 +4,9 @@ import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/session_summary_screen.dart';
 import 'package:gym_supreme/screens/session_summary_view.dart';
 import 'package:gym_supreme/screens/view_models.dart' show WorkoutType;
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcons;
 
+import '../support/lane_finder.dart';
 import 'fixtures.dart';
 import 'session_summary_fixtures.dart';
 
@@ -164,13 +166,13 @@ void main() {
   ) async {
     await pump(t, topSetDownSummary);
     expect(find.text('−5%'), findsOneWidget); // -4.5 rounds away from zero
-    expect(find.byIcon(Icons.south_east_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.north_east_rounded), findsNothing);
+    expect(laneIcon(LaneIcons.trendDown), findsOneWidget);
+    expect(laneIcon(LaneIcons.trendUp), findsNothing);
     expect(find.textContaining('31.4 kg each hand'), findsOneWidget);
     expect(find.text('Volume 0% · Rest 0s'), findsOneWidget);
     expect(find.textContaining('+0'), findsNothing);
     await pump(t, fullSummary);
-    expect(find.byIcon(Icons.north_east_rounded), findsOneWidget);
+    expect(laneIcon(LaneIcons.trendUp), findsOneWidget);
   });
 
   testWidgets('Share shows only when wired, and taps', (t) async {
