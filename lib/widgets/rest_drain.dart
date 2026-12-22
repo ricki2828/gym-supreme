@@ -98,8 +98,9 @@ class RestDrainPainter extends CustomPainter {
   final double fraction, pulse;
   final Color ink;
 
-  static const double lane = 4;
-  static const double gap = 3;
+  // As slim as they read: any taller and they touch the figures above.
+  static const double lane = 3;
+  static const double gap = 2;
   static const double height = 2 * lane + gap;
 
   @override

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import 'fixtures.dart';
@@ -88,16 +89,20 @@ void main() {
       if (txt.isEmpty) continue;
       final bg = _backgroundBehind(el);
       final r = _contrast(c, bg);
-      // Icons are font glyphs in the Material Icons family.
+      // A Material icon is a font glyph.
       final isIcon = rt.text.style?.fontFamily == 'MaterialIcons';
-      if (isIcon) {
-        icons++;
-      } else {
-        text++;
-      }
+      if (!isIcon) text++;
       if (r < (isIcon ? 3.0 : 4.5)) {
         bad.add('"$txt" ${r.toStringAsFixed(2)}:1');
       }
+    }
+    for (final el in find.byType(LaneIcon).evaluate()) {
+      final icon = el.widget as LaneIcon;
+      final c = icon.color;
+      if (c == null || c.a < 1) continue;
+      icons++;
+      final r = _contrast(c, _backgroundBehind(el));
+      if (r < 3) bad.add('${icon.icon.name} ${r.toStringAsFixed(2)}:1');
     }
     expect(text, greaterThan(15), reason: 'found the screen text');
     expect(icons, greaterThan(3), reason: 'found the group icons');

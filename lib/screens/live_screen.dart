@@ -2687,7 +2687,7 @@ class _RestScreen extends StatelessWidget {
       return RepaintBoundary(
         child: Stack(
           // The lanes sit in the space under the figures' baseline and hang
-          // 5 dp below the line.
+          // below the line: further for the small clock, which has less of it.
           clipBehavior: Clip.none,
           children: [
             SizedBox(
@@ -2714,7 +2714,7 @@ class _RestScreen extends StatelessWidget {
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: -5,
+                bottom: size < 100 ? -8 : -5,
                 child: RestDrain(left: left, total: total, ink: Ledger.text),
               ),
           ],
