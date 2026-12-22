@@ -32,6 +32,26 @@ const pushDone = PostWorkoutView(
   },
 );
 
+/// A best with nothing before it: the lime PB card, not the moment.
+const firstTimeDone = PostWorkoutView(
+  type: WorkoutType.push,
+  gymName: 'Condo gym',
+  durationS: 600,
+  volumeKg: 480,
+  setCount: 3,
+  musclesLit: ['chest'],
+  setsPerGroup: [('Chest', 3)],
+  weeklyStreak: 1,
+  pbs: [
+    PbView(
+      exercise: 'Dumbbell bench press',
+      loadG: 24000,
+      reps: 10,
+      unit: LoadUnit.kgEach,
+    ),
+  ],
+);
+
 final historyRows = [
   HistoryRowView(
     uuid: 'a',

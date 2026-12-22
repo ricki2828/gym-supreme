@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/progress_model.dart' show dateLabel, todayIso;
@@ -121,7 +122,7 @@ class RestStatsCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(child: Text('Tap for all stats', style: muted)),
-                const Icon(Icons.chevron_right, color: Ledger.text3),
+                const LaneIcon(LaneIcons.chevronRight, color: Ledger.text3),
               ],
             ),
           ],
@@ -241,7 +242,7 @@ class _BestBadge extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.star_rounded, size: 16, color: Ledger.text),
+        const LaneIcon(LaneIcons.star, size: 16, color: Ledger.text),
         const SizedBox(width: 4),
         Flexible(
           child: Text(

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:supreme_kit/supreme_kit.dart'
+    show LaneIcon, LaneIconData, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../../screens/view_models.dart';
@@ -170,7 +172,7 @@ class RotationHeroCard extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.warning_amber_rounded, color: ink),
+                          LaneIcon(LaneIcons.warning, color: ink),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -238,7 +240,7 @@ class RotationHeroCard extends StatelessWidget {
                                     'today.hero.swap.${plan.items[i].exerciseId}',
                                   ),
                                   ink: ink,
-                                  icon: Icons.swap_horiz,
+                                  icon: LaneIcons.swap,
                                   semantic: 'Swap ${plan.items[i].name}',
                                   onTap: () =>
                                       onSwapItem!(plan.items[i].exerciseId),
@@ -249,7 +251,7 @@ class RotationHeroCard extends StatelessWidget {
                                     'today.hero.remove.${plan.items[i].exerciseId}',
                                   ),
                                   ink: ink,
-                                  icon: Icons.close,
+                                  icon: LaneIcons.close,
                                   semantic: 'Remove ${plan.items[i].name}',
                                   // A plan keeps at least one lift.
                                   onTap: plan.items.length <= 1
@@ -542,7 +544,7 @@ class _RowIcon extends StatelessWidget {
     required this.ink,
   });
   final Color ink;
-  final IconData icon;
+  final LaneIconData icon;
   final String semantic;
   final VoidCallback? onTap;
   @override
@@ -558,7 +560,7 @@ class _RowIcon extends StatelessWidget {
       child: SizedBox(
         width: 44,
         height: 44,
-        child: Icon(
+        child: LaneIcon(
           icon,
           size: 22,
           color: onTap == null ? ink.withValues(alpha: 0.3) : ink,

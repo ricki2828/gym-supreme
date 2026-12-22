@@ -145,23 +145,55 @@ void main() {
     height13: 1400,
   );
 
+  // Over 8 sets the strip has numbers only, no checks.
+  variants(
+    'ledger_live_set_ten',
+    () => live(
+      liveView(
+        type: WorkoutType.legs,
+        name: 'Goblet squat',
+        doneSets: 4,
+        rail: const [
+          SetTile.done,
+          SetTile.done,
+          SetTile.done,
+          SetTile.done,
+          SetTile.current,
+          SetTile.pending,
+          SetTile.pending,
+          SetTile.pending,
+          SetTile.pending,
+          SetTile.pending,
+        ],
+      ),
+    ),
+    height: 800,
+    height13: 1000,
+  );
+
   // 360x640: the slider goes under DONE, which stays where it was.
   testWidgets(
     'ledger_live_zones 360x640',
     (t) => shot(
       t,
       'ledger_live_zones_360x640',
-      () => live(liveView(canSwap: true, undoLabel: undo), zones: true),
+      () => live(
+        liveView(doneSets: 2, canSwap: true, undoLabel: undo),
+        zones: true,
+      ),
       height: 640,
     ),
   );
 
-  // The chalk burst half way through. It lives in the overlay, so the shot is
+  // DONE's lanes part way through. It lives in the overlay, so the shot is
   // of the whole app.
   testWidgets('ledger_live_zones done burst', (tester) async {
     ledgerPhone(tester);
     await tester.pumpWidget(
-      ledgerWrap(live(liveView(canSwap: true), zones: true), live: true),
+      ledgerWrap(
+        live(liveView(doneSets: 2, canSwap: true), zones: true),
+        live: true,
+      ),
     );
     await loadDumbbell(tester);
     await tester.pumpAndSettle();
@@ -178,14 +210,18 @@ void main() {
   // D1: a dumbbell set says whose weight it is (EACH HAND + the total).
   testWidgets(
     'ledger_live_set_each_hand default',
-    (t) => shot(t, 'ledger_live_set_each_hand_default', () => live(liveView())),
+    (t) => shot(
+      t,
+      'ledger_live_set_each_hand_default',
+      () => live(liveView(doneSets: 2)),
+    ),
   );
   testWidgets(
     'ledger_live_set_each_hand 1.3x',
     (t) => shot(
       t,
       'ledger_live_set_each_hand_1_3x',
-      () => live(liveView()),
+      () => live(liveView(doneSets: 2)),
       textScale: 1.3,
       height: 1000,
     ),
@@ -194,7 +230,8 @@ void main() {
   // Mixed session (no type colour): same canvas, no type dot.
   variants(
     'ledger_live_set_mixed',
-    () => live(liveView(type: null, canSwap: true, undoLabel: undo)),
+    () =>
+        live(liveView(doneSets: 2, type: null, canSwap: true, undoLabel: undo)),
     height: 1100,
     height13: 1400,
   );
@@ -284,7 +321,10 @@ void main() {
   // The zones set screen (Features.zones on).
   variants(
     'ledger_live_zones',
-    () => live(liveView(canSwap: true, undoLabel: undo), zones: true),
+    () => live(
+      liveView(doneSets: 2, canSwap: true, undoLabel: undo),
+      zones: true,
+    ),
     height: 800,
     height13: 1000,
   );
@@ -440,7 +480,13 @@ void main() {
   ) {
     final clock = formatClock(b.stateAt(elapsed).phaseRemainingMs);
     Widget build() => live(
-      liveView(type: type, name: exercise, timerBlock: true, queue: queue),
+      liveView(
+        doneSets: 2,
+        type: type,
+        name: exercise,
+        timerBlock: true,
+        queue: queue,
+      ),
       extra: liveTimerExtra(
         block: b,
         elapsedAt: (_) => elapsed,

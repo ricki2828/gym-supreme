@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/screens/live_controller.dart' show PlanResult;
@@ -318,7 +319,12 @@ void main() {
         expect(text, isNot(contains(glyph)), reason: 'font has no $glyph');
       }
       expect(
-        find.descendant(of: line, matching: find.byIcon(Icons.check_rounded)),
+        find.descendant(
+          of: line,
+          matching: find.byWidgetPredicate(
+            (w) => w is LaneIcon && w.icon == LaneIcons.check,
+          ),
+        ),
         findsOneWidget,
       );
     });

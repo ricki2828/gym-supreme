@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:gym_engine/cut2.dart' as c2;
 import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../../app/feature_flags.dart';
@@ -13,7 +14,6 @@ import '../../app/session_strain.dart';
 import '../../app/sibling_signal.dart';
 import '../../app/workout_port.dart';
 import '../../theme/app_theme.dart';
-import '../../theme/supreme_icon.dart';
 import '../../theme/supreme_theme.dart';
 import '../../theme/supreme_widgets.dart';
 import '../../widgets/cut2/amrap_entry.dart';
@@ -697,24 +697,7 @@ class _GymRootState extends State<GymRoot> {
         child: GlideNavBar(
           selectedIndex: _tab,
           onSelected: _goTab,
-          destinations: const [
-            NavigationDestination(
-              icon: SupremeIcon(SupremeGlyph.home),
-              label: 'Today',
-            ),
-            NavigationDestination(
-              icon: SupremeIcon(SupremeGlyph.history),
-              label: 'History',
-            ),
-            NavigationDestination(
-              icon: SupremeIcon(SupremeGlyph.progress),
-              label: 'Progress',
-            ),
-            NavigationDestination(
-              icon: SupremeIcon(SupremeGlyph.settings),
-              label: 'Settings',
-            ),
-          ],
+          destinations: laneTabs(_tab),
         ),
       ),
     );
@@ -1132,7 +1115,7 @@ class _LastWorkoutCard extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: Ledger.text3),
+            const LaneIcon(LaneIcons.chevronRight, color: Ledger.text3),
           ],
         ),
       ),
@@ -2544,7 +2527,7 @@ Future<String?> showGymSwitcher(
                 style: LitType.body(16, Lit.ink, FontWeight.w700),
               ),
               trailing: g.id == currentId
-                  ? const Icon(Icons.check, color: Lit.ink)
+                  ? const LaneIcon(LaneIcons.check, color: Lit.ink)
                   : null,
               onTap: () => Navigator.of(ctx).pop(g.id),
             ),
@@ -3293,7 +3276,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
                             minWidth: 48,
                             minHeight: 48,
                           ),
-                          icon: const Icon(Icons.close, color: Lit.ink),
+                          icon: const LaneIcon(LaneIcons.close, color: Lit.ink),
                           onPressed: () =>
                               setState(() => _dismissedError = c.lastError),
                         ),
@@ -3900,7 +3883,7 @@ class _GymFlowState extends State<GymFlow> {
                 child: IconButton(
                   key: const Key('gym.back'),
                   tooltip: 'Back',
-                  icon: const Icon(Icons.arrow_back, color: Ledger.text),
+                  icon: const LaneIcon(LaneIcons.back, color: Ledger.text),
                   onPressed: () => Navigator.of(context).maybePop(),
                 ),
               ),

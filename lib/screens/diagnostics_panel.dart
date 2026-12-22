@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../app/self_checks.dart';
@@ -337,18 +338,18 @@ class SelfChecksSection extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 2, right: 8),
                     child: switch (c.state) {
-                      CheckState.good => const Icon(
-                        Icons.check_circle,
+                      CheckState.good => const LaneIcon(
+                        LaneIcons.checkCircle,
                         size: 18,
                         color: Ledger.success,
                       ),
-                      CheckState.off => const Icon(
-                        Icons.error,
+                      CheckState.off => const LaneIcon(
+                        LaneIcons.error,
                         size: 18,
                         color: Ledger.error,
                       ),
-                      CheckState.quiet => const Icon(
-                        Icons.hourglass_empty,
+                      CheckState.quiet => const LaneIcon(
+                        LaneIcons.rest,
                         size: 18,
                         color: Lit.inkQuiet,
                       ),
@@ -412,8 +413,8 @@ class _Row extends StatelessWidget {
               ),
             ),
             if (ok != null) ...[
-              Icon(
-                ok! ? Icons.check_circle : Icons.error,
+              LaneIcon(
+                ok! ? LaneIcons.checkCircle : LaneIcons.error,
                 size: 18,
                 color: ok! ? Ledger.success : Ledger.error,
               ),

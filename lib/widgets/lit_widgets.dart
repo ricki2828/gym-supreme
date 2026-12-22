@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/view_models.dart';
@@ -214,8 +215,10 @@ class GymChip extends StatelessWidget {
                       style: LitType.body(12, fg, FontWeight.w700),
                     ),
                   ),
-                  if (onTap != null)
-                    Icon(Icons.arrow_drop_down, size: 16, color: fg),
+                  if (onTap != null) ...[
+                    const SizedBox(width: 4),
+                    LaneIcon(LaneIcons.chevronDown, size: 14, color: fg),
+                  ],
                 ],
               ),
             ),
@@ -226,29 +229,13 @@ class GymChip extends StatelessWidget {
   }
 }
 
-/// Three-bar drag handle.
+/// The drag handle.
 class Grip extends StatelessWidget {
   const Grip({super.key, this.colour = Ledger.text3});
   final Color colour;
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 18,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < 3; i++) ...[
-          if (i > 0) const SizedBox(height: 4),
-          Container(
-            height: 2.5,
-            decoration: BoxDecoration(
-              color: colour,
-              borderRadius: BorderRadius.circular(1),
-            ),
-          ),
-        ],
-      ],
-    ),
-  );
+  Widget build(BuildContext context) =>
+      LaneIcon(LaneIcons.drag, size: 24, color: colour);
 }
 
 /// Planned exercises with drag handles; reorder through [onReorder]
@@ -312,7 +299,7 @@ class PlanList extends StatelessWidget {
             ? (dark ? const Color(0x558C93A4) : const Color(0x55121417))
             : (dark ? Ledger.text3 : Lit.onColour),
       );
-      // The handle: an opaque 48 x 56 target around the 18 dp bars.
+      // The handle: an opaque 48 x 56 target around the icon.
       final handle = moveMenu
           ? Container(
               key: Key('plan.handle.$i'),
@@ -370,7 +357,7 @@ class PlanList extends StatelessWidget {
                 enabled:
                     (onReorder != null || onMoveItem != null) &&
                     (canUp || canDown),
-                icon: Icon(Icons.more_vert, color: fg),
+                icon: LaneIcon(LaneIcons.more, color: fg),
                 onSelected: (d) => onMoveItem != null
                     ? onMoveItem!(p.exerciseId, d)
                     : onReorder!(i, i + d),

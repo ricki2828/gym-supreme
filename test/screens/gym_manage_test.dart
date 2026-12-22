@@ -9,8 +9,11 @@ import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/screens/engine_adapter.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/live_controller.dart';
+import 'package:gym_supreme/widgets/lit_widgets.dart' show GymChip;
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcons;
 
 import '../golden/ledger_fixture.dart';
+import '../support/lane_finder.dart';
 import 'fixtures.dart';
 import 'flaky_port.dart';
 import 'nav_helpers.dart';
@@ -394,6 +397,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel(RegExp(r'Change gym')), findsNothing);
-    expect(find.byIcon(Icons.arrow_drop_down), findsNothing);
+    expect(find.byType(GymChip), findsWidgets);
+    expect(
+      find.descendant(
+        of: find.byType(GymChip),
+        matching: laneIcon(LaneIcons.chevronDown),
+      ),
+      findsNothing,
+    );
   });
 }

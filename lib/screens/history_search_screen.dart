@@ -5,6 +5,7 @@ import '../widgets/lit_widgets.dart';
 import 'history_screen.dart';
 import 'view_models.dart';
 
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart' show Ledger;
 
 /// F19: all finished workouts, searchable by exercise name, filtered by type,
@@ -142,7 +143,7 @@ class _HistorySearchScreenState extends State<HistorySearchScreen> {
                     minHeight: 48,
                   ),
                   onPressed: () => Navigator.of(context).maybePop(),
-                  icon: const Icon(Icons.arrow_back),
+                  icon: const LaneIcon(LaneIcons.back),
                 ),
                 Expanded(child: Text('HISTORY', style: LitType.display(40))),
               ],
@@ -155,13 +156,13 @@ class _HistorySearchScreenState extends State<HistorySearchScreen> {
               onChanged: (_) => _change(() {}),
               decoration: InputDecoration(
                 hintText: 'Search an exercise',
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const LaneIcon(LaneIcons.search),
                 suffixIcon: _text.text.isEmpty
                     ? null
                     : IconButton(
                         key: const Key('history.search.clear'),
                         tooltip: 'Clear search',
-                        icon: const Icon(Icons.close),
+                        icon: const LaneIcon(LaneIcons.close),
                         onPressed: () => _change(_text.clear),
                       ),
                 filled: true,

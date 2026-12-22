@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../app/session_strain.dart' show SessionStrain;
@@ -524,8 +525,8 @@ class _HalveCard extends StatelessWidget {
                                 children: [
                                   const Padding(
                                     padding: EdgeInsets.only(top: 3),
-                                    child: Icon(
-                                      Icons.arrow_forward_rounded,
+                                    child: LaneIcon(
+                                      LaneIcons.forward,
                                       size: 16,
                                       color: Ledger.text,
                                     ),
@@ -562,8 +563,8 @@ class _HalveCard extends StatelessWidget {
                             children: [
                               const Padding(
                                 padding: EdgeInsets.only(top: 3),
-                                child: Icon(
-                                  Icons.arrow_forward_rounded,
+                                child: LaneIcon(
+                                  LaneIcons.forward,
                                   size: 16,
                                   color: Ledger.text,
                                 ),
@@ -680,7 +681,7 @@ class _LiftBlock extends StatelessWidget {
                 ),
         ),
         if (onTapSet != null)
-          const Icon(Icons.edit_outlined, size: 18, color: Ledger.text3),
+          const LaneIcon(LaneIcons.edit, size: 18, color: Ledger.text3),
       ],
     );
     final tap = onTapSet;

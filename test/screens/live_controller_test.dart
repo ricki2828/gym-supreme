@@ -74,6 +74,8 @@ void main() {
     'cold start: + picks the lightest real weight, then Done logs it',
     () async {
       await startPush();
+      expect(c.view()!.rail, isNot(contains(SetTile.done)));
+      expect(c.view()!.doneSets, 0);
       await c.load(1);
       final v = c.view()!;
       expect(v.loadG, isNotNull);
@@ -86,6 +88,9 @@ void main() {
       expect(logged.loadG, v.loadG);
       expect(logged.completion, eng.Completion.coldStart);
       expect(c.view()!.restLeftS, greaterThan(0), reason: 'auto rest');
+      // A tick in the strip is a logged set, one for one.
+      expect(c.view()!.rail.where((x) => x == SetTile.done), hasLength(1));
+      expect(c.view()!.doneSets, 1);
     },
   );
 

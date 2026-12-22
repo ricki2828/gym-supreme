@@ -3,13 +3,12 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:supreme_kit/supreme_kit.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
-/// The dumbbell weight slider beside the - / + stepper, and the chalk burst
-/// after DONE.
+import '../theme/supreme_theme.dart' show SupremeShapes;
 
-/// The chalk-burst lime of the approved design.
-const _lime = Color(0xFFC6F442);
+/// The dumbbell weight slider beside the - / + stepper, and DONE's lanes.
 
 const dumbbellThumbAsset = 'assets/delight/thumb_dumbbell.webp';
 
@@ -87,8 +86,6 @@ class _LoadSliderState extends State<LoadSlider> with TickerProviderStateMixin {
     if (next.key == _stream?.key) return;
     _stream?.removeListener(_listener);
     _stream = next..addListener(_listener);
-    // The burst's frames, ready before the first DONE.
-    precacheImage(const AssetImage(dumbbellWobbleAsset), context);
   }
 
   @override
@@ -299,10 +296,11 @@ class DumbbellThumbShape extends SliderComponentShape {
   }
 }
 
-/// A short chalk burst and dumbbell stamp over the button under [context],
-/// measured now and shown when the returned callback is called. It sits in the
-/// overlay, so it plays on when DONE swaps the screen for the rest timer, and
-/// it takes no touches. Null with reduce motion.
+/// DONE answered in lanes: the ink button stays a beat over whatever comes
+/// next, two lanes run one lap inside its edge, and the kit's check draws on
+/// with its inner lane lit. Measured now, shown when the returned callback is
+/// called; it sits in the overlay, so it plays on when DONE swaps the screen
+/// for the rest timer, and it takes no touches. Null with reduce motion.
 VoidCallback? doneBurst(BuildContext context) {
   if (MediaQuery.disableAnimationsOf(context)) return null;
   final overlay = Overlay.maybeOf(context);
@@ -340,10 +338,7 @@ class _DoneBurst extends StatefulWidget {
 
 class _DoneBurstState extends State<_DoneBurst>
     with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 420),
-  );
+  late final _c = AnimationController(vsync: this, duration: DoneLanes.total);
 
   @override
   void initState() {
@@ -358,137 +353,89 @@ class _DoneBurstState extends State<_DoneBurst>
   }
 
   @override
-  Widget build(BuildContext context) {
-    const stamp = 76.0;
-    const room = 48.0;
-    return Positioned.fromRect(
-      rect: widget.rect.inflate(room),
-      child: IgnorePointer(
-        child: ExcludeSemantics(
-          child: AnimatedBuilder(
-            key: const Key('live.done_burst'),
-            animation: _c,
-            builder: (context, _) {
-              final t = _c.value;
-              final frame = min(3, (t * 4).floor());
-              final fade = t < 0.7 ? 1.0 : (1 - t) / 0.3;
-              return CustomPaint(
-                painter: _TickPainter(t, widget.rect.size),
-                foregroundPainter: _ChalkPainter(t, widget.rect.size),
-                child: Align(
-                  alignment: const Alignment(0.7, -0.6),
-                  child: Opacity(
-                    opacity: fade.clamp(0.0, 1.0),
-                    child: Transform.scale(
-                      scale: Curves.easeOutBack.transform(min(1, t * 2.5)),
-                      child: SizedBox(
-                        width: stamp,
-                        height: stamp,
-                        child: ClipRect(
-                          child: OverflowBox(
-                            maxWidth: stamp * 4,
-                            alignment: Alignment(-1 + frame * 2 / 3, 0),
-                            child: Image.asset(
-                              dumbbellWobbleAsset,
-                              width: stamp * 4,
-                              height: stamp,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+  Widget build(BuildContext context) => Positioned.fromRect(
+    rect: widget.rect,
+    child: IgnorePointer(
+      child: ExcludeSemantics(
+        child: AnimatedBuilder(
+          key: const Key('live.done_burst'),
+          animation: _c,
+          builder: (context, _) => Opacity(
+            opacity: DoneLanes.opacity(_c.value),
+            child: CustomPaint(
+              painter: _DoneLanesPainter(_c.value),
+              child: Center(
+                child: LaneIcon(
+                  LaneIcons.check,
+                  size: min(widget.rect.height * 0.7, 64.0),
+                  color: Ledger.accentSoft,
+                  accent: Ledger.hero,
+                  on: true,
+                  progress: DoneLanes.drawn(_c.value),
                 ),
-              );
-            },
+              ),
+            ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
-/// Chalk dust thrown off the edges of the button.
-class _ChalkPainter extends CustomPainter {
-  const _ChalkPainter(this.t, this.button);
+/// The beats of DONE's lanes, each at [t] 0..1 of [total].
+abstract final class DoneLanes {
+  static const Duration total = Duration(milliseconds: 720);
+  static const double _lap = 560;
+  static const double _gap = 60;
+
+  static double _at(double t, double delay, double length, Curve curve) => curve
+      .transform(((t * total.inMilliseconds - delay) / length).clamp(0.0, 1.0));
+
+  /// The check: whole well before the button goes.
+  static double drawn(double t) => _at(t, 0, 320, Curves.linear);
+
+  /// How far lane [i] has run.
+  static double lap(double t, int i) =>
+      _at(t, _gap * i, _lap, SupremeMotion.standard);
+
+  /// The button holds until both laps are home, then goes.
+  static double opacity(double t) => 1 - _at(t, 620, 100, SupremeMotion.exit);
+}
+
+/// The ink button with two lanes running one lap inside its edge.
+class _DoneLanesPainter extends CustomPainter {
+  const _DoneLanesPainter(this.t);
   final double t;
-  final Size button;
+
+  static const double _segment = 0.3;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final out = Curves.easeOutCubic.transform(t);
-    final c = size.center(Offset.zero);
-    for (var i = 0; i < 8; i++) {
-      final a = i * 2 * pi / 8 + pi / 8;
-      final from = Offset(
-        cos(a) * button.width * 0.42,
-        sin(a) * button.height * 0.45,
-      );
-      final to = from + Offset(cos(a), sin(a)) * (i.isEven ? 40 : 26) * out;
-      canvas.drawCircle(
-        c + to,
-        (i.isEven ? 6.5 : 4.5) * (1 - t * 0.7),
-        Paint()
-          ..color = (i.isEven ? _lime : Colors.white).withValues(
-            alpha: (1 - t).clamp(0.0, 1.0),
-          ),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_ChalkPainter old) => old.t != t;
-}
-
-/// Progress of the DONE tick, for tests.
-abstract final class DoneTick {
-  static double drawn(double t) => _TickPainter.drawn(t);
-}
-
-/// DONE turns into a tick: the button's ink pill stays a beat with a lime tick
-/// drawn into it (first 45 % of the burst), then both fade. The set is
-/// already logged when this plays.
-class _TickPainter extends CustomPainter {
-  const _TickPainter(this.t, this.button);
-  final double t;
-  final Size button;
-
-  /// How much of the tick is drawn at burst time [t]; 1 from 45 % on.
-  static double drawn(double t) =>
-      Curves.easeOutCubic.transform((t / 0.45).clamp(0.0, 1.0));
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final fade = t < 0.65 ? 1.0 : ((1 - t) / 0.35).clamp(0.0, 1.0);
-    final c = size.center(Offset.zero);
     final pill = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: c, width: button.width, height: button.height),
-      const Radius.circular(20),
+      Offset.zero & size,
+      const Radius.circular(SupremeShapes.rLg),
     );
-    canvas.drawRRect(
-      pill,
-      Paint()..color = Ledger.text.withValues(alpha: fade),
-    );
-    final u = min(button.height * 0.34, 36.0);
-    final tick = Path()
-      ..moveTo(c.dx - u, c.dy + u * 0.05)
-      ..lineTo(c.dx - u * 0.35, c.dy + u * 0.65)
-      ..lineTo(c.dx + u, c.dy - u * 0.6);
-    final out = Path();
-    for (final m in tick.computeMetrics()) {
-      out.addPath(m.extractPath(0, m.length * drawn(t)), Offset.zero);
+    canvas.drawRRect(pill, Paint()..color = Ledger.text);
+    for (final (i, colour) in const [Ledger.hero, Ledger.accent].indexed) {
+      final head = DoneLanes.lap(t, i);
+      if (head <= 0 || head >= 1) continue;
+      final line = (Path()..addRRect(pill.deflate(4.5 + 5.5 * i)))
+          .computeMetrics()
+          .first;
+      final start = head * (1 + _segment) - _segment;
+      canvas.drawPath(
+        line.extractPath(
+          line.length * max(0.0, start),
+          line.length * min(1.0, start + _segment),
+        ),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..color = colour,
+      );
     }
-    canvas.drawPath(
-      out,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 9
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..color = _lime.withValues(alpha: fade),
-    );
   }
 
   @override
-  bool shouldRepaint(_TickPainter old) => old.t != t;
+  bool shouldRepaint(_DoneLanesPainter old) => old.t != t;
 }

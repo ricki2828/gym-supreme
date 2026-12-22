@@ -6,6 +6,7 @@ import 'package:gym_supreme/screens/post_workout_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/screens/workout_detail_screen.dart';
 import 'package:gym_supreme/widgets/body_map.dart';
+import 'package:supreme_kit/supreme_kit.dart' show BestMoment;
 
 import 'fixtures.dart';
 import 'summary_fixtures.dart';
@@ -24,8 +25,12 @@ void main() {
       expect(find.text('6 WK STREAK'), findsOneWidget);
       expect(find.text('4 MUSCLES LIT'), findsOneWidget);
       expect(find.text('CONDO GYM · 48:12'), findsOneWidget);
-      expect(find.text('10 × 24 kg each hand'), findsOneWidget);
-      expect(find.text('was 10 × 22 kg each hand'), findsOneWidget);
+      final best = tester.widget<BestMoment>(find.byType(BestMoment));
+      expect(best.subject, 'DUMBBELL BENCH PRESS');
+      expect((best.previous, best.value), ('22', '24'));
+      expect(best.rest, ['KG EACH', '×', '10']);
+      expect(find.text('Before: 10 × 22 kg each hand'), findsOneWidget);
+      expect(find.textContaining('PB ·'), findsNothing);
       await tester.scrollUntilVisible(find.text('7,220 KG'), 200);
       expect(find.text('volume, up 6%'), findsOneWidget);
       expect(find.text('10 · 3 · 3'), findsOneWidget);
@@ -41,7 +46,17 @@ void main() {
       tester,
     ) async {
       phone(tester);
+      // Tall: the moment comes first, and every card below it is built.
+      tester.view.physicalSize = const Size(1081.5, 6000);
       const pbs = [
+        PbView(
+          exercise: 'Row',
+          loadG: 60000,
+          reps: 9,
+          unit: LoadUnit.kg,
+          wasLoadG: 60000,
+          wasReps: 8,
+        ),
         PbView(
           exercise: 'Lat pulldown',
           loadG: 52500,
@@ -78,6 +93,9 @@ void main() {
           ),
         ),
       );
+      final best = tester.widget<BestMoment>(find.byType(BestMoment));
+      expect((best.previous, best.value), ('8', '9'));
+      expect(best.rest, ['×', '60', 'KG']);
       expect(find.text('8 × 52.5 kg'), findsOneWidget);
       expect(find.text('was 8 × 50 kg'), findsOneWidget);
       expect(find.text('15 reps'), findsOneWidget);
@@ -91,7 +109,7 @@ void main() {
       await tester.pumpWidget(
         app(PostWorkoutScreen(view: pushDone, onDone: () {})),
       );
-      expect(find.text('10 × 24 kg each hand'), findsOneWidget);
+      expect(find.byType(BestMoment), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

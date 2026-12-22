@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:supreme_kit/supreme_kit.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/live_controller.dart' show PlanResult;
@@ -310,7 +311,7 @@ class _RestPlannerState extends State<RestPlanner> {
         if (plan.isNotEmpty)
           _groupCard(
             key: 'plan',
-            icon: Icons.check_rounded,
+            icon: LaneIcons.check,
             label: 'IN YOUR PLAN',
             accent: Ledger.text3,
             rows: plan,
@@ -320,7 +321,7 @@ class _RestPlannerState extends State<RestPlanner> {
         if (not.isNotEmpty)
           _groupCard(
             key: 'not_today',
-            icon: Icons.block_rounded,
+            icon: LaneIcons.block,
             label: 'NOT TODAY',
             accent: Ledger.warning,
             rows: not,
@@ -333,7 +334,7 @@ class _RestPlannerState extends State<RestPlanner> {
   /// The card for one group: icon + word + count, then its rows.
   Widget _groupCard({
     required String key,
-    required IconData icon,
+    required LaneIconData icon,
     required String label,
     required Color accent,
     required List<eng.PlanCandidate> rows,
@@ -348,7 +349,7 @@ class _RestPlannerState extends State<RestPlanner> {
           padding: const EdgeInsets.only(left: 2, bottom: 8),
           child: Row(
             children: [
-              ExcludeSemantics(child: Icon(icon, size: 16, color: accent)),
+              ExcludeSemantics(child: LaneIcon(icon, size: 16, color: accent)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text('$label · ${rows.length}', style: _cap(accent)),
@@ -424,8 +425,8 @@ class _RestPlannerState extends State<RestPlanner> {
             child: Row(
               children: [
                 const ExcludeSemantics(
-                  child: Icon(
-                    Icons.swap_horiz_rounded,
+                  child: LaneIcon(
+                    LaneIcons.swap,
                     size: 16,
                     color: Ledger.success,
                   ),
@@ -457,7 +458,7 @@ class _RestPlannerState extends State<RestPlanner> {
             for (var i = 0; i < buckets[targetOrder[g]]!.length; i++)
               _row(
                 buckets[targetOrder[g]]![i],
-                icon: Icons.swap_horiz_rounded,
+                icon: LaneIcons.swap,
                 accent: Ledger.success,
                 first: i == 0,
               ),
@@ -493,8 +494,8 @@ class _RestPlannerState extends State<RestPlanner> {
           ),
           child: isUpNext
               ? const ExcludeSemantics(
-                  child: Icon(
-                    Icons.play_arrow_rounded,
+                  child: LaneIcon(
+                    LaneIcons.playSolid,
                     size: 15,
                     color: Ledger.bg,
                   ),
@@ -507,8 +508,8 @@ class _RestPlannerState extends State<RestPlanner> {
                   ),
                 )
               : const ExcludeSemantics(
-                  child: Icon(
-                    Icons.swap_horiz_rounded,
+                  child: LaneIcon(
+                    LaneIcons.swap,
                     size: 14,
                     color: Ledger.success,
                   ),
@@ -562,8 +563,8 @@ class _RestPlannerState extends State<RestPlanner> {
                 child: Row(
                   children: [
                     const ExcludeSemantics(
-                      child: Icon(
-                        Icons.more_horiz_rounded,
+                      child: LaneIcon(
+                        LaneIcons.more,
                         size: 18,
                         color: Ledger.text3,
                       ),
@@ -575,10 +576,8 @@ class _RestPlannerState extends State<RestPlanner> {
                         style: _body(15, Ledger.text, FontWeight.w700),
                       ),
                     ),
-                    Icon(
-                      _moreOpen
-                          ? Icons.expand_less_rounded
-                          : Icons.expand_more_rounded,
+                    LaneIcon(
+                      _moreOpen ? LaneIcons.chevronUp : LaneIcons.chevronDown,
                       color: Ledger.text3,
                     ),
                   ],
@@ -590,7 +589,7 @@ class _RestPlannerState extends State<RestPlanner> {
             for (var i = 0; i < more.length; i++)
               _row(
                 more[i],
-                icon: Icons.more_horiz_rounded,
+                icon: LaneIcons.more,
                 accent: Ledger.text3,
                 first: false,
               ),
@@ -603,7 +602,7 @@ class _RestPlannerState extends State<RestPlanner> {
 
   Widget _row(
     eng.PlanCandidate c, {
-    required IconData icon,
+    required LaneIconData icon,
     required Color accent,
     required bool first,
     bool upNext = false,
@@ -702,7 +701,7 @@ class _RestPlannerState extends State<RestPlanner> {
       ),
       child: upNext
           ? const ExcludeSemantics(
-              child: Icon(Icons.play_arrow_rounded, size: 20, color: Ledger.bg),
+              child: LaneIcon(LaneIcons.playSolid, size: 20, color: Ledger.bg),
             )
           : planOrder != null
           ? ExcludeSemantics(
@@ -711,7 +710,7 @@ class _RestPlannerState extends State<RestPlanner> {
                 style: _body(14, Ledger.text, FontWeight.w800),
               ),
             )
-          : ExcludeSemantics(child: Icon(icon, size: 18, color: accent)),
+          : ExcludeSemantics(child: LaneIcon(icon, size: 18, color: accent)),
     );
     // Big text or a narrow screen (< 340 dp): the buttons drop under the name and subline (right-aligned)
     // so the name keeps its width; the default size keeps one line.

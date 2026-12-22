@@ -6,6 +6,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 import 'package:supreme_visuals/supreme_visuals.dart';
 
@@ -495,7 +496,7 @@ class CoachReview extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              const Icon(Icons.smartphone_outlined, color: Ledger.text3),
+              const LaneIcon(LaneIcons.phone, color: Ledger.text3),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(

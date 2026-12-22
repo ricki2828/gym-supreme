@@ -20,6 +20,10 @@ dependencies:
   # run-solo packages/supreme_visuals at eac5951d, kept byte-identical.
   supreme_visuals:
     path: packages/supreme_visuals
+  # The Lanes icons, motion and pieces shared with Run and Health Supreme; copied from run-solo
+  # by tools/sync_supreme_kit.sh (packages/supreme_kit/SOURCE_SHA), never edited here.
+  supreme_kit:
+    path: packages/supreme_kit
   # SQLite is the source of truth (plan 7). 3.x bundles the native library through build
   # hooks (sqlite3_flutter_libs is EOL); CI proves it loads on every emulator API level.
   sqlite3: ^3.9.2

@@ -11,7 +11,6 @@ import 'package:gym_supreme/screens/post_workout_screen.dart';
 import 'package:gym_supreme/screens/progress_screen.dart';
 import 'package:gym_supreme/screens/session_summary_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
-import 'package:gym_supreme/theme/supreme_icon.dart';
 import 'package:gym_supreme/theme/supreme_widgets.dart';
 import 'package:gym_supreme/widgets/cut2/rotation_hero.dart';
 
@@ -22,6 +21,7 @@ import 'progress_fixtures.dart' as pf;
 import 'session_summary_fixtures.dart';
 import 'summary_fixtures.dart';
 
+import 'package:supreme_kit/supreme_kit.dart' show LaneIconLap;
 import 'package:supreme_ui/supreme_ui.dart' show Ledger;
 
 void main() {
@@ -84,7 +84,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(SupremeIcon), findsNWidgets(4));
+    expect(find.byType(LaneIconLap), findsNWidgets(4));
     // The rotation hero (flag on) is its own picture; it may sit above.
     await tester.scrollUntilVisible(
       find.byType(SupremeSpotArt),

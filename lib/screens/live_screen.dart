@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:supreme_kit/supreme_kit.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../widgets/boundary_morph.dart';
@@ -14,9 +14,10 @@ import '../widgets/roll_text.dart';
 import '../widgets/plate_sleeve.dart';
 import '../widgets/rest_drain.dart';
 import '../widgets/scroll_compress.dart';
-import '../widgets/set_ring.dart';
 import 'view_models.dart';
+import '../theme/kit_look.dart';
 import '../theme/supreme_theme.dart';
+import '../theme/supreme_widgets.dart' show supremeAccent;
 
 /// Ledger text for the live screens (spec section 2): display numerals are
 /// Barlow with tabular figures; body and kickers are Jakarta with no tnum.
@@ -60,7 +61,7 @@ class _Hero extends StatelessWidget {
 }
 
 /// Under a dumbbell weight on the hero: who the number belongs to (D1). A
-/// two-dumbbell glyph and "EACH HAND", then the both-hands total in words so
+/// dumbbell and "EACH HAND", then the both-hands total in words so
 /// 20 and 40 can't be mixed up. [compact] (a short screen) drops the
 /// sentence and keeps the tag; the zones layout hides both at big text on a
 /// short phone (see tight), where DONE's caption says "each hand".
@@ -78,7 +79,7 @@ class _EachHand extends StatelessWidget {
     return Column(
       children: [
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
           decoration: BoxDecoration(
             color: Ledger.text,
             borderRadius: BorderRadius.circular(SupremeShapes.rSm),
@@ -86,22 +87,10 @@ class _EachHand extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const ExcludeSemantics(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.fitness_center,
-                      size: 14,
-                      color: Ledger.accentSoft,
-                    ),
-                    Icon(
-                      Icons.fitness_center,
-                      size: 14,
-                      color: Ledger.accentSoft,
-                    ),
-                  ],
-                ),
+              const LaneIcon(
+                LaneIcons.strength,
+                size: 20,
+                color: Ledger.accentSoft,
               ),
               const SizedBox(width: 8),
               Text('EACH HAND', style: _cap(12, Ledger.accentSoft)),
@@ -702,10 +691,10 @@ class LiveScreen extends StatelessWidget {
               _SetRail(
                 key: ValueKey(view.setId),
                 rail: view.rail,
-                accent: view.type?.colour ?? Ledger.text,
+                accent: supremeAccent(view.type),
                 onTap: onOpenLog,
                 label: _logLabel(view),
-                ringKey: view.setId,
+                freshKey: view.setId,
               ),
               const SizedBox(height: 16),
               _TypeKicker(view.type),
@@ -940,7 +929,7 @@ class LiveScreen extends StatelessWidget {
           740 &&
       MediaQuery.textScalerOf(context).scale(10) <= 11.5;
 
-  /// DONE, then the chalk burst: the set is logged before anything is drawn.
+  /// DONE, then its two lanes and the check: the set is logged before anything is drawn.
   VoidCallback? _doneTap(BuildContext button) {
     final done = onDone;
     final loaded = view.unit == LoadUnit.kg || view.unit == LoadUnit.kgEach;
@@ -954,7 +943,7 @@ class LiveScreen extends StatelessWidget {
       // Measured before the log swaps the screen; shown once it is accepted.
       final burst = doneBurst(button);
       final FutureOr<void> logged = done();
-      HapticFeedback.mediumImpact();
+      SupremeHaptics.done();
       if (logged is Future<bool>) {
         logged.then((ok) {
           if (ok) burst?.call();
@@ -1037,7 +1026,7 @@ class LiveScreen extends StatelessWidget {
                           const SizedBox(width: 8),
                           _ZoneButton(
                             label: 'Swap',
-                            icon: Icons.swap_horiz,
+                            icon: LaneIcons.swap,
                             ink: ink,
                             onTap: onSwap,
                             buttonKey: const Key('live.swap'),
@@ -1141,7 +1130,13 @@ class LiveScreen extends StatelessWidget {
                         ],
                       ),
                     const SizedBox(height: 12),
-                    _SetSegments(rail: view.rail, ink: ink),
+                    _SetRail(
+                      key: ValueKey(view.setId),
+                      rail: view.rail,
+                      accent: supremeAccent(view.type),
+                      freshKey: view.setId,
+                      slim: true,
+                    ),
                     if (view.atExerciseEnd && onPickNext != null) ...[
                       const SizedBox(height: 12),
                       _WhatsNext(view: view, ink: ink, onPick: onPickNext),
@@ -1167,7 +1162,7 @@ class LiveScreen extends StatelessWidget {
   Widget _menu(BuildContext context) => PopupMenuButton<String>(
     key: const Key('live.menu'),
     tooltip: 'Menu',
-    icon: const Icon(Icons.more_vert, color: Ledger.text),
+    icon: const LaneIcon(LaneIcons.more, color: Ledger.text),
     onSelected: (v) {
       switch (v) {
         case 'pause':
@@ -1273,7 +1268,7 @@ class _TopBar extends StatelessWidget {
             child: IconButton(
               key: const Key('live.pause'),
               onPressed: onPause,
-              icon: const Icon(Icons.chevron_left, color: Ledger.text),
+              icon: const LaneIcon(LaneIcons.chevronLeft, color: Ledger.text),
               iconSize: 30,
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             ),
@@ -1344,7 +1339,7 @@ class _ZoneButton extends StatelessWidget {
     required this.semantic,
   });
   final String label;
-  final IconData icon;
+  final LaneIconData icon;
   final Color ink;
   final VoidCallback? onTap;
   final Key buttonKey;
@@ -1359,7 +1354,7 @@ class _ZoneButton extends StatelessWidget {
     child: OutlinedButton.icon(
       key: buttonKey,
       onPressed: onTap,
-      icon: Icon(icon, size: 18),
+      icon: LaneIcon(icon, size: 18),
       label: Text(label, style: _body(14, ink, FontWeight.w800)),
       style: OutlinedButton.styleFrom(
         foregroundColor: ink,
@@ -1441,7 +1436,8 @@ class _RestPillState extends State<_RestPill> {
               style: _body(15, ink, FontWeight.w800),
             ),
             // An icon, not a ▾: the bundled fonts lack that glyph (tofu).
-            Icon(Icons.arrow_drop_down, color: ink, size: 24),
+            const SizedBox(width: 6),
+            LaneIcon(LaneIcons.chevronDown, color: ink, size: 18),
           ],
         ),
       ),
@@ -1497,38 +1493,6 @@ class _RestSheet extends StatelessWidget {
 }
 
 /// One segment per set: done filled, current thick outline, pending thin.
-class _SetSegments extends StatelessWidget {
-  const _SetSegments({required this.rail, required this.ink});
-  final List<SetTile> rail;
-  final Color ink;
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Row(
-      children: [
-        for (var i = 0; i < rail.length; i++) ...[
-          if (i > 0) const SizedBox(width: 6),
-          Expanded(
-            child: Container(
-              height: 10,
-              decoration: BoxDecoration(
-                color: rail[i] == SetTile.done ? ink : Colors.transparent,
-                border: Border.all(
-                  color:
-                      rail[i] == SetTile.pending || rail[i] == SetTile.skipped
-                      ? ink.withValues(alpha: 0.45)
-                      : ink,
-                  width: rail[i] == SetTile.current ? 3 : 2,
-                ),
-                borderRadius: BorderRadius.circular(5),
-              ),
-            ),
-          ),
-        ],
-      ],
-    ),
-  );
-}
-
 /// The pinned NEXT strip: the lift after this one, and the order sheet.
 class _NextStrip extends StatelessWidget {
   const _NextStrip({required this.view, this.onChangeOrder});
@@ -1702,8 +1666,8 @@ class _Header extends StatelessWidget {
           // With the LOG pill on a narrow phone or at large text the label
           // would squeeze the set count out of the header: icon only (the
           // icon then carries the name for screen readers).
-          icon: Icon(
-            Icons.pause,
+          icon: LaneIcon(
+            LaneIcons.pauseSolid,
             size: 20,
             semanticLabel: onOpenLog != null && _narrowHeader(context)
                 ? 'Pause'
@@ -1738,7 +1702,7 @@ class _SetLinks extends StatelessWidget {
 
   Widget _link(
     String text,
-    IconData icon,
+    LaneIconData icon,
     VoidCallback onTap, {
     Key? key,
     String? semantic,
@@ -1754,7 +1718,7 @@ class _SetLinks extends StatelessWidget {
         foregroundColor: ink,
         minimumSize: const Size(48, 48),
       ),
-      icon: Icon(icon, size: 18),
+      icon: LaneIcon(icon, size: 18),
       label: Text(text, style: _body(14, ink, FontWeight.w700)),
     ),
   );
@@ -1766,7 +1730,7 @@ class _SetLinks extends StatelessWidget {
       if (undoLabel != null && onUndo != null)
         _link(
           'Undo last set',
-          Icons.undo,
+          LaneIcons.undo,
           onUndo!,
           key: const Key('live.undo'),
           semantic: undoLabel!.startsWith('skip: ')
@@ -1776,7 +1740,7 @@ class _SetLinks extends StatelessWidget {
       if (onSwap != null)
         _link(
           'Swap',
-          Icons.swap_horiz,
+          LaneIcons.swap,
           onSwap!,
           key: const Key('live.swap'),
           semantic: 'Swap this exercise',
@@ -1784,12 +1748,11 @@ class _SetLinks extends StatelessWidget {
       if (onAddSet != null)
         _link(
           'Add a set',
-          Icons.add,
+          LaneIcons.plus,
           onAddSet!,
           key: const Key('live.add_set'),
         ),
-      if (onSkipSet != null)
-        _link('Skip this set', Icons.skip_next, onSkipSet!),
+      if (onSkipSet != null) _link('Skip this set', LaneIcons.skip, onSkipSet!),
     ],
   );
 }
@@ -1811,7 +1774,7 @@ class _OrderActions extends StatelessWidget {
 
   Widget _button(
     String label,
-    IconData icon,
+    LaneIconData icon,
     VoidCallback onTap, {
     required Key key,
     required String semantic,
@@ -1838,7 +1801,7 @@ class _OrderActions extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 18),
+            LaneIcon(icon, size: 18),
             const SizedBox(width: 6),
             Text(label, style: _body(15, ink, FontWeight.w800)),
           ],
@@ -1868,7 +1831,7 @@ class _OrderActions extends StatelessWidget {
             Expanded(
               child: _button(
                 'Do later',
-                Icons.arrow_downward,
+                LaneIcons.down,
                 onDoLater!,
                 key: const Key('live.do_later'),
                 semantic: 'Do this exercise later: move it after the next one',
@@ -1880,7 +1843,7 @@ class _OrderActions extends StatelessWidget {
             Expanded(
               child: _button(
                 'Change order',
-                Icons.swap_vert,
+                LaneIcons.reorder,
                 onChangeOrder!,
                 key: const Key('live.change_order'),
                 semantic: 'Change order of the exercises still to do',
@@ -2062,7 +2025,7 @@ class _PickRow extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text('DO NOW', style: _cap(12, c)),
-              Icon(Icons.chevron_right, color: c),
+              LaneIcon(LaneIcons.chevronRight, color: c),
             ],
           ),
         ),
@@ -2196,7 +2159,7 @@ class _Stepper extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       _Round(
-        icon: Icons.remove,
+        icon: LaneIcons.minus,
         tip: 'Less $label',
         fill: ink,
         glyph: bg,
@@ -2232,7 +2195,7 @@ class _Stepper extends StatelessWidget {
       ),
       const SizedBox(width: 12),
       _Round(
-        icon: Icons.add,
+        icon: LaneIcons.plus,
         tip: 'More $label',
         fill: ink,
         glyph: bg,
@@ -2253,7 +2216,7 @@ class _Round extends StatefulWidget {
     required this.glyph,
     this.onTap,
   });
-  final IconData icon;
+  final LaneIconData icon;
   final String tip;
 
   /// The circle, and the glyph on it: ink on the surface the stepper sits on.
@@ -2316,7 +2279,12 @@ class _RoundState extends State<_Round> {
           child: SizedBox(
             width: 60,
             height: 60,
-            child: Icon(widget.icon, size: 30, color: widget.glyph),
+            child: LaneIcon(
+              widget.icon,
+              size: 30,
+              stroke: LaneIcon.bold,
+              color: widget.glyph,
+            ),
           ),
         ),
       ),
@@ -2464,9 +2432,8 @@ class _Pill extends StatelessWidget {
   }
 }
 
-/// The set strip across the screen (it was a column on the right edge, which
-/// collided with the content). One tile per set; the current one wears the
-/// workout type's colour (data), the rest are greyscale.
+/// The set strip across the screen: one pip per set. The current one is
+/// filled in the lane colour, logged ones carry a quiet check, the rest an outline.
 class _SetRail extends StatefulWidget {
   const _SetRail({
     super.key,
@@ -2474,18 +2441,24 @@ class _SetRail extends StatefulWidget {
     required this.accent,
     this.onTap,
     this.label = 'Session log',
-    this.ringKey,
+    this.freshKey,
+    this.slim = false,
   });
   final String label;
   final List<SetTile> rail;
+
+  /// The workout's lane colour, the current set's fill (as on the resume card).
   final Color accent;
 
-  /// F3: a tap on any tile opens the session log.
+  /// F3: a tap on any pip opens the session log.
   final VoidCallback? onTap;
 
-  /// The set screen this rail belongs to; the tile just before the current
-  /// one rings the first time the screen shows.
-  final Object? ringKey;
+  /// The set screen this rail belongs to: the pip just before the current one
+  /// turns from its number to the check the first time the screen shows.
+  final Object? freshKey;
+
+  /// Bars with no numbers, for the zones layout: its links stay on screen.
+  final bool slim;
 
   @override
   State<_SetRail> createState() => _SetRailState();
@@ -2493,28 +2466,37 @@ class _SetRail extends StatefulWidget {
 
 class _SetRailState extends State<_SetRail> {
   List<SetTile> get rail => widget.rail;
-  Color get accent => widget.accent;
 
-  /// The tile that has just been ticked off, or null.
-  late final int? _ring = _justTicked();
+  /// The first frame shows the set just logged as it was left (its number);
+  /// the next one has it logged.
+  late bool _asLeft = _logged != null && claimFreshSet(widget.freshKey);
 
-  int? _justTicked() {
-    final cur = rail.indexOf(SetTile.current);
-    if (cur < 1 || rail[cur - 1] != SetTile.done) return null;
-    return SetRing.claim(widget.ringKey) ? cur - 1 : null;
+  /// The pip of the set done just before the current one, or null.
+  int? get _logged {
+    final before = rail.indexOf(SetTile.current) - 1;
+    return before >= 0 && rail[before] == SetTile.done ? before : null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_asLeft) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _asLeft = false);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final logged = _logged;
     final tiles = ExcludeSemantics(
       child: SizedBox(
-        height: 48,
+        height: widget.slim ? SetPip.slimHeight : 48,
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             for (var i = 0; i < rail.length; i++) ...[
               if (i > 0) const SizedBox(width: 6),
-              Expanded(child: _tile(i + 1, rail[i], ring: i == _ring)),
+              Expanded(child: _pip(i, i == logged)),
             ],
           ],
         ),
@@ -2536,15 +2518,45 @@ class _SetRailState extends State<_SetRail> {
     );
   }
 
-  Widget _tile(int number, SetTile t, {bool ring = false}) {
+  Widget _pip(int i, bool logged) {
+    final tile = rail[i];
+    // The kit has no skipped set, and a long rail leaves no room for a check.
+    if (!widget.slim && (tile == SetTile.skipped || rail.length > 8)) {
+      return _plain(i + 1, tile);
+    }
+    final accent = widget.accent;
+    final state = switch (tile) {
+      SetTile.done when logged && _asLeft => SetPipState.now,
+      // A mixed session has no lane colour: its check would be ink on ink.
+      SetTile.done when logged && accent != Ledger.text => SetPipState.logged,
+      SetTile.done => SetPipState.done,
+      SetTile.current => SetPipState.now,
+      SetTile.pending || SetTile.skipped => SetPipState.todo,
+    };
+    return SetPip(
+      number: i + 1,
+      slim: widget.slim,
+      look: gymKitLook.copyWith(
+        accent: accent,
+        ink: state == SetPipState.now ? Ledger.labelOn(accent) : null,
+      ),
+      state: state,
+    );
+  }
+
+  Widget _plain(int number, SetTile t) {
     final (Color fill, Color border, Color text) = switch (t) {
-      SetTile.done => (Ledger.card2, Ledger.card2, Ledger.text),
-      SetTile.current => (accent, accent, Ledger.labelOn(accent)),
+      SetTile.done => (Ledger.card2, Ledger.card2, Ledger.text2),
+      SetTile.current => (
+        widget.accent,
+        widget.accent,
+        Ledger.labelOn(widget.accent),
+      ),
       SetTile.pending => (Colors.transparent, Ledger.text3, Ledger.text2),
       SetTile.skipped => (Colors.transparent, Ledger.divider, Ledger.text3),
     };
-    final tile = Container(
-      height: 36,
+    return Container(
+      height: 44,
       decoration: BoxDecoration(
         color: fill,
         border: Border.all(color: border, width: 1.5),
@@ -2554,20 +2566,27 @@ class _SetRailState extends State<_SetRail> {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(
-          t == SetTile.skipped ? '–' : '$number',
+          t == SetTile.skipped ? '\u2013' : '$number',
           style: _body(14, text, FontWeight.w800),
         ),
       ),
     );
-    if (!ring) return tile;
-    return SetRing(
-      play: true,
-      colour: accent,
-      radius: SupremeShapes.rSm,
-      child: tile,
-    );
   }
 }
+
+/// One turn per set screen: true the first time [key] is seen, so coming back
+/// to the same screen (a resume, a rebuild) does not replay it.
+@visibleForTesting
+bool claimFreshSet(Object? key) {
+  if (key == null || key == _lastFreshSet) return false;
+  _lastFreshSet = key;
+  return true;
+}
+
+Object? _lastFreshSet;
+
+@visibleForTesting
+void resetFreshSet() => _lastFreshSet = null;
 
 /// What a screen reader says about the rest clock. The label only changes at
 /// a minute mark (over a minute left) or a 10 s mark, so the live region does
@@ -2672,8 +2691,8 @@ class _RestScreen extends StatelessWidget {
     onTap: onSkipRest,
   );
 
-  /// The rest clock with the draining bar in its descender space, so the bar
-  /// adds no height: SKIP REST and the rows below stay where they were. The
+  /// The rest clock with the draining lanes in its descender space, so they
+  /// add no height: SKIP REST and the rows below stay where they were. The
   /// digits roll one at a time; only this block rebuilds each second.
   Widget _restClock(
     double size, {
@@ -2684,8 +2703,8 @@ class _RestScreen extends StatelessWidget {
       final left = c.restLeftS ?? 0;
       return RepaintBoundary(
         child: Stack(
-          // Barlow's figures sit low in their line: the bar hangs 3 dp
-          // under it.
+          // The lanes sit in the space under the figures' baseline and hang
+          // below the line: further for the small clock, which has less of it.
           clipBehavior: Clip.none,
           children: [
             SizedBox(
@@ -2712,7 +2731,7 @@ class _RestScreen extends StatelessWidget {
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: -3,
+                bottom: size < 100 ? -8 : -5,
                 child: RestDrain(left: left, total: total, ink: Ledger.text),
               ),
           ],
@@ -2990,8 +3009,8 @@ class _RestScreen extends StatelessWidget {
                         children: const [
                           WidgetSpan(
                             alignment: PlaceholderAlignment.middle,
-                            child: Icon(
-                              Icons.check_rounded,
+                            child: LaneIcon(
+                              LaneIcons.check,
                               size: 16,
                               color: Ledger.text3,
                             ),
@@ -3156,7 +3175,7 @@ class _PlanStats extends StatelessWidget {
 }
 
 /// Overall workout set progress on the rest hero tile ("6 OF 15 SETS DONE",
-/// remaining count, and a slim progress bar).
+/// remaining count, and the same two lanes as the rest above it, filling).
 class _RestSetsProgress extends StatelessWidget {
   const _RestSetsProgress({required this.done, required this.left});
   final int done;
@@ -3198,19 +3217,13 @@ class _RestSetsProgress extends StatelessWidget {
               ],
             ],
           ),
-          const SizedBox(height: 5),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(3),
-            child: Container(
-              height: 6,
-              width: double.infinity,
-              color: Ledger.text.withValues(alpha: 0.18),
-              alignment: Alignment.centerLeft,
-              child: FractionallySizedBox(
-                widthFactor: frac,
-                heightFactor: 1,
-                child: const ColoredBox(color: Ledger.text),
-              ),
+          const SizedBox(height: 4),
+          CustomPaint(
+            size: const Size(double.infinity, RestDrainPainter.height),
+            painter: RestDrainPainter(
+              fraction: frac,
+              pulse: 0,
+              ink: Ledger.text,
             ),
           ),
         ],

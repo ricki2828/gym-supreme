@@ -22,7 +22,7 @@ void main() {
     children: [
       Expanded(
         child: LiveScreen(
-          view: view ?? liveView(),
+          view: view ?? liveView(doneSets: 2),
           onReps: (_) {},
           onLoad: (_) {},
           onSlideLoad: (_, _) async {},

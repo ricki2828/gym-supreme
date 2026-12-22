@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:gym_engine/cut2.dart';
+import 'package:supreme_kit/supreme_kit.dart'
+    show LaneIcon, LaneIconData, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../../widgets/ledger/ledger_widgets.dart';
@@ -76,7 +78,7 @@ class _TimerPickerScreenState extends State<TimerPickerScreen> {
         backgroundColor: Ledger.bg,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close),
+          icon: const LaneIcon(LaneIcons.close),
           tooltip: 'Close',
           onPressed: () => Navigator.of(context).pop(),
         ),
@@ -278,7 +280,7 @@ class _Stepper extends StatelessWidget {
       children: [
         Expanded(child: Text(label, style: LedgerType.bodyL())),
         _Round(
-          Icons.remove,
+          LaneIcons.minus,
           'Less $label',
           canDelta(-1) ? () => onDelta(-1) : null,
         ),
@@ -290,7 +292,11 @@ class _Stepper extends StatelessWidget {
             style: LedgerType.displayS(),
           ),
         ),
-        _Round(Icons.add, 'More $label', canDelta(1) ? () => onDelta(1) : null),
+        _Round(
+          LaneIcons.plus,
+          'More $label',
+          canDelta(1) ? () => onDelta(1) : null,
+        ),
       ],
     ),
   );
@@ -298,13 +304,13 @@ class _Stepper extends StatelessWidget {
 
 class _Round extends StatelessWidget {
   const _Round(this.icon, this.label, this.onTap);
-  final IconData icon;
+  final LaneIconData icon;
   final String label;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => IconButton(
-    icon: Icon(icon),
+    icon: LaneIcon(icon),
     tooltip: label,
     iconSize: 24,
     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
