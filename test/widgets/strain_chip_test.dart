@@ -101,6 +101,89 @@ void main() {
     });
   });
 
+  group('opens Health Supreme', () {
+    testWidgets('the chip: 48 dp, says so, and calls back', (t) async {
+      final h = t.ensureSemantics();
+      var taps = 0;
+      await t.pumpWidget(
+        app(
+          Scaffold(
+            body: Center(
+              child: StrainChip(strain: strain(11.4), onTap: () => taps++),
+            ),
+          ),
+        ),
+      );
+      final size = t.getSize(find.byType(StrainChip));
+      expect(size.height, greaterThanOrEqualTo(48));
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(
+        find.bySemanticsLabel('Strain 11.4. Opens Health Supreme'),
+        findsOneWidget,
+      );
+      await t.tap(find.byType(StrainChip));
+      expect(taps, 1);
+      h.dispose();
+    });
+
+    testWidgets('post workout passes the tap on', (t) async {
+      phone(t);
+      t.view.physicalSize = const Size(1081.5, 8000);
+      var taps = 0;
+      final v = PostWorkoutView(
+        type: pushDone.type,
+        gymName: pushDone.gymName,
+        durationS: pushDone.durationS,
+        volumeKg: pushDone.volumeKg,
+        setCount: pushDone.setCount,
+        musclesLit: pushDone.musclesLit,
+        setsPerGroup: pushDone.setsPerGroup,
+        weeklyStreak: pushDone.weeklyStreak,
+        strain: strain(11.4),
+      );
+      await t.pumpWidget(
+        app(
+          PostWorkoutScreen(view: v, onDone: () {}, onOpenStrain: () => taps++),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('11.4'));
+      expect(taps, 1);
+    });
+
+    testWidgets('session summary: the strain under TIME is the target', (
+      t,
+    ) async {
+      final h = t.ensureSemantics();
+      var taps = 0;
+      phone(t);
+      t.view.physicalSize = const Size(1081.5, 8000);
+      await t.pumpWidget(
+        app(
+          SessionSummaryScreen(
+            view: withStrain(fullSummary, strain(11.4)),
+            onDone: () {},
+            onOpenStrain: () => taps++,
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tapAt(t.getCenter(find.text('strain 11.4')));
+      expect(taps, 1);
+      await t.tapAt(t.getCenter(find.text('SETS')));
+      expect(taps, 1);
+      expect(
+        t.getSize(find.byKey(const Key('summary.strain.open'))).height,
+        greaterThanOrEqualTo(48),
+      );
+      expect(
+        find.bySemanticsLabel('Strain 11.4. Opens Health Supreme'),
+        findsOneWidget,
+      );
+      h.dispose();
+    });
+  });
+
   group('history row', () {
     testWidgets('shows the chip, and says it in the semantics label', (
       t,

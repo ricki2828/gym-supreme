@@ -128,6 +128,7 @@ enum _SetAction { reps, load, remove }
 class WorkoutDetailScreen extends StatelessWidget {
   const WorkoutDetailScreen({
     super.key,
+    this.onOpenStrain,
     required this.view,
     this.onDelete,
     this.onEditSet,
@@ -137,6 +138,9 @@ class WorkoutDetailScreen extends StatelessWidget {
     this.onHalve,
     this.onKeep,
   });
+
+  /// A tap on the strain chip.
+  final VoidCallback? onOpenStrain;
   final WorkoutDetailView view;
 
   /// D2: the "Check your dumbbell weights" card; null = no card.
@@ -368,7 +372,10 @@ class WorkoutDetailScreen extends StatelessWidget {
                   const SizedBox(height: 10),
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: StrainChip(strain: view.strain!),
+                    child: StrainChip(
+                      strain: view.strain!,
+                      onTap: onOpenStrain,
+                    ),
                   ),
                 ] else if (view.strainWaiting) ...[
                   const SizedBox(height: 10),

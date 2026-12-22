@@ -13,35 +13,56 @@ String strainSpoken(SessionStrain s) =>
 /// band covered under 95% of the window, with the label "strain". Callers
 /// draw it only when there is a value.
 class StrainChip extends StatelessWidget {
-  const StrainChip({super.key, required this.strain});
+  const StrainChip({super.key, required this.strain, this.onTap});
   final SessionStrain strain;
+
+  /// Opens the session in Health Supreme. Null: a plain label.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    const VoidCallback? open = null;
+    final chip = _chip();
     return Semantics(
-      label: 'Strain ${strainSpoken(strain)}',
+      label: open == null
+          ? 'Strain ${strainSpoken(strain)}'
+          : 'Strain ${strainSpoken(strain)}. Opens Health Supreme',
+      button: open != null,
+      onTap: open,
+      container: open != null,
       excludeSemantics: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(color: Ledger.divider),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(strain.label, style: LitType.display(22)),
-              const SizedBox(width: 4),
-              Text('strain', style: LitType.body(12, Lit.inkSecondary)),
-            ],
-          ),
-        ),
-      ),
+      child: open == null
+          ? chip
+          : InkWell(
+              onTap: open,
+              borderRadius: BorderRadius.circular(8),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                child: Center(widthFactor: 1, heightFactor: 1, child: chip),
+              ),
+            ),
     );
   }
+
+  Widget _chip() => DecoratedBox(
+    decoration: BoxDecoration(
+      border: Border.all(color: Ledger.divider),
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Text(strain.label, style: LitType.display(22)),
+          const SizedBox(width: 4),
+          Text('strain', style: LitType.body(12, Lit.inkSecondary)),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Shown on the workout detail only: no value yet, Health Supreme is
