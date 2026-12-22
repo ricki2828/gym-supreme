@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supreme_kit/supreme_kit.dart' show BestMoment;
 import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/post_workout_screen.dart';
 import 'package:gym_supreme/screens/session_summary_screen.dart';
@@ -135,9 +136,11 @@ void main() {
     tester,
   ) async {
     tall(tester);
-    await tester.pumpWidget(app(post(), reduceMotion: true));
+    await tester.pumpWidget(
+      app(const PostWorkoutScreen(view: firstTimeDone), reduceMotion: true),
+    );
     await tester.pump();
-    expect(find.text('NEW PB'), findsWidgets);
+    expect(find.text('NEW PB'), findsOneWidget);
     expect(tester.hasRunningAnimations, isFalse);
   });
 
@@ -165,39 +168,29 @@ void main() {
     expect(level(first), level(last));
   });
 
-  testWidgets('content below the fold waits until it is seen', (tester) async {
-    phone(tester);
-    final calls = haptics(tester);
-    await tester.pumpWidget(app(summary()));
-    await tester.pumpAndSettle();
-    expect(calls, isEmpty, reason: 'the best is not on screen yet');
-    await tester.scrollUntilVisible(find.text('PERSONAL BESTS'), 200);
-    await tester.drag(find.byType(ListView), const Offset(0, -150));
-    await tester.pumpAndSettle();
-    expect(calls, hasLength(1));
-    // Away and back: no replay.
-    await tester.drag(find.byType(ListView), const Offset(0, 3000));
-    await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView), const Offset(0, -3000));
-    await tester.pumpAndSettle();
-    expect(calls, hasLength(1));
-  });
-
-  testWidgets('one jump of the list is enough to start a card', (tester) async {
+  testWidgets('a best below the fold waits until it is seen', (tester) async {
     // Where the best sits, so the screen can be cut to just above it.
     tall(tester);
     await tester.pumpWidget(app(summary(), reduceMotion: true));
-    final top = tester.getTopLeft(find.text('PERSONAL BESTS')).dy;
+    final best = find.byType(BestMoment);
+    final top = tester.getTopLeft(best).dy;
     await tester.pumpWidget(const SizedBox());
     tester.view.physicalSize = Size(1081.5, (top + 36) * 2.625);
     final calls = haptics(tester);
     await tester.pumpWidget(app(summary()));
     await tester.pumpAndSettle();
-    expect(calls, isEmpty);
-    tester
+    expect(calls, isEmpty, reason: 'only its edge is on screen');
+    // One jump of the list is enough to start it.
+    final list = tester
         .state<ScrollableState>(find.byType(Scrollable).first)
-        .position
-        .jumpTo(150);
+        .position;
+    list.jumpTo(400);
+    await tester.pumpAndSettle();
+    expect(calls, hasLength(1));
+    // Away, until it is not built, and back: no replay.
+    list.jumpTo(list.maxScrollExtent);
+    await tester.pumpAndSettle();
+    list.jumpTo(400);
     await tester.pumpAndSettle();
     expect(calls, hasLength(1));
   });

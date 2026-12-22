@@ -8,6 +8,7 @@ import '../theme/supreme_widgets.dart';
 import '../widgets/after_reveal.dart';
 import '../widgets/body_map.dart';
 import '../widgets/lit_widgets.dart';
+import '../widgets/pb_moment.dart';
 import 'view_models.dart';
 
 class PbView {
@@ -113,6 +114,7 @@ class PostWorkoutScreen extends StatelessWidget {
     final colour = supremeAccent(type);
     final title = '${type?.label ?? 'Session'}, done'.toUpperCase();
     final lit = view.musclesLit.length;
+    final moment = PbMoment.of(view.pbs);
     final delta = view.volumeDeltaPct;
     final volumeNote = delta == null
         ? 'volume'
@@ -174,8 +176,14 @@ class PostWorkoutScreen extends StatelessWidget {
                       StackIn(
                         id: 'pb$i',
                         delay: Duration(milliseconds: 400 + 60 * i),
-                        // One ring for the session, on the first best.
-                        child: i == 0
+                        // One moment for the session: the first best that
+                        // beat an old one, else a ring on the first.
+                        child: identical(pb, moment)
+                            ? PbMoment(
+                                pb: pb,
+                                delay: const Duration(milliseconds: 620),
+                              )
+                            : i == 0 && moment == null
                             ? BestRing(
                                 delay: const Duration(milliseconds: 620),
                                 child: _PbCard(pb: pb, index: i),

@@ -115,7 +115,7 @@ class RestDrainPainter extends CustomPainter {
     lanes(w, Paint()..color = ink);
     if (pulse <= 0) return;
     canvas.drawRect(
-      Rect.fromLTRB(max(0, w - 3 * lane), lane, w, lane + gap),
+      Rect.fromLTRB(max(0.0, w - 3 * lane), lane, w, lane + gap),
       Paint()..color = ink.withValues(alpha: pulse),
     );
   }

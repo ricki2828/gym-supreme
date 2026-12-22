@@ -6,6 +6,7 @@ import '../theme/supreme_widgets.dart';
 import '../widgets/after_reveal.dart';
 import '../widgets/body_map.dart';
 import '../widgets/lit_widgets.dart';
+import '../widgets/pb_moment.dart';
 import 'post_workout_screen.dart' show PbView;
 import 'session_summary_view.dart';
 import '../widgets/strain_chip.dart' show strainSpoken;
@@ -71,6 +72,7 @@ class SessionSummaryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = view.type;
+    final moment = PbMoment.of(view.pbs);
     final colour = supremeAccent(type);
     final typeLabel = (type?.label ?? 'Session').toUpperCase();
     final history = view.mode == SummaryMode.history;
@@ -184,6 +186,13 @@ class SessionSummaryScreen extends StatelessWidget {
                       delay: const Duration(milliseconds: 60),
                       child: _EmphasisCard(view: view, colour: colour),
                     ),
+                    if (moment != null) ...[
+                      const SizedBox(height: 12),
+                      PbMoment(
+                        pb: moment,
+                        delay: const Duration(milliseconds: 220),
+                      ),
+                    ],
                     const SizedBox(height: 22),
                     Text('KEY INSIGHTS', style: LitType.cap(11, _Tone.muted)),
                     const SizedBox(height: 10),
@@ -194,7 +203,7 @@ class SessionSummaryScreen extends StatelessWidget {
                     const SizedBox(height: 10),
                     StackIn(
                       id: 'pbs',
-                      child: view.pbs.isEmpty
+                      child: view.pbs.isEmpty || moment != null
                           ? _PbCard(pbs: view.pbs)
                           : BestRing(child: _PbCard(pbs: view.pbs)),
                     ),

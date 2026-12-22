@@ -46,7 +46,7 @@ void main() {
   }
 
   testWidgets('PB is lime on post-workout', (tester) async {
-    await pump(tester, PostWorkoutScreen(view: pushDone));
+    await pump(tester, PostWorkoutScreen(view: firstTimeDone));
     expect(
       fillAround(tester, find.textContaining('PB · ').first),
       Ledger.glintLime,

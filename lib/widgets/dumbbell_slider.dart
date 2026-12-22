@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:supreme_kit/supreme_kit.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../theme/supreme_theme.dart' show SupremeShapes;
+
 /// The dumbbell weight slider beside the - / + stepper, and DONE's lanes.
 
 const dumbbellThumbAsset = 'assets/delight/thumb_dumbbell.webp';
@@ -365,7 +367,7 @@ class _DoneBurstState extends State<_DoneBurst>
               child: Center(
                 child: LaneIcon(
                   LaneIcons.check,
-                  size: min(widget.rect.height * 0.7, 64),
+                  size: min(widget.rect.height * 0.7, 64.0),
                   color: Ledger.accentSoft,
                   accent: Ledger.hero,
                   on: true,
@@ -423,8 +425,8 @@ class _DoneLanesPainter extends CustomPainter {
       final start = head * (1 + _segment) - _segment;
       canvas.drawPath(
         line.extractPath(
-          line.length * max(0, start),
-          line.length * min(1, start + _segment),
+          line.length * max(0.0, start),
+          line.length * min(1.0, start + _segment),
         ),
         Paint()
           ..style = PaintingStyle.stroke
