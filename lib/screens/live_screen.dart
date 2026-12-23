@@ -1100,7 +1100,10 @@ class LiveScreen extends StatelessWidget {
                               size: tight ? 44 : 60,
                             ),
                             if (loaded) ...[
-                              const SizedBox(height: 4),
+                              // Room between the two rows of round buttons, so
+                              // a tired thumb does not change the weight; a
+                              // short phone needs it for DONE.
+                              SizedBox(height: tight || squeeze ? 4 : 12),
                               _loadStepper(
                                 context,
                                 ink: Ledger.text,
