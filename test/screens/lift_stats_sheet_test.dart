@@ -14,6 +14,7 @@ import 'fixtures.dart';
 import 'lift_stats_fixtures.dart';
 import 'live_fixtures.dart';
 import 'planner_fixtures.dart';
+import 'progress_fixtures.dart' as pf;
 
 /// The stats of a lift ahead of its first set: what the sheet says, and every
 /// way in.
@@ -29,28 +30,35 @@ void main() {
   final opened = <String>[];
   setUp(opened.clear);
 
-  Widget live(LiveView view, {bool stats = true, bool planner = false}) =>
-      MaterialApp(
-        theme: gymLiveTheme(),
-        home: LiveScreen(
-          zones: true,
-          view: view,
-          onReps: (_) {},
-          onLoad: (_) {},
-          onDone: () {},
-          onPause: () {},
-          onFinish: () {},
-          onSwap: () {},
-          onAddSet: () {},
-          onSkipRest: () {},
-          onRestDelta: (_) {},
-          onRestPlanDelta: (_) {},
-          onChangeOrder: () {},
-          onPickNext: (_) {},
-          onStats: stats ? opened.add : null,
-          restPlanner: planner ? fakePlanner() : null,
-        ),
-      );
+  Widget live(
+    LiveView view, {
+    bool stats = true,
+    bool planner = false,
+    bool other = false,
+    bool later = false,
+  }) => MaterialApp(
+    theme: gymLiveTheme(),
+    home: LiveScreen(
+      zones: true,
+      view: view,
+      onReps: (_) {},
+      onLoad: (_) {},
+      onDone: () {},
+      onPause: () {},
+      onFinish: () {},
+      onSwap: () {},
+      onAddSet: () {},
+      onSkipRest: () {},
+      onRestDelta: (_) {},
+      onRestPlanDelta: (_) {},
+      onChangeOrder: () {},
+      onPickNext: (_) {},
+      onStats: stats ? opened.add : null,
+      restNextStats: other,
+      onDoLater: later ? () {} : null,
+      restPlanner: planner ? fakePlanner() : null,
+    ),
+  );
 
   /// Buttons a screen reader announces but cannot press.
   List<String> dead(WidgetTester t) {
@@ -105,7 +113,10 @@ void main() {
       t,
     ) async {
       await pump(t, aheadSheet(press, pressWeeks(1)));
-      expect(find.textContaining('1 session'), findsOneWidget);
+      expect(
+        find.text('A trend needs 2 sessions with an est. 1RM.'),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('reststats.full.chart')), findsNothing);
       expect(find.textContaining('LAST TIME'), findsOneWidget);
       expect(find.text('10×18 kg'), findsOneWidget);
@@ -122,7 +133,7 @@ void main() {
     testWidgets('only at another gym: the trend, and says so', (t) async {
       await pump(t, aheadSheet(press, pressWeeks(3, gym: 'g2')));
       expect(find.byKey(const Key('reststats.full.chart')), findsOneWidget);
-      expect(find.text('Not done at this gym yet.'), findsOneWidget);
+      expect(find.text('Nothing to compare at this gym yet.'), findsOneWidget);
       expect(find.textContaining('LAST TIME'), findsNothing);
     });
 
@@ -138,7 +149,7 @@ void main() {
           unit: LoadUnit.kg,
         ),
       );
-      expect(find.text('Not done at this gym yet.'), findsOneWidget);
+      expect(find.text('Nothing to compare at this gym yet.'), findsOneWidget);
       expect(find.text('FIRST TIME'), findsNothing);
     });
 
@@ -154,6 +165,25 @@ void main() {
       );
       expect(find.text('No est. 1RM for this lift.'), findsOneWidget);
       expect(find.text('14 reps'), findsOneWidget);
+    });
+
+    testWidgets('three sessions, one with an est. 1RM: no false count', (
+      t,
+    ) async {
+      await pump(
+        t,
+        aheadSheet(press, [
+          pf.workout('a', 12, [pf.set(press, 1, 12, 15)]),
+          pf.workout('b', 8, [
+            pf.set(press, 1, 18, 10),
+            pf.set(press, 2, 18, 10),
+          ]),
+          pf.workout('c', 4, [pf.set(press, 1, 12, 15)]),
+        ]),
+      );
+      expect(find.textContaining('1 session'), findsNothing);
+      expect(find.textContaining('2nd session'), findsNothing);
+      expect(find.text('15×12 kg'), findsOneWidget);
     });
 
     testWidgets('1.3x text fits', (t) async {
@@ -172,7 +202,7 @@ void main() {
     testWidgets('NEXT opens the lift after it', (t) async {
       screen(t, 412, 915);
       await t.pumpWidget(live(liveView()));
-      expect(find.text('NEXT · TAP FOR STATS'), findsOneWidget);
+      expect(find.text('NEXT · STATS'), findsOneWidget);
       await t.tap(find.byKey(const Key('live.next_stats')));
       expect(opened, ['incline-dumbbell-press']);
     });
@@ -232,11 +262,38 @@ void main() {
     testWidgets('at a change of lift, the lift to come', (t) async {
       screen(t, 412, 1400);
       await t.pumpWidget(
-        live(liveView(restLeftS: 60, atExerciseEnd: true), planner: true),
+        live(
+          liveView(restLeftS: 60, atExerciseEnd: true),
+          planner: true,
+          other: true,
+        ),
       );
       await t.tap(find.byKey(const Key('rest.next_stats')));
       expect(opened, ['dumbbell-bench-press']);
     });
+
+    for (final scale in [1.0, 1.3]) {
+      testWidgets('four buttons fit at 320 dp, ${scale}x', (t) async {
+        screen(t, 320, 1600, scale: scale);
+        await t.pumpWidget(
+          live(
+            liveView(restLeftS: 60),
+            planner: true,
+            other: true,
+            later: true,
+          ),
+        );
+        expect(t.takeException(), isNull);
+        for (final k in [
+          'rest.change_set',
+          'rest.next_stats',
+          'live.do_later',
+          'live.change_order',
+        ]) {
+          expect(t.getSize(find.byKey(Key(k))).width, greaterThan(100));
+        }
+      });
+    }
 
     testWidgets('mid-lift the card is unchanged', (t) async {
       screen(t, 412, 1400);
@@ -341,7 +398,11 @@ void main() {
     screen(t, 412, 1400);
     for (final w in <Widget>[
       live(liveView(canSwap: true)),
-      live(liveView(restLeftS: 60, atExerciseEnd: true), planner: true),
+      live(
+        liveView(restLeftS: 60, atExerciseEnd: true),
+        planner: true,
+        other: true,
+      ),
       MaterialApp(
         theme: gymAppTheme(),
         home: Scaffold(body: aheadSheet(press, pressWeeks(3))),

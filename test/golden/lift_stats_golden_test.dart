@@ -44,6 +44,7 @@ void main() {
         onChangeOrder: () {},
         onPickNext: (_) {},
         onStats: (_) {},
+        restNextStats: planner != null,
         restPlanner: planner,
         restStats: stats,
       );

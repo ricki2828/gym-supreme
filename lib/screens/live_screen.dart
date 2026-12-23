@@ -367,9 +367,14 @@ class LiveScreen extends StatelessWidget {
     this.onAddTimer,
     this.voiceButton,
     this.onStats,
+    this.restNextStats = false,
   });
 
   final LiveView view;
+
+  /// The rest screen's NEXT lift is not the one its STATS side is about, so
+  /// the NEXT card gets its own way in ([onStats]).
+  final bool restNextStats;
 
   /// Features.restStats: opens the stats of a lift still to do (the current
   /// one too), by exercise id. Null hides every way in.
@@ -621,6 +626,7 @@ class LiveScreen extends StatelessWidget {
         onUndo: onUndo,
         planner: restPlanner,
         onStats: onStats,
+        onNextStats: restNextStats ? _statsOfCurrent : null,
         stats: restStats,
         statsFull: restStatsFull,
         statsOpen: restStatsOpen,
@@ -1604,10 +1610,27 @@ class _NextStrip extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        stats == null ? 'NEXT' : 'NEXT · TAP FOR STATS',
-                        style: _cap(12, Ledger.text3),
-                      ),
+                      if (stats == null)
+                        Text('NEXT', style: _cap(12, Ledger.text3))
+                      else
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                'NEXT · STATS',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: _cap(12, Ledger.text3),
+                              ),
+                            ),
+                            const LaneIcon(
+                              LaneIcons.chevronRight,
+                              size: 14,
+                              color: Ledger.text3,
+                            ),
+                          ],
+                        ),
                       Text(
                         next?.name ?? 'Last lift',
                         key: const Key('live.up_next'),
@@ -2749,10 +2772,14 @@ class _RestScreen extends StatelessWidget {
     this.statsOpen = false,
     this.onStatsOpen,
     this.onStats,
+    this.onNextStats,
   });
 
   /// [LiveScreen.onStats].
   final ValueChanged<String>? onStats;
+
+  /// The NEXT lift's stats, when STATS is about another one.
+  final VoidCallback? onNextStats;
 
   /// F2: the planner section; non-null switches to [_plannerLayout].
   final Widget? planner;
@@ -3147,15 +3174,7 @@ class _RestScreen extends StatelessWidget {
               inPlan: true,
               small: small,
               nextEdit: nextEdit,
-              // The STATS side is about the lift just done; at a change of
-              // lift this one is about the lift to come.
-              onStats:
-                  view.atExerciseEnd &&
-                      onStats != null &&
-                      view.queue.isNotEmpty &&
-                      view.unit != LoadUnit.timed
-                  ? () => onStats!(view.queue.first.exerciseId)
-                  : null,
+              onStats: onNextStats,
               onChangeOrder: view.queue.length > 1 ? onChangeOrder : null,
               onDoLater: view.queue.length > 1 && !view.atExerciseEnd
                   ? onDoLater
@@ -3366,7 +3385,7 @@ class _UpNextCard extends StatefulWidget {
     this.onStats,
   });
 
-  /// The coming lift's stats, at a change of lift.
+  /// This lift's stats, when the STATS side is about another one.
   final VoidCallback? onStats;
   final LiveView view;
   final String next;
@@ -3467,6 +3486,14 @@ class _UpNextCardState extends State<_UpNextCard>
           semantic: 'Change order of the exercises still to do',
         ),
     ];
+    // With Stats added, four buttons (or three in large text) take two rows
+    // rather than shrinking their labels.
+    final split =
+        widget.onStats != null &&
+        (buttons.length > 3 ||
+            (buttons.length == 3 &&
+                MediaQuery.textScalerOf(context).scale(10) > 11.5));
+    final perRow = split ? 2 : buttons.length;
     return LedgerCard(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
@@ -3530,14 +3557,21 @@ class _UpNextCardState extends State<_UpNextCard>
             ),
           if (buttons.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Row(
-              children: [
-                for (var i = 0; i < buttons.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 6),
-                  Expanded(child: buttons[i]),
+            for (var at = 0; at < buttons.length; at += perRow) ...[
+              if (at > 0) const SizedBox(height: 6),
+              Row(
+                children: [
+                  for (var i = at; i < at + perRow; i++) ...[
+                    if (i > at) const SizedBox(width: 6),
+                    Expanded(
+                      child: i < buttons.length
+                          ? buttons[i]
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
                 ],
-              ],
-            ),
+              ),
+            ],
           ],
           if (_open && edit != null) edit,
         ],

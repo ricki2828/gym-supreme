@@ -3009,6 +3009,13 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
     return build(stats, ex.name, unitOfKind(ex.loadKind));
   }
 
+  /// The rest screen has no numbers for the lift that comes next: its STATS
+  /// side is about another lift, or is not there (after a timer).
+  bool _nextNeedsStats() {
+    final stats = c.restStats();
+    return stats == null || _movedOn(stats);
+  }
+
   /// The screen's current lift is no longer the one [stats] is about.
   bool _movedOn(eng.RestStats stats) {
     final s = c.snapshot;
@@ -3155,9 +3162,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
   /// A lift's stats before (or during) it, over the live screen. Looking
   /// only: no transition is asked for.
   Future<void> _openStats(String exerciseId) async {
-    final ex = c.snapshot?.exercises
-        .where((e) => e.exerciseId == exerciseId)
-        .firstOrNull;
+    final ex = widget.catalog.exercise(exerciseId);
     if (ex == null || _leaving) return;
     await showLiftStatsSheet(
       context,
@@ -3166,7 +3171,9 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
       tzOffsetMin: c.tzOffsetMin,
       view: () => (
         name: ex.name,
-        unit: unitOfKind(ex.loadKind),
+        // The catalog's, not the session's: a timer block sits in the session
+        // under its lift's id with a timed load.
+        unit: unitOfKind(ex.load),
         stats: c.statsFor(exerciseId),
       ),
     );
@@ -3292,6 +3299,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
                     restStatsOpen: c.restStatsOpen,
                     onRestStatsOpen: c.showRestStats,
                     onStats: c.canPreviewStats ? _openStats : null,
+                    restNextStats: _nextNeedsStats(),
                     zones: Features.zones,
                     voiceButton: _voiceButton(),
                     onAddTimer:

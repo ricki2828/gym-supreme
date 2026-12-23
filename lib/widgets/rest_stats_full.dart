@@ -48,7 +48,7 @@ class RestStatsFull extends StatelessWidget {
               if (!stats.firstTrend) ...[
                 ..._trend(kicker, muted),
                 if (_ahead && stats.lastSets.isEmpty)
-                  Text('Not done at this gym yet.', style: muted),
+                  Text('Nothing to compare at this gym yet.', style: muted),
               ] else if (!stats.seenBefore && stats.lastSets.isEmpty) ...[
                 Text(
                   'FIRST TIME',
@@ -62,7 +62,7 @@ class RestStatsFull extends StatelessWidget {
               ] else
                 Text(
                   _ahead && stats.lastSets.isEmpty
-                      ? 'Not done at this gym yet.'
+                      ? 'Nothing to compare at this gym yet.'
                       : stats.points.isEmpty
                       ? 'No est. 1RM for this lift.'
                       : 'A trend starts next time.',
@@ -119,7 +119,9 @@ class RestStatsFull extends StatelessWidget {
             s.newBest
                 ? 'kg · was ${oneDecimalKg(s.previousBestG!)} kg'
                 : s.changePct == null
-                ? 'kg · 1 session, $since'
+                ? _ahead
+                      ? 'kg · $since'
+                      : 'kg · 1 session, $since'
                 : pct == 0
                 ? 'kg · no change since $since'
                 : 'kg · ${pct > 0 ? '▲' : '▼'} ${pct.abs()}% '
@@ -130,10 +132,7 @@ class RestStatsFull extends StatelessWidget {
       ),
       if (_ahead && s.points.length == 1)
         // One dot is not a trend.
-        Text(
-          'A trend starts after your 2nd session of this lift.',
-          style: muted,
-        )
+        Text('A trend needs 2 sessions with an est. 1RM.', style: muted)
       else ...[
         const SizedBox(height: 6),
         Semantics(
