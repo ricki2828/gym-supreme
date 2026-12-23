@@ -209,6 +209,11 @@ jobs:
           flutter test --dart-define=GS_FEATURES=rotation,coach,coach_nl
           test/screens/coach_flow_test.dart test/widgets/coach_widgets_test.dart
           test/widgets/coach_nl_widgets_test.dart test/screens/coach_nl_flow_test.dart test/screens/coach_nl_settings_test.dart test/screens/coach_nl_link_test.dart
+      - name: Lift stats ahead of the first set, with the flags the phone runs (`all` does not turn reststats or zones on)
+        if: ${{ matrix.suite == 'flags-variants' && !cancelled() }}
+        run: >
+          flutter test --dart-define=GS_FEATURES=ghost,rotation,lockdone,plates,health,timers,planner,sessionlog,liftpage,zones,summary,coach,reststats
+          --dart-define=REQUIRE_LIFT_STATS=true test/screens/lift_stats_flow_test.dart
       # Goldens: the Linux runner is the reference renderer (the aarch64 host cannot match it).
       # When a golden test fails, the fresh PNGs are published to a short-lived release.
       - name: Render goldens on failure

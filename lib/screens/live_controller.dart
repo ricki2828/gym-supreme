@@ -10,7 +10,7 @@ import '../app/workout_port.dart';
 import '../widgets/live_clock.dart';
 import 'engine_adapter.dart';
 import 'live_screen.dart';
-import 'progress_model.dart' show loadConfirmed;
+import 'lift_history.dart';
 import 'screen_awake.dart';
 import 'view_models.dart' show LoadUnit;
 
@@ -1060,36 +1060,21 @@ class LiveController extends ChangeNotifier {
 
   /// Finished workouts, read once at [start] / [resume]: history cannot
   /// change during a session, so nothing is read while resting.
-  List<eng.WorkoutRecord>? _history;
-  Set<String> _confirmed = const {};
-  final Map<String, List<eng.WorkoutRecord>> _liftHistories = {};
+  LiftHistory? _history;
   (int, eng.RestStats?)? _restStats;
+  (int, String, eng.RestStats?)? _liftStats;
 
   void _readHistory(String runningUuid) {
     // The side stays for this workout, also through a resume.
     if (_side.workout != runningUuid) _side.open = false;
     _side.workout = runningUuid;
     _history = null;
-    _liftHistories.clear();
     _restStats = null;
+    _liftStats = null;
     final st = store;
     if (restStatsCatalog == null || st == null) return;
     try {
-      final all = [
-        for (final w in st.workouts())
-          if (w.uuid != runningUuid) w,
-      ];
-      final sets = {
-        for (final w in all)
-          for (final x in w.sets) x.setId: x,
-      };
-      // A confirmed typo flag holds only while the set is as confirmed.
-      _confirmed = {
-        for (final k in loadConfirmed(st))
-          if (sets[k.setId]?.loadG == k.loadG && sets[k.setId]?.reps == k.reps)
-            k.setId,
-      };
-      _history = all;
+      _history = LiftHistory.read(st, except: runningUuid);
     } on Object {
       // Stats are extra: a failed read hides them, never blocks the workout.
     }
@@ -1129,21 +1114,44 @@ class LiveController extends ChangeNotifier {
     eng.RestStats? out;
     try {
       if (lift != null) {
-        out = eng.restStats(
-          exerciseId: lift,
-          history: _liftHistories.putIfAbsent(
-            lift,
-            () => eng.liftHistory(history, lift!),
-          ),
+        out = history.stats(
+          lift,
           today: s.toRecord(),
           catalog: restStatsCatalog!,
-          confirmedSetIds: _confirmed,
         );
       }
     } on Object {
       // Stats are extra: a bad record hides them, never breaks the screen.
     }
     _restStats = (s.rev, out);
+    return out;
+  }
+
+  /// A lift can be looked up now ([statsFor]).
+  bool get canPreviewStats => _s != null && _history != null;
+
+  /// The same stats for any lift of this workout, before its first set too.
+  /// Reads only: no transition, nothing sent. Null when off or unreadable.
+  /// Kept apart from [restStats], which is about the lift just done.
+  eng.RestStats? statsFor(String exerciseId) {
+    final s = _s;
+    final history = _history;
+    if (s == null || history == null) return null;
+    final cached = _liftStats;
+    if (cached != null && cached.$1 == s.rev && cached.$2 == exerciseId) {
+      return cached.$3;
+    }
+    eng.RestStats? out;
+    try {
+      out = history.stats(
+        exerciseId,
+        today: s.toRecord(),
+        catalog: restStatsCatalog!,
+      );
+    } on Object {
+      // As in [restStats]: a bad record never breaks the screen.
+    }
+    _liftStats = (s.rev, exerciseId, out);
     return out;
   }
 

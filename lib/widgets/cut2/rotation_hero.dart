@@ -36,7 +36,11 @@ class RotationHeroCard extends StatelessWidget {
     this.onWarningAccept,
     this.readyLine,
     this.coach,
+    this.onStats,
   });
+
+  /// A tap on a lift opens its stats (not while [editing]).
+  final ValueChanged<String>? onStats;
 
   /// The on-device coach's chip (or what it added), under the plan card; at
   /// most one, and null with the coach off.
@@ -233,6 +237,12 @@ class RotationHeroCard extends StatelessWidget {
                             item: plan.items[i],
                             first: i == 0,
                             ink: ink,
+                            onStats:
+                                editing ||
+                                    onStats == null ||
+                                    plan.items[i].unit == LoadUnit.timed
+                                ? null
+                                : () => onStats!(plan.items[i].exerciseId),
                             trailing: [
                               if (editing && onSwapItem != null)
                                 _RowIcon(
@@ -401,7 +411,9 @@ class _LiftRow extends StatelessWidget {
     required this.first,
     required this.ink,
     this.trailing = const [],
+    this.onStats,
   });
+  final VoidCallback? onStats;
   final PlanItem item;
   final bool first;
   final Color ink;
@@ -425,8 +437,8 @@ class _LiftRow extends StatelessWidget {
       return w;
     }
 
-    return Container(
-      constraints: const BoxConstraints(minHeight: 44),
+    final row = Container(
+      constraints: BoxConstraints(minHeight: onStats == null ? 44 : 48),
       decoration: BoxDecoration(
         border: first ? null : Border(top: BorderSide(color: Ledger.divider)),
       ),
@@ -465,7 +477,26 @@ class _LiftRow extends StatelessWidget {
             ),
           ),
           ...trailing,
+          if (onStats != null) ...[
+            const SizedBox(width: 4),
+            LaneIcon(LaneIcons.chevronRight, size: 18, color: ink),
+          ],
         ],
+      ),
+    );
+    if (onStats == null) return row;
+    return Semantics(
+      button: true,
+      label: '${item.name}, ${prescription(item)}. See stats',
+      excludeSemantics: true,
+      onTap: onStats,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          key: Key('today.hero.stats.${item.exerciseId}'),
+          onTap: onStats,
+          child: row,
+        ),
       ),
     );
   }

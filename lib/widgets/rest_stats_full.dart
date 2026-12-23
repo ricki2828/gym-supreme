@@ -24,6 +24,9 @@ class RestStatsFull extends StatelessWidget {
   final int nowMs;
   final int tzOffsetMin;
 
+  /// Opened ahead of the first set: nothing of this lift is done today.
+  bool get _ahead => stats.todaySets.isEmpty;
+
   String get _each => unit == LoadUnit.kgEach ? ' · EACH HAND' : '';
 
   String _date(int atMs, int offset) =>
@@ -42,9 +45,11 @@ class RestStatsFull extends StatelessWidget {
             children: [
               Text(name.toUpperCase(), style: kicker),
               const SizedBox(height: 4),
-              if (!stats.firstTrend)
-                ..._trend(kicker, muted)
-              else if (!stats.seenBefore && stats.lastSets.isEmpty) ...[
+              if (!stats.firstTrend) ...[
+                ..._trend(kicker, muted),
+                if (_ahead && stats.lastSets.isEmpty)
+                  Text('Nothing to compare at this gym yet.', style: muted),
+              ] else if (!stats.seenBefore && stats.lastSets.isEmpty) ...[
                 Text(
                   'FIRST TIME',
                   style: LedgerType.displayXL(Ledger.text)
@@ -56,7 +61,9 @@ class RestStatsFull extends StatelessWidget {
                 ),
               ] else
                 Text(
-                  stats.points.isEmpty
+                  _ahead && stats.lastSets.isEmpty
+                      ? 'Nothing to compare at this gym yet.'
+                      : stats.points.isEmpty
                       ? 'No est. 1RM for this lift.'
                       : 'A trend starts next time.',
                   style: muted,
@@ -112,7 +119,9 @@ class RestStatsFull extends StatelessWidget {
             s.newBest
                 ? 'kg · was ${oneDecimalKg(s.previousBestG!)} kg'
                 : s.changePct == null
-                ? 'kg · 1 session, $since'
+                ? _ahead
+                      ? 'kg · $since'
+                      : 'kg · 1 session, $since'
                 : pct == 0
                 ? 'kg · no change since $since'
                 : 'kg · ${pct > 0 ? '▲' : '▼'} ${pct.abs()}% '
@@ -121,41 +130,46 @@ class RestStatsFull extends StatelessWidget {
           ),
         ],
       ),
-      const SizedBox(height: 6),
-      Semantics(
-        label:
-            'Est. 1RM over ${s.points.length} sessions, lowest '
-            '${oneDecimalKg(lo)}, highest ${oneDecimalKg(hi)} kilos',
-        excludeSemantics: true,
-        child: Column(
-          children: [
-            RepaintBoundary(
-              child: SizedBox(
-                height: 110,
-                width: double.infinity,
-                child: CustomPaint(
-                  key: const Key('reststats.full.chart'),
-                  painter: RestTrendPainter(s.points, best: s.newBest),
+      if (_ahead && s.points.length == 1)
+        // One dot is not a trend.
+        Text('A trend needs 2 sessions with an est. 1RM.', style: muted)
+      else ...[
+        const SizedBox(height: 6),
+        Semantics(
+          label:
+              'Est. 1RM over ${s.points.length} sessions, lowest '
+              '${oneDecimalKg(lo)}, highest ${oneDecimalKg(hi)} kilos',
+          excludeSemantics: true,
+          child: Column(
+            children: [
+              RepaintBoundary(
+                child: SizedBox(
+                  height: 110,
+                  width: double.infinity,
+                  child: CustomPaint(
+                    key: const Key('reststats.full.chart'),
+                    painter: RestTrendPainter(s.points, best: s.newBest),
+                  ),
                 ),
               ),
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(since, style: muted),
-                Text(
-                  last.today ? 'today' : _date(last.atMs, last.tzOffsetMin),
-                  style: muted,
-                ),
-              ],
-            ),
-            Text(
-              'Low ${oneDecimalKg(lo)} · high ${oneDecimalKg(hi)} kg',
-              style: muted,
-            ),
-          ],
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(since, style: muted),
+                  Text(
+                    last.today ? 'today' : _date(last.atMs, last.tzOffsetMin),
+                    style: muted,
+                  ),
+                ],
+              ),
+              Text(
+                'Low ${oneDecimalKg(lo)} · high ${oneDecimalKg(hi)} kg',
+                style: muted,
+              ),
+            ],
+          ),
         ),
-      ),
+      ],
     ];
   }
 
@@ -191,15 +205,15 @@ class RestStatsFull extends StatelessWidget {
                     : 'LAST TIME · ${_date(s.lastAtMs!, s.lastTzOffsetMin)}',
                 style: kicker,
               ),
-              Text('TODAY', style: kicker),
+              if (!_ahead) Text('TODAY', style: kicker),
             ],
           ),
           for (final n in rows)
             TableRow(
               children: [
                 Text('$n', style: kicker),
-                set(last[n], Ledger.text3),
-                set(today[n], Ledger.text),
+                set(last[n], _ahead ? Ledger.text : Ledger.text3),
+                if (!_ahead) set(today[n], Ledger.text),
               ],
             ),
         ],
