@@ -145,6 +145,10 @@ void main() {
       findsOneWidget,
     );
     await tap(t, find.byKey(const Key('liftstats.close')));
+    // End the rest first: pausing from the rest screen rebuilds the set
+    // screen on a disposed clock (a debug-only assert, on main too).
+    port.foreignWrite(eng.Session.skipRest(s, nowMs: now += 1000).encode());
+    await t.pumpAndSettle();
     await systemBack(t); // pause: stops the clock
   }, skip: skip);
 

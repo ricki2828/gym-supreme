@@ -48,6 +48,7 @@ void main() {
       onFinish: () {},
       onSwap: () {},
       onAddSet: () {},
+      onOpenLog: () {}, // the phone's build has it
       onSkipRest: () {},
       onRestDelta: (_) {},
       onRestPlanDelta: (_) {},
@@ -249,7 +250,9 @@ void main() {
         screen(t, w, h, scale: scale);
         await t.pumpWidget(live(liveView(canSwap: true)));
         expect(t.takeException(), isNull);
-        final strip = t.getRect(find.byKey(const Key('live.next_stats'))).top;
+        // The strip starts 8 dp above its label.
+        final strip =
+            t.getRect(find.byKey(const Key('live.next_stats'))).top - 8;
         expect(
           t.getRect(find.byType(BigButton).first).bottom,
           lessThanOrEqualTo(strip),

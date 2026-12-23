@@ -1006,6 +1006,12 @@ class LiveScreen extends StatelessWidget {
         MediaQuery.textScalerOf(context).scale(10) > 11.5;
     final slider = blockUi ? null : _loadSlider();
     final beside = _sliderBesideStepper(context);
+    // The stats line is a 48 dp button, 14 dp more than plain text: a short
+    // phone gives that back from the padding, so DONE stays where it fits.
+    final squeeze =
+        MediaQuery.sizeOf(context).height < 620 &&
+        _statsOfCurrent != null &&
+        !blockUi;
     final nameSize = view.exerciseName.length > 18
         ? (tight ? 28.0 : 32.0)
         : (tight ? 34.0 : 44.0);
@@ -1033,7 +1039,12 @@ class LiveScreen extends StatelessWidget {
                 style: _num(24, ink),
                 side: side,
                 child: ListView(
-                  padding: EdgeInsets.fromLTRB(side, 10, side, 16),
+                  padding: EdgeInsets.fromLTRB(
+                    side,
+                    squeeze ? 0 : 10,
+                    side,
+                    16,
+                  ),
                   children: [
                     if (!tight) _TypeKicker(view.type),
                     Row(
@@ -1121,7 +1132,7 @@ class LiveScreen extends StatelessWidget {
                               if (beside) ?slider,
                             ],
                             ?setExtra,
-                            SizedBox(height: tight ? 8 : 12),
+                            SizedBox(height: tight || squeeze ? 8 : 12),
                             _withVoice(
                               context,
                               tight ? 72 : 96,
