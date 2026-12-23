@@ -1465,7 +1465,11 @@ class LiveController extends ChangeNotifier {
     _disposed = true;
     unawaited(_foreign?.cancel());
     _timer?.cancel();
-    clock.dispose();
+    // [clock] is left alone on purpose. The controller goes as soon as the live
+    // route is popped, while that route is still sliding away: pausing from the
+    // rest screen swaps in the set screen there, whose clock widgets then
+    // listen to [clock] for the first time. It holds no resource, and nothing
+    // publishes to it once [_disposed] is set.
     super.dispose();
   }
 }
