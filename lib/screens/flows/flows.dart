@@ -31,6 +31,7 @@ import '../engine_adapter.dart';
 import '../gym_setup_screen.dart';
 import '../history_screen.dart';
 import '../history_search_screen.dart';
+import '../lift_history.dart';
 import '../lift_detail_screen.dart';
 import '../live_controller.dart';
 import '../live_screen.dart';
@@ -55,6 +56,7 @@ import '../../widgets/lit_widgets.dart';
 import '../../widgets/live_clock.dart';
 import '../../widgets/rest_planner.dart';
 import '../../widgets/rest_stats_card.dart';
+import '../../widgets/lift_stats_sheet.dart';
 import '../../widgets/rest_stats_full.dart';
 import '../../widgets/tab_glide.dart';
 
@@ -1947,6 +1949,50 @@ eng.SessionPlan? _heroPlan(
   return plan.items.isEmpty ? null : plan;
 }
 
+/// Opens a planned lift's stats before the workout starts (Today and the
+/// muscle picker); null with the flag off or no history to read. Read only:
+/// no session exists and none is made.
+ValueChanged<String>? _plannedStats(
+  BuildContext context,
+  GymDeps deps,
+  String gymId,
+) {
+  final store = deps.store;
+  if (!Features.restStats || store == null) return null;
+  return (exerciseId) {
+    final ex = deps.catalog.exercise(exerciseId);
+    if (ex == null) return;
+    final now = deps.nowMs();
+    final tz = deps.tzOffsetMin();
+    eng.RestStats? stats;
+    try {
+      stats = LiftHistory.read(store).stats(
+        exerciseId,
+        // Nothing done yet: today is an empty session at this gym.
+        today: eng.WorkoutRecord(
+          uuid: '',
+          gymId: gymId,
+          startedAtMs: now,
+          tzOffsetMin: tz,
+          endedAtMs: now,
+          sets: const [],
+        ),
+        catalog: deps.catalog,
+      );
+    } on Object {
+      // Stats are extra: the sheet says they could not be read.
+    }
+    unawaited(
+      showLiftStatsSheet(
+        context,
+        nowMs: deps.nowMs,
+        tzOffsetMin: tz,
+        view: () => (name: ex.name, unit: unitOfKind(ex.load), stats: stats),
+      ),
+    );
+  };
+}
+
 /// The plan item for a coach finisher lift at [gymId]; null for a lift the
 /// engine cannot plan (a timed one) or one this gym's kit cannot do (an
 /// accepted finisher follows him to another gym only if the lift fits there).
@@ -2466,6 +2512,7 @@ class _RotationHeroState extends State<RotationHero> {
         () => _plans[_planKey!] = eng.planWithout(_plan ?? plan!, id),
       ),
       onAddItem: _addLift,
+      onStats: _plannedStats(context, widget.deps, widget.gym.id),
       onAlternative: (id) => setState(() => _override = id),
       onPickMuscles: widget.onPickMuscles,
       onStartingWeights:
@@ -2670,6 +2717,7 @@ class _PickerFlowState extends State<PickerFlow> {
         _order = null;
       }),
       sheetExtra: _rotationChip(),
+      onStats: _plannedStats(context, widget.deps, _gym.id),
     );
   }
 
@@ -3101,7 +3149,28 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
     view: c.view,
     onMove: c.reorderQueue,
     onMoveItem: c.moveQueueItem,
+    onStats: c.canPreviewStats ? _openStats : null,
   );
+
+  /// A lift's stats before (or during) it, over the live screen. Looking
+  /// only: no transition is asked for.
+  Future<void> _openStats(String exerciseId) async {
+    final ex = c.snapshot?.exercises
+        .where((e) => e.exerciseId == exerciseId)
+        .firstOrNull;
+    if (ex == null || _leaving) return;
+    await showLiftStatsSheet(
+      context,
+      listenable: c,
+      nowMs: c.nowMs,
+      tzOffsetMin: c.tzOffsetMin,
+      view: () => (
+        name: ex.name,
+        unit: unitOfKind(ex.loadKind),
+        stats: c.statsFor(exerciseId),
+      ),
+    );
+  }
 
   /// Pause, then delete the journal; leaves with no uuid (nothing to
   /// summarise). If the delete fails the workout stays paused and Today
@@ -3222,6 +3291,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
                     restStatsFull: _restStatsFull(),
                     restStatsOpen: c.restStatsOpen,
                     onRestStatsOpen: c.showRestStats,
+                    onStats: c.canPreviewStats ? _openStats : null,
                     zones: Features.zones,
                     voiceButton: _voiceButton(),
                     onAddTimer:

@@ -252,7 +252,12 @@ class PlanList extends StatelessWidget {
     this.lockFirst = false,
     this.moveMenu = false,
     this.onMoveItem,
+    this.onStats,
   });
+
+  /// A tap on a row (not its handle or menu) opens that lift's stats. Null,
+  /// and always for a timed lift (it has none): the row does nothing.
+  final ValueChanged<String>? onStats;
 
   /// Move up / down from the row menu, by exercise id (live lists): resolved
   /// by the owner at the moment it runs, not by the index the row had when it
@@ -331,6 +336,24 @@ class PlanList extends StatelessWidget {
         ],
       );
       final live = onReorder != null && !locked;
+      final stats = onStats == null || p.unit == LoadUnit.timed
+          ? null
+          : () => onStats!(p.exerciseId);
+      // The label and the tap of a row, in one place for both layouts.
+      Widget tappable(Widget child) => stats == null
+          ? Semantics(label: label, excludeSemantics: true, child: child)
+          : Semantics(
+              button: true,
+              label: label,
+              onTapHint: 'see its stats',
+              excludeSemantics: true,
+              onTap: stats,
+              child: InkWell(
+                key: Key('plan.stats.$i'),
+                onTap: stats,
+                child: child,
+              ),
+            );
       Widget body;
       if (moveMenu) {
         final canUp = i > 0 && !locked && !(lockFirst && i == 1);
@@ -341,10 +364,17 @@ class PlanList extends StatelessWidget {
           children: [
             live ? _HandleDrag(index: i, child: handle) : handle,
             Expanded(
-              child: Semantics(
-                label: label,
-                excludeSemantics: true,
-                child: text,
+              child: tappable(
+                stats == null
+                    ? text
+                    : ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          heightFactor: 1,
+                          child: text,
+                        ),
+                      ),
               ),
             ),
             SizedBox(
@@ -383,10 +413,8 @@ class PlanList extends StatelessWidget {
           body = ReorderableDelayedDragStartListener(index: i, child: body);
         }
       } else {
-        body = Semantics(
-          label: label,
-          excludeSemantics: true,
-          child: Row(
+        body = tappable(
+          Row(
             children: [
               if (live)
                 ReorderableDragStartListener(index: i, child: handle)

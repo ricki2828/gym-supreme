@@ -366,9 +366,14 @@ class LiveScreen extends StatelessWidget {
     this.zones = false,
     this.onAddTimer,
     this.voiceButton,
+    this.onStats,
   });
 
   final LiveView view;
+
+  /// Features.restStats: opens the stats of a lift still to do (the current
+  /// one too), by exercise id. Null hides every way in.
+  final ValueChanged<String>? onStats;
 
   /// F2 (Features.planner): the "Plan next" section of the rest screen
   /// ([RestPlanner]). When set, the rest screen is the planner layout; null
@@ -615,6 +620,7 @@ class LiveScreen extends StatelessWidget {
         onChangeOrder: onChangeOrder,
         onUndo: onUndo,
         planner: restPlanner,
+        onStats: onStats,
         stats: restStats,
         statsFull: restStatsFull,
         statsOpen: restStatsOpen,
@@ -820,6 +826,7 @@ class LiveScreen extends StatelessWidget {
                     dark: true,
                     onReorder: onReorder,
                     onMoveItem: onMoveItem,
+                    onStats: onStats,
                     ruleColour: Ledger.divider,
                   ),
                 ),
@@ -962,6 +969,16 @@ class LiveScreen extends StatelessWidget {
     if (await askDiscard(context, view.doneSets) && context.mounted) d();
   }
 
+  /// Opens the current lift's stats; null for a timed lift (it has none).
+  VoidCallback? get _statsOfCurrent {
+    final open = onStats;
+    if (open == null || view.unit == LoadUnit.timed || view.queue.isEmpty) {
+      return null;
+    }
+    final id = view.queue.first.exerciseId;
+    return () => open(id);
+  }
+
   /// Top bar (back = pause, lift and set, clock, menu), the stage (name,
   /// last time, THIS SET, DONE, rest pill, set segments, small links), and a
   /// NEXT strip pinned under it. Finish lives in the menu (and on All done).
@@ -988,7 +1005,11 @@ class LiveScreen extends StatelessWidget {
         : (tight ? 34.0 : 44.0);
     return Scaffold(
       backgroundColor: Ledger.bg,
-      bottomNavigationBar: _NextStrip(view: view, onChangeOrder: onChangeOrder),
+      bottomNavigationBar: _NextStrip(
+        view: view,
+        onChangeOrder: onChangeOrder,
+        onStats: onStats,
+      ),
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -1035,12 +1056,16 @@ class LiveScreen extends StatelessWidget {
                         ],
                       ],
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      lastLine,
-                      style: _body(14, Ledger.text3, FontWeight.w600),
-                    ),
-                    const SizedBox(height: 10),
+                    if (_statsOfCurrent case final open? when !blockUi)
+                      _LastLine(lastLine, onStats: open)
+                    else ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        lastLine,
+                        style: _body(14, Ledger.text3, FontWeight.w600),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                     if (blockUi) ...[
                       ?setExtra,
                       const SizedBox(height: LedgerSpace.cardGap),
@@ -1328,6 +1353,46 @@ class _TopBar extends StatelessWidget {
   }
 }
 
+/// The last-time line of the set screen, and the way into the lift's stats:
+/// the whole line is the button.
+class _LastLine extends StatelessWidget {
+  const _LastLine(this.text, {required this.onStats});
+  final String text;
+  final VoidCallback onStats;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: '$text. See stats',
+    excludeSemantics: true,
+    onTap: onStats,
+    child: InkWell(
+      key: const Key('live.stats'),
+      onTap: onStats,
+      borderRadius: BorderRadius.circular(SupremeShapes.rSm),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: SupremeShapes.target),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                text,
+                style: _body(14, Ledger.text3, FontWeight.w600),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text('Stats', style: _body(14, Ledger.text, FontWeight.w800)),
+            const LaneIcon(
+              LaneIcons.chevronRight,
+              size: 18,
+              color: Ledger.text,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 /// A compact outlined pill button (Swap).
 class _ZoneButton extends StatelessWidget {
   const _ZoneButton({
@@ -1495,12 +1560,36 @@ class _RestSheet extends StatelessWidget {
 /// One segment per set: done filled, current thick outline, pending thin.
 /// The pinned NEXT strip: the lift after this one, and the order sheet.
 class _NextStrip extends StatelessWidget {
-  const _NextStrip({required this.view, this.onChangeOrder});
+  const _NextStrip({required this.view, this.onChangeOrder, this.onStats});
   final LiveView view;
+
+  /// A tap on the next lift opens its stats.
+  final ValueChanged<String>? onStats;
   final VoidCallback? onChangeOrder;
   @override
   Widget build(BuildContext context) {
     final next = view.queue.length > 1 ? view.queue[1] : null;
+    final open = onStats;
+    final VoidCallback? stats =
+        next == null || open == null || next.unit == LoadUnit.timed
+        ? null
+        : () => open(next.exerciseId);
+    Widget tappable(Widget child) => stats == null
+        ? child
+        : Semantics(
+            button: true,
+            label: 'Next: ${next!.name}, ${prescription(next)}. See stats',
+            excludeSemantics: true,
+            onTap: stats,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                key: const Key('live.next_stats'),
+                onTap: stats,
+                child: child,
+              ),
+            ),
+          );
     return Container(
       decoration: const BoxDecoration(color: Ledger.card),
       child: SafeArea(
@@ -1510,26 +1599,31 @@ class _NextStrip extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('NEXT', style: _cap(12, Ledger.text3)),
-                    Text(
-                      next?.name ?? 'Last lift',
-                      key: const Key('live.up_next'),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: _body(16, Ledger.text, FontWeight.w800),
-                    ),
-                    if (next != null)
+                child: tappable(
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        prescription(next),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _body(13, Ledger.text3),
+                        stats == null ? 'NEXT' : 'NEXT · TAP FOR STATS',
+                        style: _cap(12, Ledger.text3),
                       ),
-                  ],
+                      Text(
+                        next?.name ?? 'Last lift',
+                        key: const Key('live.up_next'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _body(16, Ledger.text, FontWeight.w800),
+                      ),
+                      if (next != null)
+                        Text(
+                          prescription(next),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _body(13, Ledger.text3),
+                        ),
+                    ],
+                  ),
                 ),
               ),
               if (next != null && onChangeOrder != null) ...[
@@ -2043,6 +2137,7 @@ Future<void> showReorderSheet(
   required LiveView? Function() view,
   required void Function(int from, int to) onMove,
   void Function(String exerciseId, int delta)? onMoveItem,
+  ValueChanged<String>? onStats,
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
@@ -2050,8 +2145,12 @@ Future<void> showReorderSheet(
   backgroundColor: Ledger.card,
   builder: (ctx) => ListenableBuilder(
     listenable: listenable,
-    builder: (ctx, _) =>
-        ReorderSheet(view: view(), onMove: onMove, onMoveItem: onMoveItem),
+    builder: (ctx, _) => ReorderSheet(
+      view: view(),
+      onMove: onMove,
+      onMoveItem: onMoveItem,
+      onStats: onStats,
+    ),
   ),
 );
 
@@ -2061,7 +2160,11 @@ class ReorderSheet extends StatelessWidget {
     required this.view,
     required this.onMove,
     this.onMoveItem,
+    this.onStats,
   });
+
+  /// A tap on a row opens that lift's stats.
+  final ValueChanged<String>? onStats;
   final LiveView? view;
   final void Function(int from, int to) onMove;
   final void Function(String exerciseId, int delta)? onMoveItem;
@@ -2100,7 +2203,8 @@ class ReorderSheet extends StatelessWidget {
             ),
             Text(
               'Hold a row and drag it, or open its menu to move it up or down. '
-              'NOW is the exercise on screen.',
+              'NOW is the exercise on screen.'
+              '${onStats == null ? '' : ' Tap a lift for its stats.'}',
               style: _body(14, Ledger.text, FontWeight.w600),
             ),
             const SizedBox(height: 8),
@@ -2121,6 +2225,7 @@ class ReorderSheet extends StatelessWidget {
                 maxHeight: listH,
                 onReorder: onMove,
                 onMoveItem: onMoveItem,
+                onStats: onStats,
                 dark: true,
                 ruleColour: Ledger.text.withValues(alpha: 0.25),
               ),
@@ -2643,7 +2748,11 @@ class _RestScreen extends StatelessWidget {
     this.statsFull,
     this.statsOpen = false,
     this.onStatsOpen,
+    this.onStats,
   });
+
+  /// [LiveScreen.onStats].
+  final ValueChanged<String>? onStats;
 
   /// F2: the planner section; non-null switches to [_plannerLayout].
   final Widget? planner;
@@ -2899,6 +3008,7 @@ class _RestScreen extends StatelessWidget {
                   dark: true,
                   onReorder: onReorder,
                   onMoveItem: onMoveItem,
+                  onStats: onStats,
                   ruleColour: Ledger.divider,
                 ),
               ),
@@ -3037,6 +3147,15 @@ class _RestScreen extends StatelessWidget {
               inPlan: true,
               small: small,
               nextEdit: nextEdit,
+              // The STATS side is about the lift just done; at a change of
+              // lift this one is about the lift to come.
+              onStats:
+                  view.atExerciseEnd &&
+                      onStats != null &&
+                      view.queue.isNotEmpty &&
+                      view.unit != LoadUnit.timed
+                  ? () => onStats!(view.queue.first.exerciseId)
+                  : null,
               onChangeOrder: view.queue.length > 1 ? onChangeOrder : null,
               onDoLater: view.queue.length > 1 && !view.atExerciseEnd
                   ? onDoLater
@@ -3244,7 +3363,11 @@ class _UpNextCard extends StatefulWidget {
     this.nextEdit,
     this.onChangeOrder,
     this.onDoLater,
+    this.onStats,
   });
+
+  /// The coming lift's stats, at a change of lift.
+  final VoidCallback? onStats;
   final LiveView view;
   final String next;
 
@@ -3321,6 +3444,13 @@ class _UpNextCardState extends State<_UpNextCard>
           key: const Key('rest.change_set'),
           semantic: _open ? 'Close the set editor' : 'Change the next set',
           on: _open,
+        ),
+      if (widget.onStats != null)
+        _btn(
+          'Stats',
+          widget.onStats,
+          key: const Key('rest.next_stats'),
+          semantic: 'See stats for ${v.exerciseName}',
         ),
       if (widget.onDoLater != null)
         _btn(

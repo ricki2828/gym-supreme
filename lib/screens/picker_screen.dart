@@ -31,7 +31,11 @@ class PickerScreen extends StatelessWidget {
     this.sheetExtra,
     this.minutes,
     this.onMinutes,
+    this.onStats,
   });
+
+  /// A tap on a planned lift opens its stats; null = rows do nothing.
+  final ValueChanged<String>? onStats;
 
   /// Cut-2 slot at the top of the session sheet (rotation "next up" chip).
   final Widget? sheetExtra;
@@ -407,6 +411,7 @@ class PickerScreen extends StatelessWidget {
             'left out: nothing here can train '
             '${p.uncovered.length == 1 ? 'it' : 'them'}. Add kit in Gyms.',
       if (_allResting) 'Or tap any resting row to train it anyway.',
+      if (onStats != null) 'Tap a lift for its stats.',
       if (readOnly) 'Reorder once you start.',
     ];
     final middle = <Widget>[
@@ -422,6 +427,7 @@ class PickerScreen extends StatelessWidget {
       PlanList(
         items: p.items,
         onReorder: readOnly ? null : onReorder,
+        onStats: onStats,
         dark: true,
         // Many or long lifts scroll inside the sheet instead of overflowing.
         maxHeight: readOnly ? null : listCap,
