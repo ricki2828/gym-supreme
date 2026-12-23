@@ -152,6 +152,31 @@ void main() {
     await systemBack(t); // pause: stops the clock
   }, skip: skip);
 
+  testWidgets('pausing from the rest screen leaves cleanly', (t) async {
+    var s = await begin(t);
+    s = eng.Session.done(
+      s,
+      s.currentSet!.setId,
+      nowMs: now += 1000,
+      reps: 10,
+      loadG: 10000,
+    );
+    expect(s.rest, isNotNull);
+    port.foreignWrite(s.encode());
+    await t.pumpAndSettle();
+    // The rest ends with the pause, so the set screen (and its clock) is built
+    // again while this route is still sliding away.
+    await systemBack(t);
+    expect(t.takeException(), isNull);
+    expect(find.byType(LiveScreen), findsNothing);
+    final kept = eng.SessionSnapshot.decode((await port.readPendingJournal())!);
+    expect(kept.state, eng.SessionState.paused);
+    expect(
+      kept.exercises.expand((e) => e.sets).where((x) => x.endedAtMs != null),
+      hasLength(1),
+    );
+  }, skip: skip);
+
   testWidgets('a lock-screen Finish under two sheets still leaves', (t) async {
     var s = await begin(t);
     s = eng.Session.done(
