@@ -67,11 +67,26 @@ class CoachSync {
   Future<CoachSyncResult>? _running;
   bool _again = false;
 
+  /// The key is dead or missing: only linking again helps.
+  bool get needsLink => !linked || _last == CoachSyncResult.unlinked;
+
+  /// Starts clean: what an earlier phone, or a stop that never got through,
+  /// left on the server goes first.
   Future<CoachSyncResult> turnOn() {
+    final was = (_st.on, _st.removing, _st.wipe);
     _st
       ..on = true
       ..removing = false
-      ..write(file);
+      ..wipe = true;
+    try {
+      _st.write(file);
+    } on Object {
+      _st
+        ..on = was.$1
+        ..removing = was.$2
+        ..wipe = was.$3;
+      rethrow;
+    }
     return sync();
   }
 
@@ -80,8 +95,12 @@ class CoachSync {
   Future<bool> turnOff() async {
     _st
       ..on = false
-      ..removing = _st.removing || linked
-      ..write(file);
+      ..removing = _st.removing || linked || _st.sent.isNotEmpty;
+    try {
+      _st.write(file);
+    } on Object {
+      _forget(); // no file reads as off, also after a restart
+    }
     await sync();
     return !_st.removing;
   }
@@ -112,21 +131,36 @@ class CoachSync {
   }
 
   Future<CoachSyncResult> _remove() async {
-    final t = tokens.read();
-    if (t != null) {
-      final r = await http.send('DELETE', ['v1', 'overlay', 'app'], token: t);
-      // 404: the overlay is off, which removed it. 401: the key is dead.
-      if (!r.ok && r.status != 404 && r.status != 401) {
-        return CoachSyncResult.failed;
-      }
-    }
+    final no = await _wipe();
+    if (no != null) return no;
+    // Turned on again meanwhile: the next round sends, and needs the key.
+    if (_st.on) return CoachSyncResult.off;
     _st
       ..removing = false
-      ..sent.clear()
-      ..write(file);
-    // Turned on again meanwhile: the next round sends, and needs the key.
-    if (t != null && !_st.on) await unlink?.call();
+      ..wipe = false
+      ..sent.clear();
+    try {
+      _st.write(file);
+    } on Object {
+      _forget();
+    }
+    await unlink?.call();
     return CoachSyncResult.off;
+  }
+
+  /// Removes all Gym ever sent, from any phone. Null when it is gone. A dead
+  /// key removes nothing, so that is never taken for "gone".
+  Future<CoachSyncResult?> _wipe() async {
+    final t = tokens.read();
+    if (t == null) return CoachSyncResult.unlinked;
+    final r = await http.send('DELETE', ['v1', 'overlay', 'app'], token: t);
+    // Never a 404 from the server itself, so that is not "gone" either.
+    if (r.ok) return null;
+    return r.status == 401 ? CoachSyncResult.unlinked : CoachSyncResult.failed;
+  }
+
+  void _forget() {
+    if (file.existsSync()) file.deleteSync();
   }
 
   Future<CoachSyncResult> _send() async {
@@ -134,10 +168,25 @@ class CoachSync {
     final t = tokens.read();
     if (t == null) return CoachSyncResult.unlinked;
 
+    if (_st.wipe) {
+      final no = await _wipe();
+      if (no != null) return no;
+      if (!_st.on) return CoachSyncResult.off;
+      _st
+        ..wipe = false
+        ..sent.clear()
+        ..write(file);
+    }
+
     // Only what he deleted. A session that is merely not here (a restore that
     // failed, an empty store) is never removed from the server.
     final gone = store.deletedWorkoutUuids().toSet();
     for (final uuid in _st.sent.keys.where(gone.contains).toList()) {
+      // Noted first: if the answer is lost and he undoes the delete, the
+      // session is not taken for one the server still has.
+      _st
+        ..sent[uuid] = _Sent(_st.sent[uuid]!.n, '', 0)
+        ..write(file);
       final r = await http.send('DELETE', _path(uuid), token: t);
       if (!r.ok) return _stop(r.status);
       _st
@@ -146,6 +195,7 @@ class CoachSync {
       if (!_st.on) return CoachSyncResult.off;
     }
 
+    var refused = false;
     final now = _nowMs();
     for (final listed in store.workouts()) {
       if (listed.endedAtMs < now - kDays * Duration.millisecondsPerDay) {
@@ -172,17 +222,24 @@ class CoachSync {
       _st
         ..sent[w.uuid] = _Sent(had?.n ?? 0, '', 0)
         ..write(file);
-      if (!await _put(w.uuid, body, key, t)) return _stop(_status);
+      switch (await _put(w.uuid, body, key, t)) {
+        case _Put.taken:
+          break;
+        case _Put.refused:
+          refused = true;
+        case _Put.failed:
+          return _stop(_status);
+      }
       if (!_st.on) return CoachSyncResult.off;
     }
-    return CoachSyncResult.ok;
+    return refused ? CoachSyncResult.refused : CoachSyncResult.ok;
   }
 
   int _status = 0;
 
   /// The server never brings a deleted session back under its old id. So
   /// when he undoes a delete, it says `deleted`, and the next id is used.
-  Future<bool> _put(
+  Future<_Put> _put(
     String uuid,
     Map<String, Object?> body,
     String key,
@@ -191,18 +248,24 @@ class CoachSync {
     for (var tries = 0; tries < 10; tries++) {
       final r = await http.send('PUT', _path(uuid), token: t, body: body);
       _status = r.status;
-      if (!r.ok && r.status != 422) return false;
+      if (r.status == 422) return _Put.refused;
+      if (!r.ok) return _Put.failed;
       final n = _st.sent[uuid]!.n;
       final j = r.json;
-      final deleted = r.ok && j is Map && j['status'] == 'deleted';
-      // A refusal is kept like a success: the same session is not offered
-      // again until it changes or a day has passed.
+      final answer = j is Map ? j['status'] : null;
+      if (answer == 'applied') {
+        _st
+          ..sent[uuid] = _Sent(n, key, _nowMs())
+          ..write(file);
+        return _Put.taken;
+      }
+      // Refused (say this phone's clock is ahead): offered again next time.
+      if (answer != 'deleted') return _Put.refused;
       _st
-        ..sent[uuid] = deleted ? _Sent(n + 1, '', 0) : _Sent(n, key, _nowMs())
+        ..sent[uuid] = _Sent(n + 1, '', 0)
         ..write(file);
-      if (!deleted) return true;
     }
-    return true;
+    return _Put.refused;
   }
 
   CoachSyncResult _stop(int status) {
@@ -246,7 +309,9 @@ class CoachSync {
 }
 
 /// How the last run came out.
-enum CoachSyncResult { ok, off, offline, unlinked, notTaken, failed }
+enum CoachSyncResult { ok, off, offline, unlinked, notTaken, refused, failed }
+
+enum _Put { taken, refused, failed }
 
 class _Sent {
   const _Sent(this.n, this.key, this.atMs);
@@ -262,6 +327,9 @@ class _Sent {
 class _State {
   bool on = false;
   bool removing = false;
+
+  /// The server may hold sessions this file does not know: remove all first.
+  bool wipe = false;
   final Map<String, _Sent> sent = {};
 
   static _State read(File f) {
@@ -270,7 +338,8 @@ class _State {
       final j = jsonDecode(f.readAsStringSync()) as Map;
       s
         ..on = j['on'] == true
-        ..removing = j['removing'] == true;
+        ..removing = j['removing'] == true
+        ..wipe = j['wipe'] == true;
       for (final e in (j['sent'] as Map).entries) {
         final v = e.value as List;
         s.sent['${e.key}'] = _Sent(v[0] as int, v[1] as String, v[2] as int);
@@ -288,6 +357,7 @@ class _State {
           'v': 1,
           'on': on,
           'removing': removing,
+          'wipe': wipe,
           'sent': {
             for (final e in sent.entries)
               e.key: [e.value.n, e.value.key, e.value.atMs],

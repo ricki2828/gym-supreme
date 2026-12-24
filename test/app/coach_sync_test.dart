@@ -18,6 +18,12 @@ class _Server {
   bool takes = true;
   int? force;
 
+  /// The call is carried out, but its answer never arrives.
+  bool loseAnswer = false;
+
+  /// Sessions with this in their id are refused, as for a wrong time.
+  String? rejects;
+
   /// Runs before each answer.
   FutureOr<void> Function(String call)? before;
 
@@ -45,15 +51,19 @@ class _Server {
         out = {'status': 'deleted'};
       } else if (rows.containsKey(id) && rows[id] == null) {
         out = {'status': 'deleted'};
+      } else if (rejects != null && id.contains(rejects!)) {
+        out = {'status': 'rejected', 'reason': 'time'};
       } else {
         rows[id] = (jsonDecode(body) as Map).cast<String, Object?>();
         out = {'status': 'applied'};
       }
-      q.response.statusCode = status;
+      q.response.statusCode = loseAnswer ? 500 : status;
       q.response.write(jsonEncode(out ?? {}));
       await q.response.close();
     });
   }
+
+  int get puts => calls.where((c) => c.startsWith('PUT')).length;
 
   List<String> get live => [
     for (final e in rows.entries)
@@ -191,14 +201,14 @@ void main() {
     await s.turnOn();
     await s.sync();
     await make().sync(); // the app was closed in between
-    expect(server.calls, hasLength(1));
+    expect(server.puts, 1);
     store.upsertWorkout(w(a, minutes: 90));
     await s.sync();
-    expect(server.calls, hasLength(2));
+    expect(server.puts, 2);
     expect(server.rows['$a-0']!['end'], '2026-11-24T13:30:00.000Z');
     now += day;
     await s.sync();
-    expect(server.calls, hasLength(3));
+    expect(server.puts, 3);
   });
 
   test('delete, undo, delete, undo: one live copy or none', () async {
@@ -319,6 +329,27 @@ void main() {
     expect(server.calls.where((c) => c.startsWith('PUT')), hasLength(1));
   });
 
+  test('off while it is still starting clean: nothing is sent', () async {
+    store.upsertWorkout(w(a));
+    final s = make();
+    Future<bool>? off;
+    server.before = (_) {
+      off ??= s.turnOff();
+    };
+    await s.turnOn();
+    expect(await off!, isTrue);
+    expect(server.puts, 0);
+  });
+
+  test('an odd "not found" is not taken for removed', () async {
+    store.upsertWorkout(w(a));
+    final s = make();
+    await s.turnOn();
+    server.force = 404;
+    expect(await s.turnOff(), isFalse);
+    expect(s.removing, isTrue);
+  });
+
   test('on again while removing: sent again, the key stays', () async {
     store.upsertWorkout(w(a));
     final s = make();
@@ -357,12 +388,92 @@ void main() {
     expect(await s.turnOff(), isTrue);
   });
 
-  test('off with a dead key: over, nothing to wait for', () async {
-    final s = make();
+  test('off with a dead key: not removed, until he links again', () async {
+    store.upsertWorkout(w(a));
+    final s = make(keepKey: true);
     await s.turnOn();
     tokens.write('old');
+    expect(await s.turnOff(), isFalse);
+    expect([s.removing, s.needsLink], [true, true]);
+    expect(server.live, ['$a-0']); // and he is told so
+    tokens.write('key'); // linked again
+    await s.sync();
+    expect(server.live, isEmpty);
+    expect(s.removing, isFalse);
+  });
+
+  test('a new phone first removes what the old one sent', () async {
+    server.rows['$b-0'] = {'old': 'phone'};
+    store.upsertWorkout(w(a));
+    expect(await make().turnOn(), CoachSyncResult.ok);
+    expect(server.live, ['$a-0']);
+    server.rows['$b-0'] = {'other': 'x'};
+    await make().sync();
+    expect(server.live, hasLength(2)); // once, not at every start
+  });
+
+  test('on without a connection still starts clean later', () async {
+    server
+      ..rows['$b-0'] = {'old': 'phone'}
+      ..force = 503;
+    store.upsertWorkout(w(a));
+    expect(await make().turnOn(), CoachSyncResult.failed);
+    server.force = null;
+    await make().sync();
+    expect(server.live, ['$a-0']);
+  });
+
+  test('a lost answer never hides a session: delete, then undo', () async {
+    store.upsertWorkout(w(a));
+    final s = make();
+    await s.turnOn();
+    store.deleteWorkout(a, now);
+    server.loseAnswer = true;
+    expect(await s.sync(), CoachSyncResult.failed);
+    server.loseAnswer = false;
+    store.restoreWorkout(a);
+    expect(await s.sync(), CoachSyncResult.ok);
+    expect(server.live, hasLength(1));
+  });
+
+  test('a lost answer never hides a session: stop, then on', () async {
+    store.upsertWorkout(w(a));
+    final s = make();
+    await s.turnOn();
+    server.loseAnswer = true;
+    expect(await s.turnOff(), isFalse);
+    expect(server.live, isEmpty);
+    server.loseAnswer = false;
+    expect(await s.turnOn(), CoachSyncResult.ok);
+    expect(server.live, ['$a-0']);
+  });
+
+  test('no key left, but sessions were sent: not called removed', () async {
+    store.upsertWorkout(w(a));
+    final s = make();
+    await s.turnOn();
+    tokens.clear();
+    expect(await s.turnOff(), isFalse);
+    expect([s.removing, s.needsLink], [true, true]);
+  });
+
+  test('a state file that cannot be written: off is off', () async {
+    store.upsertWorkout(w(a));
+    final s = make();
+    await s.turnOn();
+    // The temporary file's name is taken by a folder: every write fails.
+    Directory('${dir.path}/coach_sync.json.tmp').createSync();
+    server.force = 503;
+    expect(await s.turnOff(), isFalse);
+    expect(make().on, isFalse); // also when he restarts before it is gone
+    server.force = null;
     expect(await s.turnOff(), isTrue);
-    expect(s.linked, isFalse);
+    expect(server.live, isEmpty);
+    expect(unlinked, 1);
+    expect(make().on, isFalse);
+    tokens.write('key');
+    expect(s.turnOn, throwsA(anything));
+    expect(s.on, isFalse);
   });
 
   test('a session the server refuses does not block the next one', () async {
@@ -371,10 +482,16 @@ void main() {
       ..upsertWorkout(w(a));
     server.before = (c) => server.force = c.contains(b) ? 422 : null;
     final s = make();
-    expect(await s.turnOn(), CoachSyncResult.ok);
+    expect(await s.turnOn(), CoachSyncResult.refused);
     expect(server.live, ['$a-0']);
-    await s.sync();
-    expect(server.calls, hasLength(2)); // not offered again at once
+    server
+      ..before = null
+      ..force = null
+      ..rejects = b;
+    expect(await s.sync(), CoachSyncResult.refused);
+    server.rejects = null; // the clock is right again
+    expect(await s.sync(), CoachSyncResult.ok);
+    expect(server.live.toSet(), {'$a-0', '$b-0'});
   });
 
   test('odd ids and spans are left out, the rest goes', () async {

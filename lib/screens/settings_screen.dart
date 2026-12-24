@@ -210,7 +210,9 @@ class _SettingsTabState extends State<SettingsTab> {
                       final sync = widget.deps.coachSync;
                       if (sync != null &&
                           (sync.on || sync.removing) &&
-                          !await sync.turnOff()) {
+                          !await sync.turnOff() &&
+                          // A dead key removes nothing: the card says so.
+                          !sync.needsLink) {
                         messenger.showSnackBar(
                           const SnackBar(
                             content: Text(

@@ -10,10 +10,10 @@ import 'lit_widgets.dart';
 const String coachSyncText =
     'After each session, Gym sends your coach when it started and ended, and '
     'whether you trained legs. The first time it also sends the last 14 days. '
-    'Your coach moves hard and long runs around it.\n\n'
+    'Your coach moves hard and long runs away from leg days.\n\n'
     'It never sends your exercises, weights, notes or heart rate. Sessions are '
     'kept on your coach\'s server. Stop here any time, and what was sent is '
-    'removed.';
+    'removed. Server backups can keep it for up to 14 more days.';
 
 const String coachSyncLinkText =
     'Links this phone to your coach so it can receive your gym sessions. The '
@@ -21,6 +21,10 @@ const String coachSyncLinkText =
 
 /// The line under the title: what is going on now, in words.
 String coachSyncStatus(CoachSync s) {
+  if (s.removing && s.needsLink) {
+    return 'Off, but what was sent is still with your coach. Link this phone '
+        'again to remove it.';
+  }
   if (s.removing) {
     return 'Off. What was sent is not removed yet. Gym tries again when you '
         'open it.';
@@ -28,7 +32,11 @@ String coachSyncStatus(CoachSync s) {
   if (!s.on) return 'Off';
   return switch (s.last) {
     CoachSyncResult.ok => 'On. Your coach is up to date.',
-    CoachSyncResult.unlinked => 'Not linked any more. Stop, then turn it on.',
+    CoachSyncResult.unlinked =>
+      'Not sending: this phone is not linked any more. Link it again.',
+    CoachSyncResult.refused =>
+      'On. Your coach did not take every session. Check the clock of this '
+          'phone. Gym tries again when you open it.',
     CoachSyncResult.notTaken =>
       'On, but your coach is not taking gym sessions yet. Gym tries again '
           'when you open it.',
@@ -71,8 +79,13 @@ class _CoachSyncCardState extends State<CoachSyncCard> {
   }
 
   Future<void> _on() async {
-    if (!widget.sync.linked && !await widget.onLink()) return;
+    if (widget.sync.needsLink && !await widget.onLink()) return;
     await widget.sync.turnOn();
+  }
+
+  /// A new key: go on with what was waiting, sending or removing.
+  Future<void> _relink() async {
+    if (await widget.onLink()) await widget.sync.sync();
   }
 
   @override
@@ -101,6 +114,15 @@ class _CoachSyncCardState extends State<CoachSyncCard> {
           const SizedBox(height: 8),
           Text(coachSyncText, style: LitType.body(15, Ledger.text)),
           const SizedBox(height: 12),
+          if (s.needsLink && (s.on || s.removing)) ...[
+            NlButton(
+              key: const Key('coachsync.relink'),
+              label: s.on ? 'Link again' : 'Link and remove',
+              filled: true,
+              onTap: _busy ? null : () => _run(_relink),
+            ),
+            const SizedBox(height: 8),
+          ],
           s.on
               ? NlButton(
                   key: const Key('coachsync.off'),

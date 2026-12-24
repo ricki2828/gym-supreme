@@ -138,7 +138,10 @@ void main() {
     await t.tap(find.byKey(const Key('coachsync.on')));
     await t.pumpAndSettle();
     expect(status(t), 'On. Your coach is up to date.');
-    expect(r.http.calls, ['PUT v1/gym/session/$uuid-0']);
+    expect(r.http.calls, [
+      'DELETE v1/overlay/app',
+      'PUT v1/gym/session/$uuid-0',
+    ]);
     await t.tap(find.byKey(const Key('coachsync.off')));
     await t.pumpAndSettle();
     expect(status(t), 'Off');
@@ -154,6 +157,19 @@ void main() {
     await t.tap(find.byKey(const Key('coachsync.off')));
     await t.pumpAndSettle();
     expect(status(t), contains('not removed yet'));
+  });
+
+  testWidgets('a dead key: he can link again to remove it', (t) async {
+    if (!Features.coachSync) return;
+    final r = await pump(t);
+    await t.tap(find.byKey(const Key('coachsync.on')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('coachsync.relink')), findsNothing);
+    r.http.status = 401;
+    await t.tap(find.byKey(const Key('coachsync.off')));
+    await t.pumpAndSettle();
+    expect(status(t), contains('still with your coach'));
+    expect(find.text('Link and remove'), findsOneWidget);
   });
 
   testWidgets('not linked: the link screen first, and its own words', (
