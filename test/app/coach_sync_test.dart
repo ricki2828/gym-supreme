@@ -444,6 +444,18 @@ void main() {
     expect(server.live, ['$a-0']);
   });
 
+  test('a key that cannot be read once removes nothing', () async {
+    store.upsertWorkout(w(a));
+    final s = make(keepKey: true);
+    await s.turnOn();
+    server.rows['$b-0'] = {'older': 'than 14 days'};
+    tokens.clear();
+    expect(await s.sync(), CoachSyncResult.unlinked);
+    tokens.write('key');
+    expect(await make().sync(), CoachSyncResult.ok);
+    expect(server.live, hasLength(2));
+  });
+
   test('on without a connection still starts clean later', () async {
     server
       ..rows['$b-0'] = {'old': 'phone'}
