@@ -85,7 +85,7 @@ class _CoachSyncCardState extends State<CoachSyncCard> {
 
   /// A new key: go on with what was waiting, sending or removing.
   Future<void> _relink() async {
-    if (await widget.onLink()) await widget.sync.sync();
+    if (await widget.onLink()) await widget.sync.relinked();
   }
 
   @override

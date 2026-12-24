@@ -412,6 +412,22 @@ void main() {
     expect(server.live, hasLength(2)); // once, not at every start
   });
 
+  test('linked again after another phone took over: all is sent', () async {
+    store.upsertWorkout(w(a));
+    final s = make();
+    await s.turnOn();
+    tokens.write('old');
+    server.rows
+      ..clear()
+      ..['$b-0'] = {'other': 'phone'};
+    now += day;
+    expect(await s.sync(), CoachSyncResult.unlinked);
+    now -= day;
+    tokens.write('key');
+    expect(await s.relinked(), CoachSyncResult.ok);
+    expect(server.live, ['$a-0']);
+  });
+
   test('on without a connection still starts clean later', () async {
     server
       ..rows['$b-0'] = {'old': 'phone'}

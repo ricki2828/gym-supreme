@@ -90,6 +90,10 @@ class CoachSync {
     return sync();
   }
 
+  /// This phone has a new key. Another phone may have replaced what this one
+  /// sent, so sending starts from nothing; a removal just goes on.
+  Future<CoachSyncResult> relinked() => _st.on ? turnOn() : sync();
+
   /// Off at once; true when the server has removed everything. False: Gym
   /// tries again on the next start or resume.
   Future<bool> turnOff() async {
