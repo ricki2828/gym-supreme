@@ -13,7 +13,7 @@ const String coachSyncText =
     'Your coach moves hard and long runs away from leg days.\n\n'
     'It never sends your exercises, weights, notes or heart rate. Sessions are '
     'kept on your coach\'s server. Stop here any time, and what was sent is '
-    'removed. Server backups can keep it for up to 14 more days.';
+    'removed. Server backups can keep it for up to 15 more days.';
 
 const String coachSyncLinkText =
     'Links this phone to your coach so it can receive your gym sessions. The '
