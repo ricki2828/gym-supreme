@@ -4,6 +4,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 import '../app/coach_sync.dart';
 import '../theme/supreme_theme.dart';
 import 'coach_nl_widgets.dart' show NlButton;
+import 'lit_widgets.dart';
 
 /// What goes, and what never does. It must match [CoachSync]: change both.
 const String coachSyncText =

@@ -135,6 +135,7 @@ void main() {
   );
 
   setUp(() async {
+    HttpOverrides.global = null; // flutter_test blocks sockets otherwise
     server = _Server();
     await server.start();
     store = eng.MemoryStore();
