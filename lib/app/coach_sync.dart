@@ -131,6 +131,16 @@ class CoachSync {
         r = CoachSyncResult.failed;
       }
     } while (_again);
+    // Another phone may have the key now. Noted here, so the next key starts
+    // clean even if the link screen never gets to say it is linked.
+    if (r == CoachSyncResult.unlinked && _st.on && !_st.wipe) {
+      _st.wipe = true;
+      try {
+        _st.write(file);
+      } on Object {
+        // Still true until Gym closes; relinked() asks for it as well.
+      }
+    }
     return _last = r;
   }
 

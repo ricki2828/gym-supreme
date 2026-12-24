@@ -428,6 +428,22 @@ void main() {
     expect(server.live, ['$a-0']);
   });
 
+  test('linked again, but the screen was closed: still starts clean', () async {
+    store.upsertWorkout(w(a));
+    final s = make(keepKey: true);
+    await s.turnOn();
+    tokens.write('old');
+    now += day;
+    expect(await s.sync(), CoachSyncResult.unlinked);
+    now -= day;
+    server.rows
+      ..clear()
+      ..['$b-0'] = {'other': 'phone'};
+    tokens.write('key'); // saved, and relinked() never ran
+    expect(await make().sync(), CoachSyncResult.ok);
+    expect(server.live, ['$a-0']);
+  });
+
   test('on without a connection still starts clean later', () async {
     server
       ..rows['$b-0'] = {'old': 'phone'}
