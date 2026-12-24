@@ -9,6 +9,7 @@ import '../app/sibling_backfill.dart';
 import '../app/sibling_signal.dart';
 import '../theme/kit_look.dart';
 import '../widgets/coach_nl_widgets.dart';
+import '../widgets/coach_sync_card.dart';
 import '../widgets/ledger/ledger_widgets.dart';
 import 'coach_nl_flow.dart';
 import 'coach_nl_link.dart';
@@ -162,6 +163,24 @@ class _SettingsTabState extends State<SettingsTab> {
         children: [
           Text('SETTINGS', style: LedgerType.title()),
           const SizedBox(height: 16),
+          if (Features.coachSync &&
+              widget.deps.coachSync != null &&
+              widget.deps.nlLink != null) ...[
+            CoachSyncCard(
+              sync: widget.deps.coachSync!,
+              onLink: () async =>
+                  await Navigator.of(context).push<bool>(
+                    MaterialPageRoute(
+                      builder: (_) => NlLinkScreen(
+                        link: widget.deps.nlLink!,
+                        why: coachSyncLinkText,
+                      ),
+                    ),
+                  ) ??
+                  false,
+            ),
+            const SizedBox(height: 20),
+          ],
           if (Features.coachNl &&
               widget.deps.store != null &&
               widget.deps.nlLink != null) ...[
@@ -187,6 +206,22 @@ class _SettingsTabState extends State<SettingsTab> {
               onUnlink: widget.deps.nlLink!.linked
                   ? () => _then(() async {
                       final messenger = ScaffoldMessenger.of(context);
+                      // Without the key Gym cannot remove what it sent.
+                      final sync = widget.deps.coachSync;
+                      if (sync != null &&
+                          (sync.on || sync.removing) &&
+                          !await sync.turnOff()) {
+                        messenger.showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Still linked: your gym sessions could not be '
+                              'removed from the coach. Try again when you '
+                              'have a connection.',
+                            ),
+                          ),
+                        );
+                        return;
+                      }
                       final ok = await widget.deps.nlLink!.unlink();
                       if (!ok && mounted) {
                         messenger.showSnackBar(
