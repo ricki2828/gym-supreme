@@ -352,6 +352,31 @@ void main() {
   });
 
   group('odd numbers', () {
+    // The phone often writes the whole part in digits and the half in words.
+    test('digits then a spoken fraction are one weight', () {
+      for (final e in {
+        '22 and a half for 8': const VoiceSet(reps: 8, loadG: 22500),
+        '22 and half for 8': const VoiceSet(reps: 8, loadG: 22500),
+        '8 at 22 and a half': const VoiceSet(reps: 8, loadG: 22500),
+        '17 point 5 for 10': const VoiceSet(reps: 10, loadG: 17500),
+        '17 point five for 10': const VoiceSet(reps: 10, loadG: 17500),
+        '17 point 5 kg': const VoiceSet(loadG: 17500),
+      }.entries) {
+        expect(parseVoice(e.key, db), e.value, reason: e.key);
+      }
+    });
+
+    test('a fraction that is not one stays refused', () {
+      for (final heard in [
+        '22.5 and a half for 8', // two fractions
+        '22 and a for 8',
+        '22 point for 8',
+        '22 for 8 and a half', // half a rep
+      ]) {
+        expect(parseVoice(heard, db), isA<VoiceUnheard>(), reason: heard);
+      }
+    });
+
     test('a leading point is a fraction, not a whole number', () {
       expect(parseVoice('.5 kg', cold), const VoiceSet(loadG: 500));
       expect(parseVoice('22.5 kg', db), const VoiceSet(loadG: 22500));
