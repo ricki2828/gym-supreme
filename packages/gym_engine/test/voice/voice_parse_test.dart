@@ -372,9 +372,12 @@ void main() {
         '22 and a for 8',
         '22 point for 8',
         '22 for 8 and a half', // half a rep
+        '22 point 5 5', // 22.5 and 5 reps, never 22.55
+        '22 point 5 4 8', // "for" heard as 4
       ]) {
         expect(parseVoice(heard, db), isA<VoiceUnheard>(), reason: heard);
       }
+      expect(parseVoice('22 point 5 8', cold), isA<VoiceUnheard>());
     });
 
     test('a leading point is a fraction, not a whole number', () {
