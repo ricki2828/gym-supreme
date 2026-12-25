@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Both flags `voice` and `coach_nl`: a variant source set has ONE manifest, so this is src/voice's
+<!-- Flag `voice` with `coach_nl` or `coach_sync`: a variant source set has ONE manifest, so this is src/voice's
      and src/nl's contents together (build.gradle.kts picks exactly one of the three). Keep in step. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.RECORD_AUDIO" />

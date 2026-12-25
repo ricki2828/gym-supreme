@@ -127,6 +127,7 @@ class _GymSupremeAppState extends State<GymSupremeApp> {
         // Re-reads whether Health Supreme is installed, then drains.
         unawaited(widget.services.strainSync?.start());
         _backfillSiblings();
+        unawaited(widget.services.coachSync?.sync());
       },
     );
     _takeLaunchCommand();
@@ -134,6 +135,7 @@ class _GymSupremeAppState extends State<GymSupremeApp> {
     // Health Supreme's session strain: what arrived while the app was closed.
     unawaited(widget.services.strainSync?.start());
     _backfillSiblings();
+    unawaited(widget.services.coachSync?.sync());
   }
 
   /// Health Supreme learns of workouts finished before it could be told: the
@@ -220,6 +222,7 @@ class _GymSupremeAppState extends State<GymSupremeApp> {
           // coach_nl: null unless the build has the flag.
           nlClient: s.nl?.client,
           nlLink: s.nl?.link,
+          coachSync: s.coachSync,
           // Health Supreme session strain (band-scored; hidden when absent).
           strain: s.strain,
         ),

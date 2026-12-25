@@ -9,6 +9,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 import '../../app/feature_flags.dart';
 import '../../app/health_sync.dart';
 import '../../app/health_weight.dart';
+import '../../app/coach_sync.dart';
 import '../../app/nl_link.dart' show NlLinkApi;
 import '../../app/session_strain.dart';
 import '../../app/sibling_signal.dart';
@@ -78,6 +79,7 @@ class GymDeps {
     this.voiceLink,
     this.nlClient,
     this.nlLink,
+    this.coachSync,
     this.strain,
   }) : nowMs = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch),
        tzOffsetMin =
@@ -114,6 +116,12 @@ class GymDeps {
   /// Link / unlink this phone to the coach (flag `coach_nl`).
   final NlLinkApi? nlLink;
 
+  /// Finished sessions to the coach (flag `coach_sync`); null without it.
+  final CoachSync? coachSync;
+
+  /// History changed: send the coach what differs. Never blocks or throws.
+  void _tellCoach() => unawaited(coachSync?.sync());
+
   /// Writes the backup snapshot (AppServices.persist). Called after a delete,
   /// an undo and every edit, so the backup matches the history. Null in tests
   /// that do not care.
@@ -137,6 +145,7 @@ class GymDeps {
 
   /// A finished workout is in history (also after recovery or an undo).
   void siblingEnded(String uuid) {
+    _tellCoach();
     final s = sibling;
     if (s == null) return;
     try {
@@ -151,6 +160,7 @@ class GymDeps {
 
   /// A history edit: the workout's current times.
   void siblingEdited(String uuid) {
+    _tellCoach();
     final s = sibling;
     if (s == null) return;
     try {
@@ -179,6 +189,7 @@ class GymDeps {
 
   /// A delete: the original times, read before the workout leaves history.
   void siblingDeleted(String uuid, ({int startedAtMs, int endedAtMs})? times) {
+    _tellCoach();
     final s = sibling;
     if (s == null || times == null) return;
     try {

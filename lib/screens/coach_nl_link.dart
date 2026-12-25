@@ -13,10 +13,14 @@ class NlLinkScreen extends StatefulWidget {
   const NlLinkScreen({
     super.key,
     required this.link,
+    this.why,
     this.pollEvery = const Duration(seconds: 3),
     this.giveUpAfter = const Duration(minutes: 15),
   });
   final NlLinkApi link;
+
+  /// What the link is for; null = the sentence box.
+  final String? why;
   final Duration pollEvery;
   final Duration giveUpAfter;
 
@@ -160,6 +164,7 @@ class _NlLinkScreenState extends State<NlLinkScreen> {
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: NlLinkBody(
+          why: widget.why,
           stage: _stage,
           nonce: _start?.nonce,
           link: _start?.link.toString(),

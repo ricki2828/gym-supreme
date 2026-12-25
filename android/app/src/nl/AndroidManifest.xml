@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Sentence box (flag `coach_nl`). Merged into the dogfood flavour ONLY when the build's GS_FEATURES
-     names `coach_nl` itself (`all` does not turn it on; android/app/build.gradle.kts). It is the one
-     feature that talks to a server: your sentence and exercise names (never workouts or body data) go
+<!-- Sentence box (flag `coach_nl`) and gym sessions for the coach (flag `coach_sync`: start, end, legs yes/no,
+     after he turns it on in Settings). Merged into the dogfood flavour ONLY when the build's GS_FEATURES
+     names one of them itself (`all` does not turn it on; android/app/build.gradle.kts). The sentence box
+     talks to a server too: your sentence and exercise names (never workouts or body data) go
      to POST /gym/edit after he taps Allow. tools/check_manifest_permissions.sh then requires INTERNET
      on top of the base allowlist, and forbids it in every build without the flag. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">

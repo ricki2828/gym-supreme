@@ -27,6 +27,10 @@ void main() {
       Features.restStats,
       _features.split(',').map((s) => s.trim()).contains('reststats'),
     );
+    expect(
+      Features.coachSync,
+      _features.split(',').map((s) => s.trim()).contains('coach_sync'),
+    );
     expect(Features.planner, _want('planner'));
     expect(Features.sessionLog, _want('sessionlog'));
     expect(Features.liftPage, _want('liftpage'));

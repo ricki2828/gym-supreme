@@ -18,9 +18,13 @@ theme package, Pigeon skeleton and the lock-screen spike.
 ## Rules
 
 - No location permission, and no INTERNET or Health Connect permission unless the build's `GS_FEATURES`
-  names the feature that needs it (`health`; `coach_nl`, the sentence box). CI fails the build if one
-  appears without its flag. `coach_nl` is opt-in: `all` does not turn it on.
-- The sentence box (`coach_nl`) is the only code that talks to a server. After he taps Allow, the sentence
+  names the feature that needs it (`health`; `coach_nl`, the sentence box; `coach_sync`, gym sessions for the coach). CI fails the build if one
+  appears without its flag. `coach_nl` and `coach_sync` are opt-in: `all` does not turn them on.
+- Gym sessions for the coach (`coach_sync`, off until "Turn on" in Settings): start, end and whether legs were
+  trained go to `PUT /v1/gym/session/{id}`, the last 14 days and then each change. Never an exercise, weight, note
+  or heart rate. State in `files/coach_sync.json` (not backed up). "Stop and remove" deletes them on the server.
+  Same key as below.
+- The sentence box (`coach_nl`) is the only other code that talks to a server. After he taps Allow, the sentence
   he typed, his gym names and the app's own lists of blocks and equipment go to `POST /v1/gym/edit`
   (up to ~35 s, so the client waits 45 s; 401/404/422/429/5xx and timeouts open the guided editor). Never
   workouts, dates, weights or body data. The server is a hostname constant (`GS_NL_URL` can override it);

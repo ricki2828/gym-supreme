@@ -808,6 +808,7 @@ enum NlLinkStage { idle, starting, waiting, code, confirming, failed }
 class NlLinkBody extends StatelessWidget {
   const NlLinkBody({
     super.key,
+    this.why,
     required this.stage,
     required this.onStart,
     required this.onConfirm,
@@ -818,6 +819,7 @@ class NlLinkBody extends StatelessWidget {
     this.message,
   });
   final NlLinkStage stage;
+  final String? why;
   final String? nonce;
   final String? link;
   final String? message;
@@ -836,8 +838,9 @@ class NlLinkBody extends StatelessWidget {
       Text('LINK THIS PHONE', style: LedgerType.title()),
       const SizedBox(height: 12),
       Text(
-        'Links this phone to your coach so it can read your sentences. The '
-        'key stays on this phone only. You can unlink any time.',
+        why ??
+            'Links this phone to your coach so it can read your sentences. '
+                'The key stays on this phone only. You can unlink any time.',
         style: LitType.body(16, Ledger.text),
       ),
       const SizedBox(height: 16),

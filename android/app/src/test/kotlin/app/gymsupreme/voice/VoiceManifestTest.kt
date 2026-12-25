@@ -35,14 +35,14 @@ class VoiceManifestTest {
     }
 
     @Test
-    fun `INTERNET exists only in the coach_nl manifests, wired only under the named flag (all does not turn it on)`() {
+    fun `INTERNET exists only in the coach_nl and coach_sync manifests, wired only under the named flag (all does not turn it on)`() {
         for (m in listOf("src/nl/AndroidManifest.xml", "src/voicenl/AndroidManifest.xml")) {
             val text = src(m).readText().lines().filterNot { it.trimStart().startsWith("<!--") }.joinToString("\n")
             assertTrue("$m declares INTERNET", text.contains("permission.INTERNET\""))
         }
         val g = src("build.gradle.kts").readText().lines().filterNot { it.trimStart().startsWith("//") }
         val flag = g.single { it.contains("val nlManifest: Boolean") }
-        assertTrue("named only", flag.contains("\"coach_nl\" in gsFeaturesRaw"))
+        assertTrue("named only", flag.contains(".any { it == \"coach_nl\" || it == \"coach_sync\" }"))
         assertFalse("never through all", flag.contains("== \"all\""))
         assertTrue(g.any { it.trimStart().startsWith("nlManifest ->") && it.contains("src/nl/AndroidManifest.xml") })
         assertTrue(g.any { it.contains("voiceManifest && nlManifest ->") && it.contains("src/voicenl/AndroidManifest.xml") })

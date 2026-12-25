@@ -209,6 +209,11 @@ jobs:
           flutter test --dart-define=GS_FEATURES=rotation,coach,coach_nl
           test/screens/coach_flow_test.dart test/widgets/coach_widgets_test.dart
           test/widgets/coach_nl_widgets_test.dart test/screens/coach_nl_flow_test.dart test/screens/coach_nl_settings_test.dart test/screens/coach_nl_link_test.dart
+      - name: App tests with gym sessions for the coach on (opt-in flag)
+        if: ${{ matrix.suite == 'flags-variants' && !cancelled() }}
+        run: >
+          flutter test --dart-define=GS_FEATURES=rotation,coach_sync
+          test/app/coach_sync_test.dart test/app/feature_flags_test.dart test/screens/coach_sync_settings_test.dart
       - name: Lift stats ahead of the first set, with the flags the phone runs (`all` does not turn reststats or zones on)
         if: ${{ matrix.suite == 'flags-variants' && !cancelled() }}
         run: >
@@ -456,7 +461,9 @@ jobs:
             features: 'coach_nl'
           - label: voice+coach_nl
             features: 'voice,coach_nl'
-          # `all` must NOT merge INTERNET: coach_nl is opt-in.
+          - label: coach_sync
+            features: 'coach_sync'
+          # `all` must NOT merge INTERNET: coach_nl and coach_sync are opt-in.
           - label: all
             features: 'all'
     env:
@@ -503,10 +510,10 @@ jobs:
           case "$GS_FEATURES" in
             health) grep -q "health flag on" "$RUNNER_TEMP/gate.txt" && grep -q "voice flag off" "$RUNNER_TEMP/gate.txt" ;;
             voice)  grep -q "voice flag on" "$RUNNER_TEMP/gate.txt" && grep -q "health flag off" "$RUNNER_TEMP/gate.txt" ;;
-            coach_nl) grep -q "coach_nl flag on" "$RUNNER_TEMP/gate.txt" && grep -q "voice flag off" "$RUNNER_TEMP/gate.txt" ;;
-            voice,coach_nl) grep -q "coach_nl flag on" "$RUNNER_TEMP/gate.txt" && grep -q "voice flag on" "$RUNNER_TEMP/gate.txt" ;;
-            all) grep -q "coach_nl flag off" "$RUNNER_TEMP/gate.txt" && grep -q "voice flag on" "$RUNNER_TEMP/gate.txt" ;;
-            *)      grep -q "health flag off" "$RUNNER_TEMP/gate.txt" && grep -q "voice flag off" "$RUNNER_TEMP/gate.txt" && grep -q "coach_nl flag off" "$RUNNER_TEMP/gate.txt" ;;
+            coach_nl|coach_sync) grep -q "coach_nl or coach_sync flag on" "$RUNNER_TEMP/gate.txt" && grep -q "voice flag off" "$RUNNER_TEMP/gate.txt" ;;
+            voice,coach_nl) grep -q "coach_nl or coach_sync flag on" "$RUNNER_TEMP/gate.txt" && grep -q "voice flag on" "$RUNNER_TEMP/gate.txt" ;;
+            all) grep -q "coach_nl and coach_sync flags off" "$RUNNER_TEMP/gate.txt" && grep -q "voice flag on" "$RUNNER_TEMP/gate.txt" ;;
+            *)      grep -q "health flag off" "$RUNNER_TEMP/gate.txt" && grep -q "voice flag off" "$RUNNER_TEMP/gate.txt" && grep -q "coach_nl and coach_sync flags off" "$RUNNER_TEMP/gate.txt" ;;
           esac || { echo "::error::the gate did not run the expected flag branch for '$GS_FEATURES'"; exit 1; }
 
   emulator:

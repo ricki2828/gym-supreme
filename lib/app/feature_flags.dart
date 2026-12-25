@@ -69,8 +69,14 @@ abstract final class Features {
   /// the INTERNET permission (android/app/src/nl/AndroidManifest.xml) and
   /// tools/check_manifest_permissions.sh only allows that with this flag.
   /// Dart only, so not in [featuresLogLine].
-  static bool get coachNl =>
-      _features.split(',').map((s) => s.trim()).contains('coach_nl');
+  static bool get coachNl => _named('coach_nl');
+
+  /// Finished sessions go to the coach ("Coach" in Settings; off until he
+  /// turns it on). Opt-in only, for the same reason: it merges INTERNET.
+  static bool get coachSync => _named('coach_sync');
+
+  static bool _named(String flag) =>
+      _features.split(',').map((s) => s.trim()).contains(flag);
 
   /// F4 set screen in zones (top bar, stage, NEXT strip; Finish in the menu).
   /// Opt-in only: `all` does not turn it on, because the set screen loses its
