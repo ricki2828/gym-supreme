@@ -8,6 +8,32 @@ import 'analysis.dart';
 /// The rep counts of the ladder.
 const List<int> repMaxLadder = [1, 3, 5, 8, 10, 12, 15];
 
+/// An opening set under this share of the day's best effort is a warm-up.
+const double easyOpenerShare = 0.8;
+
+/// Which of a workout's sets ([sets] in order, of one lift) are easy openers:
+/// done before the heaviest set, with an effort (load x (1 + reps / 30)) under
+/// [easyOpenerShare] of the day's best. The stats' own warm-up rule looks at
+/// the load alone (under 60% of the heaviest), so 8 x 40 before 5 x 60 passed
+/// it and then stood as his 8-rep best. A real climbing set (10 x 60 before
+/// 5 x 70) and lighter sets after the top one stay.
+Set<int> easyOpeners(List<({int? reps, int? loadG})> sets) {
+  double effort(({int? reps, int? loadG}) s) =>
+      (s.loadG ?? 0) * (1 + (s.reps ?? 0) / 30);
+  var top = -1, best = 0.0;
+  for (var i = 0; i < sets.length; i++) {
+    if ((sets[i].loadG ?? 0) > (top < 0 ? 0 : sets[top].loadG!)) top = i;
+    if (effort(sets[i]) > best) best = effort(sets[i]);
+  }
+  return {
+    for (var i = 0; i < top; i++)
+      if ((sets[i].loadG ?? 0) > 0 &&
+          (sets[i].reps ?? 0) > 0 &&
+          effort(sets[i]) < easyOpenerShare * best)
+        i,
+  };
+}
+
 /// One logged set of the lift in a session.
 class LiftSessionSet {
   const LiftSessionSet({
@@ -26,7 +52,8 @@ class LiftSessionSet {
   /// typo flags and the like.
   final bool counted;
 
-  /// An opening set far below the day's heaviest: in no best.
+  /// A warm-up: in no best. Left out of the stats as one, or an easy set on
+  /// the way up ([easyOpeners]).
   final bool warmUp;
 
   /// Parked by the typo guard until he says it is right.

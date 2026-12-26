@@ -94,6 +94,24 @@ void main() {
     expect(warm.repBests.containsKey(12), isFalse);
   });
 
+  test('an easy set on the way up is a warm-up here, a real one is not', () {
+    Set<int> easy(List<(int, int)> sets) =>
+        easyOpeners([for (final (r, kg) in sets) (reps: r, loadG: kg * 1000)]);
+    expect(easy([(8, 40), (5, 60), (5, 60)]), {0}, reason: '67% of the load');
+    expect(easy([(10, 60), (8, 65), (5, 70)]), isEmpty, reason: 'a climb');
+    expect(easy([(5, 70), (8, 40)]), isEmpty, reason: 'after the top set');
+    expect(easy([(8, 40)]), isEmpty);
+    expect(easy([(8, 40), (8, 40)]), isEmpty);
+
+    final ramp = t
+        .analyse([
+          t.w('a', t.monday, [t.s(bench, 1, 40, 8), t.s(bench, 2, 60, 5)]),
+        ])
+        .liftDetail(bench, tzOffsetMin: 0)!;
+    expect(ramp.repBests.keys, [1, 3, 5]);
+    expect(ramp.sessions.single.sets.first.warmUp, isTrue);
+  });
+
   test('a first session (cold start) fills the ladder', () {
     final cold = t
         .analyse([

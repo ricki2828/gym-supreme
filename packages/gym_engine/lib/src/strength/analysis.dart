@@ -691,6 +691,31 @@ class StrengthAnalysis {
         : (inWin.last.e1rm.grams - inWin.first.e1rm.grams) /
               inWin.first.e1rm.grams;
 
+    final byWorkout = <String, List<SetVerdict>>{};
+    for (final v in verdicts) {
+      if (v.reason == RejectReason.skipped || v.reason == RejectReason.timed) {
+        continue;
+      }
+      (byWorkout[v.workoutUuid] ??= []).add(v);
+    }
+    for (final l in byWorkout.values) {
+      l.sort((a, b) => a.set.setOrdinal.compareTo(b.set.setOrdinal));
+    }
+    // Easy sets on the way up are in no best (parked typos do not set the
+    // bar for them).
+    final openers = <String>{};
+    for (final l in byWorkout.values) {
+      final real = [
+        for (final v in l)
+          if (v.reason != RejectReason.typoUnconfirmed) v,
+      ];
+      for (final i in easyOpeners([
+        for (final v in real) (reps: v.set.reps, loadG: v.set.loadG),
+      ])) {
+        openers.add(real[i].set.setId);
+      }
+    }
+
     // Rep maxes: heaviest load for at least n reps. Sets that counted feed
     // it directly. Sets over 12 reps (no e1RM) and first-session guesses
     // (cold start) are real lifts too, but nothing checked them for typos, so
@@ -744,23 +769,14 @@ class StrengthAnalysis {
     }
 
     for (final v in verdicts) {
-      if (v.reason == null) ladder(v);
+      if (v.reason == null && !openers.contains(v.set.setId)) ladder(v);
     }
     for (final v in unchecked) {
+      if (openers.contains(v.set.setId)) continue;
       if (ceiling == null || v.set.loadG! <= ceiling) ladder(v);
     }
 
     // Sessions, newest first; weekly volume of this lift.
-    final byWorkout = <String, List<SetVerdict>>{};
-    for (final v in verdicts) {
-      if (v.reason == RejectReason.skipped || v.reason == RejectReason.timed) {
-        continue;
-      }
-      (byWorkout[v.workoutUuid] ??= []).add(v);
-    }
-    for (final l in byWorkout.values) {
-      l.sort((a, b) => a.set.setOrdinal.compareTo(b.set.setOrdinal));
-    }
     final sessions = [
       for (final e in byWorkout.entries)
         if (e.value.isNotEmpty)
@@ -777,7 +793,9 @@ class StrengthAnalysis {
                   loadG: v.set.loadG,
                   counted:
                       v.reason == null || v.reason == RejectReason.repsOver12,
-                  warmUp: v.reason == RejectReason.warmUp,
+                  warmUp:
+                      v.reason == RejectReason.warmUp ||
+                      openers.contains(v.set.setId),
                   flagged: v.reason == RejectReason.typoUnconfirmed,
                 ),
             ],
