@@ -276,7 +276,9 @@ void main() {
     });
 
     for (final scale in [1.0, 1.3]) {
-      testWidgets('four buttons fit at 320 dp, ${scale}x', (t) async {
+      testWidgets('Stats, Edit, menu and order fit at 320 dp, ${scale}x', (
+        t,
+      ) async {
         screen(t, 320, 1600, scale: scale);
         await t.pumpWidget(
           live(
@@ -290,10 +292,13 @@ void main() {
         for (final k in [
           'rest.change_set',
           'rest.next_stats',
-          'live.do_later',
+          'live.menu',
           'live.change_order',
         ]) {
-          expect(t.getSize(find.byKey(Key(k))).width, greaterThan(100));
+          final r = t.getRect(find.byKey(Key(k)));
+          expect(r.width, greaterThanOrEqualTo(72), reason: k);
+          expect(r.height, greaterThanOrEqualTo(48), reason: k);
+          expect(r.right, lessThanOrEqualTo(320), reason: k);
         }
       });
     }

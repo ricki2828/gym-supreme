@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/screens/body_screen.dart';
 import 'package:gym_supreme/screens/lift_detail_screen.dart';
 import 'package:gym_supreme/screens/progress_model.dart';
@@ -84,6 +85,7 @@ void main() {
         onEditFlag: (_) {},
         onIgnoreFlag: (_) {},
         showDashboard: dashboard,
+        onReviewLeftOut: dashboard ? () {} : null,
       );
 
   variants(
@@ -102,11 +104,40 @@ void main() {
     height13: 3500,
   );
 
-  LiftDetailScreen lift() => LiftDetailScreen(
+  // The way to the left-out sets, and the list itself.
+  testWidgets(
+    'ledger_dashboard left out',
+    (t) => shot(
+      t,
+      'ledger_dashboard_left_out',
+      () => progress(view(leftOutWorkouts()), dashboard: true),
+      height: 2500,
+    ),
+  );
+  testWidgets(
+    'ledger_left_out sheet',
+    (t) => shot(
+      t,
+      'ledger_left_out_sheet',
+      () => Scaffold(
+        body: LeftOutSheet(
+          cards: view(leftOutWorkouts()).cards,
+          onConfirm: (_) {},
+        ),
+      ),
+      height: 640,
+    ),
+  );
+
+  LiftDetailScreen liftOf(
+    List<eng.WorkoutRecord> workouts, {
+    LiftTarget? target,
+  }) => LiftDetailScreen(
+    target: target,
     view: buildLiftDetailFrom(
       LiftDetailInput(
         ProgressInput(
-          workouts: sixWeeks(),
+          workouts: workouts,
           catalog: progressCatalog,
           gymNames: gymNames,
           profile: weighed('2026-11-20'),
@@ -116,9 +147,45 @@ void main() {
         bench,
       ),
     )!,
-    onConfirm: (_) {},
   );
-  variants('ledger_lift', lift, height: 1780, height13: 2400);
+  variants(
+    'ledger_lift',
+    () => liftOf(
+      sixWeeks(),
+      target: const LiftTarget(
+        reps: '6 reps',
+        load: '77.5 kg',
+        step: '= Hold weight',
+        reason:
+            '5, 5 reps at 77.5 kg on 21 Nov. Hold 77.5 kg until every set '
+            'reaches 12.',
+        gymName: 'Condo gym',
+      ),
+    ),
+    height: 1500,
+    height13: 2100,
+  );
+  // One session: no trend, no change, no warm-up, no target.
+  variants(
+    'ledger_lift_one',
+    () => liftOf([
+      workout('one', 3, [set(bench, 1, 60, 8), set(bench, 2, 60, 6)]),
+    ]),
+    height: 1300,
+    height13: 1700,
+  );
+  testWidgets('ledger_lift_open 320', (tester) async {
+    ledgerPhone(tester, width: 320, height: 2600);
+    await tester.pumpWidget(ledgerWrap(liftOf(sixWeeks()), reduceMotion: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('lift.warmups.toggle')));
+    await tester.tap(find.byKey(const Key('lift.sessions.toggle')));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(LiftDetailScreen),
+      matchesGoldenFile('goldens/ledger_lift_open_320.png'),
+    );
+  });
 
   variants(
     'ledger_body',

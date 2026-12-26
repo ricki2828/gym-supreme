@@ -72,6 +72,22 @@ void main() {
   final full = find.byType(RestStatsFull);
   final card = find.byType(RestStatsCard);
 
+  /// The card is under the next set, below the fold on this phone.
+  Future<void> toCard(WidgetTester t) async {
+    await t.scrollUntilVisible(
+      card,
+      150,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('rest.planner')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await t.ensureVisible(card);
+    await t.pumpAndSettle();
+  }
+
   testWidgets('STATS shows the full view, PLAN goes back', (t) async {
     await pump(t);
     expect(full, findsNothing);
@@ -86,11 +102,13 @@ void main() {
     await t.tap(find.byKey(const Key('reststats.plan')));
     await t.pumpAndSettle();
     expect(full, findsNothing);
+    await toCard(t);
     expect(card, findsOneWidget);
   });
 
   testWidgets('a tap on the card opens it', (t) async {
     await pump(t);
+    await toCard(t);
     await t.tap(find.text('Tap for all stats'));
     await t.pumpAndSettle();
     expect(full, findsOneWidget);
@@ -98,6 +116,7 @@ void main() {
 
   testWidgets('a swipe moves between the sides', (t) async {
     await pump(t);
+    await toCard(t);
     await t.fling(card, const Offset(-250, 0), 1000);
     await t.pumpAndSettle();
     expect(full, findsOneWidget);
@@ -110,6 +129,7 @@ void main() {
     await pump(t);
     await t.tap(find.byKey(const Key('rest.change_set')));
     await t.pumpAndSettle();
+    await toCard(t);
     await t.fling(card, const Offset(-250, 0), 1000);
     await t.pumpAndSettle();
     expect(full, findsNothing);

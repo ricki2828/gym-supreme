@@ -297,6 +297,12 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         final link = find.byKey(const Key('live.do_later'));
+        // The rest screen has it in the menu.
+        final menu = find.byKey(const Key('live.menu'));
+        if (v.restLeftS != null) {
+          await tester.tap(menu);
+          await tester.pumpAndSettle();
+        }
         if (link.evaluate().isEmpty) {
           await tester.scrollUntilVisible(
             link,
