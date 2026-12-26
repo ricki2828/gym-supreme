@@ -14,6 +14,7 @@ import 'cut2/plates.dart';
 import 'cut2/rotation.dart';
 import 'cut2/rotation_store.dart';
 import 'import.dart';
+import 'lift_best.dart';
 import 'model.dart';
 import 'per_hand_fix.dart' show perHandDismissedKey;
 import 'plan_next.dart';
@@ -1608,77 +1609,32 @@ class GymEngine implements GymApi {
     );
   }
 
+  /// One best per lift at most ([liftBestOf]), in the workout's order.
   List<Pb> _pbs(WorkoutRecord w, List<WorkoutRecord> earlier) {
-    final out = <Pb>[];
-    final ids = <String>[];
+    final now = <String, List<SetRecord>>{};
     for (final s in w.doneSets) {
-      if (s.kind == SetKind.reps && !ids.contains(s.exerciseId)) {
-        ids.add(s.exerciseId);
-      }
+      if (s.kind == SetKind.reps) (now[s.exerciseId] ??= []).add(s);
     }
-    for (final id in ids) {
-      final before = [
+    final out = <Pb>[];
+    for (final MapEntry(key: id, value: sets) in now.entries) {
+      final b = liftBestOf(sets, [
         for (final p in earlier)
           for (final s in p.doneSets)
-            if (s.exerciseId == id && s.kind == SetKind.reps) s,
-      ];
-      if (before.isEmpty) continue; // first time is not a PB
-      final now = [
-        for (final s in w.doneSets)
-          if (s.exerciseId == id && s.kind == SetKind.reps) s,
-      ];
-      final name = now.first.exerciseName;
-      int load(SetRecord s) => s.loadG ?? 0;
-      final prevTop = before.map(load).reduce(max);
-      final nowTop = now.map(load).reduce(max);
-      if (nowTop > prevTop) {
-        final best = now
-            .where((s) => load(s) == nowTop)
-            .map((s) => s.reps ?? 0)
-            .reduce(max);
-        final wasReps = before
-            .where((s) => load(s) == prevTop)
-            .map((s) => s.reps ?? 0)
-            .reduce(max);
-        out.add(
-          Pb(
-            exerciseId: id,
-            name: name,
-            kind: 'load',
-            loadG: nowTop,
-            reps: best,
-            // Bodyweight (0) to weighted: there was no earlier load.
-            wasLoadG: prevTop == 0 ? null : prevTop,
-            wasReps: wasReps,
-          ),
-        );
-        continue;
-      }
-      // Most reps at a load already lifted: report the heaviest such load.
-      final loads = now.map(load).toSet().toList()..sort((a, b) => b - a);
-      for (final l in loads) {
-        final prevAt = before.where((s) => load(s) == l);
-        if (prevAt.isEmpty) continue;
-        final was = prevAt.map((s) => s.reps ?? 0).reduce(max);
-        final best = now
-            .where((s) => load(s) == l)
-            .map((s) => s.reps ?? 0)
-            .reduce(max);
-        if (best > was) {
-          out.add(
-            Pb(
-              exerciseId: id,
-              name: name,
-              kind: 'reps',
-              loadG: l == 0 ? null : l,
-              reps: best,
-              wasLoadG: l == 0 ? null : l,
-              wasReps: was,
-            ),
-          );
-          break;
-        }
-      }
+            if (s.exerciseId == id) s,
+      ]);
+      if (b == null) continue;
+      out.add(
+        Pb(
+          exerciseId: id,
+          name: sets.first.exerciseName,
+          kind: b.kind,
+          loadG: b.loadG == 0 ? null : b.loadG,
+          reps: b.reps,
+          // Bodyweight (0) to weighted: there was no earlier load.
+          wasLoadG: b.wasLoadG == 0 ? null : b.wasLoadG,
+          wasReps: b.wasReps,
+        ),
+      );
     }
     return out;
   }
