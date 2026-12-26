@@ -108,7 +108,7 @@ void main() {
       expect(fly.skips, ['Triceps']);
       expect(fly.covers, hasLength(2));
       for (final o in v.offers) {
-        expect([...o.covers, ...o.skips].toSet(), v.targets.toSet());
+        expect({...o.covers, ...o.skips}, v.targets.toSet());
         expect(o.item.sets, hasLength(3), reason: 'the set count stays');
         expect(o.item.restS, 90, reason: 'the rest stays');
       }

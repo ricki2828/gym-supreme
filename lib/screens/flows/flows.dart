@@ -3127,7 +3127,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
         s: s,
         index: index,
         nowMs: c.nowMs(),
-        tzOffsetMin: c.tzOffsetMin(),
+        tzOffsetMin: c.tzOffsetMin,
       ),
     );
     // A workout finished elsewhere while the sheet was up: leave now (its
