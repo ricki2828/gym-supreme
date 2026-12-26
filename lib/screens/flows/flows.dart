@@ -1413,7 +1413,7 @@ class _LiftPageFlowState extends State<LiftPageFlow> {
       last: last,
       nowMs: d.nowMs(),
       tzOffsetMin: d.tzOffsetMin(),
-      flagged: v.flaggedWorkouts.contains(last?.workoutUuid),
+      hold: v.holds[last?.workoutUuid] ?? TypoHold.none,
       gymName: gym.name,
     );
   }

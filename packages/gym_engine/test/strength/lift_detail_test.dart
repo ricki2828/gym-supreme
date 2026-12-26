@@ -62,6 +62,7 @@ void main() {
     expect(tested[5]!.workoutUuid, 'w2');
     expect(tested[8]!.startedAtMs, t.monday - 28 * day);
     expect(tested[15]!.loadG, 40000);
+    // No warm-ups in these weeks: both ladders are the same.
     expect({
       for (final e in d.repBests.entries) e.key: e.value.loadG,
     }, d.repMaxesG);
@@ -102,6 +103,9 @@ void main() {
     expect(easy([(5, 70), (8, 40)]), isEmpty, reason: 'after the top set');
     expect(easy([(8, 40)]), isEmpty);
     expect(easy([(8, 40), (8, 40)]), isEmpty);
+    // Against 1 x 100 (103.3): 10 x 61 is 78.7% of it, 10 x 63 is 81.3%.
+    expect(easy([(10, 61), (1, 100)]), {0}, reason: 'just under 80%');
+    expect(easy([(10, 63), (1, 100)]), isEmpty, reason: 'just over 80%');
 
     final ramp = t
         .analyse([
@@ -110,6 +114,78 @@ void main() {
         .liftDetail(bench, tzOffsetMin: 0)!;
     expect(ramp.repBests.keys, [1, 3, 5]);
     expect(ramp.sessions.single.sets.first.warmUp, isTrue);
+    expect(ramp.repMaxesG[8], 40000, reason: 'he did lift it for 8');
+  });
+
+  test('"heaviest for at least" keeps the easy sets on the way up', () {
+    // The rest screen's ladder: 10 x 60 is 77% of the day's best effort.
+    final first = t
+        .analyse([
+          t.w('a', t.monday, [
+            t.s(bench, 1, 60, 10),
+            t.s(bench, 2, 80, 5),
+            t.s(bench, 3, 100, 1),
+          ]),
+        ])
+        .liftDetail(bench, tzOffsetMin: 0)!;
+    expect(first.repMaxesG[10], 60000);
+    expect(first.repBests.containsKey(10), isFalse);
+  });
+
+  group('a best when he logged it is no warm-up', () {
+    LiftDetail after(List<(int, int)> before, List<(int, int)> today) => t
+        .analyse([
+          t.w('was', t.monday - 7 * day, [
+            for (final (i, (r, kg)) in before.indexed) t.s(bench, i + 1, kg, r),
+          ]),
+          t.w('now', t.monday, [
+            for (final (i, (r, kg)) in today.indexed) t.s(bench, i + 1, kg, r),
+          ]),
+        ])
+        .liftDetail(bench, tzOffsetMin: 0)!;
+    List<bool> warm(LiftDetail d) => [
+      for (final s in d.sessions.first.sets) s.warmUp,
+    ];
+
+    test('more reps at a load he had used, as the summary says', () {
+      final d = after([(8, 60), (1, 100)], [(10, 60), (1, 100)]);
+      expect(warm(d), [false, false]);
+      expect(d.repBests[10]!.workoutUuid, 'now');
+    });
+
+    test('more load for as many reps', () {
+      final d = after([(10, 58), (1, 100)], [(10, 60), (1, 100)]);
+      expect(warm(d), [false, false]);
+      expect(d.repBests[10]!.loadG, 60000);
+    });
+
+    test('also under 60% of the top load', () {
+      final d = after([(10, 50), (1, 100)], [(12, 50), (1, 100)]);
+      expect(warm(d), [false, false]);
+      expect((d.repBests[12]!.loadG, d.repMaxesG[12]), (50000, 50000));
+    });
+
+    test('the same warm-up again, or with nothing to beat, stays one', () {
+      expect(warm(after([(10, 60), (1, 100)], [(10, 60), (1, 100)])), [
+        true,
+        false,
+      ]);
+      expect(warm(after([(5, 60)], [(8, 40), (5, 62)])), [true, false]);
+    });
+  });
+
+  test('a typo over 12 reps does not turn real sets into warm-ups', () {
+    final d = t
+        .analyse([
+          t.w('a', t.monday - 7 * day, [t.s(bench, 1, 22, 10)]),
+          t.w('b', t.monday, [
+            for (var i = 1; i <= 3; i++) t.s(bench, i, 22, 10),
+            t.s(bench, 4, 220, 13),
+          ]),
+        ])
+        .liftDetail(bench, tzOffsetMin: 0)!;
+    expect(d.sessions.first.sets.map((s) => s.warmUp), everyElement(isFalse));
+    expect(d.repBests[10]!.loadG, 22000);
   });
 
   test('a first session (cold start) fills the ladder', () {

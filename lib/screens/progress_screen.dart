@@ -717,7 +717,7 @@ List<(LiftCard, List<IgnoredSet>)> leftOutForReview(List<LiftCard> cards) {
           ],
         ),
   ];
-  bool check((LiftCard, List<IgnoredSet>) x) => x.$2.any((s) => s.canConfirm);
+  bool check((LiftCard, List<IgnoredSet>) x) => x.$2.any((s) => s.toCheck);
   return [...all.where(check), ...all.where((x) => !check(x))];
 }
 
@@ -730,7 +730,7 @@ class _LeftOutRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sets = [for (final (_, s) in leftOutForReview(cards)) ...s];
-    final check = sets.where((s) => s.canConfirm).length;
+    final check = sets.where((s) => s.toCheck).length;
     String n(int x) => '$x ${x == 1 ? 'set' : 'sets'}';
     return Semantics(
       button: true,
@@ -791,7 +791,7 @@ class LeftOutSheet extends StatefulWidget {
 class _LeftOutSheetState extends State<LeftOutSheet> {
   late final Set<String> _open = {
     for (final (c, sets) in leftOutForReview(widget.cards))
-      if (sets.any((s) => s.canConfirm)) c.key,
+      if (sets.any((s) => s.toCheck)) c.key,
   };
 
   void _toggle(String key) => setState(() {
@@ -832,8 +832,8 @@ class _LeftOutSheetState extends State<LeftOutSheet> {
   /// Newest first and capped, but a set to check is never the one cut off.
   List<Widget> _list(List<IgnoredSet> sets) {
     final shown = [
-      ...sets.where((s) => s.canConfirm),
-      ...sets.where((s) => !s.canConfirm),
+      ...sets.where((s) => s.toCheck),
+      ...sets.where((s) => !s.toCheck),
     ].take(LeftOutSheet.cap).toList();
     final more = sets.length - shown.length;
     return [
