@@ -3776,14 +3776,14 @@ class _NextSetCardState extends State<_NextSetCard>
               key: const Key('rest.easier.reason'),
               style: _body(14, Ledger.text2),
             ),
+            // Above the table: on a 760 dp phone the choice has to be in view
+            // without a scroll.
+            const SizedBox(height: 10),
+            _EasierSwitch(easier, widget.onEasier!),
           ],
           if (table) ...[
             const SizedBox(height: 10),
             _SetTable(rows: v.setRows, unit: v.unit),
-          ],
-          if (easier != null) ...[
-            const SizedBox(height: 12),
-            _EasierSwitch(easier, widget.onEasier!),
           ],
         ],
       ),
