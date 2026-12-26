@@ -27,6 +27,7 @@ import 'program/program_store.dart';
 import 'snapshot.dart';
 import 'starting_weights.dart';
 import 'store.dart';
+import 'swap_fit.dart';
 import 'summary/session_insights.dart';
 
 /// Weighted sets a muscle needs in one workout to count as "trained hard"
@@ -1200,16 +1201,16 @@ class GymEngine implements GymApi {
       session: _preview(plan),
       filter: const PlanNextFilter(scope: PlanScope.anyRested, limit: 1000),
     );
-    int closeness(PlanCandidate c) =>
-        c.primary.where(cur.primary.contains).length * 10 -
-        c.primary.where((m) => !cur.primary.contains(m)).length;
     final out =
         [
           for (final c in all)
             if (c.primary.any(cur.primary.contains)) c,
         ]..sort((a, b) {
-          final d = closeness(b).compareTo(closeness(a));
-          return d != 0 ? d : a.name.compareTo(b.name);
+          final x = catalog.exercise(a.exerciseId);
+          final y = catalog.exercise(b.exerciseId);
+          return x == null || y == null
+              ? a.name.compareTo(b.name)
+              : compareSwaps(cur, x, y);
         });
     return out.take(limit).toList();
   }

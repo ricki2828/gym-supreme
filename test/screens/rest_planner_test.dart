@@ -664,9 +664,14 @@ void main() {
       tester,
     ) async {
       phone(tester);
-      Future<void> swapWith(PlanResult r) async {
+      Future<void> swapWith(PlanResult r, {String? weight}) async {
         await tester.pumpWidget(
-          host(planner: fakePlanner(onSwap: (_, _) async => r)),
+          host(
+            planner: fakePlanner(
+              onSwap: (_, _) async => r,
+              swapWeight: (_, _) => weight,
+            ),
+          ),
         );
         final f = find.byKey(const Key('planner.swap.pushup-w'));
         await tester.ensureVisible(f);
@@ -679,6 +684,17 @@ void main() {
       await swapWith(PlanResult.added);
       expect(
         find.text('Push-up, weighted swapped in for Cable fly.'),
+        findsOneWidget,
+      );
+      await swapWith(
+        PlanResult.added,
+        weight: ': 14 kg each hand, an estimate.',
+      );
+      expect(
+        find.text(
+          'Push-up, weighted swapped in for Cable fly: '
+          '14 kg each hand, an estimate.',
+        ),
         findsOneWidget,
       );
       await swapWith(PlanResult.unchanged);

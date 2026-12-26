@@ -244,6 +244,9 @@ class StrengthAnalysis {
   /// Per-gym lift -> gym of the newest live workout that contains it.
   final Map<String, String> _lastGym = {};
 
+  /// (lift, gym) pairs with a loaded set in a live workout read so far.
+  final Set<(String, String)> _doneAt = {};
+
   /// Set ids that are warm-ups.
   final Set<String> _warmUps = {};
 
@@ -371,6 +374,12 @@ class StrengthAnalysis {
     }
     _warmUps.addAll(warm);
 
+    // A picked weight is a guess only the first time he does the lift at a
+    // gym. After a session here (a swap can still come without a weight, when
+    // that session is held back as a likely typo) he knows what he lifts.
+    final firstHere = loaded.isEmpty || !_doneAt.contains((exId, w.gymId));
+    if (loaded.isNotEmpty) _doneAt.add((exId, w.gymId));
+
     final cands = <_Raw>[];
     for (final s in sets) {
       final r = _Raw(w, s);
@@ -378,7 +387,7 @@ class StrengthAnalysis {
       r.reason =
           _staticReason(s) ??
           (warm.contains(s.setId) ? RejectReason.warmUp : null) ??
-          (s.completion == Completion.coldStart
+          (s.completion == Completion.coldStart && firstHere
               ? RejectReason.coldStart
               : null);
       if (r.reason != null) continue;

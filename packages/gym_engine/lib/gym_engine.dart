@@ -27,6 +27,7 @@ export 'src/snapshot.dart';
 export 'src/starting_weights.dart'
     show StartingWeightLift, startingWeightMaxG, startingWeightsSettingKey;
 export 'src/store.dart';
+export 'src/swap_fit.dart';
 export 'src/summary/session_insights.dart';
 export 'src/voice/voice_parse.dart';
 export 'src/voice/voice_readback.dart';
