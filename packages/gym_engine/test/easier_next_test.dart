@@ -116,6 +116,72 @@ void main() {
     expect(withoutEasierNext(used, dumbbells, missedSetId: 'u:9'), same(used));
   });
 
+  group('planned reps that fall from set to set (11, 9, 8)', () {
+    SessionSnapshot falling() => startWith(const [
+      PlannedSet(loadG: 22000, reps: 11),
+      PlannedSet(loadG: 22000, reps: 9),
+      PlannedSet(loadG: 22000, reps: 8),
+    ]);
+
+    test('a miss is offered the next set\'s own reps, never more', () {
+      final s = said(falling(), 8);
+      final e = easierNextOf(s, dumbbells)!;
+      expect((e.plannedReps, e.short), (11, 3));
+      expect((e.loadG, e.reps), (20000, 9), reason: 'its plan, not 11');
+      expect((e.keepLoadG, e.keepReps), (22000, 9));
+      final used = applyEasierNext(s, dumbbells, use: true);
+      expect([target(used, 1), target(used, 2)], [(20000, 9), (20000, 8)]);
+      expect(easierNextOf(used, dumbbells)!.using, isTrue);
+      final kept = applyEasierNext(used, dumbbells, use: false);
+      expect([target(kept, 1), target(kept, 2)], [(22000, 9), (22000, 8)]);
+    });
+
+    test('silent when the lighter weight gives no more than he just got', () {
+      // 9 of 11: two short, but the next set only asks for 9.
+      expect(easierNextOf(said(falling(), 9), dumbbells), isNull);
+    });
+  });
+
+  test('undo finds the missed set after "Do this lift later"', () {
+    SessionSnapshot two() => Session.start(
+      SessionPlan(
+        gymId: 'g',
+        muscles: const ['chest'],
+        estimatedMinutes: 20,
+        uncovered: const [],
+        items: [
+          for (final id in ['a', 'b'])
+            PlannedItem(
+              exerciseId: id,
+              name: id,
+              unit: LoadUnit.ea,
+              sets: const [
+                PlannedSet(loadG: 22000, reps: 10),
+                PlannedSet(loadG: 22000, reps: 10),
+              ],
+              repLo: 8,
+              repHi: 12,
+              restS: 90,
+              reason: '',
+              primary: const ['chest'],
+            ),
+        ],
+      ),
+      nowMs: t0,
+      tzOffsetMin: 0,
+      workoutUuid: 'u',
+    );
+    final s = said(two(), 8);
+    final missed = s.exercises.first.sets.first.setId;
+    final used = applyEasierNext(s, dumbbells, use: true);
+    final later = Session.reorder(used, 0, 1);
+    expect(later.exercises[later.current!.exercise].exerciseId, 'b');
+    final back = withoutEasierNext(later, dumbbells, missedSetId: missed);
+    final lift = back.exercises.firstWhere((e) => e.exerciseId == 'a');
+    expect((lift.sets.last.targetLoadG, lift.sets.last.targetReps), (22000, 8));
+    expect(back.rev, later.rev);
+  });
+
   test('says nothing when he changed the next set himself', () {
     final s = said(start(), 8);
     final id = s.currentSet!.setId;

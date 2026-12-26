@@ -38,7 +38,8 @@ class EasierNext {
   final int loadG;
   final int reps;
 
-  /// The weight he just used, and the reps he got with it.
+  /// The weight he just used, and the reps the next set has with it: what he
+  /// just got when both sets were planned the same, else its own plan.
   final int keepLoadG;
   final int keepReps;
 
@@ -52,19 +53,27 @@ class EasierNext {
 /// The numbers are the engine's own back-off rule for a missed set
 /// ([bandOf], [adjustBackOff]): two or more reps under the plan is a miss, the
 /// load comes down 5% to the nearest load the gym has, at most one step. Never
-/// more reps than were planned.
+/// more reps than the next set's own plan: the reps may fall from set to set
+/// (11, 9, 8), only the planned load has to be the same.
 ///
 /// Null for: a bodyweight, timed or first-time set; a set planned heavier or
 /// lighter than the one before it (a warm-up or a pyramid); a miss at more
 /// weight than planned; a set he has changed himself; a load with no lighter
-/// step near enough; a lighter weight that would not give more reps.
+/// step near enough; a lighter weight that would not give more reps than he
+/// just got.
 EasierNext? easierNextOf(SessionSnapshot s, List<int> gymLoadsG) {
   final at = s.current;
-  if (s.finished || at == null || at.set == 0) return null;
-  final ex = s.exercises[at.exercise];
-  final next = ex.sets[at.set];
-  final prev = ex.sets[at.set - 1];
+  return at == null ? null : _easierAt(s, at.exercise, at.set, gymLoadsG);
+}
+
+/// [easierNextOf] for set [i] of lift [e].
+EasierNext? _easierAt(SessionSnapshot s, int e, int i, List<int> gymLoadsG) {
+  final ex = s.exercises[e];
+  if (s.finished || i < 1 || i >= ex.sets.length) return null;
+  final next = ex.sets[i];
+  final prev = ex.sets[i - 1];
   if (prev.state != SetState.done ||
+      next.state != SetState.pending ||
       prev.kind != SetKind.reps ||
       next.kind != SetKind.reps ||
       next.block != null ||
@@ -75,7 +84,8 @@ EasierNext? easierNextOf(SessionSnapshot s, List<int> gymLoadsG) {
   final planLoad = prev.planLoadG, planReps = prev.planReps;
   if (load == null || load <= 0 || reps == null || reps < 1) return null;
   if (planLoad == null || planReps == null || load > planLoad) return null;
-  if (next.planLoadG != planLoad || next.planReps != planReps) return null;
+  final nextPlan = next.planReps;
+  if (next.planLoadG != planLoad || nextPlan == null) return null;
   final s10 = surplusTenths(
     reps: reps,
     targetReps: planReps,
@@ -87,17 +97,19 @@ EasierNext? easierNextOf(SessionSnapshot s, List<int> gymLoadsG) {
   if (max == null) return null;
   final lighter = adjustBackOff(
     loadG: load,
-    reps: planReps,
+    reps: nextPlan,
     d10x: autoregBackOffCut,
     tmG: max.grams.floor(),
     backOffK10: 0,
     gymLoads: gymLoadsG,
   );
   if (lighter.loadG >= load) return null;
-  final aim = lighter.reps < planReps ? lighter.reps : planReps;
+  final aim = lighter.reps < nextPlan ? lighter.reps : nextPlan;
   if (aim <= reps) return null;
+  // Session carries his reps on only to sets planned at the same reps.
+  final keep = nextPlan == planReps ? reps : nextPlan;
   final using = next.targetLoadG == lighter.loadG && next.targetReps == aim;
-  final keeping = next.targetLoadG == load && next.targetReps == reps;
+  final keeping = next.targetLoadG == load && next.targetReps == keep;
   if (!using && !keeping) return null;
   return EasierNext(
     setId: next.setId,
@@ -108,7 +120,7 @@ EasierNext? easierNextOf(SessionSnapshot s, List<int> gymLoadsG) {
     loadG: lighter.loadG,
     reps: aim,
     keepLoadG: load,
-    keepReps: reps,
+    keepReps: keep,
     using: using,
   );
 }
@@ -122,25 +134,34 @@ SessionSnapshot applyEasierNext(
   required bool use,
 }) {
   final e = easierNextOf(s, gymLoadsG);
-  if (e == null || e.using == use) return s;
-  return Session.retarget(
-    s,
-    e.setId,
-    loadG: use ? e.loadG : e.keepLoadG,
-    reps: use ? e.reps : e.keepReps,
-  );
+  return e == null || e.using == use ? s : _choose(s, e, use: use);
 }
+
+SessionSnapshot _choose(SessionSnapshot s, EasierNext e, {required bool use}) =>
+    Session.retarget(
+      s,
+      e.setId,
+      loadG: use ? e.loadG : e.keepLoadG,
+      reps: use ? e.reps : e.keepReps,
+    );
 
 /// [s] as it was before the lighter choice, for a change to the missed set
 /// [missedSetId] (undo, a corrected rep count, a delete): the reason for the
-/// lighter weight may be gone. Keeps the rev, so the caller's own transition
-/// is the only step.
+/// lighter weight may be gone. Looks in the lift that holds the missed set,
+/// which is not the current one after "Do this lift later"; [gymLoadsG] are
+/// the loads for that lift. Keeps the rev, so the caller's own transition is
+/// the only step.
 SessionSnapshot withoutEasierNext(
   SessionSnapshot s,
   List<int> gymLoadsG, {
   required String missedSetId,
 }) {
-  final e = easierNextOf(s, gymLoadsG);
-  if (e == null || !e.using || e.missedSetId != missedSetId) return s;
-  return applyEasierNext(s, gymLoadsG, use: false).copyWith(rev: s.rev);
+  for (var x = 0; x < s.exercises.length; x++) {
+    final i = s.exercises[x].sets.indexWhere((q) => q.setId == missedSetId);
+    if (i < 0) continue;
+    final e = _easierAt(s, x, i + 1, gymLoadsG);
+    if (e == null || !e.using) return s;
+    return _choose(s, e, use: false).copyWith(rev: s.rev);
+  }
+  return s;
 }
