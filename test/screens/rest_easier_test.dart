@@ -226,6 +226,27 @@ void main() {
       }
     });
 
+    test('undo after taking it and "Do this lift later"', () async {
+      final other = catalog.exercises.firstWhere(
+        (e) => e.load == 'dumbbell' && e.primary.contains('biceps'),
+      );
+      expect(await c.queueEnd(other.id), PlanResult.added);
+      final missed = set(1).setId, next = set(2).setId;
+      await c.easierNext(true);
+      await c.doLater();
+      final s = c.snapshot!;
+      expect(s.exercises[s.current!.exercise].exerciseId, other.id);
+      final rev = port.rev;
+      await c.undoLast();
+      expect(port.rev, rev + 1);
+      final sets = [for (final e in c.snapshot!.exercises) ...e.sets];
+      expect(
+        sets.firstWhere((x) => x.setId == missed).state,
+        eng.SetState.pending,
+      );
+      expect(sets.firstWhere((x) => x.setId == next).targetLoadG, 22000);
+    });
+
     test('correcting or deleting the missed set drops it', () async {
       await c.easierNext(true);
       var rev = port.rev;

@@ -494,12 +494,18 @@ class LiveController extends ChangeNotifier {
   );
 
   /// [s] without a lighter next set that set [missedSetId] was the reason for.
-  eng.SessionSnapshot _dropEasier(eng.SessionSnapshot s, String missedSetId) =>
-      eng.withoutEasierNext(
-        s,
-        _stepsFor(s)?.loadsG ?? const [],
-        missedSetId: missedSetId,
-      );
+  /// Its lift may not be the current one ("Do this lift later").
+  eng.SessionSnapshot _dropEasier(eng.SessionSnapshot s, String missedSetId) {
+    final lift = s.exercises
+        .where((e) => e.sets.any((x) => x.setId == missedSetId))
+        .firstOrNull;
+    if (lift == null) return s;
+    return eng.withoutEasierNext(
+      s,
+      _stepsOf(s.gymId, lift.exerciseId).loadsG,
+      missedSetId: missedSetId,
+    );
+  }
 
   /// One more set on the current exercise, copying its last set's targets.
   Future<void> addSet() => _transition((s) {
@@ -1239,12 +1245,13 @@ class LiveController extends ChangeNotifier {
   eng.LoadSteps? _stepsFor(eng.SessionSnapshot s) {
     final c = s.current;
     if (c == null) return null;
-    final id = s.exercises[c.exercise].exerciseId;
-    return _steps.putIfAbsent(
-      '${s.gymId}/$id',
-      () => engine.loadSteps(gymId: s.gymId, exerciseId: id),
-    );
+    return _stepsOf(s.gymId, s.exercises[c.exercise].exerciseId);
   }
+
+  eng.LoadSteps _stepsOf(String gymId, String id) => _steps.putIfAbsent(
+    '$gymId/$id',
+    () => engine.loadSteps(gymId: gymId, exerciseId: id),
+  );
 
   Future<void> _onCurrent(
     eng.SessionSnapshot Function(eng.SessionSnapshot, eng.SnapshotSet) f,
