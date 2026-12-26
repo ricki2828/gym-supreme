@@ -100,7 +100,7 @@ void main() {
         everyElement(lessThan(100000)),
         reason: 'the 200 kg flagged set is parked',
       );
-      expect(v.flaggedWorkouts, {'t3'});
+      expect(v.holds, {'t3': TypoHold.toCheck});
       expect(v.lastWorking!.line, '5 × 70 kg');
     });
   });
@@ -125,7 +125,7 @@ void main() {
     LiftTarget? target(
       List<eng.PlannedSet> last,
       eng.PlannedItem item, {
-      bool flagged = false,
+      TypoHold hold = TypoHold.none,
       String kind = 'barbell',
     }) => liftTargetOf(
       plan: eng.PlannedAdd(item, kind),
@@ -136,7 +136,7 @@ void main() {
       ),
       nowMs: progressNow,
       tzOffsetMin: 0,
-      flagged: flagged,
+      hold: hold,
       gymName: 'Condo gym',
     );
     eng.PlannedItem item(int? loadG, List<int> reps) => eng.PlannedItem(
@@ -157,7 +157,7 @@ void main() {
         done(60000, 12),
         done(60000, 10),
       ], item(60000, [12, 11, 11]))!;
-      expect(t.sets, '3 × 11-12');
+      expect(t.reps, '11-12 reps', reason: 'no set count: plans vary');
       expect(t.load, '60 kg');
       expect(t.step, '= Hold weight');
       expect(
@@ -169,7 +169,7 @@ void main() {
 
     test('add: says why', () {
       final t = target([done(60000, 12)], item(62500, [8, 8, 8]))!;
-      expect(t.sets, '3 × 8');
+      expect(t.reps, '8 reps');
       expect(t.load, '62.5 kg');
       expect(t.step, '+ Add weight');
       expect(t.reason, 'Every set at 60 kg reached 12 reps on 24 Nov.');
@@ -190,11 +190,14 @@ void main() {
     });
 
     test('a likely typo last time: no figures, only why', () {
-      final t = target([done(200000, 5)], item(200000, [6]), flagged: true)!;
-      expect(t.sets, isNull);
-      expect(t.load, isNull);
-      expect(t.step, isNull);
-      expect(t.reason, contains('likely typo'));
+      for (final (hold, why) in [
+        (TypoHold.toCheck, 'Check it on Progress'),
+        (TypoHold.ignored, 'You chose Ignore'),
+      ]) {
+        final t = target([done(200000, 5)], item(200000, [6]), hold: hold)!;
+        expect((t.reps, t.load, t.step), (null, null, null));
+        expect(t.reason, contains(why));
+      }
     });
 
     test('no last session: nothing', () {
@@ -205,6 +208,7 @@ void main() {
           last: null,
           nowMs: progressNow,
           tzOffsetMin: 0,
+          hold: TypoHold.none,
         ),
         isNull,
       );
@@ -297,7 +301,7 @@ void main() {
         tester,
         detailOf(sixWeeks(), bench),
         target: const LiftTarget(
-          sets: '3 × 6',
+          reps: '6 reps',
           load: '77.5 kg',
           step: '= Hold weight',
           reason: 'Because.',
@@ -305,13 +309,13 @@ void main() {
         ),
       );
       expect(find.text('NEXT TARGET · CONDO GYM'), findsOneWidget);
-      expect(find.text('3 × 6'), findsOneWidget);
+      expect(find.text('6 reps'), findsOneWidget);
       expect(find.text('77.5 kg'), findsOneWidget);
       expect(find.text('= Hold weight'), findsOneWidget);
       expect(find.text('Because.'), findsOneWidget);
       expect(
         find.bySemanticsLabel(
-          'Next target, Condo gym. 3 times 6 at 77.5 kg. Hold weight. '
+          'Next target, Condo gym. 6 reps at 77.5 kg. Hold weight. '
           'Because.',
         ),
         findsOneWidget,
@@ -457,7 +461,7 @@ void main() {
           tester,
           detailOf(sixWeeks(), bench, profile: weighed('2026-11-20')),
           target: const LiftTarget(
-            sets: '3 × 11-12',
+            reps: '11-12 reps',
             load: '102.5 kg each hand',
             step: '= Hold weight',
             reason: 'A long reason that has to wrap on a narrow phone.',

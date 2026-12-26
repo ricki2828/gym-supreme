@@ -701,23 +701,9 @@ class StrengthAnalysis {
     for (final l in byWorkout.values) {
       l.sort((a, b) => a.set.setOrdinal.compareTo(b.set.setOrdinal));
     }
-    // Easy sets on the way up are in no best (parked typos do not set the
-    // bar for them).
-    final openers = <String>{};
-    for (final l in byWorkout.values) {
-      final real = [
-        for (final v in l)
-          if (v.reason != RejectReason.typoUnconfirmed) v,
-      ];
-      for (final i in easyOpeners([
-        for (final v in real) (reps: v.set.reps, loadG: v.set.loadG),
-      ])) {
-        openers.add(real[i].set.setId);
-      }
-    }
 
     // Rep maxes: heaviest load for at least n reps. Sets that counted feed
-    // it directly. Sets over 12 reps (no e1RM) and first-session guesses
+    // them directly. Sets over 12 reps (no e1RM) and first-session guesses
     // (cold start) are real lifts too, but nothing checked them for typos, so
     // they pass a plausibility band first: not above 10% over the heaviest
     // counted load of the lift, or, with nothing counted yet, not above twice
@@ -746,20 +732,45 @@ class StrengthAnalysis {
       final loads = [for (final v in unchecked) v.set.loadG!]..sort();
       ceiling = loads[loads.length ~/ 2] * 2;
     }
-    final rb = <int, RepBest>{};
-    void ladder(SetVerdict v) {
+    bool plausible(SetVerdict v) => switch (v.reason) {
+      RejectReason.typoUnconfirmed => false,
+      RejectReason.repsOver12 || RejectReason.coldStart =>
+        ceiling == null || (v.set.loadG ?? 0) <= ceiling,
+      _ => true,
+    };
+
+    // Warm-ups: the stats' own (under 60% of the day's heaviest load) and the
+    // easy sets on the way up. Only plausible sets set that bar. A set that
+    // was a best when he logged it is no warm-up: the workout summary said so.
+    final bests = _bestWhenLogged(exerciseId);
+    final warm = <String>{};
+    for (final l in byWorkout.values) {
+      final real = [for (final v in l.where(plausible)) v];
+      final easy = easyOpeners([
+        for (final v in real) (reps: v.set.reps, loadG: v.set.loadG),
+      ]);
+      for (var i = 0; i < real.length; i++) {
+        final id = real[i].set.setId;
+        if (bests.contains(id)) continue;
+        if (real[i].reason == RejectReason.warmUp || easy.contains(i)) {
+          warm.add(id);
+        }
+      }
+    }
+
+    void ladder(Map<int, RepBest> into, SetVerdict v) {
       final r = v.set.reps, l = v.set.loadG;
       if (r == null || l == null || l <= 0) return;
       for (final n in repMaxLadder) {
         if (r < n) continue;
-        final b = rb[n];
+        final b = into[n];
         final better =
             b == null ||
             l > b.loadG ||
             (l == b.loadG &&
                 (r > b.reps || (r == b.reps && v.startedAtMs < b.startedAtMs)));
         if (!better) continue;
-        rb[n] = RepBest(
+        into[n] = RepBest(
           loadG: l,
           reps: r,
           startedAtMs: v.startedAtMs,
@@ -768,12 +779,18 @@ class StrengthAnalysis {
       }
     }
 
-    for (final v in verdicts) {
-      if (v.reason == null && !openers.contains(v.set.setId)) ladder(v);
-    }
-    for (final v in unchecked) {
-      if (openers.contains(v.set.setId)) continue;
-      if (ceiling == null || v.set.loadG! <= ceiling) ladder(v);
+    // [all]: the heaviest he lifted for at least n reps. [working]: the same
+    // without the warm-ups.
+    final all = <int, RepBest>{}, working = <int, RepBest>{};
+    for (final v in [
+      for (final v in verdicts)
+        if (v.reason == null ||
+            (v.reason == RejectReason.warmUp && bests.contains(v.set.setId)))
+          v,
+      ...unchecked.where(plausible),
+    ]) {
+      ladder(all, v);
+      if (!warm.contains(v.set.setId)) ladder(working, v);
     }
 
     // Sessions, newest first; weekly volume of this lift.
@@ -793,9 +810,7 @@ class StrengthAnalysis {
                   loadG: v.set.loadG,
                   counted:
                       v.reason == null || v.reason == RejectReason.repsOver12,
-                  warmUp:
-                      v.reason == RejectReason.warmUp ||
-                      openers.contains(v.set.setId),
+                  warmUp: warm.contains(v.set.setId),
                   flagged: v.reason == RejectReason.typoUnconfirmed,
                 ),
             ],
@@ -827,14 +842,50 @@ class StrengthAnalysis {
       bestSolid: es?.bestSolid,
       points: allDays,
       changePct: change,
-      repMaxesG: {for (final e in rb.entries) e.key: e.value.loadG},
-      repBests: rb,
+      repMaxesG: {for (final e in all.entries) e.key: e.value.loadG},
+      repBests: working,
       changeFrom: change == null ? null : inWin.first,
       changeTo: change == null ? null : inWin.last,
       weekVolumeGReps: vol(0),
       avg4WeekVolumeGReps: avg4,
       sessions: sessions,
     );
+  }
+
+  /// The sets that beat every earlier workout when he logged them: more reps
+  /// at a load he had used (the workout summary's own rule), or more load for
+  /// as many reps. Like the summary: over every gym, and the first time at a
+  /// rep count and load beats nothing.
+  Set<String> _bestWhenLogged(String exerciseId) {
+    final out = <String>{};
+    final repsAt = <int, int>{}; // load -> most reps
+    final loadFor = <int, int>{}; // reps -> heaviest load
+    for (final w in _live) {
+      final sets = [
+        for (final s in w.sets)
+          if (s.exerciseId == exerciseId &&
+              s.counts &&
+              s.kind == SetKind.reps &&
+              (s.loadG ?? 0) > 0 &&
+              (s.reps ?? 0) > 0)
+            (id: s.setId, loadG: s.loadG!, reps: s.reps!),
+      ];
+      for (final s in sets) {
+        final was = repsAt[s.loadG];
+        final heaviest = loadFor.entries
+            .where((e) => e.key >= s.reps)
+            .fold(0, (a, e) => e.value > a ? e.value : a);
+        if ((was != null && s.reps > was) ||
+            (heaviest > 0 && s.loadG > heaviest)) {
+          out.add(s.id);
+        }
+      }
+      for (final s in sets) {
+        if (s.reps > (repsAt[s.loadG] ?? 0)) repsAt[s.loadG] = s.reps;
+        if (s.loadG > (loadFor[s.reps] ?? 0)) loadFor[s.reps] = s.loadG;
+      }
+    }
+    return out;
   }
 
   /// Weekly volume and hard sets for the last [weeks] weeks, ending with the

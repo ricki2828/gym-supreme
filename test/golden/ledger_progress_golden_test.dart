@@ -153,7 +153,7 @@ void main() {
     () => liftOf(
       sixWeeks(),
       target: const LiftTarget(
-        sets: '3 × 6',
+        reps: '6 reps',
         load: '77.5 kg',
         step: '= Hold weight',
         reason:

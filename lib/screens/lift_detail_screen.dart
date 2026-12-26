@@ -208,13 +208,13 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
   }
 
   Widget _next(LiftTarget t) {
-    final what = [?t.sets, ?t.load].join(' at ');
+    final what = [?t.reps, ?t.load].join(' at ');
     return Semantics(
       key: const Key('lift.next'),
       container: true,
       label: [
         'Next target${t.gymName == null ? '' : ', ${t.gymName}'}',
-        if (what.isNotEmpty) what.replaceAll('×', 'times'),
+        if (what.isNotEmpty) what,
         ?t.step?.substring(t.step!.startsWith(RegExp('[=+]')) ? 2 : 0),
         t.reason,
       ].join('. '),
@@ -250,11 +250,8 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
-                  if (t.sets != null)
-                    Text(
-                      t.load == null ? '${t.sets} reps' : t.sets!,
-                      style: LedgerType.displayS(),
-                    ),
+                  if (t.reps != null)
+                    Text(t.reps!, style: LedgerType.displayS()),
                   if (t.load != null) ...[
                     Text(' at ', style: LedgerType.bodyL(Ledger.text2)),
                     Text(t.load!, style: LedgerType.displayS()),

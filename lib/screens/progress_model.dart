@@ -342,6 +342,9 @@ class IgnoredSet {
   /// Typo-flagged: he can confirm it is right.
   final bool canConfirm;
 
+  /// Still waiting for his answer: typo-flagged and not ignored.
+  bool get toCheck => canConfirm && !dismissed;
+
   /// Typo-flagged because it is far lighter than usual (else far heavier).
   final bool light;
   final int? loadG;
@@ -367,6 +370,47 @@ String reasonText(eng.RejectReason r) => switch (r) {
 };
 
 const String lightReason = 'Much lighter than usual: is it right?';
+const String ignoredReason = 'You chose Ignore: it stays left out.';
+
+/// Whether a workout's sets of a lift can carry a weight suggestion: the typo
+/// guard parked one of them, and he has not answered yet, or chose Ignore.
+enum TypoHold { none, toCheck, ignored }
+
+/// The workouts of one lift with a parked set in [verdicts]; the others are
+/// [TypoHold.none]. [ignoredIds]: the sets he chose Ignore for.
+Map<String, TypoHold> typoHoldsOf(
+  Iterable<eng.SetVerdict> verdicts,
+  Set<String> ignoredIds,
+) {
+  final out = <String, TypoHold>{};
+  for (final v in verdicts) {
+    if (v.reason != eng.RejectReason.typoUnconfirmed) continue;
+    if (!ignoredIds.contains(v.set.setId)) {
+      out[v.workoutUuid] = TypoHold.toCheck;
+    } else {
+      out.putIfAbsent(v.workoutUuid, () => TypoHold.ignored);
+    }
+  }
+  return out;
+}
+
+/// The set ids of [flags] whose set still has the load and reps it had then
+/// (an edit voids the answer).
+Set<String> flagsInForce(
+  List<Confirmation> flags,
+  Iterable<eng.WorkoutRecord> workouts,
+) {
+  if (flags.isEmpty) return const {};
+  final sets = {
+    for (final w in workouts)
+      for (final s in w.sets) s.setId: s,
+  };
+  return {
+    for (final c in flags)
+      if (sets[c.setId]?.loadG == c.loadG && sets[c.setId]?.reps == c.reps)
+        c.setId,
+  };
+}
 
 /// One lift on the Strength list.
 class LiftCard {
@@ -424,9 +468,8 @@ class LiftCard {
   final int sessions;
 
   int get trendPoints => trend.where((v) => v != null).length;
-  bool get hasTypoFlag => ignored.any((s) => s.canConfirm && !s.dismissed);
-  bool get hasLightFlag =>
-      ignored.any((s) => s.canConfirm && !s.dismissed && s.light);
+  bool get hasTypoFlag => ignored.any((s) => s.toCheck);
+  bool get hasLightFlag => ignored.any((s) => s.toCheck && s.light);
 }
 
 /// One current best for a lift (U29).
@@ -670,21 +713,11 @@ eng.StrengthAnalysis _analyse(
   int nowMs,
   List<Confirmation> confirmed,
 ) {
-  final setsById = {
-    for (final w in workouts)
-      for (final st in w.sets) st.setId: st,
-  };
-  final confirmedIds = {
-    for (final c in confirmed)
-      if (setsById[c.setId]?.loadG == c.loadG &&
-          setsById[c.setId]?.reps == c.reps)
-        c.setId,
-  };
   return eng.StrengthAnalysis(
     workouts: workouts,
     catalog: catalog,
     nowMs: nowMs,
-    confirmedSetIds: confirmedIds,
+    confirmedSetIds: flagsInForce(confirmed, workouts),
   );
 }
 
@@ -703,17 +736,7 @@ ProgressView buildProgress({
 }) {
   final today = todayIso(nowMs, tzOffsetMin);
   final bw = profile.bodyweight(today, legacyG: legacyBodyweightG);
-  final setsById = {
-    for (final w in workouts)
-      for (final st in w.sets) st.setId: st,
-  };
-  // An ignore holds only while the set is as it was (an edit voids it).
-  final ignoredIds = {
-    for (final c in ignoredFlags)
-      if (setsById[c.setId]?.loadG == c.loadG &&
-          setsById[c.setId]?.reps == c.reps)
-        c.setId,
-  };
+  final ignoredIds = flagsInForce(ignoredFlags, workouts);
   final analysis = _analyse(workouts, catalog, nowMs, confirmed);
   final windowFrom = nowMs - eng.strengthWindowDays * _dayMs;
   bool inWindow(int ms) => ms >= windowFrom && ms <= nowMs;
@@ -758,7 +781,11 @@ ProgressView buildProgress({
       setId: s.setId,
       when: dayOf(v.startedAtMs),
       what: what,
-      reason: light ? lightReason : reasonText(v.reason!),
+      reason: typo && ignoredIds.contains(s.setId)
+          ? ignoredReason
+          : light
+          ? lightReason
+          : reasonText(v.reason!),
       canConfirm: typo,
       light: typo && light,
       loadG: s.loadG,
@@ -802,7 +829,7 @@ ProgressView buildProgress({
         if (v.rejected) ignoredOf(v),
     ];
     for (final i in ignored) {
-      if (i.canConfirm && !i.dismissed) {
+      if (i.toCheck) {
         flagged.add((nameOf(ex), i));
       }
     }
@@ -1261,7 +1288,7 @@ class LiftDetailView {
     this.warmUpSets = 0,
     this.lastWorking,
     this.heavierMissing = const [],
-    this.flaggedWorkouts = const {},
+    this.holds = const {},
     this.lastGymId,
   });
 
@@ -1311,7 +1338,7 @@ class LiftDetailView {
   final LiftSessionRow? lastWorking;
 
   /// Workouts holding a set the typo guard parked: no target is built on them.
-  final Set<String> flaggedWorkouts;
+  final Map<String, TypoHold> holds;
 
   /// The gym of the newest session with this lift.
   final String? lastGymId;
@@ -1320,15 +1347,16 @@ class LiftDetailView {
 /// The lift page's next target, in words.
 class LiftTarget {
   const LiftTarget({
-    this.sets,
+    this.reps,
     this.load,
     this.step,
     required this.reason,
     this.gymName,
   });
 
-  /// "3 × 11", or "3 × 9-11"; null when there is no target, only a reason.
-  final String? sets;
+  /// "11 reps", or "9-11 reps"; null when there is no target, only a reason.
+  /// No set count: the workout plans 2 to 4 sets by what else is in it.
+  final String? reps;
 
   /// "60 kg"; null for bodyweight.
   final String? load;
@@ -1340,14 +1368,14 @@ class LiftTarget {
 }
 
 /// The engine's plan for the lift's next session, against the last one there.
-/// Null = nothing to say. [flagged] = the last session holds a set the typo
-/// guard parked, so its weights are not a base for a target.
+/// Null = nothing to say. [hold]: the last session holds a set the typo guard
+/// parked, so its weights are not a base for a target.
 LiftTarget? liftTargetOf({
   required eng.PlannedAdd? plan,
   required eng.LastTime? last,
   required int nowMs,
   required int tzOffsetMin,
-  bool flagged = false,
+  required TypoHold hold,
   String? gymName,
 }) {
   if (plan == null || last == null) return null;
@@ -1357,12 +1385,14 @@ LiftTarget? liftTargetOf({
     todayIso(t.lastAtMs, tzOffsetMin),
     today: todayIso(nowMs, tzOffsetMin),
   );
-  if (flagged) {
+  if (hold != TypoHold.none) {
     return LiftTarget(
       gymName: gymName,
-      reason:
-          'A set from $day is left out as a likely typo. Check it on Progress, '
-          'then the next target shows here.',
+      reason: hold == TypoHold.toCheck
+          ? 'A set from $day is left out as a likely typo. Check it on '
+                'Progress, then the next target shows here.'
+          : 'You chose Ignore for a set from $day, so there is no target from '
+                'that day. The next session gives a new one.',
     );
   }
   String kg(int g) => eng.formatSet(loadG: g, unit: eng.SetUnit.kg);
@@ -1400,7 +1430,7 @@ LiftTarget? liftTargetOf({
     ),
   };
   return LiftTarget(
-    sets: '${t.reps.length} × ${lo == hi ? '$hi' : '$lo-$hi'}',
+    reps: lo == hi ? '$hi ${hi == 1 ? 'rep' : 'reps'}' : '$lo-$hi reps',
     load: load == null
         ? null
         : eng.formatSet(loadG: load, unit: eng.setUnitOfKind(plan.loadKind)),
@@ -1458,6 +1488,7 @@ LiftDetailView? buildLiftDetailFrom(LiftDetailInput inp) {
     tzOffsetMin: i.tzOffsetMin,
     legacyBodyweightG: i.legacyBodyweightG,
     confirmed: i.confirmed,
+    ignoredFlags: i.ignoredFlags,
   );
   final card = view.cards.where((c) => c.key == inp.key).firstOrNull;
   if (card == null) return null;
@@ -1553,10 +1584,10 @@ LiftDetailView? buildLiftDetailFrom(LiftDetailInput inp) {
     lastWorking: d.sessions.isEmpty
         ? null
         : rowOf(d.sessions.first, (x) => !x.warmUp && !x.flagged),
-    flaggedWorkouts: {
-      for (final s in d.sessions)
-        if (s.sets.any((x) => x.flagged)) s.workoutUuid,
-    },
+    holds: typoHoldsOf(
+      analysis.rejectedSets(exerciseId: ex),
+      flagsInForce(i.ignoredFlags, i.workouts),
+    ),
     lastGymId: d.sessions.firstOrNull?.gymId,
   );
 }

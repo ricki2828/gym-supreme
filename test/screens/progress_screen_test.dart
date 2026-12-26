@@ -28,6 +28,7 @@ Future<void> pumpScreen(
   void Function(IgnoredSet)? onIgnoreFlag,
   void Function(LiftCard)? onOpen,
   VoidCallback? onProfile,
+  VoidCallback? onReviewLeftOut,
   double textScale = 1,
 }) async {
   phone(tester);
@@ -48,6 +49,7 @@ Future<void> pumpScreen(
         onConfirm: onConfirm ?? (_) {},
         onEditFlag: onEditFlag,
         onIgnoreFlag: onIgnoreFlag,
+        onReviewLeftOut: onReviewLeftOut,
       ),
     ),
   );
@@ -334,6 +336,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No weight logged'), findsNWidgets(30));
     expect(find.text('and 6 older sets'), findsOneWidget);
+  });
+
+  testWidgets('an ignored set is no longer "to check", and says so', (
+    tester,
+  ) async {
+    final ws = leftOutWorkouts();
+    final typo = ws.last.sets.first;
+    final v = view(
+      ws,
+      ignoredFlags: [Confirmation(typo.setId, typo.loadG!, typo.reps!)],
+    );
+    await pumpScreen(tester, v, onReviewLeftOut: () {});
+    final row = find.byKey(const Key('progress.leftout'));
+    await tester.scrollUntilVisible(
+      row,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining('to check'), findsNothing);
+    expect(find.text('74 sets not used for strength, and why'), findsOneWidget);
+
+    phone(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LeftOutSheet(cards: v.cards, onConfirm: (_) {}),
+        ),
+      ),
+    );
+    expect(find.text('It is right'), findsNothing, reason: 'nothing is open');
+    await tester.tap(find.byKey(Key('progress.leftout.lift.$bench')));
+    await tester.pumpAndSettle();
+    expect(find.text(ignoredReason), findsOneWidget);
+    expect(find.textContaining('is it right?'), findsNothing);
+    expect(find.text('It is right'), findsOneWidget, reason: 'can still say');
   });
 
   testWidgets('U27 flagged row offers Edit and Ignore', (tester) async {

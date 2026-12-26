@@ -52,8 +52,9 @@ class LiftSessionSet {
   /// typo flags and the like.
   final bool counted;
 
-  /// A warm-up: in no best. Left out of the stats as one, or an easy set on
-  /// the way up ([easyOpeners]).
+  /// A warm-up: in no working best. Left out of the stats as one, or an easy
+  /// set on the way up ([easyOpeners]). Never a set that was a best when he
+  /// logged it.
   final bool warmUp;
 
   /// Parked by the typo guard until he says it is right.
@@ -144,11 +145,13 @@ class LiftDetail {
 
   /// Heaviest load (grams) lifted for AT LEAST n reps, per [repMaxLadder]
   /// entry; missing = never. Counted sets, plus sets over 12 reps and
-  /// first-session sets that pass a plausibility band against typos.
+  /// first-session sets that pass a plausibility band against typos. Easy
+  /// sets on the way up are in it: he did lift them.
   final Map<int, int> repMaxesG;
 
-  /// The set behind each entry of [repMaxesG]: at the same load the one with
-  /// more reps, then the first time he did it.
+  /// The same from working sets only (no [LiftSessionSet.warmUp]), with the
+  /// set behind each entry: at the same load the one with more reps, then the
+  /// first time he did it.
   final Map<int, RepBest> repBests;
 
   /// The two points [changePct] compares; null with it.
