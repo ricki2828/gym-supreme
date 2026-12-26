@@ -622,9 +622,19 @@ void main() {
     await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
     await tester.pumpAndSettle();
     await tapText(tester, 'START PUSH');
-    await tester.ensureVisible(find.byKey(const Key('live.swap')));
+    // The classic layout builds its list lazily; plates and stats push Swap
+    // below what is built.
+    final swap = find.byKey(const Key('live.swap'));
+    if (swap.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        swap,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+    }
+    await tester.ensureVisible(swap);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('live.swap')));
+    await tester.tap(swap);
     await tester.pumpAndSettle();
     Future<eng.SessionSnapshot> head() async =>
         eng.SessionSnapshot.decode((await port.readPendingJournal())!);
