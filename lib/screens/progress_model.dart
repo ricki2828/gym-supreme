@@ -343,7 +343,7 @@ class IgnoredSet {
   final bool canConfirm;
 
   /// Still waiting for his answer: typo-flagged and not ignored.
-  bool get toCheck => canConfirm && !dismissed;
+  bool get toCheck => canConfirm;
 
   /// Typo-flagged because it is far lighter than usual (else far heavier).
   final bool light;
@@ -1430,7 +1430,9 @@ LiftTarget? liftTargetOf({
     ),
   };
   return LiftTarget(
-    reps: lo == hi ? '$hi ${hi == 1 ? 'rep' : 'reps'}' : '$lo-$hi reps',
+    reps:
+        '${t.reps.length} × '
+        '${lo == hi ? '$hi ${hi == 1 ? 'rep' : 'reps'}' : '$lo-$hi reps'}',
     load: load == null
         ? null
         : eng.formatSet(loadG: load, unit: eng.setUnitOfKind(plan.loadKind)),

@@ -85,7 +85,8 @@ EasierNext? _easierAt(SessionSnapshot s, int e, int i, List<int> gymLoadsG) {
   if (load == null || load <= 0 || reps == null || reps < 1) return null;
   if (planLoad == null || planReps == null || load > planLoad) return null;
   final nextPlan = next.planReps;
-  if (next.planLoadG != planLoad || nextPlan == null) return null;
+  if (next.planLoadG != planLoad || nextPlan != planReps) return null;
+  if (nextPlan == null) return null;
   final s10 = surplusTenths(
     reps: reps,
     targetReps: planReps,
@@ -160,7 +161,9 @@ SessionSnapshot withoutEasierNext(
   for (var x = 0; x < s.exercises.length; x++) {
     final i = s.exercises[x].sets.indexWhere((q) => q.setId == missedSetId);
     if (i < 0) continue;
-    final e = _easierAt(s, x, i + 1, gymLoadsG);
+    final e = x == s.current?.exercise
+        ? _easierAt(s, x, i + 1, gymLoadsG)
+        : null;
     if (e == null || !e.using) return s;
     return _choose(s, e, use: false).copyWith(rev: s.rev);
   }

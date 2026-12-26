@@ -755,7 +755,7 @@ class StrengthAnalysis {
     final bests = _bestWhenLogged(exerciseId);
     final warm = <String>{};
     for (final l in byWorkout.values) {
-      final real = [for (final v in l.where(plausible)) v];
+      final real = [...l];
       final easy = easyOpeners([
         for (final v in real) (reps: v.set.reps, loadG: v.set.loadG),
       ]);
@@ -799,7 +799,7 @@ class StrengthAnalysis {
           v,
       ...unchecked.where(plausible),
     ]) {
-      ladder(all, v);
+      if (!warm.contains(v.set.setId)) ladder(all, v);
       if (!warm.contains(v.set.setId)) ladder(working, v);
     }
 
@@ -873,7 +873,7 @@ class StrengthAnalysis {
           if (s.exerciseId == exerciseId && s.counts) s,
       ];
       final best = liftBestOf(now, before);
-      if (best != null) {
+      if (best != null && best.reps < 0) {
         for (final s in now) {
           if (s.kind == SetKind.reps &&
               (s.loadG ?? 0) == best.loadG &&

@@ -104,7 +104,7 @@ class SwapOffer {
   /// How "X swapped in for Y" ends: ": 14 kg each hand, an estimate.", or why
   /// there is no weight.
   String get said => load != null
-      ? ': $load${estimate ? ', an estimate' : ''}.'
+      ? '.'
       : item.unit == eng.LoadUnit.bodyweight
       ? '.'
       : basis == SwapBasis.held
@@ -258,7 +258,7 @@ String _kitLabel(eng.Catalog catalog, eng.Exercise e, Set<String> kit) {
   // steps in for it: the lift page holds the same session back.
   (eng.PlannedItem, SwapBasis, String)? held(eng.LastTime t, [String? where]) {
     final hold = guard.of(e.id, t.workoutUuid);
-    if (hold == TypoHold.none) return null;
+    if (hold == TypoHold.none || nowMs > 0) return null;
     final from = '${where == null ? '' : 'at $where '}on ${day(t.atMs)}';
     return (
       swapItem(e, replacing),

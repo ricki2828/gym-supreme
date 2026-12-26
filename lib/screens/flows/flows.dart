@@ -3188,7 +3188,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
       if (r == PlanResult.unchanged) say = started;
       if (r == PlanResult.failed && quiet()) say = changed;
     }
-    if (say != null && mounted) {
+    if (say != null && mounted && !_leaving && index < 0) {
       ScaffoldMessenger.maybeOf(context)
           ?.showSnackBar(SnackBar(content: Text(say)));
     }
