@@ -2997,7 +2997,9 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
       candidates: c.candidates,
       onNext: c.slotNext,
       onQueue: c.queueEnd,
-      onSwap: _swapPlanned,
+      onSwap: (replaceId, newId) async =>
+          c.swapIn(replaceId, newId, item: _swapOffer(replaceId, newId)?.item),
+      swapWeight: (replaceId, newId) => _swapOffer(replaceId, newId)?.said,
       nextExerciseId: s.current == null
           ? null
           : s.exercises[s.current!.exercise].exerciseId,
@@ -3123,23 +3125,24 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
     await _swapAt(i, current: false);
   }
 
-  /// "Swap in" on the planner: the same sets and weight as the swap screen.
-  Future<PlanResult> _swapPlanned(String replaceId, String newId) async {
+  TypoGuard _typoGuard() =>
+      TypoGuard(store: c.store, catalog: widget.catalog, nowMs: c.nowMs());
+
+  /// The planner's "Swap in": the same offer as on the swap screen.
+  SwapOffer? _swapOffer(String replaceId, String newId) {
     final s = c.snapshot;
-    if (s == null) return PlanResult.unchanged;
-    return c.swapIn(
-      replaceId,
-      newId,
-      item: swapPlanOf(
-        engine: c.engine,
-        catalog: widget.catalog,
-        s: s,
-        replaceId: replaceId,
-        newId: newId,
-        nowMs: c.nowMs(),
-        tzOffsetMin: c.tzOffsetMin,
-      ),
-    );
+    return s == null
+        ? null
+        : swapOfferOf(
+            engine: c.engine,
+            catalog: widget.catalog,
+            s: s,
+            replaceId: replaceId,
+            newId: newId,
+            guard: _typoGuard(),
+            nowMs: c.nowMs(),
+            tzOffsetMin: c.tzOffsetMin,
+          );
   }
 
   Future<void> _swapAt(int index, {required bool current}) async {
@@ -3153,6 +3156,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
         catalog: widget.catalog,
         s: s,
         index: index,
+        guard: _typoGuard(),
         nowMs: c.nowMs(),
         tzOffsetMin: c.tzOffsetMin,
       ),
@@ -3165,23 +3169,28 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
       return;
     }
     if (picked == null || !mounted || _leaving) return;
-    final moved = current
-        ? await c.swapCurrent(picked.item, replacingId: ex.exerciseId) ==
-              SwapResult.moved
-        : await c.swapIn(
-                ex.exerciseId,
-                picked.item.exerciseId,
-                item: picked.item,
-              ) ==
-              PlanResult.unchanged;
-    if (moved && mounted) {
-      // A save failure shows the error banner instead; this is the case where
-      // the session moved on under the sheet.
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        const SnackBar(
-          content: Text('Not swapped: that exercise has a set logged now.'),
-        ),
+    const started = 'Not swapped: that exercise has a set logged now.';
+    const changed = 'Not swapped: the workout changed. Try again.';
+    // A save failure shows the error banner; these are the cases it is silent
+    // about, where the session moved on under the sheet.
+    bool quiet() => c.lastError == null || c.lastError is StaleRevException;
+    String? say;
+    if (current) {
+      final r = await c.swapCurrent(picked.item, replacingId: ex.exerciseId);
+      if (r == SwapResult.moved) say = started;
+      if (r == SwapResult.failed && quiet()) say = changed;
+    } else {
+      final r = await c.swapIn(
+        ex.exerciseId,
+        picked.item.exerciseId,
+        item: picked.item,
       );
+      if (r == PlanResult.unchanged) say = started;
+      if (r == PlanResult.failed && quiet()) say = changed;
+    }
+    if (say != null && mounted) {
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(say)));
     }
   }
 

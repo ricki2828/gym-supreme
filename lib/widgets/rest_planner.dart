@@ -33,6 +33,7 @@ class RestPlanner extends StatefulWidget {
     required this.onNext,
     required this.onQueue,
     required this.onSwap,
+    this.swapWeight,
     this.nextExerciseId,
   });
 
@@ -46,6 +47,10 @@ class RestPlanner extends StatefulWidget {
 
   /// Swap in: (the in-plan lift to replace, the lift that takes its place).
   final Future<PlanResult> Function(String replaceId, String newId) onSwap;
+
+  /// The weight that swap gives, in words ("14 kg each hand, an estimate");
+  /// null for none to name. Said once the swap is done.
+  final String? Function(String replaceId, String newId)? swapWeight;
 
   /// The lift on the Next card above: placed first in IN YOUR PLAN and
   /// highlighted as UP NEXT (still omitted from other groups).
@@ -165,13 +170,15 @@ class _RestPlannerState extends State<RestPlanner> {
       _busy = false;
       _rows = _load();
     });
+    final said = say(r);
     messenger
       ?..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           key: const Key('planner.snack'),
-          content: Text(say(r)),
-          duration: const Duration(seconds: 2),
+          content: Text(said),
+          // Longer when it also names a weight.
+          duration: Duration(seconds: said.length > 50 ? 4 : 2),
         ),
       );
   }
@@ -190,12 +197,19 @@ class _RestPlannerState extends State<RestPlanner> {
     },
   );
 
+  String? _weight;
+
   Future<void> _swap(eng.PlanCandidate c) => _run(
     c,
-    () => widget.onSwap(c.replacesExerciseId!, c.exerciseId),
+    () {
+      // Asked before the swap: after it the replaced lift is gone.
+      _weight = widget.swapWeight?.call(c.replacesExerciseId!, c.exerciseId);
+      return widget.onSwap(c.replacesExerciseId!, c.exerciseId);
+    },
     (r) => switch (r) {
       PlanResult.added =>
-        '${c.name} swapped in for ${c.replacesName ?? 'that lift'}.',
+        '${c.name} swapped in for ${c.replacesName ?? 'that lift'}'
+            '${_weight == null ? '' : ': $_weight'}.',
       PlanResult.failed => 'Could not save. Nothing changed.',
       // unchanged: the lift has started, the new one is already queued, or
       // the swap cannot be planned now. The controller does not say which.

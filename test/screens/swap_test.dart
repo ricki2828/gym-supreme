@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/screens/live_controller.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
+import 'package:gym_supreme/screens/progress_model.dart';
 import 'package:gym_supreme/screens/swap_model.dart';
 import 'package:gym_supreme/screens/swap_sheet.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
@@ -73,6 +74,9 @@ void main() {
     ],
   );
 
+  TypoGuard guard() =>
+      TypoGuard(store: store, catalog: progressCatalog, nowMs: progressNow);
+
   SwapView swaps() => swapViewOf(
     engine: engine,
     catalog: progressCatalog,
@@ -83,6 +87,7 @@ void main() {
       workoutUuid: 'live',
     ),
     index: 0,
+    guard: guard(),
     nowMs: progressNow,
     tzOffsetMin: 0,
   );
@@ -192,6 +197,64 @@ void main() {
       expect(o.load, '12 kg each hand');
     });
 
+    group('a likely typo gives no weight', () {
+      /// A real session, then a newer one with 100 kg typed for 10 kg.
+      Confirmation typoAt(String lift, String gym) {
+        final slip = set(lift, 2, 100, 10);
+        store
+          ..upsertWorkout(workout('real', 10, [set(lift, 1, 14, 10)], gym: gym))
+          ..upsertWorkout(
+            workout('slip', 3, [set(lift, 1, 14, 10), slip], gym: gym),
+          );
+        return Confirmation(slip.setId, slip.loadG!, slip.reps!);
+      }
+
+      SwapOffer planner(String id) => swapOfferOf(
+        engine: engine,
+        catalog: progressCatalog,
+        s: eng.Session.start(
+          plan(),
+          nowMs: progressNow,
+          tzOffsetMin: 0,
+          workoutUuid: 'live',
+        ),
+        replaceId: 'incline-dumbbell-press',
+        newId: id,
+        guard: guard(),
+        nowMs: progressNow,
+        tzOffsetMin: 0,
+      )!;
+
+      for (final (where, says) in [
+        ('here', 'a set on 23 Nov is'),
+        ('hotel', 'a set at Hotel gym on 23 Nov is'),
+      ]) {
+        test('$where, on the sheet and from the planner', () {
+          const id = 'incline-dumbbell-flyes';
+          // A typed weight must not step in quietly either.
+          engine.setStartingWeight(id, 12000);
+          final slip = typoAt(id, where == 'here' ? here : hotel);
+          for (final o in [offer(id), planner(id)]) {
+            expect((o.basis, o.load), (SwapBasis.held, null));
+            expect(o.note, contains(says));
+            expect(o.note, contains('Check it on Progress'));
+            expect(o.said, 'no weight yet');
+          }
+          saveIgnored(store, [slip]);
+          for (final o in [offer(id), planner(id)]) {
+            expect((o.basis, o.load), (SwapBasis.held, null));
+            expect(o.note, contains('you chose Ignore'));
+          }
+          saveIgnored(store, const []);
+          saveConfirmed(store, [slip]);
+          for (final o in [offer(id), planner(id)]) {
+            expect(o.basis, isNot(SwapBasis.held));
+            expect(o.load, isNotNull, reason: 'he said it is right');
+          }
+        });
+      }
+    });
+
     test('the planner\'s "Swap in" gives the same sets', () {
       store.upsertWorkout(
         workout('w', 3, [
@@ -207,21 +270,23 @@ void main() {
         workoutUuid: 'live',
       );
       for (final o in swaps().offers) {
-        final p = swapPlanOf(
+        final p = swapOfferOf(
           engine: engine,
           catalog: progressCatalog,
           s: s,
           replaceId: 'incline-dumbbell-press',
           newId: o.item.exerciseId,
+          guard: guard(),
           nowMs: progressNow,
           tzOffsetMin: 0,
         )!;
+        expect((p.basis, p.said), (o.basis, o.said));
         expect(
-          p.sets.map((x) => (x.loadG, x.reps)),
+          p.item.sets.map((x) => (x.loadG, x.reps)),
           o.item.sets.map((x) => (x.loadG, x.reps)),
           reason: o.item.name,
         );
-        expect(p.restS, o.item.restS);
+        expect(p.item.restS, o.item.restS);
       }
     });
 

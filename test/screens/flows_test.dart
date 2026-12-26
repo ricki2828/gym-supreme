@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/app/feature_flags.dart';
+import 'package:gym_supreme/app/workout_port.dart';
 import 'package:gym_supreme/screens/cut2/timer_picker_screen.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/history_screen.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/picker_screen.dart';
+import 'package:gym_supreme/screens/swap_model.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/screens/workout_detail_screen.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
@@ -544,15 +546,71 @@ void main() {
     await tester.tap(find.byKey(const Key('live.swap')));
     await tester.pumpAndSettle();
     expect(find.text('SWAP EXERCISE'), findsOneWidget);
+    Future<eng.SessionSnapshot> head() async =>
+        eng.SessionSnapshot.decode((await port.readPendingJournal())!);
+    final was = await head();
+    final best = swapViewOf(
+      engine: engine,
+      catalog: catalog,
+      s: was,
+      index: 0,
+      guard: TypoGuard(store: store, catalog: catalog, nowMs: now),
+      nowMs: now,
+      tzOffsetMin: 480,
+    ).offers.first.item;
     await tester.tap(find.byKey(const Key('swap.use')));
     await tester.pumpAndSettle();
     expect(port.rev, before + 1, reason: 'one submit for the swap');
+    final got = await head();
+    expect(got.exercises.map((e) => e.exerciseId), [
+      best.exerciseId,
+      for (final e in was.exercises.skip(1)) e.exerciseId,
+    ]);
+    expect(
+      got.exercises.first.sets.map((x) => (x.targetLoadG, x.targetReps)),
+      best.sets.map((x) => (x.loadG, x.reps)),
+    );
     // Pause is in the header, which scrolled up with the list: back to top.
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('live.pause')));
     await tester.pumpAndSettle();
   });
+  testWidgets('a swap of the next lift that loses a race says so', (
+    tester,
+  ) async {
+    engine.saveGym(engine.gymFromPreset('condo'));
+    await pumpRoot(tester);
+    await tapText(tester, kPickEntry);
+    await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'START PUSH');
+    if (find.text('Set a weight first').evaluate().isNotEmpty) {
+      await tester.tap(find.bySemanticsLabel('More kilograms'));
+      await tester.pumpAndSettle();
+    }
+    await tapText(tester, 'DONE');
+    final swap = find.byKey(const Key('rest.then.swap'));
+    await tester.ensureVisible(swap);
+    await tester.pumpAndSettle();
+    await tester.tap(swap);
+    await tester.pumpAndSettle();
+    port.failNext['submitSnapshot'] = StaleRevException('lock screen won');
+    await tester.tap(find.byKey(const Key('swap.use')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(
+      find.text('Not swapped: the workout changed. Try again.'),
+      findsOneWidget,
+    );
+    await tester.pumpAndSettle();
+    await tapText(tester, 'SKIP REST');
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('live.pause')));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('a history row opens the workout with its sets (5a)', (
     tester,
   ) async {
