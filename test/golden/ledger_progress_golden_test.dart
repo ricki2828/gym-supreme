@@ -110,8 +110,8 @@ void main() {
     (t) => shot(
       t,
       'ledger_dashboard_left_out',
-      () => progress(view(typoWorkouts()), dashboard: true),
-      height: 2300,
+      () => progress(view(leftOutWorkouts()), dashboard: true),
+      height: 2500,
     ),
   );
   testWidgets(
@@ -121,11 +121,11 @@ void main() {
       'ledger_left_out_sheet',
       () => Scaffold(
         body: LeftOutSheet(
-          cards: view(typoWorkouts()).cards,
+          cards: view(leftOutWorkouts()).cards,
           onConfirm: (_) {},
         ),
       ),
-      height: 400,
+      height: 640,
     ),
   );
 
