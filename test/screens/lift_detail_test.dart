@@ -610,7 +610,7 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
-      expect(find.text('1 set left out of the stats · review'), findsOneWidget);
+      expect(find.text('1 set to check, 1 in all'), findsOneWidget);
       await tester.tap(row);
       await tester.pumpAndSettle();
       await tester.tap(find.text('It is right'));

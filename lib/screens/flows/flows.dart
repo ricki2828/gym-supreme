@@ -1365,6 +1365,7 @@ class LiftPageFlow extends StatefulWidget {
 
 class _LiftPageFlowState extends State<LiftPageFlow> {
   LiftDetailView? _view;
+  LiftTarget? _next;
   bool _failed = false;
   int _gen = 0;
 
@@ -1381,8 +1382,15 @@ class _LiftPageFlowState extends State<LiftPageFlow> {
         LiftDetailInput(progressInputOf(widget.deps), widget.liftKey),
       );
       if (!mounted || gen != _gen) return;
+      LiftTarget? next;
+      try {
+        next = v == null ? null : _target(v);
+      } on Object {
+        // The page stands without a target.
+      }
       setState(() {
         _view = v;
+        _next = next;
         _failed = v == null;
       });
     } on Object {
@@ -1442,7 +1450,7 @@ class _LiftPageFlowState extends State<LiftPageFlow> {
         ),
       );
     }
-    return LiftDetailScreen(view: v, target: _target(v));
+    return LiftDetailScreen(view: v, target: _next);
   }
 }
 

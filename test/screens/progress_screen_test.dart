@@ -308,6 +308,34 @@ void main() {
     expect(confirmed.single.what, '5 × 200 kg');
   });
 
+  testWidgets('left-out list on a normal month: the typo first and open, the '
+      'rest closed', (tester) async {
+    final v = view(leftOutWorkouts());
+    final lists = leftOutForReview(v.cards);
+    expect(lists.first.$1.key, bench);
+    expect(lists.first.$2.map((s) => s.what), ['5 × 200 kg']);
+    expect(
+      {for (final (c, sets) in lists.skip(1)) c.key: sets.length},
+      {'pushups': 36, 'dumbbell-flyes': 36, '$legPress@g1': 1},
+    );
+    tester.view.physicalSize = const Size(400, 6000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LeftOutSheet(cards: v.cards, onConfirm: (_) {}),
+        ),
+      ),
+    );
+    expect(find.text('It is right'), findsOneWidget);
+    expect(find.text('No weight logged'), findsNothing);
+    await tester.tap(find.byKey(const Key('progress.leftout.lift.pushups')));
+    await tester.pumpAndSettle();
+    expect(find.text('No weight logged'), findsNWidgets(30));
+    expect(find.text('and 6 older sets'), findsOneWidget);
+  });
+
   testWidgets('U27 flagged row offers Edit and Ignore', (tester) async {
     final edited = <IgnoredSet>[];
     final ignored = <IgnoredSet>[];

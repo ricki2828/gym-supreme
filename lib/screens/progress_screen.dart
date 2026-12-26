@@ -191,13 +191,7 @@ class ProgressScreen extends StatelessWidget {
                 if (onReviewLeftOut != null &&
                     leftOutForReview(view.cards).isNotEmpty) ...[
                   const SizedBox(height: LedgerSpace.cardGap),
-                  _LeftOutRow(
-                    count: [
-                      for (final (_, sets) in leftOutForReview(view.cards))
-                        sets.length,
-                    ].fold(0, (a, b) => a + b),
-                    onTap: onReviewLeftOut!,
-                  ),
+                  _LeftOutRow(cards: view.cards, onTap: onReviewLeftOut!),
                 ],
                 const SizedBox(height: LedgerSpace.cardGap),
                 LedgerButton(
@@ -709,46 +703,63 @@ class _LeftOutList extends StatelessWidget {
   );
 }
 
-/// Every left-out set that is not a warm-up, by lift. Warm-ups are normal and
-/// have their own list on the lift's page.
-List<(LiftCard, List<IgnoredSet>)> leftOutForReview(List<LiftCard> cards) => [
-  for (final c in cards)
-    if (c.ignored.any((s) => !s.warmUp))
-      (
-        c,
-        [
-          for (final s in c.ignored)
-            if (!s.warmUp) s,
-        ],
-      ),
-];
+/// Every left-out set that is not a warm-up, by lift; the lifts with a set to
+/// check come first. Warm-ups have their own list on the lift's page.
+List<(LiftCard, List<IgnoredSet>)> leftOutForReview(List<LiftCard> cards) {
+  final all = [
+    for (final c in cards)
+      if (c.ignored.any((s) => !s.warmUp))
+        (
+          c,
+          [
+            for (final s in c.ignored)
+              if (!s.warmUp) s,
+          ],
+        ),
+  ];
+  bool check((LiftCard, List<IgnoredSet>) x) => x.$2.any((s) => s.canConfirm);
+  return [...all.where(check), ...all.where((x) => !check(x))];
+}
 
-/// The way to [showLeftOutSheet] on Progress.
+/// The way to [showLeftOutSheet] on Progress. Most left-out sets are normal
+/// (over 12 reps, bodyweight), so the ones to check are named first.
 class _LeftOutRow extends StatelessWidget {
-  const _LeftOutRow({required this.count, required this.onTap});
-  final int count;
+  const _LeftOutRow({required this.cards, required this.onTap});
+  final List<LiftCard> cards;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    child: LedgerCard(
-      key: const Key('progress.leftout'),
-      margin: EdgeInsets.zero,
-      onTap: onTap,
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              '$count ${count == 1 ? 'set' : 'sets'} left out of the stats · '
-              'review',
-              style: LedgerType.bodyL(),
+  Widget build(BuildContext context) {
+    final sets = [for (final (_, s) in leftOutForReview(cards)) ...s];
+    final check = sets.where((s) => s.canConfirm).length;
+    String n(int x) => '$x ${x == 1 ? 'set' : 'sets'}';
+    return Semantics(
+      button: true,
+      child: LedgerCard(
+        key: const Key('progress.leftout'),
+        margin: EdgeInsets.zero,
+        onTap: onTap,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Sets left out', style: LedgerType.bodyL()),
+                  Text(
+                    check == 0
+                        ? '${n(sets.length)} not used for strength, and why'
+                        : '${n(check)} to check, ${sets.length} in all',
+                    style: LedgerType.caption(Ledger.text2),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const LaneIcon(LaneIcons.chevronRight, color: Ledger.text2),
-        ],
+            const LaneIcon(LaneIcons.chevronRight, color: Ledger.text2),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// All sets left out of the figures, lift by lift.
@@ -764,10 +775,28 @@ Future<void> showLeftOutSheet(
   builder: (_) => LeftOutSheet(cards: cards, onConfirm: onConfirm),
 );
 
-class LeftOutSheet extends StatelessWidget {
+/// One closed line per lift; a lift with a set to check is open.
+class LeftOutSheet extends StatefulWidget {
   const LeftOutSheet({super.key, required this.cards, required this.onConfirm});
   final List<LiftCard> cards;
   final void Function(IgnoredSet set) onConfirm;
+
+  /// Sets shown per lift, newest first.
+  static const int cap = 30;
+
+  @override
+  State<LeftOutSheet> createState() => _LeftOutSheetState();
+}
+
+class _LeftOutSheetState extends State<LeftOutSheet> {
+  late final Set<String> _open = {
+    for (final (c, sets) in leftOutForReview(widget.cards))
+      if (sets.any((s) => s.canConfirm)) c.key,
+  };
+
+  void _toggle(String key) => setState(() {
+    if (!_open.remove(key)) _open.add(key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -782,17 +811,78 @@ class LeftOutSheet extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(side, 0, side, 20),
           shrinkWrap: true,
           children: [
-            Text('LEFT OUT', style: LedgerType.title()),
+            Text('SETS LEFT OUT', style: LedgerType.title()),
             Text(
-              'Sets in the last 90 days that do not count, and why. Warm-ups '
-              'are on each lift\'s page.',
+              'Sets in the last 90 days that are not used for strength, and '
+              'why. Warm-ups are on each lift\'s page.',
               style: LedgerType.bodyText(Ledger.text2),
             ),
-            for (final (card, sets) in leftOutForReview(cards)) ...[
-              LedgerSection(card.name.toUpperCase(), sub: card.gymName),
-              _LeftOutList(sets: sets, onConfirm: onConfirm),
+            const SizedBox(height: 8),
+            for (final (card, sets) in leftOutForReview(widget.cards)) ...[
+              _header(card, sets.length),
+              if (_open.contains(card.key)) ..._list(sets),
+              const LedgerDivider(),
             ],
           ],
+        ),
+      ),
+    );
+  }
+
+  /// Newest first and capped, but a set to check is never the one cut off.
+  List<Widget> _list(List<IgnoredSet> sets) {
+    final shown = [
+      ...sets.where((s) => s.canConfirm),
+      ...sets.where((s) => !s.canConfirm),
+    ].take(LeftOutSheet.cap).toList();
+    final more = sets.length - shown.length;
+    return [
+      _LeftOutList(sets: shown, onConfirm: widget.onConfirm),
+      if (more > 0)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(
+            'and $more older ${more == 1 ? 'set' : 'sets'}',
+            style: LedgerType.caption(Ledger.text2),
+          ),
+        ),
+    ];
+  }
+
+  Widget _header(LiftCard card, int count) {
+    final open = _open.contains(card.key);
+    final sub = [
+      ?card.gymName,
+      '$count ${count == 1 ? 'set' : 'sets'}',
+    ].join(' · ');
+    return Semantics(
+      button: true,
+      expanded: open,
+      label: '${card.name}, $sub',
+      excludeSemantics: true,
+      onTap: () => _toggle(card.key),
+      child: InkWell(
+        key: Key('progress.leftout.lift.${card.key}'),
+        onTap: () => _toggle(card.key),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(card.name, style: LedgerType.bodyL()),
+                    Text(sub, style: LedgerType.caption(Ledger.text2)),
+                  ],
+                ),
+              ),
+              LaneIcon(
+                open ? LaneIcons.chevronUp : LaneIcons.chevronDown,
+                color: Ledger.text2,
+              ),
+            ],
+          ),
         ),
       ),
     );
