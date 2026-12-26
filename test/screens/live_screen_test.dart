@@ -108,7 +108,7 @@ void main() {
   ) async {
     phone(tester);
     const here =
-        'Done here before, but that session gives no weight. Pick one.';
+        'Done here before, but there is no weight to go by today. Pick one.';
     const elsewhere = 'Not done at this gym yet. Pick a starting weight';
     for (final zones in [false, true]) {
       for (final (last, says) in [

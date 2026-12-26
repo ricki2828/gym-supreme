@@ -362,7 +362,7 @@ class LiveView {
       : firstTime
       ? 'First time here. Pick a starting weight.'
       : coldStart && lastTime != null
-      ? 'Done here before, but that session gives no weight. Pick one.'
+      ? 'Done here before, but there is no weight to go by today. Pick one.'
       : coldStart
       ? 'Not done at this gym yet. Pick a starting weight.'
       : lastTime ?? 'No history for this lift at this gym yet.';

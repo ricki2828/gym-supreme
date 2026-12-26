@@ -665,7 +665,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text(
-        'Done here before, but that session gives no weight. Pick one.',
+        'Done here before, but there is no weight to go by today. Pick one.',
         skipOffstage: false,
       ),
       findsOneWidget,
