@@ -141,5 +141,31 @@ List<eng.WorkoutRecord> typoWorkouts() => [
   workout('t3', 1, [set(bench, 1, 70, 5), set(bench, 2, 200, 5)]),
 ];
 
+/// A normal month: bodyweight sets, sets over 12 reps, a first session on a
+/// machine, warm-ups, and one typo.
+List<eng.WorkoutRecord> leftOutWorkouts() => [
+  for (var i = 0; i < 12; i++)
+    workout('n$i', 27 - i * 2, [
+      set(bench, 1, 40, 8),
+      set(bench, 2, 70, 5),
+      for (var k = 1; k <= 3; k++)
+        eng.SetRecord(
+          setId: 'push$i-$k',
+          exerciseId: 'pushups',
+          exerciseName: 'pushups',
+          exercisePosition: 1,
+          setOrdinal: k,
+          loadG: null,
+          reps: 12,
+          completion: eng.Completion.adjusted,
+        ),
+      for (var k = 1; k <= 3; k++) set('dumbbell-flyes', k, 10, 15),
+    ]),
+  workout('n-last', 1, [
+    set(bench, 1, 200, 5),
+    set(legPress, 1, 100, 10, completion: eng.Completion.coldStart),
+  ]),
+];
+
 /// The confirmation a user tap on [set] would store.
 Confirmation confirmationOf(IgnoredSet s) => s.confirmation!;

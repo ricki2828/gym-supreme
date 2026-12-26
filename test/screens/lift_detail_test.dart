@@ -55,8 +55,16 @@ void main() {
       expect(v.bestSet, isNotNull);
       expect(v.sessions, isNotEmpty);
       expect(v.points.length, greaterThanOrEqualTo(2));
-      expect(v.repMaxes.map((r) => r.$1), [1, 3, 5, 8, 10, 12, 15]);
-      expect(v.repMaxes.first.$2, isNotNull);
+      // 77.5 x 5 is the only working weight at the top: no single, triple.
+      expect(v.bests.map((b) => (b.reps, b.loadG)), [(5, 77500)]);
+      expect(v.heavierMissing, [1, 3]);
+      expect(v.warmUpSets, 8);
+      expect(v.warmUps, hasLength(8));
+      expect(v.warmUps.first.line, '8 × 40 kg');
+      expect(v.lastWorking!.line, '5 × 77.5 kg · 5 × 77.5 kg');
+      expect(v.bestSet, '5 × 77.5 kg');
+      expect(v.changeToKg! - v.changeFromKg!, closeTo(20.4167, 0.001));
+      expect(v.lastGymId, 'g1');
       expect(v.unit, 'KG');
     });
 
@@ -74,11 +82,136 @@ void main() {
       );
     });
 
-    test('a typo-flagged set shows up on the card, not in the ladder', () {
+    test('a rough best names its own set, and the best solid one', () {
+      final v = detailOf([
+        workout('r1', 9, [set(bench, 1, 60, 8)]),
+        workout('r2', 2, [set(bench, 1, 60, 12)]),
+      ], bench);
+      expect(v.rough, isTrue);
+      expect(v.bestSet, '12 × 60 kg');
+      expect(v.solidSet, '8 × 60 kg');
+    });
+
+    test('a typo-flagged set shows up on the card, not in the bests', () {
       final v = detailOf(typoWorkouts(), bench);
       expect(v.card.ignored, isNotEmpty);
-      final top = v.repMaxes.firstWhere((r) => r.$1 == 5).$2;
-      expect(top, lessThan(100), reason: 'the 200 kg flagged set is parked');
+      expect(
+        v.bests.map((b) => b.loadG),
+        everyElement(lessThan(100000)),
+        reason: 'the 200 kg flagged set is parked',
+      );
+      expect(v.holds, {'t3': TypoHold.toCheck});
+      expect(v.lastWorking!.line, '5 × 70 kg');
+    });
+  });
+
+  group('trendScale', () {
+    test('round lines around the values, three to five of them', () {
+      expect(trendScale(75.8, 87.5), [75, 80, 85, 90]);
+      expect(trendScale(70, 90.4), [70, 80, 90, 100]);
+      expect(trendScale(60.1, 60.9), [59, 60, 61]);
+      expect(trendScale(80, 80), [79, 80, 81]);
+      expect(trendScale(0.4, 0.4), [0, 1, 2]);
+      for (final (lo, hi) in [(3.0, 5.5), (20.0, 141.0), (99.0, 101.0)]) {
+        final s = trendScale(lo, hi);
+        expect(s.first, lessThanOrEqualTo(lo));
+        expect(s.last, greaterThanOrEqualTo(hi));
+        expect(s.length, inInclusiveRange(3, 5));
+      }
+    });
+  });
+
+  group('liftTargetOf', () {
+    LiftTarget? target(
+      List<eng.PlannedSet> last,
+      eng.PlannedItem item, {
+      TypoHold hold = TypoHold.none,
+      String kind = 'barbell',
+    }) => liftTargetOf(
+      plan: eng.PlannedAdd(item, kind),
+      last: eng.LastTime(
+        workoutUuid: 'w',
+        atMs: progressNow - 2 * dayMs,
+        sets: last,
+      ),
+      nowMs: progressNow,
+      tzOffsetMin: 0,
+      hold: hold,
+      gymName: 'Condo gym',
+    );
+    eng.PlannedItem item(int? loadG, List<int> reps) => eng.PlannedItem(
+      exerciseId: bench,
+      name: 'Bench',
+      unit: eng.LoadUnit.kg,
+      sets: [for (final r in reps) eng.PlannedSet(loadG: loadG, reps: r)],
+      repLo: 8,
+      repHi: 12,
+      restS: 90,
+      primary: const ['chest'],
+      reason: '',
+    );
+    eng.PlannedSet done(int? g, int r) => eng.PlannedSet(loadG: g, reps: r);
+
+    test('hold: says what was short and until when', () {
+      final t = target([
+        done(60000, 12),
+        done(60000, 10),
+      ], item(60000, [12, 11, 11]))!;
+      expect(t.reps, '11-12 reps', reason: 'no set count: plans vary');
+      expect(t.load, '60 kg');
+      expect(t.step, '= Hold weight');
+      expect(
+        t.reason,
+        '12, 10 reps at 60 kg on 24 Nov. Hold 60 kg until every set '
+        'reaches 12.',
+      );
+    });
+
+    test('add: says why', () {
+      final t = target([done(60000, 12)], item(62500, [8, 8, 8]))!;
+      expect(t.reps, '8 reps');
+      expect(t.load, '62.5 kg');
+      expect(t.step, '+ Add weight');
+      expect(t.reason, 'Every set at 60 kg reached 12 reps on 24 Nov.');
+    });
+
+    test('dumbbells say each hand; bodyweight has no load', () {
+      expect(
+        target([done(20000, 12)], item(22000, [8]), kind: 'dumbbell')!.load,
+        '22 kg each hand',
+      );
+      final bw = target([done(null, 9)], item(null, [10]), kind: 'bodyweight')!;
+      expect(bw.load, isNull);
+      expect(bw.step, '+ Add a rep');
+      expect(
+        bw.reason,
+        '9 reps on 24 Nov. Add reps until every set reaches 12.',
+      );
+    });
+
+    test('a likely typo last time: no figures, only why', () {
+      for (final (hold, why) in [
+        (TypoHold.toCheck, 'Check it on Progress'),
+        (TypoHold.ignored, 'You chose Ignore'),
+      ]) {
+        final t = target([done(200000, 5)], item(200000, [6]), hold: hold)!;
+        expect((t.reps, t.load, t.step), (null, null, null));
+        expect(t.reason, contains(why));
+      }
+    });
+
+    test('no last session: nothing', () {
+      expect(target([], item(60000, [10])), isNull);
+      expect(
+        liftTargetOf(
+          plan: eng.PlannedAdd(item(60000, [10]), 'barbell'),
+          last: null,
+          nowMs: progressNow,
+          tzOffsetMin: 0,
+          hold: TypoHold.none,
+        ),
+        isNull,
+      );
     });
   });
 
@@ -88,35 +221,105 @@ void main() {
       LiftDetailView v, {
       double textScale = 1,
       Size? logical,
-      void Function(IgnoredSet)? onConfirm,
+      LiftTarget? target,
     }) async {
       phone(tester, textScale: textScale);
       if (logical != null) tester.view.physicalSize = logical * 2.625;
       await tester.pumpWidget(
         MaterialApp(
-          home: LiftDetailScreen(view: v, onConfirm: onConfirm ?? (_) {}),
+          home: LiftDetailScreen(view: v, target: target),
         ),
       );
       await tester.pumpAndSettle();
     }
 
-    testWidgets('KPI tiles, trend, ladder and sessions', (tester) async {
+    testWidgets('hero, stats, trend, bests and folded sessions', (
+      tester,
+    ) async {
       final v = detailOf(sixWeeks(), bench, profile: weighed('2026-11-20'));
       await pump(tester, v);
       expect(find.byKey(const Key('lift.kpi.e1rm')), findsOneWidget);
       expect(find.text('BEST E1RM'), findsOneWidget);
-      expect(find.text('BEST SET'), findsOneWidget);
-      expect(find.text('90 DAYS'), findsOneWidget);
-      expect(find.text('WEEKLY VOLUME'), findsOneWidget);
-      expect(find.textContaining('× bodyweight'), findsOneWidget);
-      expect(find.byKey(const Key('lift.chart')), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('REP MAXES (BEST WEIGHT AT N REPS)'),
-        300,
+      expect(find.textContaining('from 5 × 77.5 kg'), findsOneWidget);
+      expect(find.text('90-DAY E1RM'), findsOneWidget);
+      expect(find.text('+20.4 kg'), findsOneWidget);
+      expect(find.text('THIS WEEK'), findsOneWidget);
+      expect(find.textContaining('× bodyweight at 82.5 kg'), findsOneWidget);
+      expect(find.text('Push'), findsOneWidget);
+      expect(find.byKey(const Key('lift.next')), findsNothing);
+      final paint = tester.widget<CustomPaint>(
+        find.byKey(const Key('lift.chart.paint')),
       );
-      expect(find.text('REP MAXES (BEST WEIGHT AT N REPS)'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('EVERY SESSION'), 300);
-      expect(find.text('EVERY SESSION'), findsOneWidget);
+      expect((paint.painter! as TrendPainter).scale, [70, 80, 90, 100]);
+      await reveal(tester, find.byKey(const Key('lift.bests')));
+      expect(find.text('5 reps'), findsOneWidget);
+      expect(
+        find.text(
+          'No heavier set at 1 or 3 reps yet. 8 warm-up sets are not counted '
+          'here.',
+        ),
+        findsOneWidget,
+      );
+      final sessions = find.byKey(const Key('lift.sessions.toggle'));
+      await reveal(tester, sessions);
+      expect(find.text('Sat 21 Nov · Condo gym'), findsNothing);
+      await tester.tap(sessions);
+      await tester.pumpAndSettle();
+      await reveal(tester, find.text('Sat 21 Nov · Condo gym'));
+      expect(
+        find.text('8 × 40 kg · 5 × 77.5 kg · 5 × 77.5 kg'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the warm-ups open on their own', (tester) async {
+      await pump(tester, detailOf(sixWeeks(), bench));
+      final toggle = find.byKey(const Key('lift.warmups.toggle'));
+      await reveal(tester, toggle);
+      expect(find.text('Show 8 warm-ups'), findsOneWidget);
+      expect(find.text('8 × 40 kg'), findsNothing);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(find.text('Hide 8 warm-ups'), findsOneWidget);
+      expect(find.text('8 × 40 kg'), findsWidgets);
+    });
+
+    testWidgets('no warm-ups: no row and no note', (tester) async {
+      final v = detailOf([
+        workout('a', 9, [set(bench, 1, 60, 1)]),
+        workout('b', 2, [set(bench, 1, 62.5, 1)]),
+      ], bench);
+      await pump(tester, v);
+      await reveal(tester, find.byKey(const Key('lift.sessions.toggle')));
+      expect(find.byKey(const Key('lift.warmups.toggle')), findsNothing);
+      expect(find.byKey(const Key('lift.bests.note')), findsNothing);
+      expect(find.text('1 rep'), findsOneWidget);
+    });
+
+    testWidgets('the next target with its step and reason', (tester) async {
+      await pump(
+        tester,
+        detailOf(sixWeeks(), bench),
+        target: const LiftTarget(
+          reps: '6 reps',
+          load: '77.5 kg',
+          step: '= Hold weight',
+          reason: 'Because.',
+          gymName: 'Condo gym',
+        ),
+      );
+      expect(find.text('NEXT TARGET · CONDO GYM'), findsOneWidget);
+      expect(find.text('6 reps'), findsOneWidget);
+      expect(find.text('77.5 kg'), findsOneWidget);
+      expect(find.text('= Hold weight'), findsOneWidget);
+      expect(find.text('Because.'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          'Next target, Condo gym. 6 reps at 77.5 kg. Hold weight. '
+          'Because.',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('reduce motion: the trend is final on the first frame', (
@@ -125,10 +328,7 @@ void main() {
       ledgerPhone(tester, height: 1900);
       await tester.pumpWidget(
         ledgerWrap(
-          LiftDetailScreen(
-            view: detailOf(sixWeeks(), bench),
-            onConfirm: (_) {},
-          ),
+          LiftDetailScreen(view: detailOf(sixWeeks(), bench)),
           reduceMotion: true,
         ),
       );
@@ -222,11 +422,16 @@ void main() {
         unit: 'KG EACH HAND',
         nowMs: base.nowMs,
         points: base.points,
-        repMaxes: base.repMaxes,
+        bests: base.bests,
         sessions: rows,
       );
       await pump(tester, v);
       Finder more() => find.byKey(const Key('lift.more'));
+      final toggle = find.byKey(const Key('lift.sessions.toggle'));
+      await reveal(tester, toggle);
+      expect(find.text('25 sessions'), findsOneWidget);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
       await reveal(tester, more());
       expect(find.text('Show 10 more'), findsOneWidget);
       await tester.tap(more());
@@ -239,25 +444,11 @@ void main() {
       await reveal(tester, find.text('Tue 25 Nov · Condo gym'));
     });
 
-    testWidgets('left out: collapsed, opens, confirm reports the set', (
-      tester,
-    ) async {
-      final confirmed = <IgnoredSet>[];
-      final v = detailOf(typoWorkouts(), bench);
-      await pump(tester, v, onConfirm: confirmed.add);
-      final toggle = find.byKey(const Key('lift.leftout.toggle'));
-      await reveal(tester, toggle);
+    testWidgets('no left-out list here: it is on Progress', (tester) async {
+      await pump(tester, detailOf(typoWorkouts(), bench));
+      await reveal(tester, find.byKey(const Key('lift.sessions.toggle')));
+      expect(find.textContaining('left out'), findsNothing);
       expect(find.text('It is right'), findsNothing);
-      await tester.tap(toggle);
-      await tester.pumpAndSettle();
-      await reveal(tester, find.text('It is right'));
-      await tester.tap(find.text('It is right'));
-      expect(confirmed, hasLength(1));
-    });
-
-    testWidgets('no left-out section when every set counted', (tester) async {
-      await pump(tester, detailOf(sixWeeks(), bench));
-      expect(find.byKey(const Key('lift.leftout')), findsNothing);
     });
 
     for (final c in [
@@ -268,13 +459,20 @@ void main() {
           'and ${c.$1}x text', (tester) async {
         await pump(
           tester,
-          detailOf(typoWorkouts(), bench, profile: weighed('2026-11-20')),
+          detailOf(sixWeeks(), bench, profile: weighed('2026-11-20')),
+          target: const LiftTarget(
+            reps: '11-12 reps',
+            load: '102.5 kg each hand',
+            step: '= Hold weight',
+            reason: 'A long reason that has to wrap on a narrow phone.',
+            gymName: 'A gym with quite a long name',
+          ),
           textScale: c.$1,
           logical: c.$2,
         );
         expect(tester.takeException(), isNull);
         await tester.scrollUntilVisible(
-          find.byKey(const Key('lift.leftout.toggle')),
+          find.byKey(const Key('lift.warmups.toggle')),
           300,
         );
         expect(tester.takeException(), isNull);
@@ -290,7 +488,7 @@ void main() {
         unit: base.unit,
         nowMs: base.nowMs,
         points: base.points,
-        repMaxes: base.repMaxes,
+        bests: base.bests,
         sessions: base.sessions,
         bestKg: base.bestKg,
         weekVolumeKg: 0,
@@ -311,7 +509,7 @@ void main() {
       expect(
         find.descendant(
           of: tile,
-          matching: find.text('4-wk avg 4,200\u00A0kg'),
+          matching: find.textContaining('4-wk avg 4,200\u00A0kg'),
         ),
         findsOneWidget,
         reason: 'the average carries its unit',
@@ -366,7 +564,7 @@ void main() {
       );
     });
 
-    testWidgets('tap a lift: the page opens; confirming reloads it', (
+    testWidgets('tap a lift: the page opens; left-out sets on Progress', (
       tester,
     ) async {
       phone(tester);
@@ -396,23 +594,37 @@ void main() {
       await tester.tap(find.byKey(Key('progress.lift.$bench')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('lift.page')), findsOneWidget);
-      final toggle = find.byKey(const Key('lift.leftout.toggle'));
-      await reveal(tester, toggle);
-      await tester.tap(toggle);
-      await tester.pumpAndSettle();
-      await reveal(tester, find.text('It is right'));
-      await tester.tap(find.text('It is right'));
-      await tester.pumpAndSettle();
+      // The last session holds the 200 kg typo: a reason, no figures.
       expect(
-        find.text('It is right'),
-        findsNothing,
-        reason: 'confirmed, so the flagged set counts and the row is gone',
+        find.descendant(
+          of: find.byKey(const Key('lift.next')),
+          matching: find.textContaining('likely typo'),
+        ),
+        findsOneWidget,
       );
-      await tester.drag(pageScrollable, const Offset(0, 3000));
-      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('lift.next.step')), findsNothing);
       await tester.tap(find.byKey(const Key('lift.back')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('lift.page')), findsNothing);
+
+      final row = find.byKey(const Key('progress.leftout'));
+      await tester.scrollUntilVisible(
+        row,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('1 set to check, 1 in all'), findsOneWidget);
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('It is right'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('progress.leftout.sheet')), findsNothing);
+      expect(
+        row,
+        findsNothing,
+        reason: 'confirmed, so the set counts and nothing is left out',
+      );
     }, skip: skip);
   });
 }

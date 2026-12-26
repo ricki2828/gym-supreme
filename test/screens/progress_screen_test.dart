@@ -28,6 +28,7 @@ Future<void> pumpScreen(
   void Function(IgnoredSet)? onIgnoreFlag,
   void Function(LiftCard)? onOpen,
   VoidCallback? onProfile,
+  VoidCallback? onReviewLeftOut,
   double textScale = 1,
 }) async {
   phone(tester);
@@ -48,6 +49,7 @@ Future<void> pumpScreen(
         onConfirm: onConfirm ?? (_) {},
         onEditFlag: onEditFlag,
         onIgnoreFlag: onIgnoreFlag,
+        onReviewLeftOut: onReviewLeftOut,
       ),
     ),
   );
@@ -284,6 +286,91 @@ void main() {
     expect(find.textContaining('Warm-up'), findsNothing);
     await tester.tap(find.text('It is right'));
     expect(confirmed.length, 2);
+  });
+
+  testWidgets('left-out list: by lift, without the warm-ups', (tester) async {
+    final v = view([
+      workout('a', 20, [set(bench, 1, 40, 8), set(bench, 2, 70, 5)]),
+      workout('b', 5, [set(bench, 1, 70, 5), set(bench, 2, 200, 5)]),
+      workout('c', 1, [set(squat, 1, 60, 8), set(squat, 2, 120, 5)]),
+    ]);
+    final lists = leftOutForReview(v.cards);
+    expect(lists.single.$1.key, bench, reason: 'squat only has a warm-up');
+    expect(lists.single.$2.map((s) => s.what), ['5 × 200 kg']);
+    final confirmed = <IgnoredSet>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LeftOutSheet(cards: v.cards, onConfirm: confirmed.add),
+        ),
+      ),
+    );
+    expect(find.textContaining('40 kg'), findsNothing);
+    await tester.tap(find.text('It is right'));
+    expect(confirmed.single.what, '5 × 200 kg');
+  });
+
+  testWidgets('left-out list on a normal month: the typo first and open, the '
+      'rest closed', (tester) async {
+    final v = view(leftOutWorkouts());
+    final lists = leftOutForReview(v.cards);
+    expect(lists.first.$1.key, bench);
+    expect(lists.first.$2.map((s) => s.what), ['5 × 200 kg']);
+    expect(
+      {for (final (c, sets) in lists.skip(1)) c.key: sets.length},
+      {'pushups': 36, 'dumbbell-flyes': 36, '$legPress@g1': 1},
+    );
+    tester.view.physicalSize = const Size(400, 6000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LeftOutSheet(cards: v.cards, onConfirm: (_) {}),
+        ),
+      ),
+    );
+    expect(find.text('It is right'), findsOneWidget);
+    expect(find.text('No weight logged'), findsNothing);
+    await tester.tap(find.byKey(const Key('progress.leftout.lift.pushups')));
+    await tester.pumpAndSettle();
+    expect(find.text('No weight logged'), findsNWidgets(30));
+    expect(find.text('and 6 older sets'), findsOneWidget);
+  });
+
+  testWidgets('an ignored set is no longer "to check", and says so', (
+    tester,
+  ) async {
+    final ws = leftOutWorkouts();
+    final typo = ws.last.sets.first;
+    final v = view(
+      ws,
+      ignoredFlags: [Confirmation(typo.setId, typo.loadG!, typo.reps!)],
+    );
+    await pumpScreen(tester, v, onReviewLeftOut: () {});
+    final row = find.byKey(const Key('progress.leftout'));
+    await tester.scrollUntilVisible(
+      row,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.textContaining('to check'), findsNothing);
+    expect(find.text('74 sets not used for strength, and why'), findsOneWidget);
+
+    phone(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LeftOutSheet(cards: v.cards, onConfirm: (_) {}),
+        ),
+      ),
+    );
+    expect(find.text('It is right'), findsNothing, reason: 'nothing is open');
+    await tester.tap(find.byKey(Key('progress.leftout.lift.$bench')));
+    await tester.pumpAndSettle();
+    expect(find.text(ignoredReason), findsOneWidget);
+    expect(find.textContaining('is it right?'), findsNothing);
+    expect(find.text('It is right'), findsOneWidget, reason: 'can still say');
   });
 
   testWidgets('U27 flagged row offers Edit and Ignore', (tester) async {
