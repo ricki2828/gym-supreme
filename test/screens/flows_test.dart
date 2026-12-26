@@ -604,6 +604,9 @@ void main() {
       findsOneWidget,
     );
     await tester.pumpAndSettle();
+    // The clock is above the lift that follows: back to the top first.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 5000));
+    await tester.pumpAndSettle();
     await tapText(tester, 'SKIP REST');
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
     await tester.pumpAndSettle();
