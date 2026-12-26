@@ -161,6 +161,9 @@ void main() {
         ),
       );
       expect(find.text('NEXT · SET 3 OF 3'), findsOneWidget);
+      expect(find.bySemanticsLabel('More reps'), findsNothing);
+      await tester.tap(find.byKey(const Key('rest.change_set')));
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.bySemanticsLabel('More kilograms'),
         100,
@@ -187,9 +190,9 @@ void main() {
           ),
         ),
       );
-      expect(find.bySemanticsLabel('More reps'), findsNothing);
+      expect(find.byKey(const Key('rest.change_set')), findsNothing);
       await tester.pumpWidget(app(LiveScreen(view: liveView(restLeftS: 60))));
-      expect(find.bySemanticsLabel('More reps'), findsNothing);
+      expect(find.byKey(const Key('rest.change_set')), findsNothing);
     });
 
     testWidgets('fits 320x580 at 1.3x text with no overflow', (tester) async {
@@ -212,6 +215,16 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      final edit = find.byKey(const Key('rest.change_set'));
+      await tester.scrollUntilVisible(
+        edit,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(edit);
+      await tester.pumpAndSettle();
+      await tester.tap(edit);
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.bySemanticsLabel('More kilograms'),
         100,
@@ -666,7 +679,7 @@ void main() {
     );
   });
 
-  testWidgets('undo is on the rest screen too', (tester) async {
+  testWidgets('undo is in the rest screen menu', (tester) async {
     phone(tester);
     var undone = 0;
     await tester.pumpWidget(
@@ -680,7 +693,11 @@ void main() {
         ),
       ),
     );
+    await tester.tap(find.byKey(const Key('live.menu')));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo last set: Cable fly 12 × 15 kg'), findsOneWidget);
     await tester.tap(find.byKey(const Key('live.undo')));
+    await tester.pumpAndSettle();
     expect(undone, 1);
   });
 

@@ -110,6 +110,7 @@ void main() {
     onFinish: () {},
     onDiscard: () {},
     onUndo: () {},
+    onEasier: (_) {},
     onSwap: () {},
     onAddSet: () {},
     onSkipSet: () {},
@@ -240,9 +241,69 @@ void main() {
   // next?" is the card under it.
   variants(
     'ledger_live_rest',
-    () => live(liveView(restLeftS: 75, undoLabel: undo, doneSets: 3)),
+    () => live(
+      liveView(
+        restLeftS: 75,
+        undoLabel: undo,
+        doneSets: 2,
+        leftSets: 13,
+        setRows: benchRows(),
+      ),
+    ),
     height: 1000,
     height13: 1300,
+  );
+  // Two reps short: the lighter weight offered, then taken.
+  variants(
+    'ledger_live_rest_easier',
+    () => live(easierView()),
+    height: 1000,
+    height13: 1300,
+  );
+  variants(
+    'ledger_live_rest_easier_used',
+    () => live(easierView(using: true), planner: fakePlanner()),
+    height: 1000,
+    height13: 1300,
+  );
+  // Bodyweight, a long name, a 320 dp phone.
+  testWidgets(
+    'ledger_live_rest_bodyweight 320x640',
+    (t) => shot(
+      t,
+      'ledger_live_rest_bodyweight_320x640',
+      () => live(
+        liveView(
+          restLeftS: 75,
+          name: 'Single-leg hip thrust with the shoulders on a bench',
+          unit: LoadUnit.bodyweight,
+          loadG: null,
+          targetLoadG: null,
+          reps: 12,
+          doneSets: 2,
+          leftSets: 13,
+          undoLabel: undo,
+          setRows: const [
+            LiveSetRow(ordinal: 1, tile: SetTile.done, reps: 12, loadG: null),
+            LiveSetRow(
+              ordinal: 2,
+              tile: SetTile.done,
+              reps: 11,
+              loadG: null,
+              short: 1,
+            ),
+            LiveSetRow(
+              ordinal: 3,
+              tile: SetTile.current,
+              reps: 12,
+              loadG: null,
+            ),
+          ],
+        ),
+      ),
+      width: 320,
+      height: 640,
+    ),
   );
   variants(
     'ledger_live_rest_next',
@@ -259,7 +320,8 @@ void main() {
         restLeftS: 75,
         doneSets: 6,
         leftSets: 9,
-        justDone: 'Dumbbell bench press · set 3 of 3',
+        justDone: 'Dumbbell bench press · set 2 of 3',
+        setRows: benchRows(),
       ),
       planner: fakePlanner(nextExerciseId: 'incline-db'),
     ),
@@ -276,7 +338,8 @@ void main() {
         restLeftS: 75,
         doneSets: 6,
         leftSets: 9,
-        justDone: 'Dumbbell bench press · set 3 of 3',
+        justDone: 'Dumbbell bench press · set 2 of 3',
+        setRows: benchRows(),
       ),
       planner: fakePlanner(nextExerciseId: 'incline-db'),
     ),
@@ -294,7 +357,8 @@ void main() {
           restLeftS: 75,
           doneSets: 6,
           leftSets: 9,
-          justDone: 'Dumbbell bench press · set 3 of 3',
+          justDone: 'Dumbbell bench press · set 2 of 3',
+          setRows: benchRows(),
         ),
         planner: fakePlanner(nextExerciseId: 'incline-db'),
       ),
@@ -310,7 +374,8 @@ void main() {
         doneSets: 6,
         leftSets: 9,
         type: null,
-        justDone: 'Dumbbell bench press · set 3 of 3',
+        justDone: 'Dumbbell bench press · set 2 of 3',
+        setRows: benchRows(),
       ),
       planner: fakePlanner(nextExerciseId: 'incline-db'),
     ),

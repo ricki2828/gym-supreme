@@ -3298,6 +3298,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
                     onFinish: _finish,
                     onDiscard: c.active ? _discard : null,
                     onUndo: c.undoLast,
+                    onEasier: (use) => c.easierNext(use, setId: v.setId),
                     onSwap: _swap,
                     onAddSet: c.addSet,
                     onOpenLog: Features.sessionLog && c.active
