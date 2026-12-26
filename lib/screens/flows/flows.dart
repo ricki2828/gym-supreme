@@ -1354,18 +1354,11 @@ ProgressInput progressInputOf(GymDeps d) {
   );
 }
 
-/// F5: the lift page over the stores. Loads off the UI thread; "It is right"
-/// goes through [onConfirm] (the Progress tab saves it) and the page reloads.
+/// F5: the lift page over the stores. Loads off the UI thread.
 class LiftPageFlow extends StatefulWidget {
-  const LiftPageFlow({
-    super.key,
-    required this.deps,
-    required this.liftKey,
-    required this.onConfirm,
-  });
+  const LiftPageFlow({super.key, required this.deps, required this.liftKey});
   final GymDeps deps;
   final String liftKey;
-  final void Function(IgnoredSet set) onConfirm;
   @override
   State<LiftPageFlow> createState() => _LiftPageFlowState();
 }
@@ -1395,6 +1388,26 @@ class _LiftPageFlowState extends State<LiftPageFlow> {
     } on Object {
       if (mounted && gen == _gen) setState(() => _failed = true);
     }
+  }
+
+  /// The next target at the gym the lift belongs to (a machine) or was last
+  /// done at: the engine's own plan. Null when it has nothing to say.
+  LiftTarget? _target(LiftDetailView v) {
+    final d = widget.deps;
+    final at = widget.liftKey.indexOf('@');
+    final ex = at < 0 ? widget.liftKey : widget.liftKey.substring(0, at);
+    final gymId = at < 0 ? v.lastGymId : widget.liftKey.substring(at + 1);
+    final gym = d.engine.gyms().where((g) => g.id == gymId).firstOrNull;
+    if (gym == null) return null;
+    final last = d.engine.lastTime(gymId: gym.id, exerciseId: ex);
+    return liftTargetOf(
+      plan: d.engine.plannedAdd(gymId: gym.id, exerciseId: ex),
+      last: last,
+      nowMs: d.nowMs(),
+      tzOffsetMin: d.tzOffsetMin(),
+      flagged: v.flaggedWorkouts.contains(last?.workoutUuid),
+      gymName: gym.name,
+    );
   }
 
   @override
@@ -1429,13 +1442,7 @@ class _LiftPageFlowState extends State<LiftPageFlow> {
         ),
       );
     }
-    return LiftDetailScreen(
-      view: v,
-      onConfirm: (s) {
-        widget.onConfirm(s);
-        _load();
-      },
-    );
+    return LiftDetailScreen(view: v, target: _target(v));
   }
 }
 
@@ -1745,11 +1752,7 @@ class _ProgressTabState extends State<ProgressTab> {
   Future<void> _openLiftPage(LiftCard c) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => LiftPageFlow(
-          deps: widget.deps,
-          liftKey: c.key,
-          onConfirm: _confirm,
-        ),
+        builder: (_) => LiftPageFlow(deps: widget.deps, liftKey: c.key),
       ),
     );
     if (mounted) _reload();
@@ -1882,6 +1885,17 @@ class _ProgressTabState extends State<ProgressTab> {
           : showLiftSheet(
               context,
               card: c,
+              onConfirm: (s) {
+                Navigator.of(context).pop();
+                _confirm(s);
+              },
+            ),
+      // The lift page has no left-out list: all of them are reviewed here.
+      onReviewLeftOut: !Features.liftPage
+          ? null
+          : () => showLeftOutSheet(
+              context,
+              cards: v.cards,
               onConfirm: (s) {
                 Navigator.of(context).pop();
                 _confirm(s);

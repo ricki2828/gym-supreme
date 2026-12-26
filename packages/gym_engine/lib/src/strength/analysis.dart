@@ -721,12 +721,25 @@ class StrengthAnalysis {
       final loads = [for (final v in unchecked) v.set.loadG!]..sort();
       ceiling = loads[loads.length ~/ 2] * 2;
     }
-    final rm = <int, int>{};
+    final rb = <int, RepBest>{};
     void ladder(SetVerdict v) {
       final r = v.set.reps, l = v.set.loadG;
       if (r == null || l == null || l <= 0) return;
       for (final n in repMaxLadder) {
-        if (r >= n && l > (rm[n] ?? 0)) rm[n] = l;
+        if (r < n) continue;
+        final b = rb[n];
+        final better =
+            b == null ||
+            l > b.loadG ||
+            (l == b.loadG &&
+                (r > b.reps || (r == b.reps && v.startedAtMs < b.startedAtMs)));
+        if (!better) continue;
+        rb[n] = RepBest(
+          loadG: l,
+          reps: r,
+          startedAtMs: v.startedAtMs,
+          workoutUuid: v.workoutUuid,
+        );
       }
     }
 
@@ -764,6 +777,8 @@ class StrengthAnalysis {
                   loadG: v.set.loadG,
                   counted:
                       v.reason == null || v.reason == RejectReason.repsOver12,
+                  warmUp: v.reason == RejectReason.warmUp,
+                  flagged: v.reason == RejectReason.typoUnconfirmed,
                 ),
             ],
           ),
@@ -794,7 +809,10 @@ class StrengthAnalysis {
       bestSolid: es?.bestSolid,
       points: allDays,
       changePct: change,
-      repMaxesG: rm,
+      repMaxesG: {for (final e in rb.entries) e.key: e.value.loadG},
+      repBests: rb,
+      changeFrom: change == null ? null : inWin.first,
+      changeTo: change == null ? null : inWin.last,
       weekVolumeGReps: vol(0),
       avg4WeekVolumeGReps: avg4,
       sessions: sessions,

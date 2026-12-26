@@ -22,6 +22,7 @@ class ProgressScreen extends StatelessWidget {
     super.key,
     required this.view,
     required this.onOpenProfile,
+    this.onReviewLeftOut,
     required this.onOpenLift,
     required this.onConfirm,
     this.onEditFlag,
@@ -46,6 +47,10 @@ class ProgressScreen extends StatelessWidget {
 
   final ProgressView view;
   final VoidCallback onOpenProfile;
+
+  /// Opens the list of sets left out of the figures; null = no row for it
+  /// (each lift's own sheet has them).
+  final VoidCallback? onReviewLeftOut;
   final void Function(LiftCard card) onOpenLift;
 
   /// Typo-flagged set: he says the number is right.
@@ -183,6 +188,17 @@ class ProgressScreen extends StatelessWidget {
                   ),
                 if (showDashboard && view.consistency != null)
                   ConsistencySection(data: view.consistency!),
+                if (onReviewLeftOut != null &&
+                    leftOutForReview(view.cards).isNotEmpty) ...[
+                  const SizedBox(height: LedgerSpace.cardGap),
+                  _LeftOutRow(
+                    count: [
+                      for (final (_, sets) in leftOutForReview(view.cards))
+                        sets.length,
+                    ].fold(0, (a, b) => a + b),
+                    onTap: onReviewLeftOut!,
+                  ),
+                ],
                 const SizedBox(height: LedgerSpace.cardGap),
                 LedgerButton(
                   key: const Key('progress.how'),
@@ -628,55 +644,154 @@ class LiftSheet extends StatelessWidget {
             if (card.ignored.isEmpty)
               const LedgerQuiet('Every set counted.')
             else
-              LedgerCard(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    for (var i = 0; i < shown.length; i++) ...[
-                      if (i > 0) const LedgerDivider(),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: LedgerSpace.cardPad,
-                          vertical: 10,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '${shown[i].what} · ${shown[i].when}',
-                                    style: LedgerType.bodyText().copyWith(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  Text(
-                                    shown[i].reason,
-                                    style: LedgerType.caption(Ledger.text2),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (shown[i].canConfirm) ...[
-                              const SizedBox(width: 8),
-                              LedgerButton(
-                                key: Key(
-                                  'progress.sheet.confirm.${shown[i].setId}',
-                                ),
-                                label: 'It is right',
-                                onTap: () => onConfirm(shown[i]),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
+              _LeftOutList(sets: shown, onConfirm: onConfirm),
             if (card.ignored.length > cap)
               LedgerQuiet('and ${card.ignored.length - cap} older sets'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The sets of one list that did not count: what, when, why, and "It is
+/// right" on a likely typo.
+class _LeftOutList extends StatelessWidget {
+  const _LeftOutList({required this.sets, required this.onConfirm});
+  final List<IgnoredSet> sets;
+  final void Function(IgnoredSet set) onConfirm;
+
+  @override
+  Widget build(BuildContext context) => LedgerCard(
+    padding: EdgeInsets.zero,
+    child: Column(
+      children: [
+        for (var i = 0; i < sets.length; i++) ...[
+          if (i > 0) const LedgerDivider(),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: LedgerSpace.cardPad,
+              vertical: 10,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${sets[i].what} · ${sets[i].when}',
+                        style: LedgerType.bodyText().copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        sets[i].reason,
+                        style: LedgerType.caption(Ledger.text2),
+                      ),
+                    ],
+                  ),
+                ),
+                if (sets[i].canConfirm) ...[
+                  const SizedBox(width: 8),
+                  LedgerButton(
+                    key: Key('progress.sheet.confirm.${sets[i].setId}'),
+                    label: 'It is right',
+                    onTap: () => onConfirm(sets[i]),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+/// Every left-out set that is not a warm-up, by lift. Warm-ups are normal and
+/// have their own list on the lift's page.
+List<(LiftCard, List<IgnoredSet>)> leftOutForReview(List<LiftCard> cards) => [
+  for (final c in cards)
+    if (c.ignored.any((s) => !s.warmUp))
+      (
+        c,
+        [
+          for (final s in c.ignored)
+            if (!s.warmUp) s,
+        ],
+      ),
+];
+
+/// The way to [showLeftOutSheet] on Progress.
+class _LeftOutRow extends StatelessWidget {
+  const _LeftOutRow({required this.count, required this.onTap});
+  final int count;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: LedgerCard(
+      key: const Key('progress.leftout'),
+      margin: EdgeInsets.zero,
+      onTap: onTap,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              '$count ${count == 1 ? 'set' : 'sets'} left out of the stats · '
+              'review',
+              style: LedgerType.bodyL(),
+            ),
+          ),
+          const LaneIcon(LaneIcons.chevronRight, color: Ledger.text2),
+        ],
+      ),
+    ),
+  );
+}
+
+/// All sets left out of the figures, lift by lift.
+Future<void> showLeftOutSheet(
+  BuildContext context, {
+  required List<LiftCard> cards,
+  required void Function(IgnoredSet set) onConfirm,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  backgroundColor: Ledger.bg,
+  showDragHandle: true,
+  builder: (_) => LeftOutSheet(cards: cards, onConfirm: onConfirm),
+);
+
+class LeftOutSheet extends StatelessWidget {
+  const LeftOutSheet({super.key, required this.cards, required this.onConfirm});
+  final List<LiftCard> cards;
+  final void Function(IgnoredSet set) onConfirm;
+
+  @override
+  Widget build(BuildContext context) {
+    final side = ledgerSide(context);
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+        ),
+        child: ListView(
+          key: const Key('progress.leftout.sheet'),
+          padding: EdgeInsets.fromLTRB(side, 0, side, 20),
+          shrinkWrap: true,
+          children: [
+            Text('LEFT OUT', style: LedgerType.title()),
+            Text(
+              'Sets in the last 90 days that do not count, and why. Warm-ups '
+              'are on each lift\'s page.',
+              style: LedgerType.bodyText(Ledger.text2),
+            ),
+            for (final (card, sets) in leftOutForReview(cards)) ...[
+              LedgerSection(card.name.toUpperCase(), sub: card.gymName),
+              _LeftOutList(sets: sets, onConfirm: onConfirm),
+            ],
           ],
         ),
       ),

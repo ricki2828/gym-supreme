@@ -15,6 +15,8 @@ class LiftSessionSet {
     required this.reps,
     required this.loadG,
     required this.counted,
+    this.warmUp = false,
+    this.flagged = false,
   });
   final String setId;
   final int? reps;
@@ -23,7 +25,37 @@ class LiftSessionSet {
   /// Used in the stats; false for warm-ups, first-session guesses, parked
   /// typo flags and the like.
   final bool counted;
+
+  /// An opening set far below the day's heaviest: in no best.
+  final bool warmUp;
+
+  /// Parked by the typo guard until he says it is right.
+  final bool flagged;
 }
+
+/// The set behind one rung of the rep ladder.
+class RepBest {
+  const RepBest({
+    required this.loadG,
+    required this.reps,
+    required this.startedAtMs,
+    required this.workoutUuid,
+  });
+  final int loadG;
+  final int reps;
+  final int startedAtMs;
+  final String workoutUuid;
+}
+
+/// The rungs he really lifted at: those whose best set has fewer reps than
+/// the next rung. A 5-rep best is also the heaviest "for at least 1 rep", but
+/// a single was never tried, so rung 1 is left out.
+Map<int, RepBest> testedRepBests(Map<int, RepBest> bests) => {
+  for (var i = 0; i < repMaxLadder.length; i++)
+    if (bests[repMaxLadder[i]] case final b?
+        when i == repMaxLadder.length - 1 || b.reps < repMaxLadder[i + 1])
+      repMaxLadder[i]: b,
+};
 
 /// One workout's sets of the lift.
 class LiftSession {
@@ -56,6 +88,9 @@ class LiftDetail {
     required this.points,
     required this.changePct,
     required this.repMaxesG,
+    this.repBests = const {},
+    this.changeFrom,
+    this.changeTo,
     required this.weekVolumeGReps,
     required this.avg4WeekVolumeGReps,
     required this.sessions,
@@ -84,6 +119,14 @@ class LiftDetail {
   /// entry; missing = never. Counted sets, plus sets over 12 reps and
   /// first-session sets that pass a plausibility band against typos.
   final Map<int, int> repMaxesG;
+
+  /// The set behind each entry of [repMaxesG]: at the same load the one with
+  /// more reps, then the first time he did it.
+  final Map<int, RepBest> repBests;
+
+  /// The two points [changePct] compares; null with it.
+  final StrengthPoint? changeFrom;
+  final StrengthPoint? changeTo;
 
   /// This week's volume of the lift (gram-reps) and the average of the four
   /// weeks before it.

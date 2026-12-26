@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' show max, min;
 
 import 'package:flutter/foundation.dart' show compute;
 import 'package:gym_engine/gym_engine.dart' as eng;
@@ -319,8 +320,12 @@ class IgnoredSet {
     this.reps,
     this.workoutUuid,
     this.dismissed = false,
+    this.warmUp = false,
   });
   final String setId;
+
+  /// Left out as a warm-up: listed on the lift's page, not for review.
+  final bool warmUp;
 
   /// He chose Ignore for it as it is now: no banner row, no "waiting for
   /// your OK" note. Still confirmable from the lift sheet.
@@ -760,6 +765,7 @@ ProgressView buildProgress({
       reps: s.reps,
       workoutUuid: v.workoutUuid,
       dismissed: ignoredIds.contains(s.setId),
+      warmUp: v.reason == eng.RejectReason.warmUp,
     );
   }
 
@@ -1200,7 +1206,7 @@ class LiftPoint {
   final double loadKg;
 }
 
-/// One row of "Every session".
+/// One row of "Every session" (or of the warm-ups).
 class LiftSessionRow {
   const LiftSessionRow({
     required this.date,
@@ -1220,21 +1226,43 @@ class LiftSessionRow {
   final String semantic;
 }
 
+/// One working best: a set he really did, and when.
+class WorkingBest {
+  const WorkingBest({
+    required this.reps,
+    required this.loadG,
+    required this.date,
+  });
+  final int reps;
+  final int loadG;
+  final String date;
+}
+
 class LiftDetailView {
   const LiftDetailView({
     required this.card,
     required this.unit,
     required this.nowMs,
     required this.points,
-    required this.repMaxes,
+    required this.bests,
     required this.sessions,
     this.bestKg,
     this.rough = false,
     this.bestSet,
     this.bestSetDate,
+    this.solidSet,
+    this.solidSetDate,
     this.changePct,
+    this.changeFromKg,
+    this.changeToKg,
     this.weekVolumeKg = 0,
     this.avg4WeekKg = 0,
+    this.warmUps = const [],
+    this.warmUpSets = 0,
+    this.lastWorking,
+    this.heavierMissing = const [],
+    this.flaggedWorkouts = const {},
+    this.lastGymId,
   });
 
   /// Name, gym, bodyweight ratio and the left-out sets (as on the list).
@@ -1246,23 +1274,154 @@ class LiftDetailView {
   final double? bestKg;
   final bool rough;
 
-  /// "10 × 24 kg each hand" and its date.
+  /// The set behind [bestKg] ("10 × 24 kg each hand") and its date.
   final String? bestSet;
   final String? bestSetDate;
 
+  /// With a [rough] best: the best set of 10 reps or fewer, if there is one.
+  final String? solidSet;
+  final String? solidSetDate;
+
   /// 0.062 = +6.2% over the 90-day window; null with under two sessions.
   final double? changePct;
+
+  /// The two e1RMs [changePct] compares.
+  final double? changeFromKg;
+  final double? changeToKg;
   final double weekVolumeKg;
   final double avg4WeekKg;
 
   /// All time, oldest first.
   final List<LiftPoint> points;
 
-  /// (reps, best kg or null) for 1, 3, 5, 8, 10, 12, 15.
-  final List<(int, double?)> repMaxes;
+  /// Best working sets, fewest reps first (`testedRepBests`).
+  final List<WorkingBest> bests;
+
+  /// The rep counts below the first of [bests]: nothing heavier was lifted.
+  final List<int> heavierMissing;
 
   /// Newest first.
   final List<LiftSessionRow> sessions;
+
+  /// The sessions that opened with warm-ups, newest first, and how many sets.
+  final List<LiftSessionRow> warmUps;
+  final int warmUpSets;
+
+  /// The newest session's working sets (no warm-ups, nothing flagged).
+  final LiftSessionRow? lastWorking;
+
+  /// Workouts holding a set the typo guard parked: no target is built on them.
+  final Set<String> flaggedWorkouts;
+
+  /// The gym of the newest session with this lift.
+  final String? lastGymId;
+}
+
+/// The lift page's next target, in words.
+class LiftTarget {
+  const LiftTarget({
+    this.sets,
+    this.load,
+    this.step,
+    required this.reason,
+    this.gymName,
+  });
+
+  /// "3 × 11", or "3 × 9-11"; null when there is no target, only a reason.
+  final String? sets;
+
+  /// "60 kg"; null for bodyweight.
+  final String? load;
+
+  /// "= Hold weight", "+ Add weight".
+  final String? step;
+  final String reason;
+  final String? gymName;
+}
+
+/// The engine's plan for the lift's next session, against the last one there.
+/// Null = nothing to say. [flagged] = the last session holds a set the typo
+/// guard parked, so its weights are not a base for a target.
+LiftTarget? liftTargetOf({
+  required eng.PlannedAdd? plan,
+  required eng.LastTime? last,
+  required int nowMs,
+  required int tzOffsetMin,
+  bool flagged = false,
+  String? gymName,
+}) {
+  if (plan == null || last == null) return null;
+  final t = eng.nextTargetOf(plan.item, last);
+  if (t == null) return null;
+  final day = dateLabel(
+    todayIso(t.lastAtMs, tzOffsetMin),
+    today: todayIso(nowMs, tzOffsetMin),
+  );
+  if (flagged) {
+    return LiftTarget(
+      gymName: gymName,
+      reason:
+          'A set from $day is left out as a likely typo. Check it on Progress, '
+          'then the next target shows here.',
+    );
+  }
+  String kg(int g) => eng.formatSet(loadG: g, unit: eng.SetUnit.kg);
+  final lo = t.reps.reduce(min), hi = t.reps.reduce(max);
+  final did =
+      '${t.lastReps.join(', ')} ${t.lastReps.length == 1 && t.lastReps.first == 1 ? 'rep' : 'reps'}';
+  final load = t.loadG, was = t.lastLoadG;
+  final (step, reason) = switch (t.step) {
+    eng.NextStep.addWeight => (
+      '+ Add weight',
+      'Every set at ${kg(was!)} reached ${t.repHi} reps on $day.',
+    ),
+    eng.NextStep.holdWeight when load == null => (
+      '+ Add a rep',
+      '$did on $day. Add reps until every set reaches ${t.repHi}.',
+    ),
+    eng.NextStep.holdWeight => (
+      '= Hold weight',
+      '$did at ${kg(load!)} on $day. Hold ${kg(load)} until every set '
+          'reaches ${t.repHi}.',
+    ),
+    eng.NextStep.nearestWeight => (
+      'Nearest weight',
+      'You lifted ${kg(was!)} on $day. This gym does not have it, so use '
+          '${kg(load!)}.',
+    ),
+    eng.NextStep.moreReps when load == null => (
+      '+ Add a rep',
+      'Every set reached ${t.repHi} reps on $day.',
+    ),
+    eng.NextStep.moreReps => (
+      '+ Add a rep',
+      'Every set at ${kg(load!)} reached ${t.repHi} reps on $day, and no '
+          'heavier weight is set up at this gym.',
+    ),
+  };
+  return LiftTarget(
+    sets: '${t.reps.length} × ${lo == hi ? '$hi' : '$lo-$hi'}',
+    load: load == null
+        ? null
+        : eng.formatSet(loadG: load, unit: eng.setUnitOfKind(plan.loadKind)),
+    step: step,
+    reason: reason,
+    gymName: gymName,
+  );
+}
+
+/// Round grid lines around [lo]..[hi] kg: 3 to 5 of them, the first at or
+/// under [lo], the last at or over [hi].
+List<double> trendScale(double lo, double hi) {
+  for (final step in const [1.0, 2.0, 5.0, 10.0, 20.0, 25.0, 50.0, 100.0]) {
+    final from = (lo / step).floor(), to = (hi / step).ceil();
+    if (to - from > 4) continue;
+    // Too few lines (one flat value): open it out by a step each side.
+    final a = to - from >= 2 ? from : max(0, from - 1);
+    final b = to - a >= 2 ? to : a + 2;
+    return [for (var i = a; i <= b; i++) i * step];
+  }
+  return [lo, (lo + hi) / 2, hi];
 }
 
 class LiftDetailInput {
@@ -1321,7 +1480,29 @@ LiftDetailView? buildLiftDetailFrom(LiftDetailInput inp) {
   };
   String dayOf(int ms, String uuid) =>
       dateLabel(todayIso(ms, offsetOf[uuid] ?? i.tzOffsetMin), today: today);
-  final best = d.bestSolid ?? d.best;
+  final best = d.best;
+  final solid = (best?.e1rm.rough ?? false) ? d.bestSolid : null;
+  final tested = eng.testedRepBests(d.repBests);
+  LiftSessionRow? rowOf(
+    eng.LiftSession s,
+    bool Function(eng.LiftSessionSet) keep,
+  ) {
+    final parts = [
+      for (final x in s.sets)
+        if (keep(x)) fmt(x.reps, x.loadG),
+    ];
+    if (parts.isEmpty) return null;
+    final date = weekdayDate(s.startedAtMs, s.tzOffsetMin, today: today);
+    final gymName = i.gymNames[s.gymId] ?? 'Deleted gym';
+    return LiftSessionRow(
+      date: date,
+      gymName: gymName,
+      line: parts.join(' · '),
+      leftOut: s.leftOut,
+      semantic: '$date, $gymName: ${parts.join(', ').replaceAll('×', 'times')}',
+    );
+  }
+
   return LiftDetailView(
     card: card,
     unit: unit,
@@ -1332,7 +1513,13 @@ LiftDetailView? buildLiftDetailFrom(LiftDetailInput inp) {
     bestSetDate: best == null
         ? null
         : dayOf(best.startedAtMs, best.workoutUuid),
+    solidSet: solid == null ? null : fmt(solid.reps, solid.loadG),
+    solidSetDate: solid == null
+        ? null
+        : dayOf(solid.startedAtMs, solid.workoutUuid),
     changePct: d.changePct,
+    changeFromKg: d.changeFrom?.e1rm.kg,
+    changeToKg: d.changeTo?.e1rm.kg,
     weekVolumeKg: d.weekVolumeGReps / 1000,
     avg4WeekKg: d.avg4WeekVolumeGReps / 1000,
     points: [
@@ -1346,26 +1533,31 @@ LiftDetailView? buildLiftDetailFrom(LiftDetailInput inp) {
           set: fmt(p.reps, p.loadG),
         ),
     ],
-    repMaxes: [
+    bests: [
+      for (final b in tested.values)
+        WorkingBest(
+          reps: b.reps,
+          loadG: b.loadG,
+          date: dayOf(b.startedAtMs, b.workoutUuid),
+        ),
+    ],
+    heavierMissing: [
       for (final n in eng.repMaxLadder)
-        (n, d.repMaxesG[n] == null ? null : d.repMaxesG[n]! / 1000),
+        if (tested.isNotEmpty && n < tested.keys.first) n,
     ],
-    sessions: [
+    sessions: [for (final s in d.sessions) ?rowOf(s, (_) => true)],
+    warmUps: [for (final s in d.sessions) ?rowOf(s, (x) => x.warmUp)],
+    warmUpSets: [
+      for (final s in d.sessions) s.sets.where((x) => x.warmUp).length,
+    ].fold(0, (a, b) => a + b),
+    lastWorking: d.sessions.isEmpty
+        ? null
+        : rowOf(d.sessions.first, (x) => !x.warmUp && !x.flagged),
+    flaggedWorkouts: {
       for (final s in d.sessions)
-        () {
-          final parts = [for (final x in s.sets) fmt(x.reps, x.loadG)];
-          final date = weekdayDate(s.startedAtMs, s.tzOffsetMin, today: today);
-          final gymName = i.gymNames[s.gymId] ?? 'Deleted gym';
-          return LiftSessionRow(
-            date: date,
-            gymName: gymName,
-            line: parts.join(' · '),
-            leftOut: s.leftOut,
-            semantic:
-                '$date, $gymName: ${parts.join(', ').replaceAll('×', 'times')}',
-          );
-        }(),
-    ],
+        if (s.sets.any((x) => x.flagged)) s.workoutUuid,
+    },
+    lastGymId: d.sessions.firstOrNull?.gymId,
   );
 }
 

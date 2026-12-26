@@ -53,6 +53,47 @@ void main() {
     expect(d.repMaxesG.containsKey(10), isTrue);
   });
 
+  test('only the rungs he really lifted at, each with its date', () {
+    final tested = testedRepBests(d.repBests);
+    // 80 x 3 is also the best single, but no single was tried; 60 x 8 also
+    // covers no other rung; 40 x 15 also covers 10 and 12.
+    expect(tested.keys, [3, 5, 8, 15]);
+    expect(tested[3]!.workoutUuid, 'w4');
+    expect(tested[5]!.workoutUuid, 'w2');
+    expect(tested[8]!.startedAtMs, t.monday - 28 * day);
+    expect(tested[15]!.loadG, 40000);
+    expect({
+      for (final e in d.repBests.entries) e.key: e.value.loadG,
+    }, d.repMaxesG);
+  });
+
+  test('a best repeated later keeps its first date', () {
+    final twice = t
+        .analyse([
+          t.w('a', t.monday - 7 * day, [t.s(bench, 1, 70, 5)]),
+          t.w('b', t.monday, [t.s(bench, 1, 70, 5)]),
+        ])
+        .liftDetail(bench, tzOffsetMin: 0)!;
+    expect(twice.repBests[5]!.workoutUuid, 'a');
+  });
+
+  test('a warm-up is marked and is in no best', () {
+    final warm = t
+        .analyse([
+          t.w('a', t.monday, [
+            t.s(bench, 1, 40, 12),
+            t.s(bench, 2, 80, 5),
+            t.s(bench, 3, 80, 5),
+          ]),
+        ])
+        .liftDetail(bench, tzOffsetMin: 0)!;
+    final sets = warm.sessions.single.sets;
+    expect(sets.map((s) => s.warmUp), [true, false, false]);
+    expect(sets.map((s) => s.flagged), everyElement(isFalse));
+    expect(warm.repBests.containsKey(8), isFalse);
+    expect(warm.repBests.containsKey(12), isFalse);
+  });
+
   test('a first session (cold start) fills the ladder', () {
     final cold = t
         .analyse([
@@ -109,6 +150,8 @@ void main() {
     final last = d.points.last.e1rm.grams;
     expect(d.changePct, closeTo((last - first) / first, 1e-9));
     expect(d.changePct, greaterThan(0));
+    expect(d.changeFrom, same(d.points.first));
+    expect(d.changeTo, same(d.points.last));
   });
 
   test('change is null with one point in the window', () {
@@ -118,6 +161,7 @@ void main() {
         ])
         .liftDetail(bench, tzOffsetMin: 0)!;
     expect(one.changePct, isNull);
+    expect(one.changeFrom, isNull);
     expect(one.best, isNotNull);
   });
 

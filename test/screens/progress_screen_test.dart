@@ -286,6 +286,28 @@ void main() {
     expect(confirmed.length, 2);
   });
 
+  testWidgets('left-out list: by lift, without the warm-ups', (tester) async {
+    final v = view([
+      workout('a', 20, [set(bench, 1, 40, 8), set(bench, 2, 70, 5)]),
+      workout('b', 5, [set(bench, 1, 70, 5), set(bench, 2, 200, 5)]),
+      workout('c', 1, [set(squat, 1, 60, 8), set(squat, 2, 120, 5)]),
+    ]);
+    final lists = leftOutForReview(v.cards);
+    expect(lists.single.$1.key, bench, reason: 'squat only has a warm-up');
+    expect(lists.single.$2.map((s) => s.what), ['5 × 200 kg']);
+    final confirmed = <IgnoredSet>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LeftOutSheet(cards: v.cards, onConfirm: confirmed.add),
+        ),
+      ),
+    );
+    expect(find.textContaining('40 kg'), findsNothing);
+    await tester.tap(find.text('It is right'));
+    expect(confirmed.single.what, '5 × 200 kg');
+  });
+
   testWidgets('U27 flagged row offers Edit and Ignore', (tester) async {
     final edited = <IgnoredSet>[];
     final ignored = <IgnoredSet>[];
