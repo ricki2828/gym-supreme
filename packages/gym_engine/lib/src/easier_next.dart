@@ -149,7 +149,8 @@ SessionSnapshot _choose(SessionSnapshot s, EasierNext e, {required bool use}) =>
 /// [missedSetId] (undo, a corrected rep count, a delete): the reason for the
 /// lighter weight may be gone. Looks in the lift that holds the missed set,
 /// which is not the current one after "Do this lift later"; [gymLoadsG] are
-/// the loads for that lift. Keeps the rev, so the caller's own transition is
+/// the loads for that lift. A set he changed himself after taking the lighter
+/// one (a rep more, another weight) is his own choice and stays as it is. Keeps the rev, so the caller's own transition is
 /// the only step.
 SessionSnapshot withoutEasierNext(
   SessionSnapshot s,

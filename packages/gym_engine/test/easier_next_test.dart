@@ -116,6 +116,22 @@ void main() {
     expect(withoutEasierNext(used, dumbbells, missedSetId: 'u:9'), same(used));
   });
 
+  test('undo keeps a lighter set he then changed himself', () {
+    final used = applyEasierNext(said(start(), 8), dumbbells, use: true);
+    final id = used.currentSet!.setId;
+    for (final (own, want) in [
+      (Session.retarget(used, id, reps: 11), (20000, 11)),
+      (Session.retarget(used, id, loadG: 18000), (18000, 10)),
+    ]) {
+      expect(easierNextOf(own, dumbbells), isNull, reason: 'no choice left');
+      final back = Session.undo(
+        withoutEasierNext(own, dumbbells, missedSetId: 'u:0'),
+        'u:0',
+      );
+      expect(target(back, 1), want, reason: 'his own numbers win');
+    }
+  });
+
   group('planned reps that fall from set to set (11, 9, 8)', () {
     SessionSnapshot falling() => startWith(const [
       PlannedSet(loadG: 22000, reps: 11),
@@ -137,7 +153,9 @@ void main() {
     });
 
     test('silent when the lighter weight gives no more than he just got', () {
-      // 9 of 11: two short, but the next set only asks for 9.
+      // 8 of 11 is offered 9 at the lighter weight, a rep more than he got.
+      expect(easierNextOf(said(falling(), 8), dumbbells)!.reps, 9);
+      // 9 of 11: also two short, but the next set only asks for 9.
       expect(easierNextOf(said(falling(), 9), dumbbells), isNull);
     });
   });
