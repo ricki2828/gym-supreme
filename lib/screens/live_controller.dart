@@ -870,7 +870,13 @@ class LiveController extends ChangeNotifier {
   /// landed first can never swap the wrong lift. [PlanResult.added] when it
   /// swapped; [PlanResult.unchanged] when the lift has since been started,
   /// the new one is already waiting, or the swap is not possible.
-  Future<PlanResult> swapIn(String replaceId, String newId) async {
+  ///
+  /// [item] is the plan he was shown for [newId]; without it, the engine's.
+  Future<PlanResult> swapIn(
+    String replaceId,
+    String newId, {
+    eng.PlannedItem? item,
+  }) async {
     var result = PlanResult.unchanged;
     await _transition((s) {
       final i = s.exercises.indexWhere(
@@ -894,7 +900,12 @@ class LiveController extends ChangeNotifier {
         muscles: s.muscles,
       );
       if (add == null) return s;
-      final next = eng.Session.swap(s, i, add.item, loadKind: add.loadKind);
+      final next = eng.Session.swap(
+        s,
+        i,
+        item ?? add.item,
+        loadKind: add.loadKind,
+      );
       if (!identical(next, s)) result = PlanResult.added;
       return next;
     });

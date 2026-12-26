@@ -223,6 +223,7 @@ class LiveView {
     this.undoLabel,
     this.justDone,
     this.canSwap = false,
+    this.canSwapThen = false,
     this.doneSets = 0,
     this.volumeKg = 0,
     this.leftSets = 0,
@@ -334,6 +335,9 @@ class LiveView {
   /// The current exercise has nothing logged yet, so it can be swapped.
   final bool canSwap;
 
+  /// The lift after this one has no logged set yet, so it can be swapped too.
+  final bool canSwapThen;
+
   /// For the Finish confirm: sets logged, and sets still pending (dropped).
   final int doneSets;
 
@@ -408,6 +412,7 @@ class LiveScreen extends StatelessWidget {
     this.onUndo,
     this.onEasier,
     this.onSwap,
+    this.onSwapThen,
     this.onAddSet,
     this.onOpenLog,
     this.setExtra,
@@ -529,6 +534,9 @@ class LiveScreen extends StatelessWidget {
 
   /// Swap the current exercise (only offered while nothing of it is logged).
   final VoidCallback? onSwap;
+
+  /// Swap the lift that follows this one (its id), from the rest screen.
+  final void Function(String exerciseId)? onSwapThen;
 
   /// One more set on the current exercise.
   final VoidCallback? onAddSet;
@@ -724,6 +732,7 @@ class LiveScreen extends StatelessWidget {
         onSkipRest: onSkipRest,
         onPickNext: onPickNext,
         onEasier: onEasier,
+        onSwapThen: view.canSwapThen ? onSwapThen : null,
         menu: _restMenu(),
         planner: restPlanner,
         onNextStats: restNextStats ? _statsOfCurrent : null,
@@ -2977,6 +2986,7 @@ class _RestScreen extends StatelessWidget {
     this.onSkipRest,
     this.onPickNext,
     this.onEasier,
+    this.onSwapThen,
     this.menu,
     this.finishBar,
     this.nextEdit,
@@ -3009,6 +3019,7 @@ class _RestScreen extends StatelessWidget {
   final VoidCallback? onSkipRest;
   final ValueChanged<String>? onPickNext;
   final ValueChanged<bool>? onEasier;
+  final void Function(String exerciseId)? onSwapThen;
 
   /// Undo last set and Do this lift later; null when neither applies.
   final Widget? menu;
@@ -3322,7 +3333,7 @@ class _RestScreen extends StatelessWidget {
                 onEasier: onEasier,
                 onStats: onNextStats,
               ),
-            _AfterCard(view: view),
+            _AfterCard(view: view, onSwap: onSwapThen),
           ],
         ),
       ),
@@ -3363,7 +3374,7 @@ class _RestScreen extends StatelessWidget {
             onEasier: onEasier,
             onStats: onNextStats,
           ),
-          _AfterCard(view: view),
+          _AfterCard(view: view, onSwap: onSwapThen),
           ?stats,
           planner!,
         ],
@@ -3953,8 +3964,11 @@ class _EasierSwitch extends StatelessWidget {
 /// What follows the lift on screen, and the whole workout's set count.
 /// Between lifts the choice above already names what follows.
 class _AfterCard extends StatelessWidget {
-  const _AfterCard({required this.view});
+  const _AfterCard({required this.view, this.onSwap});
   final LiveView view;
+
+  /// Swap the lift that follows; null hides the button.
+  final void Function(String exerciseId)? onSwap;
 
   @override
   Widget build(BuildContext context) {
@@ -3969,18 +3983,39 @@ class _AfterCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (then != null) ...[
-            Text('AFTER THIS LIFT', style: _cap(12, Ledger.text3)),
-            const SizedBox(height: 2),
-            Text(
-              then.name,
-              key: const Key('rest.then'),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: _body(17, Ledger.text, FontWeight.w800),
-            ),
-            Text(
-              prescription(then),
-              style: _body(14, Ledger.text2, FontWeight.w600),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('AFTER THIS LIFT', style: _cap(12, Ledger.text3)),
+                      const SizedBox(height: 2),
+                      Text(
+                        then.name,
+                        key: const Key('rest.then'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _body(17, Ledger.text, FontWeight.w800),
+                      ),
+                      Text(
+                        prescription(then),
+                        style: _body(14, Ledger.text2, FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+                if (onSwap != null) ...[
+                  const SizedBox(width: 10),
+                  _PillButton(
+                    'Swap',
+                    () => onSwap!(then.exerciseId),
+                    key: const Key('rest.then.swap'),
+                    semantic: 'Swap ${then.name}',
+                    icon: LaneIcons.swap,
+                  ),
+                ],
+              ],
             ),
           ],
           if (last != null) ...[

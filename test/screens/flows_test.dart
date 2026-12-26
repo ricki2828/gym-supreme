@@ -543,8 +543,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('live.swap')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('SWAP '), findsOneWidget);
-    await tester.tap(find.byType(ListTile).first);
+    expect(find.text('SWAP EXERCISE'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('swap.use')));
     await tester.pumpAndSettle();
     expect(port.rev, before + 1, reason: 'one submit for the swap');
     // Pause is in the header, which scrolled up with the list: back to top.

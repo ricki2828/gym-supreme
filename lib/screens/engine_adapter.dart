@@ -229,8 +229,8 @@ LiveView? liveViewOf(
     canLoadUp: steps != null && steps.next(load) != null,
     canLoadDown: steps != null && steps.prev(load) != null,
     restS: ex.restS,
-    upNext: [for (final i in pending.skip(1)) _queueItem(s.exercises[i])],
-    queue: [for (final i in pending) _queueItem(s.exercises[i])],
+    upNext: [for (final i in pending.skip(1)) queueItemOf(s.exercises[i])],
+    queue: [for (final i in pending) queueItemOf(s.exercises[i])],
     canDoLater: pending.length > 1 && set.block == null,
     atExerciseEnd: atBoundary,
     restLeftS: restLeftMs == null || restLeftMs <= 0
@@ -243,6 +243,10 @@ LiveView? liveViewOf(
     undoLabel: undoLabel,
     justDone: justDone,
     canSwap: !ex.anyLogged && set.block == null,
+    canSwapThen:
+        pending.length > 1 &&
+        !s.exercises[pending[1]].anyLogged &&
+        s.exercises[pending[1]].sets.every((x) => x.block == null),
     doneSets: doneSets,
     leftSets: leftSets,
     timerBlock: set.block != null,
@@ -526,7 +530,7 @@ GateView gateViewOf(
 
 /// Exercises that could replace [current] at a gym with [kit]: they train
 /// one of its primary muscles, the kit allows them, and they are not in the
-/// session already. Closest first (same primary set), then by name; at most
+/// session already. Best replacement first (`eng.compareSwaps`); at most
 /// [limit].
 List<eng.Exercise> swapCandidates(
   eng.Catalog catalog,
@@ -547,13 +551,7 @@ List<eng.Exercise> swapCandidates(
           e.primary.any(cur.primary.contains))
         e,
   ];
-  int closeness(eng.Exercise e) =>
-      e.primary.where(cur.primary.contains).length * 10 -
-      e.primary.where((m) => !cur.primary.contains(m)).length;
-  out.sort((a, b) {
-    final c = closeness(b).compareTo(closeness(a));
-    return c != 0 ? c : a.name.compareTo(b.name);
-  });
+  out.sort((a, b) => eng.compareSwaps(cur, a, b));
   return out.take(limit).toList();
 }
 
@@ -563,12 +561,18 @@ List<eng.Exercise> swapCandidates(
 /// anywhere), else none. With [steps] (the gym's loads for the new lift) the
 /// last load snaps down to one the gym has, as progression does: a weight
 /// typed once, or from a since-changed bar or rack, is never prefilled.
+/// With [plan] (the engine's own next session of the lift at this gym, from
+/// what he logged) its weight, reps and range are used; only the set count
+/// and the rest stay those of the lift it replaces. [maxReps] caps the reps
+/// at what he has done with [startLoadG].
 eng.PlannedItem swapItem(
   eng.Exercise e,
   eng.SnapshotExercise replacing, {
   eng.LastTime? last,
   int? startLoadG,
   eng.LoadSteps? steps,
+  eng.PlannedItem? plan,
+  int? maxReps,
 }) {
   final pending = replacing.sets.where((x) => x.state == eng.SetState.pending);
   // From a timed lift, its targets are seconds: use a rep range instead.
@@ -592,6 +596,23 @@ eng.PlannedItem swapItem(
     _ => eng.LoadUnit.kg,
   };
   final n = pending.isEmpty ? replacing.sets.length : pending.length;
+  if (plan != null && plan.sets.isNotEmpty) {
+    return eng.PlannedItem(
+      exerciseId: e.id,
+      name: e.name,
+      unit: plan.unit,
+      sets: [
+        for (var i = 0; i < n; i++)
+          plan.sets[i < plan.sets.length ? i : plan.sets.length - 1],
+      ],
+      repLo: plan.repLo,
+      repHi: plan.repHi,
+      restS: replacing.restS,
+      reason: plan.reason,
+      primary: e.primary,
+      loadFromStartingWeight: plan.loadFromStartingWeight,
+    );
+  }
   return eng.PlannedItem(
     exerciseId: e.id,
     name: e.name,
@@ -600,7 +621,7 @@ eng.PlannedItem swapItem(
       for (var i = 0; i < n; i++)
         eng.PlannedSet(
           loadG: unit == eng.LoadUnit.bodyweight ? null : load,
-          reps: reps,
+          reps: maxReps == null || reps <= maxReps ? reps : maxReps,
         ),
     ],
     repLo: fromTimed ? 8 : (replacing.repLo ?? reps),
@@ -626,7 +647,7 @@ List<int> pendingExercises(eng.SessionSnapshot s) => [
 ];
 
 /// One pending exercise as a reorder row: its pending sets and next target.
-PlanItem _queueItem(eng.SnapshotExercise e) {
+PlanItem queueItemOf(eng.SnapshotExercise e) {
   final next = e.sets.firstWhere(
     (x) => x.state == eng.SetState.pending,
     orElse: () => e.sets.first,
