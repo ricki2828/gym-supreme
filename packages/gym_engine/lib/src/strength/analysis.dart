@@ -3,6 +3,7 @@
 library;
 
 import '../catalog.dart';
+import '../lift_best.dart';
 import '../model.dart';
 import 'e1rm.dart';
 import 'lift_detail.dart';
@@ -740,8 +741,8 @@ class StrengthAnalysis {
     };
 
     // Warm-ups: the stats' own (under 60% of the day's heaviest load) and the
-    // easy sets on the way up. Only plausible sets set that bar. A set that
-    // was a best when he logged it is no warm-up: the workout summary said so.
+    // easy sets on the way up. Only plausible sets set that bar. The set the
+    // workout summary names as a best is no warm-up.
     final bests = _bestWhenLogged(exerciseId);
     final warm = <String>{};
     for (final l in byWorkout.values) {
@@ -779,8 +780,8 @@ class StrengthAnalysis {
       }
     }
 
-    // [all]: the heaviest he lifted for at least n reps. [working]: the same
-    // without the warm-ups.
+    // [all]: the heaviest for at least n reps, without the stats' own
+    // warm-ups. [working]: the same without the easy sets on the way up.
     final all = <int, RepBest>{}, working = <int, RepBest>{};
     for (final v in [
       for (final v in verdicts)
@@ -852,38 +853,27 @@ class StrengthAnalysis {
     );
   }
 
-  /// The sets that beat every earlier workout when he logged them: more reps
-  /// at a load he had used (the workout summary's own rule), or more load for
-  /// as many reps. Like the summary: over every gym, and the first time at a
-  /// rep count and load beats nothing.
+  /// The sets the workout summary names as a best ([liftBestOf]), one load and
+  /// rep count per workout at most. Over every gym, as the summary.
   Set<String> _bestWhenLogged(String exerciseId) {
     final out = <String>{};
-    final repsAt = <int, int>{}; // load -> most reps
-    final loadFor = <int, int>{}; // reps -> heaviest load
+    final before = <SetRecord>[];
     for (final w in _live) {
-      final sets = [
+      final now = [
         for (final s in w.sets)
-          if (s.exerciseId == exerciseId &&
-              s.counts &&
-              s.kind == SetKind.reps &&
-              (s.loadG ?? 0) > 0 &&
-              (s.reps ?? 0) > 0)
-            (id: s.setId, loadG: s.loadG!, reps: s.reps!),
+          if (s.exerciseId == exerciseId && s.counts) s,
       ];
-      for (final s in sets) {
-        final was = repsAt[s.loadG];
-        final heaviest = loadFor.entries
-            .where((e) => e.key >= s.reps)
-            .fold(0, (a, e) => e.value > a ? e.value : a);
-        if ((was != null && s.reps > was) ||
-            (heaviest > 0 && s.loadG > heaviest)) {
-          out.add(s.id);
+      final best = liftBestOf(now, before);
+      if (best != null) {
+        for (final s in now) {
+          if (s.kind == SetKind.reps &&
+              (s.loadG ?? 0) == best.loadG &&
+              s.reps == best.reps) {
+            out.add(s.setId);
+          }
         }
       }
-      for (final s in sets) {
-        if (s.reps > (repsAt[s.loadG] ?? 0)) repsAt[s.loadG] = s.reps;
-        if (s.loadG > (loadFor[s.reps] ?? 0)) loadFor[s.reps] = s.loadG;
-      }
+      before.addAll(now);
     }
     return out;
   }

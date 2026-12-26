@@ -53,8 +53,8 @@ class LiftSessionSet {
   final bool counted;
 
   /// A warm-up: in no working best. Left out of the stats as one, or an easy
-  /// set on the way up ([easyOpeners]). Never a set that was a best when he
-  /// logged it.
+  /// set on the way up ([easyOpeners]). Never the set the workout summary names
+  /// as a best ([liftBestOf]).
   final bool warmUp;
 
   /// Parked by the typo guard until he says it is right.
@@ -146,7 +146,8 @@ class LiftDetail {
   /// Heaviest load (grams) lifted for AT LEAST n reps, per [repMaxLadder]
   /// entry; missing = never. Counted sets, plus sets over 12 reps and
   /// first-session sets that pass a plausibility band against typos. Easy
-  /// sets on the way up are in it: he did lift them.
+  /// sets on the way up are in it, but not those under 60% of the day's
+  /// heaviest load (the stats' warm-ups), unless the summary names one.
   final Map<int, int> repMaxesG;
 
   /// The same from working sets only (no [LiftSessionSet.warmUp]), with the
