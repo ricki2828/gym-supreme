@@ -118,6 +118,7 @@ Widget fakePlanner({
   Future<PlanResult> Function(String id)? onNext,
   Future<PlanResult> Function(String id)? onQueue,
   Future<PlanResult> Function(String replaceId, String newId)? onSwap,
+  String? Function(String replaceId, String newId)? swapWeight,
   String? nextExerciseId,
 }) => RestPlanner(
   revision: revision,
@@ -129,5 +130,6 @@ Widget fakePlanner({
   onNext: onNext ?? (_) async => PlanResult.added,
   onQueue: onQueue ?? (_) async => PlanResult.added,
   onSwap: onSwap ?? (_, _) async => PlanResult.added,
+  swapWeight: swapWeight,
   nextExerciseId: nextExerciseId,
 );

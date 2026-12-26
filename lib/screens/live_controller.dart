@@ -162,6 +162,7 @@ class LiveController extends ChangeNotifier {
   /// Per exercise: his typed starting weight when it seeded this session
   /// (no history anywhere; 0.3 S1), else null. Read once per workout.
   final Map<String, int?> _start = {};
+  final Map<String, bool> _elsewhere = {};
 
   eng.SessionSnapshot? get snapshot => _s;
   bool get active => _s != null && !_s!.finished;
@@ -876,7 +877,13 @@ class LiveController extends ChangeNotifier {
   /// landed first can never swap the wrong lift. [PlanResult.added] when it
   /// swapped; [PlanResult.unchanged] when the lift has since been started,
   /// the new one is already waiting, or the swap is not possible.
-  Future<PlanResult> swapIn(String replaceId, String newId) async {
+  ///
+  /// [item] is the plan he was shown for [newId]; without it, the engine's.
+  Future<PlanResult> swapIn(
+    String replaceId,
+    String newId, {
+    eng.PlannedItem? item,
+  }) async {
     var result = PlanResult.unchanged;
     await _transition((s) {
       final i = s.exercises.indexWhere(
@@ -900,7 +907,12 @@ class LiveController extends ChangeNotifier {
         muscles: s.muscles,
       );
       if (add == null) return s;
-      final next = eng.Session.swap(s, i, add.item, loadKind: add.loadKind);
+      final next = eng.Session.swap(
+        s,
+        i,
+        item ?? add.item,
+        loadKind: add.loadKind,
+      );
       if (!identical(next, s)) result = PlanResult.added;
       return next;
     });
@@ -1203,6 +1215,14 @@ class LiveController extends ChangeNotifier {
       lastTime: (exerciseId) => _last.putIfAbsent(
         exerciseId,
         () => engine.lastTime(gymId: s.gymId, exerciseId: exerciseId),
+      ),
+      doneElsewhere: (exerciseId) => _elsewhere.putIfAbsent(
+        exerciseId,
+        () => engine.gyms().any(
+          (g) =>
+              g.id != s.gymId &&
+              engine.lastTime(gymId: g.id, exerciseId: exerciseId) != null,
+        ),
       ),
       plateLine: plateMath
           ? (exerciseId, loadG) {

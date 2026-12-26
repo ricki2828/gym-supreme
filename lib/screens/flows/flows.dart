@@ -47,6 +47,8 @@ import '../screen_awake.dart';
 import '../settings_profile.dart';
 import '../settings_screen.dart';
 import '../starting_weights_screen.dart';
+import '../swap_model.dart';
+import '../swap_sheet.dart';
 import '../view_models.dart';
 import '../voice_hold.dart';
 import '../weight_list_screen.dart';
@@ -2995,7 +2997,9 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
       candidates: c.candidates,
       onNext: c.slotNext,
       onQueue: c.queueEnd,
-      onSwap: c.swapIn,
+      onSwap: (replaceId, newId) async =>
+          c.swapIn(replaceId, newId, item: _swapOffer(replaceId, newId)?.item),
+      swapWeight: (replaceId, newId) => _swapOffer(replaceId, newId)?.said,
       nextExerciseId: s.current == null
           ? null
           : s.exercises[s.current!.exercise].exerciseId,
@@ -3107,43 +3111,54 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
   /// Swap the current exercise for one that trains the same muscles with
   /// this gym's kit (P1-5).
   Future<void> _swap() async {
+    final cur = c.snapshot?.current;
+    if (cur == null) return;
+    await _swapAt(cur.exercise, current: true);
+  }
+
+  /// Swap the lift that follows this one, from the rest screen.
+  Future<void> _swapThen(String exerciseId) async {
+    final i = c.snapshot?.exercises.indexWhere(
+      (e) => e.exerciseId == exerciseId && !e.anyLogged,
+    );
+    if (i == null || i < 0) return;
+    await _swapAt(i, current: false);
+  }
+
+  TypoGuard _typoGuard() =>
+      TypoGuard(store: c.store, catalog: widget.catalog, nowMs: c.nowMs());
+
+  /// The planner's "Swap in": the same offer as on the swap screen.
+  SwapOffer? _swapOffer(String replaceId, String newId) {
     final s = c.snapshot;
-    final cur = s?.current;
-    if (s == null || cur == null || _leaving) return;
-    final ex = s.exercises[cur.exercise];
-    final kit = c.engine.gym(s.gymId)?.equipmentIds ?? const <String>{};
-    final options = swapCandidates(widget.catalog, s, ex.exerciseId, kit);
-    final muscleNames = {for (final m in widget.catalog.muscles) m.id: m.name};
-    final picked = await showModalBottomSheet<eng.Exercise>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text(
-                'SWAP ${ex.name.toUpperCase()}',
-                style: LitType.display(26),
-              ),
-            ),
-            if (options.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(20),
-                child: Text('Nothing else here trains those muscles.'),
-              ),
-            for (final o in options)
-              ListTile(
-                minTileHeight: 56,
-                title: Text(o.name),
-                subtitle: Text(
-                  [for (final m in o.primary) muscleNames[m] ?? m].join(', '),
-                ),
-                onTap: () => Navigator.of(ctx).pop(o),
-              ),
-          ],
-        ),
+    return s == null
+        ? null
+        : swapOfferOf(
+            engine: c.engine,
+            catalog: widget.catalog,
+            s: s,
+            replaceId: replaceId,
+            newId: newId,
+            guard: _typoGuard(),
+            nowMs: c.nowMs(),
+            tzOffsetMin: c.tzOffsetMin,
+          );
+  }
+
+  Future<void> _swapAt(int index, {required bool current}) async {
+    final s = c.snapshot;
+    if (s == null || _leaving) return;
+    final ex = s.exercises[index];
+    final picked = await showSwapSheet(
+      context,
+      swapViewOf(
+        engine: c.engine,
+        catalog: widget.catalog,
+        s: s,
+        index: index,
+        guard: _typoGuard(),
+        nowMs: c.nowMs(),
+        tzOffsetMin: c.tzOffsetMin,
       ),
     );
     // A workout finished elsewhere while the sheet was up: leave now (its
@@ -3154,30 +3169,28 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
       return;
     }
     if (picked == null || !mounted || _leaving) return;
-    final last = c.engine.lastTime(gymId: s.gymId, exerciseId: picked.id);
-    final result = await c.swapCurrent(
-      swapItem(
-        picked,
-        ex,
-        last: last,
-        // S1: no history anywhere, but a starting weight he typed.
-        startLoadG: c.engine.startingLoad(
-          gymId: s.gymId,
-          exerciseId: picked.id,
-        ),
-        // The prefill must be a load this gym has (as progression snaps).
-        steps: c.engine.loadSteps(gymId: s.gymId, exerciseId: picked.id),
-      ),
-      replacingId: ex.exerciseId,
-    );
-    if (result == SwapResult.moved && mounted) {
-      // A save failure ([SwapResult.failed]) shows the error banner instead;
-      // this is the case where the session moved on under the sheet.
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        const SnackBar(
-          content: Text('Not swapped: that exercise has a set logged now.'),
-        ),
+    const started = 'Not swapped: that exercise has a set logged now.';
+    const changed = 'Not swapped: the workout changed. Try again.';
+    // A save failure shows the error banner; these are the cases it is silent
+    // about, where the session moved on under the sheet.
+    bool quiet() => c.lastError == null || c.lastError is StaleRevException;
+    String? say;
+    if (current) {
+      final r = await c.swapCurrent(picked.item, replacingId: ex.exerciseId);
+      if (r == SwapResult.moved) say = started;
+      if (r == SwapResult.failed && quiet()) say = changed;
+    } else {
+      final r = await c.swapIn(
+        ex.exerciseId,
+        picked.item.exerciseId,
+        item: picked.item,
       );
+      if (r == PlanResult.unchanged) say = started;
+      if (r == PlanResult.failed && quiet()) say = changed;
+    }
+    if (say != null && mounted) {
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(say)));
     }
   }
 
@@ -3322,6 +3335,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
                     onUndo: c.undoLast,
                     onEasier: (use) => c.easierNext(use, setId: v.setId),
                     onSwap: _swap,
+                    onSwapThen: _swapThen,
                     onAddSet: c.addSet,
                     onOpenLog: Features.sessionLog && c.active
                         ? _openLog

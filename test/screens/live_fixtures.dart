@@ -18,9 +18,12 @@ LiveView liveView({
   String name = 'Dumbbell bench press',
   String? undoLabel,
   bool canSwap = false,
+  bool canSwapThen = false,
   int doneSets = 0,
   int leftSets = 0,
   int? startingWeightG,
+  String? lastTime,
+  bool doneElsewhere = false,
   WorkoutType? type = WorkoutType.push,
   bool timerBlock = false,
   String? plateLine,
@@ -46,6 +49,7 @@ LiveView liveView({
   undoLabel: undoLabel,
   justDone: justDone,
   canSwap: canSwap,
+  canSwapThen: canSwapThen,
   type: type,
   exerciseName: name,
   lift: 1,
@@ -67,9 +71,10 @@ LiveView liveView({
   unit: unit,
   targetReps: targetReps,
   targetLoadG: targetLoadG,
-  lastTime: targetLoadG == null
-      ? null
-      : 'Last time 3 sets · 10 × 22 kg each hand',
+  lastTime:
+      lastTime ??
+      (targetLoadG == null ? null : 'Last time 3 sets · 10 × 22 kg each hand'),
+  doneElsewhere: doneElsewhere,
   restS: restS,
   upNext: (queue ?? pushPlan.items).sublist(1),
   queue: queue ?? pushPlan.items,

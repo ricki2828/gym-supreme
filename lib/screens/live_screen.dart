@@ -210,6 +210,7 @@ class LiveView {
     required this.elapsedS,
     this.lastTime,
     this.startingWeightG,
+    this.doneElsewhere = false,
     this.canLoadUp = true,
     this.canLoadDown = true,
     this.restLeftS,
@@ -223,6 +224,7 @@ class LiveView {
     this.undoLabel,
     this.justDone,
     this.canSwap = false,
+    this.canSwapThen = false,
     this.doneSets = 0,
     this.volumeKg = 0,
     this.leftSets = 0,
@@ -260,7 +262,8 @@ class LiveView {
   final int? loadG;
   final LoadUnit unit;
 
-  /// The plan for this set; null load = cold start (first time here).
+  /// The plan for this set; null load = cold start: no weight to suggest,
+  /// mostly because it is the [firstTime].
   final int? targetReps;
   final int? targetLoadG;
 
@@ -272,6 +275,9 @@ class LiveView {
   /// metric, but the screen says where the load came from instead of
   /// "first time".
   final int? startingWeightG;
+
+  /// Logged at another gym and not at this one.
+  final bool doneElsewhere;
   final bool canLoadUp, canLoadDown;
 
   /// Rest after this set, seconds.
@@ -334,6 +340,9 @@ class LiveView {
   /// The current exercise has nothing logged yet, so it can be swapped.
   final bool canSwap;
 
+  /// The lift after this one has no logged set yet, so it can be swapped too.
+  final bool canSwapThen;
+
   /// For the Finish confirm: sets logged, and sets still pending (dropped).
   final int doneSets;
 
@@ -343,6 +352,20 @@ class LiveView {
 
   bool get coldStart =>
       targetLoadG == null && (unit == LoadUnit.kg || unit == LoadUnit.kgEach);
+
+  /// No weight, and never logged anywhere he trains.
+  bool get firstTime => coldStart && lastTime == null && !doneElsewhere;
+
+  /// The line under the lift's name: last time, or why there is no weight.
+  String get lastLine => coldStart && startingWeightG != null
+      ? 'Starting weight you set: ${loadLabel(startingWeightG, unit)}.'
+      : firstTime
+      ? 'First time here. Pick a starting weight.'
+      : coldStart && lastTime != null
+      ? 'Done here before, but there is no weight to go by today. Pick one.'
+      : coldStart
+      ? 'Not done at this gym yet. Pick a starting weight.'
+      : lastTime ?? 'No history for this lift at this gym yet.';
 
   bool get asPlanned => reps == targetReps && loadG == targetLoadG;
 }
@@ -408,6 +431,7 @@ class LiveScreen extends StatelessWidget {
     this.onUndo,
     this.onEasier,
     this.onSwap,
+    this.onSwapThen,
     this.onAddSet,
     this.onOpenLog,
     this.setExtra,
@@ -529,6 +553,9 @@ class LiveScreen extends StatelessWidget {
 
   /// Swap the current exercise (only offered while nothing of it is logged).
   final VoidCallback? onSwap;
+
+  /// Swap the lift that follows this one (its id), from the rest screen.
+  final void Function(String exerciseId)? onSwapThen;
 
   /// One more set on the current exercise.
   final VoidCallback? onAddSet;
@@ -724,6 +751,7 @@ class LiveScreen extends StatelessWidget {
         onSkipRest: onSkipRest,
         onPickNext: onPickNext,
         onEasier: onEasier,
+        onSwapThen: view.canSwapThen ? onSwapThen : null,
         menu: _restMenu(),
         planner: restPlanner,
         onNextStats: restNextStats ? _statsOfCurrent : null,
@@ -769,13 +797,9 @@ class LiveScreen extends StatelessWidget {
     // Hand the set to the timer panel only when one is given: a block opened
     // in a build without it falls back to the normal set controls.
     final blockUi = view.timerBlock && setExtra != null;
-    final lastLine = view.coldStart && view.startingWeightG != null
-        ? 'Starting weight you set: '
-              '${loadLabel(view.startingWeightG, view.unit)}.'
-        : view.coldStart
-        ? 'First time here. Pick a starting weight; '
-              'the app remembers it.'
-        : (view.lastTime ?? 'No history for this lift at this gym yet.');
+    final lastLine = view.firstTime && view.startingWeightG == null
+        ? 'First time here. Pick a starting weight; the app remembers it.'
+        : view.lastLine;
     final slider = blockUi ? null : _loadSlider();
     final beside = _sliderBesideStepper(context);
     return Scaffold(
@@ -1096,12 +1120,7 @@ class LiveScreen extends StatelessWidget {
     final side = ledgerSide(context);
     final blockUi = view.timerBlock && setExtra != null;
     final loaded = view.unit == LoadUnit.kg || view.unit == LoadUnit.kgEach;
-    final lastLine = view.coldStart && view.startingWeightG != null
-        ? 'Starting weight you set: '
-              '${loadLabel(view.startingWeightG, view.unit)}.'
-        : view.coldStart
-        ? 'First time here. Pick a starting weight.'
-        : (view.lastTime ?? 'No history for this lift at this gym yet.');
+    final lastLine = view.lastLine;
     // Short phone and big text together: smaller steppers and DONE keep DONE
     // fully above the NEXT strip.
     final tight =
@@ -1402,7 +1421,9 @@ class LiveScreen extends StatelessWidget {
       // changed the load it is a first time at a new weight.
       return view.startingWeightG != null && view.loadG == view.startingWeightG
           ? '$what, starting weight'
-          : '$what, first time';
+          : view.firstTime
+          ? '$what, first time'
+          : what;
     }
     return view.asPlanned ? '$what, as planned' : '$what, changed';
   }
@@ -2977,6 +2998,7 @@ class _RestScreen extends StatelessWidget {
     this.onSkipRest,
     this.onPickNext,
     this.onEasier,
+    this.onSwapThen,
     this.menu,
     this.finishBar,
     this.nextEdit,
@@ -3009,6 +3031,7 @@ class _RestScreen extends StatelessWidget {
   final VoidCallback? onSkipRest;
   final ValueChanged<String>? onPickNext;
   final ValueChanged<bool>? onEasier;
+  final void Function(String exerciseId)? onSwapThen;
 
   /// Undo last set and Do this lift later; null when neither applies.
   final Widget? menu;
@@ -3322,7 +3345,7 @@ class _RestScreen extends StatelessWidget {
                 onEasier: onEasier,
                 onStats: onNextStats,
               ),
-            _AfterCard(view: view),
+            _AfterCard(view: view, onSwap: onSwapThen),
           ],
         ),
       ),
@@ -3363,7 +3386,7 @@ class _RestScreen extends StatelessWidget {
             onEasier: onEasier,
             onStats: onNextStats,
           ),
-          _AfterCard(view: view),
+          _AfterCard(view: view, onSwap: onSwapThen),
           ?stats,
           planner!,
         ],
@@ -3953,8 +3976,11 @@ class _EasierSwitch extends StatelessWidget {
 /// What follows the lift on screen, and the whole workout's set count.
 /// Between lifts the choice above already names what follows.
 class _AfterCard extends StatelessWidget {
-  const _AfterCard({required this.view});
+  const _AfterCard({required this.view, this.onSwap});
   final LiveView view;
+
+  /// Swap the lift that follows; null hides the button.
+  final void Function(String exerciseId)? onSwap;
 
   @override
   Widget build(BuildContext context) {
@@ -3969,18 +3995,39 @@ class _AfterCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (then != null) ...[
-            Text('AFTER THIS LIFT', style: _cap(12, Ledger.text3)),
-            const SizedBox(height: 2),
-            Text(
-              then.name,
-              key: const Key('rest.then'),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: _body(17, Ledger.text, FontWeight.w800),
-            ),
-            Text(
-              prescription(then),
-              style: _body(14, Ledger.text2, FontWeight.w600),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('AFTER THIS LIFT', style: _cap(12, Ledger.text3)),
+                      const SizedBox(height: 2),
+                      Text(
+                        then.name,
+                        key: const Key('rest.then'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _body(17, Ledger.text, FontWeight.w800),
+                      ),
+                      Text(
+                        prescription(then),
+                        style: _body(14, Ledger.text2, FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+                if (onSwap != null) ...[
+                  const SizedBox(width: 10),
+                  _PillButton(
+                    'Swap',
+                    () => onSwap!(then.exerciseId),
+                    key: const Key('rest.then.swap'),
+                    semantic: 'Swap ${then.name}',
+                    icon: LaneIcons.swap,
+                  ),
+                ],
+              ],
             ),
           ],
           if (last != null) ...[

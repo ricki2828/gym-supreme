@@ -424,15 +424,20 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(swap);
       await tester.pumpAndSettle();
-      final tiles = tester.widgetList<ListTile>(find.byType(ListTile)).toList();
-      expect(tiles, isNotEmpty);
-      for (final t in tiles) {
-        final sub = (t.subtitle! as Text).data!;
-        expect(sub, matches(RegExp(r'^[A-Z]')), reason: sub);
-        expect(sub, isNot(matches(RegExp(r'[a-z]-[a-z]'))), reason: sub);
+      final lines = [
+        for (final t in tester.widgetList<Text>(
+          find.descendant(
+            of: find.byKey(const Key('swap.sheet')),
+            matching: find.textContaining(RegExp('^(Works|Full match) ?')),
+          ),
+        ))
+          t.data!,
+      ];
+      expect(lines.length, greaterThan(1), reason: 'the lift and its matches');
+      for (final l in lines) {
+        expect(l, isNot(matches(RegExp(r'[a-z]-[a-z]'))), reason: l);
       }
-      // Close the sheet (tap the barrier), then leave.
-      await tester.tapAt(const Offset(10, 10));
+      await tester.tap(find.byKey(const Key('swap.cancel')));
       await tester.pumpAndSettle();
       await leave(tester);
     });
