@@ -48,8 +48,8 @@ class RestPlanner extends StatefulWidget {
   /// Swap in: (the in-plan lift to replace, the lift that takes its place).
   final Future<PlanResult> Function(String replaceId, String newId) onSwap;
 
-  /// The weight that swap gives, in words ("14 kg each hand, an estimate");
-  /// null for none to name. Said once the swap is done.
+  /// How the message about that swap ends: the weight it gives (": 14 kg each
+  /// hand, an estimate.") or why there is none. Null = a full stop.
   final String? Function(String replaceId, String newId)? swapWeight;
 
   /// The lift on the Next card above: placed first in IN YOUR PLAN and
@@ -177,8 +177,14 @@ class _RestPlannerState extends State<RestPlanner> {
         SnackBar(
           key: const Key('planner.snack'),
           content: Text(said),
-          // Longer when it also names a weight.
-          duration: Duration(seconds: said.length > 50 ? 4 : 2),
+          // Longer when it also names a weight, or why there is none.
+          duration: Duration(
+            seconds: said.length > 100
+                ? 8
+                : said.length > 50
+                ? 4
+                : 2,
+          ),
         ),
       );
   }
@@ -209,7 +215,7 @@ class _RestPlannerState extends State<RestPlanner> {
     (r) => switch (r) {
       PlanResult.added =>
         '${c.name} swapped in for ${c.replacesName ?? 'that lift'}'
-            '${_weight == null ? '' : ': $_weight'}.',
+            '${_weight ?? '.'}',
       PlanResult.failed => 'Could not save. Nothing changed.',
       // unchanged: the lift has started, the new one is already queued, or
       // the swap cannot be planned now. The controller does not say which.

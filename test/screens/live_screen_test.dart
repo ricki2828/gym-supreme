@@ -103,6 +103,47 @@ void main() {
     expect(done, 1);
   });
 
+  testWidgets('no weight for a lift done before: never "first time"', (
+    tester,
+  ) async {
+    phone(tester);
+    const here =
+        'Done here before, but that session gives no weight. Pick one.';
+    const elsewhere = 'Not done at this gym yet. Pick a starting weight';
+    for (final zones in [false, true]) {
+      for (final (last, says) in [
+        ('Last time 10, 10', here),
+        (null, elsewhere),
+      ]) {
+        for (final (load, sub) in [
+          (null, 'Set a weight first'),
+          (14000, '10 × 14 kg each hand'),
+        ]) {
+          await tester.pumpWidget(
+            app(
+              LiveScreen(
+                zones: zones,
+                view: liveView(
+                  loadG: load,
+                  targetLoadG: null,
+                  lastTime: last,
+                  doneElsewhere: last == null,
+                ),
+                onDone: () {},
+              ),
+            ),
+          );
+          expect(find.textContaining(says), findsOneWidget);
+          expect(find.text(sub), findsOneWidget);
+          expect(
+            find.textContaining(RegExp('first time', caseSensitive: false)),
+            findsNothing,
+          );
+        }
+      }
+    }
+  });
+
   testWidgets('starting weight (S1): a changed load says first time', (
     tester,
   ) async {

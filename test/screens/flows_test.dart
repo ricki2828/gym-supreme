@@ -576,6 +576,98 @@ void main() {
     await tester.tap(find.byKey(const Key('live.pause')));
     await tester.pumpAndSettle();
   });
+  testWidgets('swapped to a lift held back as a typo: not a first time', (
+    tester,
+  ) async {
+    final gym = engine.gymFromPreset('condo');
+    engine.saveGym(gym);
+    // Every loaded chest lift: 14 kg, then the same with 140 kg typed once.
+    final lifts = [
+      for (final e in catalog.exercises)
+        if (const {'dumbbell', 'stack', 'barbell'}.contains(e.load) &&
+            e.primary.contains('chest'))
+          e,
+    ];
+    for (final (id, daysAgo, loads) in [
+      ('real', 9, [14000, 14000]),
+      ('slip', 5, [14000, 140000]),
+    ]) {
+      final start = now - daysAgo * 86400000;
+      store.upsertWorkout(
+        eng.WorkoutRecord(
+          uuid: id,
+          gymId: gym.id,
+          startedAtMs: start,
+          tzOffsetMin: 480,
+          endedAtMs: start + 3600000,
+          sets: [
+            for (final (i, e) in lifts.indexed)
+              for (final (n, g) in loads.indexed)
+                eng.SetRecord(
+                  setId: '$id$i-$n',
+                  exerciseId: e.id,
+                  exerciseName: e.name,
+                  exercisePosition: i,
+                  setOrdinal: n + 1,
+                  loadG: g,
+                  reps: 10,
+                  completion: eng.Completion.adjusted,
+                ),
+          ],
+        ),
+      );
+    }
+    await pumpRoot(tester);
+    await tapText(tester, kPickEntry);
+    await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'START PUSH');
+    await tester.ensureVisible(find.byKey(const Key('live.swap')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('live.swap')));
+    await tester.pumpAndSettle();
+    Future<eng.SessionSnapshot> head() async =>
+        eng.SessionSnapshot.decode((await port.readPendingJournal())!);
+    final offers = swapViewOf(
+      engine: engine,
+      catalog: catalog,
+      s: await head(),
+      index: 0,
+      guard: TypoGuard(store: store, catalog: catalog, nowMs: now),
+      nowMs: now,
+      tzOffsetMin: 480,
+    ).offers;
+    // One of the three on show.
+    final at = offers.indexWhere((o) => o.basis == SwapBasis.held);
+    expect(at, inInclusiveRange(0, 2));
+    final offer = offers[at];
+    final row = find.byKey(Key('swap.offer.$at'));
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('swap.use')));
+    await tester.pumpAndSettle();
+    final got = (await head()).exercises.first;
+    expect(got.exerciseId, offer.item.exerciseId);
+    expect(got.sets.map((x) => x.targetLoadG), everyElement(isNull));
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Done here before, but that session gives no weight. Pick one.',
+        skipOffstage: false,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('First time', skipOffstage: false),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(const Key('live.pause')));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('a swap of the next lift that loses a race says so', (
     tester,
   ) async {
@@ -652,87 +744,111 @@ void main() {
     );
   });
 
-  testWidgets(
-    'rest planner: "Swap in" gives the weight the swap screen would',
-    (tester) async {
-      engine.saveGym(engine.gymFromPreset('condo'));
-      // Every chest dumbbell lift logged at another gym only.
-      final hotel = engine.gymFromPreset('condo', name: 'Hotel gym');
-      engine.saveGym(hotel);
-      final start = now - 6 * 86400000;
-      final lifts = catalog.exercises
-          .where((e) => e.load == 'dumbbell' && e.primary.contains('chest'))
-          .toList();
-      store.upsertWorkout(
-        eng.WorkoutRecord(
-          uuid: 'hotel',
-          gymId: hotel.id,
-          startedAtMs: start,
-          tzOffsetMin: 480,
-          endedAtMs: start + 3600000,
-          sets: [
-            for (final (i, e) in lifts.indexed)
-              eng.SetRecord(
-                setId: 'hotel$i',
-                exerciseId: e.id,
-                exerciseName: e.name,
-                exercisePosition: i,
-                setOrdinal: 1,
-                loadG: 10000,
-                reps: 7,
-                completion: eng.Completion.adjusted,
-              ),
-          ],
-        ),
-      );
-      await pumpRoot(tester);
-      await tapText(tester, kPickEntry);
-      await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
-      await tester.pumpAndSettle();
-      await tapText(tester, 'START PUSH');
-      if (find.text('Set a weight first').evaluate().isNotEmpty) {
-        await tester.tap(find.bySemanticsLabel('More kilograms'));
+  for (final typo in [false, true]) {
+    testWidgets(
+      'rest planner: "Swap in" gives and says '
+      '${typo ? 'why there is no weight' : 'the weight of the swap screen'}',
+      (tester) async {
+        engine.saveGym(engine.gymFromPreset('condo'));
+        // Every chest dumbbell lift logged at another gym only.
+        final hotel = engine.gymFromPreset('condo', name: 'Hotel gym');
+        engine.saveGym(hotel);
+        final lifts = catalog.exercises
+            .where((e) => e.load == 'dumbbell' && e.primary.contains('chest'))
+            .toList();
+        // With [typo] the newest session there has 100 kg typed for 10.
+        for (final (id, daysAgo, loadG) in [
+          ('hotel', 6, 10000),
+          if (typo) ('slip', 4, 100000),
+        ]) {
+          final start = now - daysAgo * 86400000;
+          store.upsertWorkout(
+            eng.WorkoutRecord(
+              uuid: id,
+              gymId: hotel.id,
+              startedAtMs: start,
+              tzOffsetMin: 480,
+              endedAtMs: start + 3600000,
+              sets: [
+                for (final (i, e) in lifts.indexed)
+                  eng.SetRecord(
+                    setId: '$id$i',
+                    exerciseId: e.id,
+                    exerciseName: e.name,
+                    exercisePosition: i,
+                    setOrdinal: 1,
+                    loadG: loadG,
+                    reps: 7,
+                    completion: eng.Completion.adjusted,
+                  ),
+              ],
+            ),
+          );
+        }
+        await pumpRoot(tester);
+        await tapText(tester, kPickEntry);
+        await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
         await tester.pumpAndSettle();
-      }
-      await tapText(tester, 'DONE');
+        await tapText(tester, 'START PUSH');
+        if (find.text('Set a weight first').evaluate().isNotEmpty) {
+          await tester.tap(find.bySemanticsLabel('More kilograms'));
+          await tester.pumpAndSettle();
+        }
+        await tapText(tester, 'DONE');
 
-      final swaps = [
-        for (final e in lifts)
-          if (find
-              .byKey(Key('planner.swap.${e.id}'), skipOffstage: false)
-              .evaluate()
-              .isNotEmpty)
-            e.id,
-      ];
-      expect(swaps, isNotEmpty);
-      final button = find.byKey(
-        Key('planner.swap.${swaps.first}'),
-        skipOffstage: false,
-      );
-      await tester.ensureVisible(button);
-      await tester.pumpAndSettle();
-      await tester.tap(button);
-      await tester.pumpAndSettle();
-      final s = eng.SessionSnapshot.decode((await port.readPendingJournal())!);
-      final got = s.exercises.firstWhere((e) => e.exerciseId == swaps.first);
-      expect(
-        got.sets.map((x) => (x.targetLoadG, x.targetReps)),
-        everyElement((10000, 7)),
-      );
-      await tester.drag(
-        find.byKey(const Key('rest.planner')),
-        const Offset(0, 5000),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('SKIP REST'));
-      await tester.pumpAndSettle();
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('live.pause')));
-      await tester.pumpAndSettle();
-    },
-    skip: !Features.planner, // needs GS_FEATURES with planner (or all)
-  );
+        final swaps = [
+          for (final e in lifts)
+            if (find
+                .byKey(Key('planner.swap.${e.id}'), skipOffstage: false)
+                .evaluate()
+                .isNotEmpty)
+              e.id,
+        ];
+        expect(swaps, isNotEmpty);
+        final button = find.byKey(
+          Key('planner.swap.${swaps.first}'),
+          skipOffstage: false,
+        );
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        final s = eng.SessionSnapshot.decode(
+          (await port.readPendingJournal())!,
+        );
+        final got = s.exercises.firstWhere((e) => e.exerciseId == swaps.first);
+        expect(
+          got.sets.map((x) => (x.targetLoadG, typo ? 0 : x.targetReps)),
+          everyElement(typo ? (null, 0) : (10000, 7)),
+        );
+        final said = tester
+            .widget<Text>(find.textContaining(' swapped in for '))
+            .data!;
+        expect(said, startsWith('${got.name} swapped in for '));
+        expect(
+          said,
+          typo
+              ? matches(
+                  r'\. No weight: a set at Hotel gym on .+ is left out as a '
+                  r'likely typo\. Check it on Progress\.$',
+                )
+              : endsWith(': 10 kg each hand, an estimate.'),
+        );
+        await tester.drag(
+          find.byKey(const Key('rest.planner')),
+          const Offset(0, 5000),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('SKIP REST'));
+        await tester.pumpAndSettle();
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('live.pause')));
+        await tester.pumpAndSettle();
+      },
+      skip: !Features.planner, // needs GS_FEATURES with planner (or all)
+    );
+  }
 
   // F2: the real flow, controller and engine (not the fake planner). Runs in
   // the GS_FEATURES=all pass (the flag is compile-time).

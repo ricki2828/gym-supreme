@@ -101,13 +101,15 @@ class SwapOffer {
       ? null
       : loadLabel(item.sets.first.loadG, unitOf(item.unit));
 
-  /// The weight in a sentence: "14 kg each hand, an estimate", "no weight
-  /// yet"; null for a bodyweight lift.
-  String? get said => load != null
-      ? '$load${estimate ? ', an estimate' : ''}'
+  /// How "X swapped in for Y" ends: ": 14 kg each hand, an estimate.", or why
+  /// there is no weight.
+  String get said => load != null
+      ? ': $load${estimate ? ', an estimate' : ''}.'
       : item.unit == eng.LoadUnit.bodyweight
-      ? null
-      : 'no weight yet';
+      ? '.'
+      : basis == SwapBasis.held
+      ? '. $note'
+      : ': no weight yet.';
 }
 
 String _work(List<int> reps) {

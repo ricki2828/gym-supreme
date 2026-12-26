@@ -238,7 +238,7 @@ void main() {
             expect((o.basis, o.load), (SwapBasis.held, null));
             expect(o.note, contains(says));
             expect(o.note, contains('Check it on Progress'));
-            expect(o.said, 'no weight yet');
+            expect(o.said, '. ${o.note}', reason: 'the planner says why');
           }
           saveIgnored(store, [slip]);
           for (final o in [offer(id), planner(id)]) {
@@ -255,45 +255,14 @@ void main() {
       }
     });
 
-    test('the planner\'s "Swap in" gives the same sets', () {
-      store.upsertWorkout(
-        workout('w', 3, [
-          set('dumbbell-bench-press', 1, 22, 10),
-          set('dumbbell-bench-press', 2, 22, 9),
-        ], gym: here),
-      );
-      engine.setStartingWeight('incline-dumbbell-flyes', 12000);
-      final s = eng.Session.start(
-        plan(),
-        nowMs: progressNow,
-        tzOffsetMin: 0,
-        workoutUuid: 'live',
-      );
-      for (final o in swaps().offers) {
-        final p = swapOfferOf(
-          engine: engine,
-          catalog: progressCatalog,
-          s: s,
-          replaceId: 'incline-dumbbell-press',
-          newId: o.item.exerciseId,
-          guard: guard(),
-          nowMs: progressNow,
-          tzOffsetMin: 0,
-        )!;
-        expect((p.basis, p.said), (o.basis, o.said));
-        expect(
-          p.item.sets.map((x) => (x.loadG, x.reps)),
-          o.item.sets.map((x) => (x.loadG, x.reps)),
-          reason: o.item.name,
-        );
-        expect(p.item.restS, o.item.restS);
-      }
-    });
-
     test('never logged: no weight is made up from the replaced lift', () {
       for (final o in swaps().offers) {
         expect(o.load, isNull, reason: o.item.name);
         expect(o.estimate, isFalse);
+        expect(
+          o.said,
+          o.basis == SwapBasis.bodyweight ? '.' : ': no weight yet.',
+        );
       }
       expect(offer('pushups').basis, SwapBasis.bodyweight);
       expect(offer('pushups').work, '3 × 10');

@@ -101,6 +101,7 @@ LiveView? liveViewOf(
   eng.LoadSteps? steps,
   eng.LastTime? Function(String exerciseId)? lastTime,
   int? Function(String exerciseId)? startingWeight,
+  bool Function(String exerciseId)? doneElsewhere,
   String? Function(String exerciseId, int loadG)? plateLine,
   List<int>? Function(String exerciseId, int loadG)? plates,
 }) {
@@ -210,6 +211,8 @@ LiveView? liveViewOf(
     targetLoadG: set.planLoadG,
     lastTime: lastTimeLine(lastTime?.call(ex.exerciseId), unit),
     startingWeightG: startingWeight?.call(ex.exerciseId),
+    doneElsewhere:
+        set.planLoadG == null && (doneElsewhere?.call(ex.exerciseId) ?? false),
     loadStepsG: steps?.loadsG ?? const [],
     setRows: [
       for (var i = 0; i < ex.sets.length; i++) _setRow(ex.sets[i], i == c.set),

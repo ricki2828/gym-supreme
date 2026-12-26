@@ -210,6 +210,7 @@ class LiveView {
     required this.elapsedS,
     this.lastTime,
     this.startingWeightG,
+    this.doneElsewhere = false,
     this.canLoadUp = true,
     this.canLoadDown = true,
     this.restLeftS,
@@ -261,7 +262,8 @@ class LiveView {
   final int? loadG;
   final LoadUnit unit;
 
-  /// The plan for this set; null load = cold start (first time here).
+  /// The plan for this set; null load = cold start: no weight to suggest,
+  /// mostly because it is the [firstTime].
   final int? targetReps;
   final int? targetLoadG;
 
@@ -273,6 +275,9 @@ class LiveView {
   /// metric, but the screen says where the load came from instead of
   /// "first time".
   final int? startingWeightG;
+
+  /// Logged at another gym and not at this one.
+  final bool doneElsewhere;
   final bool canLoadUp, canLoadDown;
 
   /// Rest after this set, seconds.
@@ -347,6 +352,20 @@ class LiveView {
 
   bool get coldStart =>
       targetLoadG == null && (unit == LoadUnit.kg || unit == LoadUnit.kgEach);
+
+  /// No weight, and never logged anywhere he trains.
+  bool get firstTime => coldStart && lastTime == null && !doneElsewhere;
+
+  /// The line under the lift's name: last time, or why there is no weight.
+  String get lastLine => coldStart && startingWeightG != null
+      ? 'Starting weight you set: ${loadLabel(startingWeightG, unit)}.'
+      : firstTime
+      ? 'First time here. Pick a starting weight.'
+      : coldStart && lastTime != null
+      ? 'Done here before, but that session gives no weight. Pick one.'
+      : coldStart
+      ? 'Not done at this gym yet. Pick a starting weight.'
+      : lastTime ?? 'No history for this lift at this gym yet.';
 
   bool get asPlanned => reps == targetReps && loadG == targetLoadG;
 }
@@ -778,13 +797,9 @@ class LiveScreen extends StatelessWidget {
     // Hand the set to the timer panel only when one is given: a block opened
     // in a build without it falls back to the normal set controls.
     final blockUi = view.timerBlock && setExtra != null;
-    final lastLine = view.coldStart && view.startingWeightG != null
-        ? 'Starting weight you set: '
-              '${loadLabel(view.startingWeightG, view.unit)}.'
-        : view.coldStart
-        ? 'First time here. Pick a starting weight; '
-              'the app remembers it.'
-        : (view.lastTime ?? 'No history for this lift at this gym yet.');
+    final lastLine = view.firstTime && view.startingWeightG == null
+        ? 'First time here. Pick a starting weight; the app remembers it.'
+        : view.lastLine;
     final slider = blockUi ? null : _loadSlider();
     final beside = _sliderBesideStepper(context);
     return Scaffold(
@@ -1105,12 +1120,7 @@ class LiveScreen extends StatelessWidget {
     final side = ledgerSide(context);
     final blockUi = view.timerBlock && setExtra != null;
     final loaded = view.unit == LoadUnit.kg || view.unit == LoadUnit.kgEach;
-    final lastLine = view.coldStart && view.startingWeightG != null
-        ? 'Starting weight you set: '
-              '${loadLabel(view.startingWeightG, view.unit)}.'
-        : view.coldStart
-        ? 'First time here. Pick a starting weight.'
-        : (view.lastTime ?? 'No history for this lift at this gym yet.');
+    final lastLine = view.lastLine;
     // Short phone and big text together: smaller steppers and DONE keep DONE
     // fully above the NEXT strip.
     final tight =
@@ -1411,7 +1421,9 @@ class LiveScreen extends StatelessWidget {
       // changed the load it is a first time at a new weight.
       return view.startingWeightG != null && view.loadG == view.startingWeightG
           ? '$what, starting weight'
-          : '$what, first time';
+          : view.firstTime
+          ? '$what, first time'
+          : what;
     }
     return view.asPlanned ? '$what, as planned' : '$what, changed';
   }

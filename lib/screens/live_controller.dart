@@ -162,6 +162,7 @@ class LiveController extends ChangeNotifier {
   /// Per exercise: his typed starting weight when it seeded this session
   /// (no history anywhere; 0.3 S1), else null. Read once per workout.
   final Map<String, int?> _start = {};
+  final Map<String, bool> _elsewhere = {};
 
   eng.SessionSnapshot? get snapshot => _s;
   bool get active => _s != null && !_s!.finished;
@@ -1214,6 +1215,14 @@ class LiveController extends ChangeNotifier {
       lastTime: (exerciseId) => _last.putIfAbsent(
         exerciseId,
         () => engine.lastTime(gymId: s.gymId, exerciseId: exerciseId),
+      ),
+      doneElsewhere: (exerciseId) => _elsewhere.putIfAbsent(
+        exerciseId,
+        () => engine.gyms().any(
+          (g) =>
+              g.id != s.gymId &&
+              engine.lastTime(gymId: g.id, exerciseId: exerciseId) != null,
+        ),
       ),
       plateLine: plateMath
           ? (exerciseId, loadG) {

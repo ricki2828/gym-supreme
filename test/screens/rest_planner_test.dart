@@ -686,7 +686,10 @@ void main() {
         find.text('Push-up, weighted swapped in for Cable fly.'),
         findsOneWidget,
       );
-      await swapWith(PlanResult.added, weight: '14 kg each hand, an estimate');
+      await swapWith(
+        PlanResult.added,
+        weight: ': 14 kg each hand, an estimate.',
+      );
       expect(
         find.text(
           'Push-up, weighted swapped in for Cable fly: '
