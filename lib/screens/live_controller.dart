@@ -481,9 +481,25 @@ class LiveController extends ChangeNotifier {
     return _applied((s) {
       final last = lastDoneSet(s);
       if (last == null || last.setId != shown) return s;
-      return c2.TimerSession.undo(s, last.setId);
+      return c2.TimerSession.undo(_dropEasier(s, last.setId), last.setId);
     });
   }
+
+  /// The lighter next set after missed reps ([eng.easierNextOf]): take it, or
+  /// go back to the weight he just used. Only while [setId] is still next.
+  Future<bool> easierNext(bool use, {String? setId}) => _onShown(
+    setId,
+    (s, _) =>
+        eng.applyEasierNext(s, _stepsFor(s)?.loadsG ?? const [], use: use),
+  );
+
+  /// [s] without a lighter next set that set [missedSetId] was the reason for.
+  eng.SessionSnapshot _dropEasier(eng.SessionSnapshot s, String missedSetId) =>
+      eng.withoutEasierNext(
+        s,
+        _stepsFor(s)?.loadsG ?? const [],
+        missedSetId: missedSetId,
+      );
 
   /// One more set on the current exercise, copying its last set's targets.
   Future<void> addSet() => _transition((s) {
@@ -498,24 +514,34 @@ class LiveController extends ChangeNotifier {
   Future<bool> editDoneSet(String setId, {int? reps, int? loadG}) => _applied((
     s,
   ) {
-    try {
+    // The missed set changes: a lighter next set is asked about again.
+    final base = _dropEasier(s, setId);
+    eng.SessionSnapshot edited() {
       // Omitted = unchanged (the engine's sentinel is private).
       if (reps != null && loadG != null) {
-        return eng.Session.editDoneSet(s, setId, reps: reps, loadG: loadG);
+        return eng.Session.editDoneSet(base, setId, reps: reps, loadG: loadG);
       }
-      if (reps != null) return eng.Session.editDoneSet(s, setId, reps: reps);
+      if (reps != null) return eng.Session.editDoneSet(base, setId, reps: reps);
       if (loadG != null) {
-        return eng.Session.editDoneSet(s, setId, loadG: loadG);
+        return eng.Session.editDoneSet(base, setId, loadG: loadG);
       }
-      return s;
+      return base;
+    }
+
+    try {
+      final next = edited();
+      return identical(next, base) ? s : next;
     } on ArgumentError {
       return s;
     }
   });
 
   /// F3: delete a logged set (not a lift's only set). One rev.
-  Future<bool> deleteDoneSet(String setId) =>
-      _applied((s) => eng.Session.deleteDoneSet(s, setId, nowMs: nowMs()));
+  Future<bool> deleteDoneSet(String setId) => _applied((s) {
+    final base = _dropEasier(s, setId);
+    final next = eng.Session.deleteDoneSet(base, setId, nowMs: nowMs());
+    return identical(next, base) ? s : next;
+  });
 
   /// F3: one more set on [exerciseId], done or not, copying its last set's
   /// targets. One rev. A lift that is finished and not the one on screen

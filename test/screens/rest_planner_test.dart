@@ -73,10 +73,9 @@ void main() {
       await tester.pumpWidget(host(planner: fakePlanner()));
       expect(find.text('SKIP REST'), findsOneWidget);
       expect(find.byKey(const Key('whatsnext.start')), findsNothing);
-      expect(find.text('CHANGE THE NEXT SET'), findsNothing);
       expect(find.text('NEXT · SET 3 OF 3'), findsOneWidget);
       expect(find.text('EVERYTHING ELSE'), findsOneWidget);
-      // The steppers are behind "Change set".
+      // The steppers are behind Edit.
       expect(find.bySemanticsLabel('More reps'), findsNothing);
       expect(find.byKey(const Key('rest.change_set')), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('rest.change_set')));
@@ -98,7 +97,7 @@ void main() {
     ) async {
       phone(tester);
       await tester.pumpWidget(host());
-      expect(find.text('CHANGE THE NEXT SET'), findsOneWidget);
+      expect(find.text('NEXT · SET 3 OF 3'), findsOneWidget);
       expect(find.byKey(const Key('rest.planner')), findsNothing);
       expect(find.text('EVERYTHING ELSE'), findsNothing);
     });
@@ -107,7 +106,11 @@ void main() {
       phone(tester);
       await tester.pumpWidget(host(planner: fakePlanner()));
       await tester.tap(find.text('SKIP REST'));
+      expect(find.byKey(const Key('live.do_later')), findsNothing);
+      await tester.tap(find.byKey(const Key('live.menu')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('live.do_later')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('live.change_order')));
       expect([skipped, later, order], [1, 1, 1]);
     });
@@ -118,7 +121,8 @@ void main() {
         phone(tester);
         await tester.pumpWidget(host(planner: fakePlanner(), atEnd: true));
         expect(find.text('NEXT · STARTS WHEN THE REST ENDS'), findsOneWidget);
-        expect(find.byKey(const Key('live.do_later')), findsNothing);
+        // Nothing to undo and no Do later: no menu at all.
+        expect(find.byKey(const Key('live.menu')), findsNothing);
         expect(find.byKey(const Key('live.change_order')), findsOneWidget);
       },
     );
@@ -140,13 +144,18 @@ void main() {
         final skip = tester.getRect(find.text('SKIP REST'));
         expect(skip.top, greaterThanOrEqualTo(0));
         expect(skip.bottom, lessThanOrEqualTo(finishTop));
-        final progress = tester.getRect(
-          find.byKey(const Key('rest.sets_progress')),
-        );
-        expect(progress.bottom, lessThanOrEqualTo(finishTop));
+        // This lift's count is on the hero; the workout's is further down.
+        final sets = tester.getRect(find.byKey(const Key('rest.lift_sets')));
+        expect(sets.bottom, lessThanOrEqualTo(finishTop));
+        expect(sets.right, lessThanOrEqualTo(c.$1));
         // The first candidate is a scroll away at the worst case, never
         // hidden behind the Finish bar.
         final nextBtn = find.byKey(const Key('planner.next.incline-db'));
+        await tester.scrollUntilVisible(
+          nextBtn,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
         await tester.ensureVisible(nextBtn);
         await tester.pump();
         final next = tester.getRect(nextBtn);
@@ -156,7 +165,7 @@ void main() {
       });
     }
 
-    testWidgets('rest hero shows overall workout set progress', (tester) async {
+    testWidgets('the workout count is named as the workout', (tester) async {
       phone(tester);
       final sem = tester.ensureSemantics();
       try {
@@ -164,10 +173,11 @@ void main() {
           host(planner: fakePlanner(), doneSets: 6, leftSets: 9),
         );
         expect(find.byKey(const Key('rest.sets_progress')), findsOneWidget);
-        expect(find.text('6 OF 15 SETS DONE'), findsOneWidget);
+        expect(find.text('WORKOUT · 6 OF 15 SETS DONE'), findsOneWidget);
+        expect(find.text('2 OF 3 SETS DONE'), findsOneWidget);
         expect(find.text('9 left'), findsOneWidget);
         expect(
-          find.bySemanticsLabel('6 of 15 sets done, 9 left'),
+          find.bySemanticsLabel('Workout: 6 of 15 sets done, 9 left'),
           findsOneWidget,
         );
 
@@ -823,13 +833,11 @@ void main() {
       expect(restAnnounce(0), '0:00 rest left');
     });
 
-    testWidgets('Then: line names the lift after the one in progress', (
-      tester,
-    ) async {
+    testWidgets('After this lift names the lift that follows', (tester) async {
       phone(tester);
       await tester.pumpWidget(host(planner: fakePlanner()));
       final then = tester.widget<Text>(find.byKey(const Key('rest.then')));
-      expect(then.data, startsWith('Then: '));
+      expect(then.data, pushPlan.items[1].name);
       // At an exercise boundary the card is the next lift itself: no line.
       await tester.pumpWidget(host(planner: fakePlanner(), atEnd: true));
       expect(find.byKey(const Key('rest.then')), findsNothing);

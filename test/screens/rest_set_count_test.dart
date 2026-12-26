@@ -62,11 +62,24 @@ void main() {
           await tester.pumpAndSettle();
           expect(
             find.bySemanticsLabel(
-              '$done of $total sets done, ${total - done} left',
+              'Workout: $done of $total sets done, ${total - done} left',
             ),
             findsOneWidget,
           );
-          expect(find.textContaining('$total OF $total'), findsNothing);
+          expect(
+            find.textContaining('$total OF $total SETS DONE'),
+            findsNothing,
+          );
+          // The lift's own count agrees with "SET n OF 3" beside it; between
+          // lifts there is none.
+          final here = done % 3;
+          expect(
+            find.text('$here OF 3 SETS DONE'),
+            here == 0 ? findsNothing : findsOneWidget,
+          );
+          if (here > 0) {
+            expect(find.text('NEXT · SET ${here + 1} OF 3'), findsOneWidget);
+          }
         }
         sem.dispose();
       });

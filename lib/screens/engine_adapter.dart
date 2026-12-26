@@ -185,6 +185,7 @@ LiveView? liveViewOf(
   final rest = s.rest;
   final restLeftMs = rest == null ? null : rest.endsAtWallMs - nowMs;
   final load = set.targetLoadG;
+  final easier = eng.easierNextOf(s, steps?.loadsG ?? const []);
   return LiveView(
     type: type,
     exerciseName: ex.name,
@@ -210,6 +211,21 @@ LiveView? liveViewOf(
     lastTime: lastTimeLine(lastTime?.call(ex.exerciseId), unit),
     startingWeightG: startingWeight?.call(ex.exerciseId),
     loadStepsG: steps?.loadsG ?? const [],
+    setRows: [
+      for (var i = 0; i < ex.sets.length; i++) _setRow(ex.sets[i], i == c.set),
+    ],
+    easier: easier == null
+        ? null
+        : EasierChoice(
+            afterSet: easier.missedOrdinal,
+            plannedReps: easier.plannedReps,
+            short: easier.short,
+            loadG: easier.loadG,
+            reps: easier.reps,
+            keepLoadG: easier.keepLoadG,
+            keepReps: easier.keepReps,
+            using: easier.using,
+          ),
     canLoadUp: steps != null && steps.next(load) != null,
     canLoadDown: steps != null && steps.prev(load) != null,
     restS: ex.restS,
@@ -234,6 +250,25 @@ LiveView? liveViewOf(
     blockTitle: c2.TimerSession.blockOf(s, set.setId)?.title,
     plateLine: load == null ? null : plateLine?.call(ex.exerciseId, load),
     platesG: load == null ? null : plates?.call(ex.exerciseId, load),
+  );
+}
+
+LiveSetRow _setRow(eng.SnapshotSet x, bool current) {
+  final done = x.state == eng.SetState.done;
+  final reps = done ? x.reps : x.targetReps;
+  final plan = x.planReps;
+  return LiveSetRow(
+    ordinal: x.setOrdinal,
+    tile: switch (x.state) {
+      eng.SetState.done => SetTile.done,
+      eng.SetState.skipped => SetTile.skipped,
+      eng.SetState.pending => current ? SetTile.current : SetTile.pending,
+    },
+    reps: reps,
+    loadG: done ? x.loadG : x.targetLoadG,
+    short: done && plan != null && reps != null && reps < plan
+        ? plan - reps
+        : 0,
   );
 }
 
