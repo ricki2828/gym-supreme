@@ -730,6 +730,10 @@ void main() {
       await tester.pumpWidget(
         host(planner: fakePlanner(onNext: (_) async => throw StateError('x'))),
       );
+      await tester.ensureVisible(
+        find.byKey(const Key('planner.next.cable-fly')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('planner.next.cable-fly')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -753,6 +757,10 @@ void main() {
           ),
         ),
       );
+      await tester.ensureVisible(
+        find.byKey(const Key('planner.next.cable-fly')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('planner.next.incline-db')));
       await tester.pump();
       await tester.tap(find.byKey(const Key('planner.next.cable-fly')));
@@ -864,6 +872,11 @@ void main() {
         );
         final next = find.byKey(const Key('planner.next.incline-db'));
         // Scroll the list up under the dock: the row comes into reach.
+        await tester.scrollUntilVisible(
+          next,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
         await tester.ensureVisible(next);
         await tester.pumpAndSettle();
         final finishTop = tester

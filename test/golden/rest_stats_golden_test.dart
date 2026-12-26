@@ -50,6 +50,16 @@ void main() {
     await loadDumbbell(tester);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    // On a short phone the card is under the next set: scroll to it.
+    if (find.byWidget(full ?? card).evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        find.byWidget(card),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.byWidget(card));
+      await tester.pumpAndSettle();
+    }
     expect(find.byWidget(full ?? card), findsOneWidget);
     await expectLater(
       find.byWidget(home),

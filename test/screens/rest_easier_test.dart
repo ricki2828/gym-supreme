@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/screens/live_controller.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
-import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
 
 import 'fixtures.dart';

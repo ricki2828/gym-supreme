@@ -2885,15 +2885,9 @@ String restAnnounce(int left) {
 
 /// The session clock. Rebuilds itself each second, not the screen around it.
 class _ElapsedText extends StatelessWidget {
-  const _ElapsedText(
-    this.view, {
-    required this.style,
-    this.prefix = '',
-    this.spoken = true,
-  });
+  const _ElapsedText(this.view, {required this.style, this.spoken = true});
   final LiveView view;
   final TextStyle style;
-  final String prefix;
 
   /// Says "N minutes in" to a screen reader; off where the text reads fine.
   final bool spoken;
@@ -2902,7 +2896,7 @@ class _ElapsedText extends StatelessWidget {
   Widget build(BuildContext context) => LiveClockBuilder(
     fallback: LiveClock(view.elapsedS, view.restLeftS),
     builder: (context, c) => Text(
-      '$prefix${clock(c.elapsedS)}',
+      clock(c.elapsedS),
       style: style,
       semanticsLabel: spoken ? '${c.elapsedS ~/ 60} minutes in' : null,
     ),
@@ -3165,36 +3159,40 @@ class _RestScreen extends StatelessWidget {
     bool brief = false,
   }) {
     final total = view.restTotalS;
-    // Between lifts the count would be the next lift's 0 of N: left out.
-    final sets = !brief && !view.atExerciseEnd && !view.timerBlock;
+    // Before a lift's first set the count would be 0 of N right after he
+    // logged another lift: left out.
+    final sets =
+        !brief &&
+        !view.timerBlock &&
+        view.rail.any((t) => t == SetTile.done || t == SetTile.skipped);
     return _Hero(
       pad: 16,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    total == null ? 'REST' : 'REST · ${clock(total)} TARGET',
-                    semanticsLabel: total == null
-                        ? 'Rest'
-                        : 'Rest, ${clock(total)} target',
-                    style: _clock(13, Ledger.text3),
-                  ),
+          // Two lines when they do not fit on one (narrow phone, big text).
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 2,
+              children: [
+                Text(
+                  total == null ? 'REST' : 'REST · ${clock(total)} TARGET',
+                  semanticsLabel: total == null
+                      ? 'Rest'
+                      : 'Rest, ${clock(total)} target',
+                  style: _clock(12, Ledger.text3),
                 ),
-              ),
-              if (sets) ...[
-                const SizedBox(width: 12),
-                Flexible(flex: 0, child: _LiftSets(rail: view.rail)),
+                if (sets) _LiftSets(rail: view.rail),
               ],
-            ],
+            ),
           ),
           _restClock(clockSize, rested: !brief),
-          const SizedBox(height: 10),
+          // The bar hangs further under the small clock.
+          SizedBox(height: clockSize < 100 ? 14 : 10),
           if (!brief) ...[
             Row(
               children: [
@@ -3510,7 +3508,7 @@ class _LiftSets extends StatelessWidget {
         children: [
           Text(
             '$done OF ${rail.length} SETS DONE',
-            style: _cap(13, Ledger.text),
+            style: _cap(12, Ledger.text),
           ),
           // A long lift has no room for marks; the count says it.
           if (rail.length <= 5) ...[
@@ -3707,7 +3705,7 @@ class _NextSetCardState extends State<_NextSetCard>
                   v.exerciseName.toUpperCase(),
                   key: const Key('rest.up_next_name'),
                   semanticsLabel: v.exerciseName,
-                  maxLines: 2,
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: _num(widget.small ? 24 : 28, ink),
                 ),
@@ -3856,12 +3854,19 @@ class _SetTable extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Text(
-              word,
-              style: _body(
-                14,
-                colour,
-                next ? FontWeight.w800 : FontWeight.w700,
+            Expanded(
+              flex: 4,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  word,
+                  style: _body(
+                    14,
+                    colour,
+                    next ? FontWeight.w800 : FontWeight.w700,
+                  ),
+                ),
               ),
             ),
           ],
