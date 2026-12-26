@@ -226,6 +226,15 @@ void main() {
       }
     });
 
+    test('undo after taking it and one rep more keeps his own set', () async {
+      await c.easierNext(true);
+      await c.reps(1);
+      expect(c.view()!.easier, isNull);
+      await c.undoLast();
+      expect(set(1).state, eng.SetState.pending);
+      expect((set(2).targetLoadG, set(2).targetReps), (20000, 11));
+    });
+
     test('undo after taking it and "Do this lift later"', () async {
       final other = catalog.exercises.firstWhere(
         (e) => e.load == 'dumbbell' && e.primary.contains('biceps'),
