@@ -192,6 +192,39 @@ void main() {
       expect(o.load, '12 kg each hand');
     });
 
+    test('the planner\'s "Swap in" gives the same sets', () {
+      store.upsertWorkout(
+        workout('w', 3, [
+          set('dumbbell-bench-press', 1, 22, 10),
+          set('dumbbell-bench-press', 2, 22, 9),
+        ], gym: here),
+      );
+      engine.setStartingWeight('incline-dumbbell-flyes', 12000);
+      final s = eng.Session.start(
+        plan(),
+        nowMs: progressNow,
+        tzOffsetMin: 0,
+        workoutUuid: 'live',
+      );
+      for (final o in swaps().offers) {
+        final p = swapPlanOf(
+          engine: engine,
+          catalog: progressCatalog,
+          s: s,
+          replaceId: 'incline-dumbbell-press',
+          newId: o.item.exerciseId,
+          nowMs: progressNow,
+          tzOffsetMin: 0,
+        )!;
+        expect(
+          p.sets.map((x) => (x.loadG, x.reps)),
+          o.item.sets.map((x) => (x.loadG, x.reps)),
+          reason: o.item.name,
+        );
+        expect(p.restS, o.item.restS);
+      }
+    });
+
     test('never logged: no weight is made up from the replaced lift', () {
       for (final o in swaps().offers) {
         expect(o.load, isNull, reason: o.item.name);

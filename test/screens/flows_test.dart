@@ -591,6 +591,88 @@ void main() {
     );
   });
 
+  testWidgets(
+    'rest planner: "Swap in" gives the weight the swap screen would',
+    (tester) async {
+      engine.saveGym(engine.gymFromPreset('condo'));
+      // Every chest dumbbell lift logged at another gym only.
+      final hotel = engine.gymFromPreset('condo', name: 'Hotel gym');
+      engine.saveGym(hotel);
+      final start = now - 6 * 86400000;
+      final lifts = catalog.exercises
+          .where((e) => e.load == 'dumbbell' && e.primary.contains('chest'))
+          .toList();
+      store.upsertWorkout(
+        eng.WorkoutRecord(
+          uuid: 'hotel',
+          gymId: hotel.id,
+          startedAtMs: start,
+          tzOffsetMin: 480,
+          endedAtMs: start + 3600000,
+          sets: [
+            for (final (i, e) in lifts.indexed)
+              eng.SetRecord(
+                setId: 'hotel$i',
+                exerciseId: e.id,
+                exerciseName: e.name,
+                exercisePosition: i,
+                setOrdinal: 1,
+                loadG: 10000,
+                reps: 7,
+                completion: eng.Completion.adjusted,
+              ),
+          ],
+        ),
+      );
+      await pumpRoot(tester);
+      await tapText(tester, kPickEntry);
+      await tester.tap(find.bySemanticsLabel(RegExp(r'^Chest, ')));
+      await tester.pumpAndSettle();
+      await tapText(tester, 'START PUSH');
+      if (find.text('Set a weight first').evaluate().isNotEmpty) {
+        await tester.tap(find.bySemanticsLabel('More kilograms'));
+        await tester.pumpAndSettle();
+      }
+      await tapText(tester, 'DONE');
+
+      final swaps = [
+        for (final e in lifts)
+          if (find
+              .byKey(Key('planner.swap.${e.id}'), skipOffstage: false)
+              .evaluate()
+              .isNotEmpty)
+            e.id,
+      ];
+      expect(swaps, isNotEmpty);
+      final button = find.byKey(
+        Key('planner.swap.${swaps.first}'),
+        skipOffstage: false,
+      );
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      final s = eng.SessionSnapshot.decode((await port.readPendingJournal())!);
+      final got = s.exercises.firstWhere((e) => e.exerciseId == swaps.first);
+      expect(
+        got.sets.map((x) => (x.targetLoadG, x.targetReps)),
+        everyElement((10000, 7)),
+      );
+      await tester.drag(
+        find.byKey(const Key('rest.planner')),
+        const Offset(0, 5000),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SKIP REST'));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('live.pause')));
+      await tester.pumpAndSettle();
+    },
+    skip: !Features.planner, // needs GS_FEATURES with planner (or all)
+  );
+
   // F2: the real flow, controller and engine (not the fake planner). Runs in
   // the GS_FEATURES=all pass (the flag is compile-time).
   testWidgets(

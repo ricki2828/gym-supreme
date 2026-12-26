@@ -138,6 +138,25 @@ SwapView swapViewOf({
   );
 }
 
+/// The sets [newId] gets in the place of [replaceId]: the same as on the swap
+/// screen, for the planner's "Swap in". Null for a lift that is not there.
+eng.PlannedItem? swapPlanOf({
+  required eng.GymApi engine,
+  required eng.Catalog catalog,
+  required eng.SessionSnapshot s,
+  required String replaceId,
+  required String newId,
+  required int nowMs,
+  required int tzOffsetMin,
+}) {
+  final e = catalog.exercise(newId);
+  final i = s.exercises.indexWhere(
+    (x) => x.exerciseId == replaceId && !x.anyLogged,
+  );
+  if (e == null || i < 0) return null;
+  return _planned(engine, e, s.exercises[i], s.gymId, nowMs, tzOffsetMin).$1;
+}
+
 String _kitLabel(eng.Catalog catalog, eng.Exercise e, Set<String> kit) {
   final have = {...kit, eng.bodyweight};
   final used = e.equipmentSets.where(have.containsAll).firstOrNull ?? const {};

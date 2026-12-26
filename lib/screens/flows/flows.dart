@@ -2997,7 +2997,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
       candidates: c.candidates,
       onNext: c.slotNext,
       onQueue: c.queueEnd,
-      onSwap: c.swapIn,
+      onSwap: _swapPlanned,
       nextExerciseId: s.current == null
           ? null
           : s.exercises[s.current!.exercise].exerciseId,
@@ -3121,6 +3121,25 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
     );
     if (i == null || i < 0) return;
     await _swapAt(i, current: false);
+  }
+
+  /// "Swap in" on the planner: the same sets and weight as the swap screen.
+  Future<PlanResult> _swapPlanned(String replaceId, String newId) async {
+    final s = c.snapshot;
+    if (s == null) return PlanResult.unchanged;
+    return c.swapIn(
+      replaceId,
+      newId,
+      item: swapPlanOf(
+        engine: c.engine,
+        catalog: widget.catalog,
+        s: s,
+        replaceId: replaceId,
+        newId: newId,
+        nowMs: c.nowMs(),
+        tzOffsetMin: c.tzOffsetMin,
+      ),
+    );
   }
 
   Future<void> _swapAt(int index, {required bool current}) async {

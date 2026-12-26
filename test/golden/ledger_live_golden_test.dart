@@ -322,6 +322,7 @@ void main() {
         restLeftS: 75,
         doneSets: 6,
         leftSets: 9,
+        canSwapThen: true,
         justDone: 'Dumbbell bench press · set 2 of 3',
         setRows: benchRows(),
       ),
