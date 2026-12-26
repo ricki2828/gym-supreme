@@ -85,8 +85,7 @@ EasierNext? _easierAt(SessionSnapshot s, int e, int i, List<int> gymLoadsG) {
   if (load == null || load <= 0 || reps == null || reps < 1) return null;
   if (planLoad == null || planReps == null || load > planLoad) return null;
   final nextPlan = next.planReps;
-  if (next.planLoadG != planLoad || nextPlan != planReps) return null;
-  if (nextPlan == null) return null;
+  if (next.planLoadG != planLoad || nextPlan == null) return null;
   final s10 = surplusTenths(
     reps: reps,
     targetReps: planReps,
@@ -109,9 +108,7 @@ EasierNext? _easierAt(SessionSnapshot s, int e, int i, List<int> gymLoadsG) {
   if (aim <= reps) return null;
   // Session carries his reps on only to sets planned at the same reps.
   final keep = nextPlan == planReps ? reps : nextPlan;
-  final using = next.targetLoadG == lighter.loadG && next.targetReps == aim;
-  final keeping = next.targetLoadG == load && next.targetReps == keep;
-  if (!using && !keeping) return null;
+  final using = next.targetLoadG != load;
   return EasierNext(
     setId: next.setId,
     missedSetId: prev.setId,
@@ -161,9 +158,7 @@ SessionSnapshot withoutEasierNext(
   for (var x = 0; x < s.exercises.length; x++) {
     final i = s.exercises[x].sets.indexWhere((q) => q.setId == missedSetId);
     if (i < 0) continue;
-    final e = x == s.current?.exercise
-        ? _easierAt(s, x, i + 1, gymLoadsG)
-        : null;
+    final e = _easierAt(s, x, i + 1, gymLoadsG);
     if (e == null || !e.using) return s;
     return _choose(s, e, use: false).copyWith(rev: s.rev);
   }

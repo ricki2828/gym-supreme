@@ -3,7 +3,6 @@
 library;
 
 import '../catalog.dart';
-import '../lift_best.dart';
 import '../model.dart';
 import 'e1rm.dart';
 import 'lift_detail.dart';
@@ -387,7 +386,7 @@ class StrengthAnalysis {
       r.reason =
           _staticReason(s) ??
           (warm.contains(s.setId) ? RejectReason.warmUp : null) ??
-          (s.completion == Completion.coldStart && firstHere
+          (s.completion == Completion.coldStart && (firstHere || nowMs > 0)
               ? RejectReason.coldStart
               : null);
       if (r.reason != null) continue;
@@ -755,7 +754,7 @@ class StrengthAnalysis {
     final bests = _bestWhenLogged(exerciseId);
     final warm = <String>{};
     for (final l in byWorkout.values) {
-      final real = [...l];
+      final real = [for (final v in l.where(plausible)) v];
       final easy = easyOpeners([
         for (final v in real) (reps: v.set.reps, loadG: v.set.loadG),
       ]);
@@ -799,7 +798,7 @@ class StrengthAnalysis {
           v,
       ...unchecked.where(plausible),
     ]) {
-      if (!warm.contains(v.set.setId)) ladder(all, v);
+      ladder(all, v);
       if (!warm.contains(v.set.setId)) ladder(working, v);
     }
 
@@ -872,14 +871,14 @@ class StrengthAnalysis {
         for (final s in w.sets)
           if (s.exerciseId == exerciseId && s.counts) s,
       ];
-      final best = liftBestOf(now, before);
-      if (best != null && best.reps < 0) {
-        for (final s in now) {
-          if (s.kind == SetKind.reps &&
-              (s.loadG ?? 0) == best.loadG &&
-              s.reps == best.reps) {
-            out.add(s.setId);
-          }
+      for (final s in now) {
+        final was = before.where((b) => b.loadG == s.loadG);
+        final asMany = before.where((b) => (b.reps ?? 0) >= (s.reps ?? 0));
+        if ((was.isNotEmpty &&
+                was.every((b) => (b.reps ?? 0) < (s.reps ?? 0))) ||
+            (asMany.isNotEmpty &&
+                asMany.every((b) => (b.loadG ?? 0) < (s.loadG ?? 0)))) {
+          out.add(s.setId);
         }
       }
       before.addAll(now);

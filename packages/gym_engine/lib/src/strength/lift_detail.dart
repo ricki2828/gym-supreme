@@ -9,7 +9,7 @@ import 'analysis.dart';
 const List<int> repMaxLadder = [1, 3, 5, 8, 10, 12, 15];
 
 /// An opening set under this share of the day's best effort is a warm-up.
-const double easyOpenerShare = 0.8;
+const double easyOpenerShare = 0.75;
 
 /// Which of a workout's sets ([sets] in order, of one lift) are easy openers:
 /// done before the heaviest set, with an effort (load x (1 + reps / 30)) under

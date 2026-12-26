@@ -354,7 +354,7 @@ class LiveView {
       targetLoadG == null && (unit == LoadUnit.kg || unit == LoadUnit.kgEach);
 
   /// No weight, and never logged anywhere he trains.
-  bool get firstTime => coldStart && lastTime == null && !doneElsewhere;
+  bool get firstTime => coldStart;
 
   /// The line under the lift's name: last time, or why there is no weight.
   String get lastLine => coldStart && startingWeightG != null
@@ -3801,12 +3801,14 @@ class _NextSetCardState extends State<_NextSetCard>
             ),
             // Above the table: on a 760 dp phone the choice has to be in view
             // without a scroll.
-            const SizedBox(height: 10),
-            _EasierSwitch(easier, widget.onEasier!),
           ],
           if (table) ...[
             const SizedBox(height: 10),
             _SetTable(rows: v.setRows, unit: v.unit),
+          ],
+          if (easier != null) ...[
+            const SizedBox(height: 10),
+            _EasierSwitch(easier, widget.onEasier!),
           ],
         ],
       ),
