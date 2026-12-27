@@ -9,6 +9,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 import '../../app/feature_flags.dart';
 import '../../app/health_sync.dart';
 import '../../app/health_weight.dart';
+import '../../app/best_sync.dart';
 import '../../app/coach_sync.dart';
 import '../../app/nl_link.dart' show NlLinkApi;
 import '../../app/session_strain.dart';
@@ -82,6 +83,7 @@ class GymDeps {
     this.nlClient,
     this.nlLink,
     this.coachSync,
+    this.bestSync,
     this.strain,
   }) : nowMs = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch),
        tzOffsetMin =
@@ -121,8 +123,15 @@ class GymDeps {
   /// Finished sessions to the coach (flag `coach_sync`); null without it.
   final CoachSync? coachSync;
 
-  /// History changed: send the coach what differs. Never blocks or throws.
-  void _tellCoach() => unawaited(coachSync?.sync());
+  /// Daily bench press and pull-up bests to the desk deck (flag `best_sync`);
+  /// null without it.
+  final BestSync? bestSync;
+
+  /// History changed: send what differs. Never blocks or throws.
+  void _tellCoach() {
+    unawaited(coachSync?.sync());
+    unawaited(bestSync?.sync());
+  }
 
   /// Writes the backup snapshot (AppServices.persist). Called after a delete,
   /// an undo and every edit, so the backup matches the history. Null in tests

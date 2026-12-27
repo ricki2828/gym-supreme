@@ -75,6 +75,11 @@ abstract final class Features {
   /// turns it on). Opt-in only, for the same reason: it merges INTERNET.
   static bool get coachSync => _named('coach_sync');
 
+  /// Daily bench press and pull-up bests go to the desk deck ("Desk deck" in
+  /// Settings; off until turned on). Opt-in only, for the same reason: it
+  /// merges INTERNET.
+  static bool get bestSync => _named('best_sync');
+
   static bool _named(String flag) =>
       _features.split(',').map((s) => s.trim()).contains(flag);
 

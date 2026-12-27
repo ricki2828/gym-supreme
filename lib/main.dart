@@ -128,6 +128,7 @@ class _GymSupremeAppState extends State<GymSupremeApp> {
         unawaited(widget.services.strainSync?.start());
         _backfillSiblings();
         unawaited(widget.services.coachSync?.sync());
+        unawaited(widget.services.bestSync?.sync());
       },
     );
     _takeLaunchCommand();
@@ -136,6 +137,7 @@ class _GymSupremeAppState extends State<GymSupremeApp> {
     unawaited(widget.services.strainSync?.start());
     _backfillSiblings();
     unawaited(widget.services.coachSync?.sync());
+    unawaited(widget.services.bestSync?.sync());
   }
 
   /// Health Supreme learns of workouts finished before it could be told: the
@@ -223,6 +225,7 @@ class _GymSupremeAppState extends State<GymSupremeApp> {
           nlClient: s.nl?.client,
           nlLink: s.nl?.link,
           coachSync: s.coachSync,
+          bestSync: s.bestSync,
           // Health Supreme session strain (band-scored; hidden when absent).
           strain: s.strain,
         ),

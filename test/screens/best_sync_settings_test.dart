@@ -1,0 +1,307 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:gym_supreme/app/best_sync.dart';
+import 'package:gym_supreme/app/coach_sync.dart';
+import 'package:gym_supreme/app/feature_flags.dart';
+import 'package:gym_supreme/app/nl_http.dart';
+import 'package:gym_supreme/app/nl_link.dart';
+import 'package:gym_supreme/screens/flows/flows.dart';
+import 'package:gym_supreme/screens/settings_screen.dart';
+import 'package:gym_supreme/theme/app_theme.dart';
+import 'package:gym_supreme/widgets/best_sync_card.dart';
+import 'package:gym_supreme/widgets/coach_sync_card.dart';
+
+import 'fixtures.dart';
+import 'flaky_port.dart';
+
+class _Http extends NlHttp {
+  _Http() : super(baseUrl: 'https://example.invalid');
+  final List<String> calls = [];
+  int status = 200;
+  int? postStatus;
+
+  @override
+  Future<NlHttpResponse> send(
+    String method,
+    List<String> path, {
+    String? token,
+    Object? body,
+  }) async {
+    calls.add('$method ${path.join('/')}');
+    final code = method == 'POST' && postStatus != null ? postStatus! : status;
+    return NlHttpResponse(code, {'status': 'ok', 'applied': 1, 'rejected': 0});
+  }
+}
+
+class _Link implements NlLinkApi {
+  _Link({this.isLinked = false});
+  bool isLinked;
+  int unlinks = 0;
+
+  @override
+  bool get linked => isLinked;
+  @override
+  Future<NlEnrolStart?> start() async => null;
+  @override
+  Future<NlEnrolPhase> status(NlEnrolStart e) async => NlEnrolPhase.pending;
+  @override
+  Future<NlConfirmOutcome> confirm(NlEnrolStart e, String code) async =>
+      NlConfirmOutcome.busy;
+  @override
+  Future<bool> unlink() async {
+    unlinks++;
+    isLinked = false;
+    return true;
+  }
+}
+
+/// Needs `--dart-define=GS_FEATURES=best_sync` (opt-in); without it the first
+/// test proves the card is absent. Run with `coach_sync,best_sync` to also
+/// check card ordering.
+void main() {
+  final catalog = eng.Catalog.fromJson(
+    File('assets/exercises_taxonomy.json').readAsStringSync(),
+    File('assets/exercises.json').readAsStringSync(),
+  );
+  const uuid = 'aaaaaaaa-0000-4000-8000-000000000001';
+  final now = DateTime.utc(2030, 6, 20, 12).millisecondsSinceEpoch;
+
+  eng.WorkoutRecord workout({int reps = 8}) => eng.WorkoutRecord(
+    uuid: uuid,
+    gymId: 'g',
+    startedAtMs: now - 7200000,
+    tzOffsetMin: 0,
+    endedAtMs: now - 3600000,
+    sets: [
+      eng.SetRecord(
+        setId: 's1',
+        exerciseId: BestSync.pullupExerciseId,
+        exerciseName: 'Pullups',
+        exercisePosition: 0,
+        setOrdinal: 1,
+        reps: reps,
+        completion: eng.Completion.tapUnchanged,
+      ),
+    ],
+  );
+
+  Future<
+    ({
+      _Http http,
+      _Link link,
+      GymDeps deps,
+      BestSync sync,
+      eng.MemoryStore store,
+    })
+  >
+  pump(WidgetTester t, {bool linked = true}) async {
+    final store = eng.MemoryStore();
+    final engine = eng.GymEngine(
+      catalog: catalog,
+      store: store,
+      nowMs: () => now,
+      tzOffsetMin: () => 0,
+    );
+    final gym = engine.gymFromPreset('condo', name: 'Condo gym');
+    engine.saveGym(gym);
+    final dir = Directory.systemTemp.createTempSync('best_sync_ui');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final http = _Http();
+    final tokens = MemoryNlTokenStore();
+    if (linked) tokens.write('key');
+    final link = _Link(isLinked: linked);
+    final coach = CoachSync(
+      http: http,
+      tokens: tokens,
+      store: store,
+      catalog: catalog,
+      file: File('${dir.path}/coach_sync.json'),
+      nowMs: () => now,
+    );
+    final sync = BestSync(
+      http: http,
+      tokens: tokens,
+      store: store,
+      file: File('${dir.path}/best_sync.json'),
+      nowMs: () => now,
+      tzOffsetMin: () => 0,
+    );
+    final deps = GymDeps(
+      engine: engine,
+      port: FlakyPort(),
+      catalog: catalog,
+      store: store,
+      nlLink: link,
+      coachSync: coach,
+      bestSync: sync,
+    );
+    phone(t);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: gymAppTheme(),
+        home: Scaffold(
+          body: SettingsTab(
+            deps: deps,
+            gym: gym,
+            onOpenProfile: () async {},
+            onOpenGyms: () async {},
+            onOpenStartingWeights: () async {},
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    return (http: http, link: link, deps: deps, sync: sync, store: store);
+  }
+
+  String status(WidgetTester t) =>
+      t.widget<Text>(find.byKey(const Key('bestsync.status'))).data!;
+
+  testWidgets('card is there only with best_sync flag, default off, under coach sync', (
+    t,
+  ) async {
+    final r = await pump(t);
+    expect(
+      find.byKey(const Key('bestsync.card')),
+      Features.bestSync ? findsOneWidget : findsNothing,
+    );
+    if (!Features.bestSync) return;
+    await t.ensureVisible(find.byKey(const Key('bestsync.card')));
+    expect(find.text(bestSyncTitle.toUpperCase()), findsOneWidget);
+    expect(status(t), 'Off');
+    expect(find.text(bestSyncText), findsOneWidget);
+    expect(r.http.calls, isEmpty);
+
+    if (Features.coachSync) {
+      expect(
+        t.getTopLeft(find.byKey(const Key('bestsync.card'))).dy,
+        greaterThan(t.getTopLeft(find.byKey(const Key('coachsync.card'))).dy),
+      );
+      expect(coachSyncText, contains('This switch never sends'));
+      expect(coachSyncText, isNot(contains('It never sends')));
+    }
+  });
+
+  testWidgets('Turn on sends, Stop and remove takes it back', (t) async {
+    if (!Features.bestSync) return;
+    final r = await pump(t);
+    r.store.upsertWorkout(workout());
+    await t.ensureVisible(find.byKey(const Key('bestsync.on')));
+    await t.tap(find.byKey(const Key('bestsync.on')));
+    await t.pumpAndSettle();
+    expect(status(t), 'On. Your desk deck is up to date.');
+    expect(r.http.calls, ['DELETE v1/gym/bests', 'POST v1/gym/bests']);
+    await t.ensureVisible(find.byKey(const Key('bestsync.off')));
+    await t.tap(find.byKey(const Key('bestsync.off')));
+    await t.pumpAndSettle();
+    expect(status(t), 'Off');
+    expect(r.http.calls.last, 'DELETE v1/gym/bests');
+  });
+
+  testWidgets('404 says nothing: status stays On', (t) async {
+    if (!Features.bestSync) return;
+    final r = await pump(t);
+    r.store.upsertWorkout(workout());
+    r.http.postStatus = 404;
+    await t.ensureVisible(find.byKey(const Key('bestsync.on')));
+    await t.tap(find.byKey(const Key('bestsync.on')));
+    await t.pumpAndSettle();
+    expect(status(t), 'On');
+  });
+
+  testWidgets('says so when what was sent is still there', (t) async {
+    if (!Features.bestSync) return;
+    final r = await pump(t);
+    await t.ensureVisible(find.byKey(const Key('bestsync.on')));
+    await t.tap(find.byKey(const Key('bestsync.on')));
+    await t.pumpAndSettle();
+    r.http.status = 503;
+    await t.ensureVisible(find.byKey(const Key('bestsync.off')));
+    await t.tap(find.byKey(const Key('bestsync.off')));
+    await t.pumpAndSettle();
+    expect(status(t), contains('not removed yet'));
+  });
+
+  testWidgets('dead key: can link again to remove it', (t) async {
+    if (!Features.bestSync) return;
+    final r = await pump(t);
+    await t.ensureVisible(find.byKey(const Key('bestsync.on')));
+    await t.tap(find.byKey(const Key('bestsync.on')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('bestsync.relink')), findsNothing);
+    r.http.status = 401;
+    await t.ensureVisible(find.byKey(const Key('bestsync.off')));
+    await t.tap(find.byKey(const Key('bestsync.off')));
+    await t.pumpAndSettle();
+    expect(status(t), contains('still on your server'));
+    expect(find.text('Link and remove'), findsOneWidget);
+  });
+
+  testWidgets('not linked: link screen opens with bests wording; backing out stays off', (
+    t,
+  ) async {
+    if (!Features.bestSync) return;
+    final r = await pump(t, linked: false);
+    await t.ensureVisible(find.byKey(const Key('bestsync.on')));
+    await t.tap(find.byKey(const Key('bestsync.on')));
+    await t.pumpAndSettle();
+    expect(find.text(bestSyncLinkText), findsOneWidget);
+    await t.pageBack();
+    await t.pumpAndSettle();
+    expect(r.sync.on, isFalse);
+    expect(r.http.calls, isEmpty);
+  });
+
+  testWidgets('finish, edit, delete and undo each sync bests', (t) async {
+    final r = await pump(t);
+    r.store.upsertWorkout(workout(reps: 8));
+    await r.sync.turnOn();
+    r.http.calls.clear();
+
+    r.store.upsertWorkout(workout(reps: 10));
+    r.deps.siblingEdited(uuid);
+    await t.pump();
+    expect(r.http.calls, ['POST v1/gym/bests']);
+
+    r.http.calls.clear();
+    r.store.deleteWorkout(uuid, now);
+    r.deps.siblingDeleted(uuid, null);
+    await t.pump();
+    expect(r.http.calls, ['POST v1/gym/bests']);
+
+    r.http.calls.clear();
+    r.store.restoreWorkout(uuid);
+    r.deps.siblingEnded(uuid);
+    await t.pump();
+    expect(r.http.calls, ['POST v1/gym/bests']);
+
+    final n = r.http.calls.length;
+    r.deps.siblingEdited(uuid);
+    await t.pump();
+    expect(r.http.calls, hasLength(n)); // nothing differs: nothing goes
+  });
+
+  testWidgets('unlinking from sentence box removes bests first and blocks when offline', (
+    t,
+  ) async {
+    if (!Features.coachNl || !Features.bestSync) return;
+    final r = await pump(t);
+    await r.sync.turnOn();
+    r.http.status = 503;
+    await t.ensureVisible(find.byKey(const Key('nl.unlink')));
+    await t.tap(find.byKey(const Key('nl.unlink')));
+    await t.pumpAndSettle();
+    expect(r.link.unlinks, 0);
+    expect(r.sync.removing, isTrue);
+
+    r.http.status = 200;
+    await t.ensureVisible(find.byKey(const Key('nl.unlink')));
+    await t.tap(find.byKey(const Key('nl.unlink')));
+    await t.pumpAndSettle();
+    expect(r.link.unlinks, 1);
+    expect(r.sync.removing, isFalse);
+  });
+}

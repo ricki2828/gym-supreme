@@ -10,6 +10,7 @@ import '../screens/notification_access.dart';
 import 'feature_flags.dart';
 import 'flavor.dart';
 import 'health_sync.dart';
+import 'best_sync.dart';
 import 'coach_sync.dart';
 import 'nl_client.dart';
 import 'nl_link.dart' show NlLinkApi;
@@ -36,6 +37,7 @@ class AppServices {
     this.health,
     this.nl,
     this.coachSync,
+    this.bestSync,
     this.strain,
     this.strainSync,
   });
@@ -81,6 +83,10 @@ class AppServices {
   /// Finished sessions to the coach (flag `coach_sync`); null with it off and
   /// on the temporary store of a pending restore.
   final CoachSync? coachSync;
+
+  /// Daily bench press and pull-up bests to the desk deck (flag `best_sync`);
+  /// null with it off and on the temporary store of a pending restore.
+  final BestSync? bestSync;
 
   /// Health Supreme's band-scored session strain (own file) and the drain of
   /// the native queue that fills it. Null in tests.
@@ -236,6 +242,23 @@ Future<AppServices> bootstrap() async {
     FileStrainStorage(File('$dir/session_strain.json')),
   );
   final nl = pending ? null : nlForBuild(dir);
+  CoachSync? coachSync;
+  BestSync? bestSync;
+  if (!pending) {
+    final unlink = sharedUnlink(
+      link: nl?.link,
+      coachNl: Features.coachNl,
+      coachSync: () => coachSync,
+      bestSync: () => bestSync,
+    );
+    coachSync = coachSyncForBuild(
+      dir,
+      store: store,
+      catalog: catalog,
+      unlink: unlink,
+    );
+    bestSync = bestSyncForBuild(dir, store: store, unlink: unlink);
+  }
   return AppServices(
     catalog: catalog,
     store: store,
@@ -256,14 +279,8 @@ Future<AppServices> bootstrap() async {
         ? HealthSync(api: HealthApi(), store: store)
         : null,
     nl: nl,
-    coachSync: pending
-        ? null
-        : coachSyncForBuild(
-            dir,
-            store: store,
-            catalog: catalog,
-            link: nl?.link,
-          ),
+    coachSync: coachSync,
+    bestSync: bestSync,
     strain: strain,
     strainSync: SessionStrainSync(
       store: strain,

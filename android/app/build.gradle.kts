@@ -33,11 +33,11 @@ val healthManifest: Boolean =
 val voiceManifest: Boolean =
     gsFeaturesRaw == "all" || "voice" in gsFeaturesRaw.split(',').map { it.trim() }
 
-// Sentence box and gym sessions for the coach: INTERNET merges into the dogfood flavour only when the
-// build NAMES `coach_nl` or `coach_sync`
+// Sentence box, gym sessions for the coach and bests for the desk deck: INTERNET merges into the
+// dogfood flavour only when the build NAMES `coach_nl`, `coach_sync` or `best_sync`
 // (`all` does not turn it on). Without it the merged manifest has no INTERNET and
 // tools/check_manifest_permissions.sh forbids it.
-val nlManifest: Boolean = gsFeaturesRaw.split(',').map { it.trim() }.any { it == "coach_nl" || it == "coach_sync" }
+val nlManifest: Boolean = gsFeaturesRaw.split(',').map { it.trim() }.any { it == "coach_nl" || it == "coach_sync" || it == "best_sync" }
 
 android {
     // Permanent ids (plan 6.5): namespace and applicationId app.gymsupreme.
