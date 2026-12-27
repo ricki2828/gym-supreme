@@ -17,7 +17,7 @@ import 'nl_link.dart';
 ///
 /// Own state file (`files/best_sync.json`) and own switch, independent of
 /// `CoachSync`. Compares history with what was last confirmed sent and sends
-/// only the difference.
+/// only the difference, plus a full window re-send every 24 hours.
 class BestSync {
   BestSync({
     required this.http,
@@ -49,6 +49,11 @@ class BestSync {
 
   /// Contract window: `[today - 183, today]` in the runner's local day.
   static const int kDays = 183;
+
+  /// Everything in the window goes again this often: the server can lose it
+  /// without telling Gym (overlay switched off and on in Run, or `CoachSync`
+  /// calling `DELETE /v1/overlay/app`).
+  static const int kAgainMs = Duration.millisecondsPerDay;
 
   /// Contract batch limit: `1..200` items per POST.
   static const int kMaxBatch = 200;
@@ -161,6 +166,7 @@ class BestSync {
     _st
       ..removing = false
       ..wipe = false
+      ..fullSendAtMs = null
       ..sent.clear();
     try {
       _st.write(file);
@@ -203,6 +209,7 @@ class BestSync {
       if (!_st.on) return BestSyncResult.off;
       _st
         ..wipe = false
+        ..fullSendAtMs = null
         ..sent.clear()
         ..write(file);
     }
@@ -239,11 +246,16 @@ class BestSync {
     }
     if (pruned) _st.write(file);
 
+    final fullDue =
+        _st.fullSendAtMs == null ||
+        now < _st.fullSendAtMs! ||
+        now - _st.fullSendAtMs! >= kAgainMs;
+
     final changes = <_Change>[];
     for (final e in current.entries) {
       final hadBefore = _st.sent.containsKey(e.key);
       final had = _st.sent[e.key];
-      if (hadBefore && had != null && had == e.value) continue;
+      if (!fullDue && hadBefore && had != null && had == e.value) continue;
       changes.add(_Change(e.key, e.value, hadBefore: hadBefore, prev: had));
     }
     for (final e in _st.sent.entries) {
@@ -277,60 +289,94 @@ class BestSync {
       }
       if (marked) _st.write(file);
 
-      final at = _iso(_nowMs());
-      final body = <String, Object?>{
-        'items': [
-          for (final c in batch)
-            <String, Object?>{
-              'day': _keyDay(c.key),
-              'metric': _keyMetric(c.key),
-              'value': c.value,
-              'computed_at': at,
-            },
-        ],
-      };
-
-      final r = await http.send(
-        'POST',
-        ['v1', 'gym', 'bests'],
-        token: t,
-        body: body,
-      );
-      if (r.status == 404) {
-        _restorePrev(batch);
-        return BestSyncResult.notTaken;
-      }
-      if (r.status == 401) {
-        _restorePrev(batch);
-        return BestSyncResult.unlinked;
-      }
-      if (r.status == 422) {
-        _restorePrev(batch);
-        refused = true;
-        continue;
-      }
-      if (!r.ok) return BestSyncResult.failed;
-
-      final j = r.json;
-      if (j is! Map || j['status'] != 'ok') return BestSyncResult.failed;
-      final rejected = j['rejected'] is num
-          ? (j['rejected'] as num).toInt()
-          : 0;
-      if (rejected > 0) {
-        refused = true;
-      } else {
-        for (final c in batch) {
-          if (c.value == null) {
-            _st.sent.remove(c.key);
-          } else {
-            _st.sent[c.key] = c.value;
-          }
-        }
-        _st.write(file);
-      }
-      if (!_st.on) return BestSyncResult.off;
+      final res = await _postBatch(batch, t, isSplit: false);
+      if (res.refused) refused = true;
+      if (res.stop != null) return res.stop!;
+    }
+    if (fullDue && !refused && _st.on) {
+      _st
+        ..fullSendAtMs = now
+        ..write(file);
     }
     return refused ? BestSyncResult.refused : BestSyncResult.ok;
+  }
+
+  /// Posts [batch]. When a multi-item batch has both accepted and rejected
+  /// items (for example, a boundary day outside the server's timezone window
+  /// alongside valid days), binary-splits it so accepted days are still
+  /// recorded in `_st.sent` and can be tombstoned if deleted later.
+  Future<({BestSyncResult? stop, bool refused})> _postBatch(
+    List<_Change> batch,
+    String token, {
+    required bool isSplit,
+  }) async {
+    final at = _iso(_nowMs());
+    final body = <String, Object?>{
+      'items': [
+        for (final c in batch)
+          <String, Object?>{
+            'day': _keyDay(c.key),
+            'metric': _keyMetric(c.key),
+            'value': c.value,
+            'computed_at': at,
+          },
+      ],
+    };
+
+    final r = await http.send(
+      'POST',
+      ['v1', 'gym', 'bests'],
+      token: token,
+      body: body,
+    );
+    if (r.status == 404) {
+      if (!isSplit) _restorePrev(batch);
+      return (stop: BestSyncResult.notTaken, refused: false);
+    }
+    if (r.status == 401) {
+      if (!isSplit) _restorePrev(batch);
+      return (stop: BestSyncResult.unlinked, refused: false);
+    }
+    if (r.status == 422) {
+      if (!isSplit) _restorePrev(batch);
+      return (stop: _st.on ? null : BestSyncResult.off, refused: true);
+    }
+    if (!r.ok) return (stop: BestSyncResult.failed, refused: false);
+
+    final j = r.json;
+    if (j is! Map || j['status'] != 'ok') {
+      return (stop: BestSyncResult.failed, refused: false);
+    }
+    final applied = j['applied'] is num ? (j['applied'] as num).toInt() : 0;
+    final stale = j['stale'] is num ? (j['stale'] as num).toInt() : 0;
+    final rejected = j['rejected'] is num ? (j['rejected'] as num).toInt() : 0;
+
+    if (rejected == 0) {
+      for (final c in batch) {
+        if (c.value == null) {
+          _st.sent.remove(c.key);
+        } else {
+          _st.sent[c.key] = c.value;
+        }
+      }
+      _st.write(file);
+      return (stop: _st.on ? null : BestSyncResult.off, refused: false);
+    }
+
+    if (!_st.on) return (stop: BestSyncResult.off, refused: true);
+    if (batch.length > 1 && applied + stale > 0) {
+      final mid = batch.length ~/ 2;
+      final left = await _postBatch(
+        batch.sublist(0, mid),
+        token,
+        isSplit: true,
+      );
+      if (left.stop != null) return (stop: left.stop, refused: true);
+      final right = await _postBatch(batch.sublist(mid), token, isSplit: true);
+      if (right.stop != null) return (stop: right.stop, refused: true);
+      return (stop: null, refused: left.refused || right.refused);
+    }
+    return (stop: null, refused: true);
   }
 
   void _restorePrev(List<_Change> batch) {
@@ -446,6 +492,9 @@ class _State {
   /// The server may hold bests this file does not know: remove all first.
   bool wipe = false;
 
+  /// Time (epoch ms) of the last full window send where every batch succeeded.
+  int? fullSendAtMs;
+
   /// `'$day|$metric'` -> last confirmed value, or `null` when an edit/delete
   /// of a previously sent key is in flight.
   final Map<String, num?> sent = {};
@@ -458,6 +507,8 @@ class _State {
         ..on = j['on'] == true
         ..removing = j['removing'] == true
         ..wipe = j['wipe'] == true;
+      final fullAt = j['full_send_at_ms'];
+      if (fullAt is int) s.fullSendAtMs = fullAt;
       final raw = j['sent'];
       if (raw is Map) {
         for (final e in raw.entries) {
@@ -489,6 +540,7 @@ class _State {
           'on': on,
           'removing': removing,
           'wipe': wipe,
+          'full_send_at_ms': fullSendAtMs,
           'sent': sent,
         }),
         flush: true,

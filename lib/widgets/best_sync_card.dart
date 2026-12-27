@@ -51,11 +51,19 @@ String bestSyncStatus(BestSync s) {
 /// `best_sync`). Turning it on is the consent, so the text is always there,
 /// above the button.
 class BestSyncCard extends StatefulWidget {
-  const BestSyncCard({super.key, required this.sync, required this.onLink});
+  const BestSyncCard({
+    super.key,
+    required this.sync,
+    required this.onLink,
+    this.onLinked,
+  });
   final BestSync sync;
 
   /// Opens the link screen; true when this phone is linked afterwards.
   final Future<bool> Function() onLink;
+
+  /// Runs after this card finishes using a new key, so sibling syncs refresh.
+  final Future<void> Function()? onLinked;
 
   @override
   State<BestSyncCard> createState() => _BestSyncCardState();
@@ -81,13 +89,17 @@ class _BestSyncCardState extends State<BestSyncCard> {
   }
 
   Future<void> _on() async {
-    if (widget.sync.needsLink && !await widget.onLink()) return;
+    final linkedNow = widget.sync.needsLink;
+    if (linkedNow && !await widget.onLink()) return;
     await widget.sync.turnOn();
+    if (linkedNow) await widget.onLinked?.call();
   }
 
   /// A new key: go on with what was waiting, sending or removing.
   Future<void> _relink() async {
-    if (await widget.onLink()) await widget.sync.relinked();
+    if (!await widget.onLink()) return;
+    await widget.sync.relinked();
+    await widget.onLinked?.call();
   }
 
   @override

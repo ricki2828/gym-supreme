@@ -217,7 +217,7 @@ jobs:
       - name: App tests with desk-deck bests on (opt-in flag)
         if: ${{ matrix.suite == 'flags-variants' && !cancelled() }}
         run: >
-          flutter test --dart-define=GS_FEATURES=rotation,coach_sync,best_sync
+          flutter test --dart-define=GS_FEATURES=rotation,coach_nl,coach_sync,best_sync
           test/app/best_sync_test.dart test/app/feature_flags_test.dart test/screens/best_sync_settings_test.dart test/screens/coach_sync_settings_test.dart
       - name: Lift stats ahead of the first set, with the flags the phone runs (`all` does not turn reststats or zones on)
         if: ${{ matrix.suite == 'flags-variants' && !cancelled() }}

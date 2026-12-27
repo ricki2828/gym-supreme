@@ -22,6 +22,7 @@ class _Http extends NlHttp {
   final List<String> calls = [];
   int status = 200;
   int? postStatus;
+  String? validToken;
 
   @override
   Future<NlHttpResponse> send(
@@ -31,28 +32,48 @@ class _Http extends NlHttp {
     Object? body,
   }) async {
     calls.add('$method ${path.join('/')}');
+    if (validToken != null && token != validToken) {
+      return const NlHttpResponse(401, {});
+    }
     final code = method == 'POST' && postStatus != null ? postStatus! : status;
-    return NlHttpResponse(code, {'status': 'ok', 'applied': 1, 'rejected': 0});
+    final out = method == 'PUT'
+        ? const {'status': 'applied'}
+        : const {'status': 'ok', 'applied': 1, 'rejected': 0};
+    return NlHttpResponse(code, out);
   }
 }
 
 class _Link implements NlLinkApi {
-  _Link({this.isLinked = false});
+  _Link({this.isLinked = false, this.tokens});
   bool isLinked;
+  final NlTokenStore? tokens;
   int unlinks = 0;
 
   @override
-  bool get linked => isLinked;
+  bool get linked => tokens != null ? tokens!.read() != null : isLinked;
   @override
-  Future<NlEnrolStart?> start() async => null;
+  Future<NlEnrolStart?> start() async => tokens == null
+      ? null
+      : NlEnrolStart(
+          nonce: 'abc123',
+          pollSecret: 'ps',
+          link: Uri.parse('https://t.me/bot?start=abc123'),
+        );
   @override
-  Future<NlEnrolPhase> status(NlEnrolStart e) async => NlEnrolPhase.pending;
+  Future<NlEnrolPhase> status(NlEnrolStart e) async =>
+      tokens == null ? NlEnrolPhase.pending : NlEnrolPhase.awaitingCode;
   @override
-  Future<NlConfirmOutcome> confirm(NlEnrolStart e, String code) async =>
-      NlConfirmOutcome.busy;
+  Future<NlConfirmOutcome> confirm(NlEnrolStart e, String code) async {
+    if (tokens == null) return NlConfirmOutcome.busy;
+    tokens!.write('key');
+    isLinked = true;
+    return NlConfirmOutcome.ok;
+  }
+
   @override
   Future<bool> unlink() async {
     unlinks++;
+    tokens?.clear();
     isLinked = false;
     return true;
   }
@@ -92,7 +113,9 @@ void main() {
     ({
       _Http http,
       _Link link,
+      MemoryNlTokenStore tokens,
       GymDeps deps,
+      CoachSync coach,
       BestSync sync,
       eng.MemoryStore store,
     })
@@ -112,7 +135,7 @@ void main() {
     final http = _Http();
     final tokens = MemoryNlTokenStore();
     if (linked) tokens.write('key');
-    final link = _Link(isLinked: linked);
+    final link = _Link(isLinked: linked, tokens: tokens);
     final coach = CoachSync(
       http: http,
       tokens: tokens,
@@ -154,36 +177,56 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    return (http: http, link: link, deps: deps, sync: sync, store: store);
+    return (
+      http: http,
+      link: link,
+      tokens: tokens,
+      deps: deps,
+      coach: coach,
+      sync: sync,
+      store: store,
+    );
+  }
+
+  Future<void> completeLink(WidgetTester t) async {
+    await t.tap(find.byKey(const Key('nl.link.start')));
+    await t.pump();
+    await t.pump();
+    await t.pump(const Duration(seconds: 4));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('nl.link.code')), '123456');
+    await t.tap(find.byKey(const Key('nl.link.confirm')));
+    await t.pumpAndSettle();
   }
 
   String status(WidgetTester t) =>
       t.widget<Text>(find.byKey(const Key('bestsync.status'))).data!;
 
-  testWidgets('card is there only with best_sync flag, default off, under coach sync', (
-    t,
-  ) async {
-    final r = await pump(t);
-    expect(
-      find.byKey(const Key('bestsync.card')),
-      Features.bestSync ? findsOneWidget : findsNothing,
-    );
-    if (!Features.bestSync) return;
-    await t.ensureVisible(find.byKey(const Key('bestsync.card')));
-    expect(find.text(bestSyncTitle.toUpperCase()), findsOneWidget);
-    expect(status(t), 'Off');
-    expect(find.text(bestSyncText), findsOneWidget);
-    expect(r.http.calls, isEmpty);
-
-    if (Features.coachSync) {
+  testWidgets(
+    'card is there only with best_sync flag, default off, under coach sync',
+    (t) async {
+      final r = await pump(t);
       expect(
-        t.getTopLeft(find.byKey(const Key('bestsync.card'))).dy,
-        greaterThan(t.getTopLeft(find.byKey(const Key('coachsync.card'))).dy),
+        find.byKey(const Key('bestsync.card')),
+        Features.bestSync ? findsOneWidget : findsNothing,
       );
-      expect(coachSyncText, contains('This switch never sends'));
-      expect(coachSyncText, isNot(contains('It never sends')));
-    }
-  });
+      if (!Features.bestSync) return;
+      await t.ensureVisible(find.byKey(const Key('bestsync.card')));
+      expect(find.text(bestSyncTitle.toUpperCase()), findsOneWidget);
+      expect(status(t), 'Off');
+      expect(find.text(bestSyncText), findsOneWidget);
+      expect(r.http.calls, isEmpty);
+
+      if (Features.coachSync) {
+        expect(
+          t.getTopLeft(find.byKey(const Key('bestsync.card'))).dy,
+          greaterThan(t.getTopLeft(find.byKey(const Key('coachsync.card'))).dy),
+        );
+        expect(coachSyncText, contains('This switch never sends'));
+        expect(coachSyncText, isNot(contains('It never sends')));
+      }
+    },
+  );
 
   testWidgets('Turn on sends, Stop and remove takes it back', (t) async {
     if (!Features.bestSync) return;
@@ -240,20 +283,21 @@ void main() {
     expect(find.text('Link and remove'), findsOneWidget);
   });
 
-  testWidgets('not linked: link screen opens with bests wording; backing out stays off', (
-    t,
-  ) async {
-    if (!Features.bestSync) return;
-    final r = await pump(t, linked: false);
-    await t.ensureVisible(find.byKey(const Key('bestsync.on')));
-    await t.tap(find.byKey(const Key('bestsync.on')));
-    await t.pumpAndSettle();
-    expect(find.text(bestSyncLinkText), findsOneWidget);
-    await t.pageBack();
-    await t.pumpAndSettle();
-    expect(r.sync.on, isFalse);
-    expect(r.http.calls, isEmpty);
-  });
+  testWidgets(
+    'not linked: link screen opens with bests wording; backing out stays off',
+    (t) async {
+      if (!Features.bestSync) return;
+      final r = await pump(t, linked: false);
+      await t.ensureVisible(find.byKey(const Key('bestsync.on')));
+      await t.tap(find.byKey(const Key('bestsync.on')));
+      await t.pumpAndSettle();
+      expect(find.text(bestSyncLinkText), findsOneWidget);
+      await t.pageBack();
+      await t.pumpAndSettle();
+      expect(r.sync.on, isFalse);
+      expect(r.http.calls, isEmpty);
+    },
+  );
 
   testWidgets('finish, edit, delete and undo each sync bests', (t) async {
     final r = await pump(t);
@@ -284,24 +328,146 @@ void main() {
     expect(r.http.calls, hasLength(n)); // nothing differs: nothing goes
   });
 
-  testWidgets('unlinking from sentence box removes bests first and blocks when offline', (
-    t,
-  ) async {
+  testWidgets(
+    'unlinking from sentence box removes bests first and blocks when offline',
+    (t) async {
+      if (!Features.coachNl || !Features.bestSync) return;
+      final r = await pump(t);
+      await r.sync.turnOn();
+      r.http.status = 503;
+      await t.ensureVisible(find.byKey(const Key('nl.unlink')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('nl.unlink')));
+      await t.pumpAndSettle();
+      expect(r.link.unlinks, 0);
+      expect(r.sync.removing, isTrue);
+      expect(
+        find.textContaining('your bests could not be removed'),
+        findsOneWidget,
+      );
+
+      ScaffoldMessenger.of(t.element(find.byType(SettingsTab)))
+          .clearSnackBars();
+      await t.pumpAndSettle();
+
+      r.http.status = 200;
+      await t.ensureVisible(find.byKey(const Key('nl.unlink')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('nl.unlink')));
+      await t.pumpAndSettle();
+      expect(r.link.unlinks, 1);
+      expect(r.sync.removing, isFalse);
+    },
+  );
+
+  testWidgets('relinking from bests card also relinks coach sync', (t) async {
+    if (!Features.coachSync || !Features.bestSync) return;
+    final r = await pump(t);
+    r.store.upsertWorkout(workout());
+    r.http.validToken = 'key';
+    r.tokens.write('old');
+
+    await t.ensureVisible(find.byKey(const Key('coachsync.on')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('coachsync.on')));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('bestsync.on')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('bestsync.on')));
+    await t.pumpAndSettle();
+    expect(r.coach.needsLink, isTrue);
+    expect(r.sync.needsLink, isTrue);
+
+    r.http.calls.clear();
+    await t.ensureVisible(find.byKey(const Key('bestsync.relink')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('bestsync.relink')));
+    await t.pumpAndSettle();
+    await completeLink(t);
+
+    expect(r.coach.needsLink, isFalse);
+    expect(r.sync.needsLink, isFalse);
+    expect(find.byKey(const Key('coachsync.relink')), findsNothing);
+    expect(find.byKey(const Key('bestsync.relink')), findsNothing);
+    expect(status(t), 'On. Your desk deck is up to date.');
+    expect(
+      t.widget<Text>(find.byKey(const Key('coachsync.status'))).data,
+      'On. Your coach is up to date.',
+    );
+    expect(
+      r.http.calls.indexOf('DELETE v1/overlay/app'),
+      lessThan(r.http.calls.indexOf('POST v1/gym/bests')),
+    );
+  });
+
+  testWidgets('relinking from coach card also relinks bests sync', (t) async {
+    if (!Features.coachSync || !Features.bestSync) return;
+    final r = await pump(t);
+    r.store.upsertWorkout(workout());
+    r.http.validToken = 'key';
+    r.tokens.write('old');
+
+    await t.ensureVisible(find.byKey(const Key('coachsync.on')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('coachsync.on')));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('bestsync.on')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('bestsync.on')));
+    await t.pumpAndSettle();
+    expect(r.coach.needsLink, isTrue);
+    expect(r.sync.needsLink, isTrue);
+
+    r.http.calls.clear();
+    await t.ensureVisible(find.byKey(const Key('coachsync.relink')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('coachsync.relink')));
+    await t.pumpAndSettle();
+    await completeLink(t);
+
+    expect(r.coach.needsLink, isFalse);
+    expect(r.sync.needsLink, isFalse);
+    expect(find.byKey(const Key('coachsync.relink')), findsNothing);
+    expect(find.byKey(const Key('bestsync.relink')), findsNothing);
+    expect(status(t), 'On. Your desk deck is up to date.');
+    expect(
+      t.widget<Text>(find.byKey(const Key('coachsync.status'))).data,
+      'On. Your coach is up to date.',
+    );
+    expect(
+      r.http.calls.indexOf('DELETE v1/overlay/app'),
+      lessThan(r.http.calls.indexOf('POST v1/gym/bests')),
+    );
+  });
+
+  testWidgets('linking from sentence box finishes bests removal', (t) async {
     if (!Features.coachNl || !Features.bestSync) return;
     final r = await pump(t);
-    await r.sync.turnOn();
-    r.http.status = 503;
-    await t.ensureVisible(find.byKey(const Key('nl.unlink')));
-    await t.tap(find.byKey(const Key('nl.unlink')));
+    r.http.validToken = 'key';
+    await t.ensureVisible(find.byKey(const Key('bestsync.on')));
     await t.pumpAndSettle();
-    expect(r.link.unlinks, 0);
-    expect(r.sync.removing, isTrue);
+    await t.tap(find.byKey(const Key('bestsync.on')));
+    await t.pumpAndSettle();
 
-    r.http.status = 200;
+    // Dead key: unlinking from sentence box leaves bests removing, unlinked.
+    r.tokens.write('old');
     await t.ensureVisible(find.byKey(const Key('nl.unlink')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('nl.unlink')));
     await t.pumpAndSettle();
-    expect(r.link.unlinks, 1);
+    expect(r.sync.removing, isTrue);
+    expect(find.byKey(const Key('nl.link')), findsOneWidget);
+
+    await t.ensureVisible(find.byKey(const Key('nl.link')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('nl.link')));
+    await t.pumpAndSettle();
+    await completeLink(t);
+
     expect(r.sync.removing, isFalse);
+    await t.drag(find.byType(Scrollable).first, const Offset(0, 1000));
+    await t.pumpAndSettle();
+    expect(status(t), 'Off');
+    expect(find.byKey(const Key('bestsync.relink')), findsNothing);
   });
 }
