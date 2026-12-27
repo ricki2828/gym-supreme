@@ -213,6 +213,8 @@ class _FakeLink implements NlLinkApi {
   }
 }
 
+Future<bool> _defaultUnlink() async => false;
+
 void main() {
   final catalog = eng.Catalog.fromJson(
     File('assets/exercises_taxonomy.json').readAsStringSync(),
@@ -283,24 +285,28 @@ void main() {
   BestSync make({
     eng.HistoryStore? useStore,
     bool keepKey = false,
-    Future<bool> Function()? unlinkFn,
-  }) => BestSync(
-    http: makeHttp(),
-    tokens: tokens,
-    store: useStore ?? store,
-    file: File('${dir.path}/best_sync.json'),
-    unlink:
-        unlinkFn ??
-        (keepKey
-            ? null
-            : () async {
-                unlinked++;
-                tokens.clear();
-                return true;
-              }),
-    nowMs: () => now,
-    tzOffsetMin: () => tz,
-  );
+    Future<bool> Function()? unlinkFn = _defaultUnlink,
+  }) {
+    Future<bool> Function()? onUnlink;
+    if (unlinkFn != _defaultUnlink) {
+      onUnlink = unlinkFn;
+    } else if (!keepKey) {
+      onUnlink = () async {
+        unlinked++;
+        tokens.clear();
+        return true;
+      };
+    }
+    return BestSync(
+      http: makeHttp(),
+      tokens: tokens,
+      store: useStore ?? store,
+      file: File('${dir.path}/best_sync.json'),
+      unlink: onUnlink,
+      nowMs: () => now,
+      tzOffsetMin: () => tz,
+    );
+  }
 
   CoachSync makeCoach({Future<bool> Function()? unlinkFn}) => CoachSync(
     http: makeHttp(),

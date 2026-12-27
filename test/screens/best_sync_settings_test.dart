@@ -202,21 +202,38 @@ void main() {
   String status(WidgetTester t) =>
       t.widget<Text>(find.byKey(const Key('bestsync.status'))).data!;
 
+  Future<void> reveal(WidgetTester t, Finder f) async {
+    if (f.evaluate().isEmpty) {
+      final list = find.byType(Scrollable).first;
+      final pos = t.state<ScrollableState>(list).position;
+      pos.jumpTo(pos.minScrollExtent);
+      await t.pumpAndSettle();
+      if (f.evaluate().isEmpty) {
+        await t.scrollUntilVisible(f, 300, scrollable: list);
+      }
+    }
+    await t.ensureVisible(f);
+    await t.pumpAndSettle();
+  }
+
   testWidgets(
     'card is there only with best_sync flag, default off, under coach sync',
     (t) async {
       final r = await pump(t);
-      expect(
-        find.byKey(const Key('bestsync.card')),
-        Features.bestSync ? findsOneWidget : findsNothing,
-      );
-      if (!Features.bestSync) return;
-      await t.ensureVisible(find.byKey(const Key('bestsync.card')));
-      expect(find.text(bestSyncTitle.toUpperCase()), findsOneWidget);
-      expect(status(t), 'Off');
-      expect(find.text(bestSyncText), findsOneWidget);
-      expect(r.http.calls, isEmpty);
-
+      if (!Features.bestSync) {
+        final list = find.byType(Scrollable).first;
+        final pos = t.state<ScrollableState>(list).position;
+        for (var y = pos.minScrollExtent; y < pos.maxScrollExtent; y += 300) {
+          pos.jumpTo(y);
+          await t.pumpAndSettle();
+          expect(find.byKey(const Key('bestsync.card')), findsNothing);
+        }
+        pos.jumpTo(pos.maxScrollExtent);
+        await t.pumpAndSettle();
+        expect(find.byKey(const Key('bestsync.card')), findsNothing);
+        return;
+      }
+      expect(find.byKey(const Key('bestsync.card')), findsOneWidget);
       if (Features.coachSync) {
         expect(
           t.getTopLeft(find.byKey(const Key('bestsync.card'))).dy,
@@ -225,6 +242,11 @@ void main() {
         expect(coachSyncText, contains('This switch never sends'));
         expect(coachSyncText, isNot(contains('It never sends')));
       }
+      await reveal(t, find.byKey(const Key('bestsync.card')));
+      expect(find.text(bestSyncTitle.toUpperCase()), findsOneWidget);
+      expect(status(t), 'Off');
+      expect(find.text(bestSyncText), findsOneWidget);
+      expect(r.http.calls, isEmpty);
     },
   );
 
@@ -232,12 +254,12 @@ void main() {
     if (!Features.bestSync) return;
     final r = await pump(t);
     r.store.upsertWorkout(workout());
-    await t.ensureVisible(find.byKey(const Key('bestsync.on')));
+    await reveal(t, find.byKey(const Key('bestsync.on')));
     await t.tap(find.byKey(const Key('bestsync.on')));
     await t.pumpAndSettle();
     expect(status(t), 'On. Your desk deck is up to date.');
     expect(r.http.calls, ['DELETE v1/gym/bests', 'POST v1/gym/bests']);
-    await t.ensureVisible(find.byKey(const Key('bestsync.off')));
+    await reveal(t, find.byKey(const Key('bestsync.off')));
     await t.tap(find.byKey(const Key('bestsync.off')));
     await t.pumpAndSettle();
     expect(status(t), 'Off');
@@ -249,7 +271,7 @@ void main() {
     final r = await pump(t);
     r.store.upsertWorkout(workout());
     r.http.postStatus = 404;
-    await t.ensureVisible(find.byKey(const Key('bestsync.on')));
+    await reveal(t, find.byKey(const Key('bestsync.on')));
     await t.tap(find.byKey(const Key('bestsync.on')));
     await t.pumpAndSettle();
     expect(status(t), 'On');
@@ -258,11 +280,11 @@ void main() {
   testWidgets('says so when what was sent is still there', (t) async {
     if (!Features.bestSync) return;
     final r = await pump(t);
-    await t.ensureVisible(find.byKey(const Key('bestsync.on')));
+    await reveal(t, find.byKey(const Key('bestsync.on')));
     await t.tap(find.byKey(const Key('bestsync.on')));
     await t.pumpAndSettle();
     r.http.status = 503;
-    await t.ensureVisible(find.byKey(const Key('bestsync.off')));
+    await reveal(t, find.byKey(const Key('bestsync.off')));
     await t.tap(find.byKey(const Key('bestsync.off')));
     await t.pumpAndSettle();
     expect(status(t), contains('not removed yet'));
@@ -271,12 +293,14 @@ void main() {
   testWidgets('dead key: can link again to remove it', (t) async {
     if (!Features.bestSync) return;
     final r = await pump(t);
-    await t.ensureVisible(find.byKey(const Key('bestsync.on')));
+    await reveal(t, find.byKey(const Key('bestsync.on')));
     await t.tap(find.byKey(const Key('bestsync.on')));
     await t.pumpAndSettle();
+    await reveal(t, find.byKey(const Key('bestsync.card')));
+    expect(find.byKey(const Key('bestsync.card')), findsOneWidget);
     expect(find.byKey(const Key('bestsync.relink')), findsNothing);
     r.http.status = 401;
-    await t.ensureVisible(find.byKey(const Key('bestsync.off')));
+    await reveal(t, find.byKey(const Key('bestsync.off')));
     await t.tap(find.byKey(const Key('bestsync.off')));
     await t.pumpAndSettle();
     expect(status(t), contains('still on your server'));
@@ -288,7 +312,7 @@ void main() {
     (t) async {
       if (!Features.bestSync) return;
       final r = await pump(t, linked: false);
-      await t.ensureVisible(find.byKey(const Key('bestsync.on')));
+      await reveal(t, find.byKey(const Key('bestsync.on')));
       await t.tap(find.byKey(const Key('bestsync.on')));
       await t.pumpAndSettle();
       expect(find.text(bestSyncLinkText), findsOneWidget);
@@ -335,8 +359,7 @@ void main() {
       final r = await pump(t);
       await r.sync.turnOn();
       r.http.status = 503;
-      await t.ensureVisible(find.byKey(const Key('nl.unlink')));
-      await t.pumpAndSettle();
+      await reveal(t, find.byKey(const Key('nl.unlink')));
       await t.tap(find.byKey(const Key('nl.unlink')));
       await t.pumpAndSettle();
       expect(r.link.unlinks, 0);
@@ -351,8 +374,7 @@ void main() {
       await t.pumpAndSettle();
 
       r.http.status = 200;
-      await t.ensureVisible(find.byKey(const Key('nl.unlink')));
-      await t.pumpAndSettle();
+      await reveal(t, find.byKey(const Key('nl.unlink')));
       await t.tap(find.byKey(const Key('nl.unlink')));
       await t.pumpAndSettle();
       expect(r.link.unlinks, 1);
@@ -367,37 +389,38 @@ void main() {
     r.http.validToken = 'key';
     r.tokens.write('old');
 
-    await t.ensureVisible(find.byKey(const Key('coachsync.on')));
-    await t.pumpAndSettle();
+    await reveal(t, find.byKey(const Key('coachsync.on')));
     await t.tap(find.byKey(const Key('coachsync.on')));
     await t.pumpAndSettle();
-    await t.ensureVisible(find.byKey(const Key('bestsync.on')));
-    await t.pumpAndSettle();
+    await reveal(t, find.byKey(const Key('bestsync.on')));
     await t.tap(find.byKey(const Key('bestsync.on')));
     await t.pumpAndSettle();
     expect(r.coach.needsLink, isTrue);
     expect(r.sync.needsLink, isTrue);
 
     r.http.calls.clear();
-    await t.ensureVisible(find.byKey(const Key('bestsync.relink')));
-    await t.pumpAndSettle();
+    await reveal(t, find.byKey(const Key('bestsync.relink')));
     await t.tap(find.byKey(const Key('bestsync.relink')));
     await t.pumpAndSettle();
     await completeLink(t);
 
     expect(r.coach.needsLink, isFalse);
     expect(r.sync.needsLink, isFalse);
-    expect(find.byKey(const Key('coachsync.relink')), findsNothing);
+    await reveal(t, find.byKey(const Key('bestsync.card')));
+    expect(find.byKey(const Key('bestsync.card')), findsOneWidget);
     expect(find.byKey(const Key('bestsync.relink')), findsNothing);
     expect(status(t), 'On. Your desk deck is up to date.');
+    await reveal(t, find.byKey(const Key('coachsync.card')));
+    expect(find.byKey(const Key('coachsync.card')), findsOneWidget);
+    expect(find.byKey(const Key('coachsync.relink')), findsNothing);
     expect(
       t.widget<Text>(find.byKey(const Key('coachsync.status'))).data,
       'On. Your coach is up to date.',
     );
-    expect(
-      r.http.calls.indexOf('DELETE v1/overlay/app'),
-      lessThan(r.http.calls.indexOf('POST v1/gym/bests')),
-    );
+    final wipeAt = r.http.calls.indexOf('DELETE v1/overlay/app');
+    final postAt = r.http.calls.indexOf('POST v1/gym/bests');
+    expect(wipeAt, isNonNegative);
+    expect(postAt, greaterThan(wipeAt));
   });
 
   testWidgets('relinking from coach card also relinks bests sync', (t) async {
@@ -407,66 +430,63 @@ void main() {
     r.http.validToken = 'key';
     r.tokens.write('old');
 
-    await t.ensureVisible(find.byKey(const Key('coachsync.on')));
-    await t.pumpAndSettle();
+    await reveal(t, find.byKey(const Key('coachsync.on')));
     await t.tap(find.byKey(const Key('coachsync.on')));
     await t.pumpAndSettle();
-    await t.ensureVisible(find.byKey(const Key('bestsync.on')));
-    await t.pumpAndSettle();
+    await reveal(t, find.byKey(const Key('bestsync.on')));
     await t.tap(find.byKey(const Key('bestsync.on')));
     await t.pumpAndSettle();
     expect(r.coach.needsLink, isTrue);
     expect(r.sync.needsLink, isTrue);
 
     r.http.calls.clear();
-    await t.ensureVisible(find.byKey(const Key('coachsync.relink')));
-    await t.pumpAndSettle();
+    await reveal(t, find.byKey(const Key('coachsync.relink')));
     await t.tap(find.byKey(const Key('coachsync.relink')));
     await t.pumpAndSettle();
     await completeLink(t);
 
     expect(r.coach.needsLink, isFalse);
     expect(r.sync.needsLink, isFalse);
+    await reveal(t, find.byKey(const Key('coachsync.card')));
+    expect(find.byKey(const Key('coachsync.card')), findsOneWidget);
     expect(find.byKey(const Key('coachsync.relink')), findsNothing);
-    expect(find.byKey(const Key('bestsync.relink')), findsNothing);
-    expect(status(t), 'On. Your desk deck is up to date.');
     expect(
       t.widget<Text>(find.byKey(const Key('coachsync.status'))).data,
       'On. Your coach is up to date.',
     );
-    expect(
-      r.http.calls.indexOf('DELETE v1/overlay/app'),
-      lessThan(r.http.calls.indexOf('POST v1/gym/bests')),
-    );
+    await reveal(t, find.byKey(const Key('bestsync.card')));
+    expect(find.byKey(const Key('bestsync.card')), findsOneWidget);
+    expect(find.byKey(const Key('bestsync.relink')), findsNothing);
+    expect(status(t), 'On. Your desk deck is up to date.');
+    final wipeAt = r.http.calls.indexOf('DELETE v1/overlay/app');
+    final postAt = r.http.calls.indexOf('POST v1/gym/bests');
+    expect(wipeAt, isNonNegative);
+    expect(postAt, greaterThan(wipeAt));
   });
 
   testWidgets('linking from sentence box finishes bests removal', (t) async {
     if (!Features.coachNl || !Features.bestSync) return;
     final r = await pump(t);
     r.http.validToken = 'key';
-    await t.ensureVisible(find.byKey(const Key('bestsync.on')));
-    await t.pumpAndSettle();
+    await reveal(t, find.byKey(const Key('bestsync.on')));
     await t.tap(find.byKey(const Key('bestsync.on')));
     await t.pumpAndSettle();
 
     // Dead key: unlinking from sentence box leaves bests removing, unlinked.
     r.tokens.write('old');
-    await t.ensureVisible(find.byKey(const Key('nl.unlink')));
-    await t.pumpAndSettle();
+    await reveal(t, find.byKey(const Key('nl.unlink')));
     await t.tap(find.byKey(const Key('nl.unlink')));
     await t.pumpAndSettle();
     expect(r.sync.removing, isTrue);
+    await reveal(t, find.byKey(const Key('nl.link')));
     expect(find.byKey(const Key('nl.link')), findsOneWidget);
-
-    await t.ensureVisible(find.byKey(const Key('nl.link')));
-    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('nl.link')));
     await t.pumpAndSettle();
     await completeLink(t);
 
     expect(r.sync.removing, isFalse);
-    await t.drag(find.byType(Scrollable).first, const Offset(0, 1000));
-    await t.pumpAndSettle();
+    await reveal(t, find.byKey(const Key('bestsync.card')));
+    expect(find.byKey(const Key('bestsync.card')), findsOneWidget);
     expect(status(t), 'Off');
     expect(find.byKey(const Key('bestsync.relink')), findsNothing);
   });
