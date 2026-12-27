@@ -11,9 +11,9 @@ const String coachSyncText =
     'After each session, Gym sends your coach when it started and ended, and '
     'whether you trained legs. The first time it also sends the last 14 days. '
     'Your coach moves hard and long runs away from leg days.\n\n'
-    'It never sends your exercises, weights, notes or heart rate. Sessions are '
-    'kept on your coach\'s server. Stop here any time, and what was sent is '
-    'removed. Server backups can keep it for up to 15 more days.';
+    'This switch never sends your exercises, weights, notes or heart rate. '
+    'Sessions are kept on your coach\'s server. Stop here any time, and what '
+    'was sent is removed. Server backups can keep it for up to 15 more days.';
 
 const String coachSyncLinkText =
     'Links this phone to your coach so it can receive your gym sessions. The '
@@ -49,11 +49,19 @@ String coachSyncStatus(CoachSync s) {
 /// Settings: gym sessions for the coach (flag `coach_sync`). Turning it on is
 /// the consent, so the text is always there, above the button.
 class CoachSyncCard extends StatefulWidget {
-  const CoachSyncCard({super.key, required this.sync, required this.onLink});
+  const CoachSyncCard({
+    super.key,
+    required this.sync,
+    required this.onLink,
+    this.onLinked,
+  });
   final CoachSync sync;
 
   /// Opens the link screen; true when this phone is linked afterwards.
   final Future<bool> Function() onLink;
+
+  /// Runs after this card finishes using a new key, so sibling syncs refresh.
+  final Future<void> Function()? onLinked;
 
   @override
   State<CoachSyncCard> createState() => _CoachSyncCardState();
@@ -79,13 +87,17 @@ class _CoachSyncCardState extends State<CoachSyncCard> {
   }
 
   Future<void> _on() async {
-    if (widget.sync.needsLink && !await widget.onLink()) return;
+    final linkedNow = widget.sync.needsLink;
+    if (linkedNow && !await widget.onLink()) return;
     await widget.sync.turnOn();
+    if (linkedNow) await widget.onLinked?.call();
   }
 
   /// A new key: go on with what was waiting, sending or removing.
   Future<void> _relink() async {
-    if (await widget.onLink()) await widget.sync.relinked();
+    if (!await widget.onLink()) return;
+    await widget.sync.relinked();
+    await widget.onLinked?.call();
   }
 
   @override

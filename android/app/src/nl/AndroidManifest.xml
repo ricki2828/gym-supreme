@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Sentence box (flag `coach_nl`) and gym sessions for the coach (flag `coach_sync`: start, end, legs yes/no,
-     after he turns it on in Settings). Merged into the dogfood flavour ONLY when the build's GS_FEATURES
+<!-- Sentence box (flag `coach_nl`), gym sessions for the coach (flag `coach_sync`: start, end, legs yes/no,
+     after he turns it on in Settings) and daily bests for the desk deck (flag `best_sync`, off until turned on
+     in Settings). Merged into the dogfood flavour ONLY when the build's GS_FEATURES
      names one of them itself (`all` does not turn it on; android/app/build.gradle.kts). The sentence box
      talks to a server too: your sentence and exercise names (never workouts or body data) go
      to POST /gym/edit after he taps Allow. tools/check_manifest_permissions.sh then requires INTERNET
