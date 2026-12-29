@@ -223,6 +223,14 @@ class _GroupCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: accent,
                     shape: BoxShape.circle,
+                    // Core is too faint on card2: it gets a white ring.
+                    border: Ledger.trackUnder(accent) == Ledger.card2
+                        ? null
+                        : Border.all(
+                            color: Ledger.card,
+                            width: 3,
+                            strokeAlign: BorderSide.strokeAlignOutside,
+                          ),
                   ),
                 ),
                 const SizedBox(width: 8),

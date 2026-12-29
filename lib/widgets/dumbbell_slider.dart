@@ -214,7 +214,11 @@ class _LoadSliderState extends State<LoadSlider> with TickerProviderStateMixin {
               child: Row(
                 key: const Key('live.slider_ends'),
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [end(widget.loadsG.first), end(widget.loadsG.last)],
+                children: [
+                  end(widget.loadsG.first),
+                  const SizedBox(width: 8),
+                  end(widget.loadsG.last),
+                ],
               ),
             ),
           ),
@@ -300,19 +304,38 @@ class DumbbellTrackShape extends RoundedRectSliderTrackShape {
     bool isDiscrete = false,
     bool isEnabled = false,
     double additionalActiveTrackHeight = 2,
-  }) => const _EdgeToEdgeTrack().paint(
-    context,
-    offset,
-    parentBox: parentBox,
-    sliderTheme: sliderTheme,
-    enableAnimation: enableAnimation,
-    textDirection: textDirection,
-    thumbCenter: thumbCenter,
-    secondaryOffset: secondaryOffset,
-    isDiscrete: isDiscrete,
-    isEnabled: isEnabled,
-    additionalActiveTrackHeight: additionalActiveTrackHeight,
-  );
+  }) {
+    Rect rect(RoundedRectSliderTrackShape s) => s.getPreferredRect(
+      parentBox: parentBox,
+      offset: offset,
+      sliderTheme: sliderTheme,
+      isEnabled: isEnabled,
+      isDiscrete: isDiscrete,
+    );
+    // The fill meets the rest of the track somewhere behind the dumbbell: at
+    // its middle half way, at its outer edge at either end. So the lightest
+    // weight shows no fill and the heaviest a full track.
+    final cap = sliderTheme.trackHeight! / 2;
+    final stops = rect(this).deflate(cap);
+    const wide = _EdgeToEdgeTrack();
+    final drawn = rect(wide).deflate(cap);
+    final at = stops.width <= 0
+        ? 0.0
+        : ((thumbCenter.dx - stops.left) / stops.width).clamp(0.0, 1.0);
+    wide.paint(
+      context,
+      offset,
+      parentBox: parentBox,
+      sliderTheme: sliderTheme,
+      enableAnimation: enableAnimation,
+      textDirection: textDirection,
+      thumbCenter: Offset(drawn.left + at * drawn.width, thumbCenter.dy),
+      secondaryOffset: secondaryOffset,
+      isDiscrete: isDiscrete,
+      isEnabled: isEnabled,
+      additionalActiveTrackHeight: additionalActiveTrackHeight,
+    );
+  }
 }
 
 class _EdgeToEdgeTrack extends RoundedRectSliderTrackShape {

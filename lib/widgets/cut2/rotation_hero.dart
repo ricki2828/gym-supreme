@@ -443,7 +443,11 @@ class _LiftRow extends StatelessWidget {
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    child: Text(pr, style: LitType.display(18, ink)),
+                    child: Text(
+                      pr,
+                      semanticsLabel: prescription(item),
+                      style: LitType.display(18, ink),
+                    ),
                   ),
                 ],
               ),

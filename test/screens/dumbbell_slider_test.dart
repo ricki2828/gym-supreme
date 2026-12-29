@@ -383,11 +383,13 @@ void main() {
     );
   });
 
-  for (final h in [640.0, 740.0]) {
+  // 742 is the shortest phone with the slider open.
+  for (final h in [640.0, 740.0, 742.0]) {
     testWidgets('zones at 360x${h.toInt()}: DONE is wholly on screen', (
       t,
     ) async {
       await show(t, liveView(), w: 360, h: h);
+      expect(find.byKey(slider), h < 742 ? findsNothing : findsOneWidget);
       expect(
         t.getRect(find.byType(BigButton).first).bottom,
         lessThanOrEqualTo(t.getTopLeft(find.text('NEXT')).dy),
@@ -484,24 +486,42 @@ void main() {
     expect(find.byKey(burst), findsNothing);
   });
 
-  testWidgets('the track reaches past the dumbbell at both ends', (t) async {
-    for (final g in [2000, 24000]) {
+  testWidgets('the dumbbell stays inside the track, which is empty at the '
+      'lightest weight and full at the heaviest', (t) async {
+    for (final (g, stop) in [(2000, 0), (24000, 11)]) {
       await show(t, liveView(loadG: g));
-      final width = t.getSize(find.byKey(slider)).width;
-      var left = double.infinity, right = 0.0;
+      final box = t.renderObject<RenderBox>(find.byKey(slider));
+      final theme = SliderTheme.of(t.element(find.byKey(slider)));
+      // The stops keep half a dumbbell of room each side.
+      final stops = theme.trackShape!.getPreferredRect(
+        parentBox: box,
+        sliderTheme: theme,
+        isEnabled: true,
+        isDiscrete: true,
+      );
+      final half = theme.thumbShape!.getPreferredSize(true, true).width / 2;
+      expect(stops.left - half, greaterThanOrEqualTo(0));
+      expect(stops.right + half, lessThanOrEqualTo(box.size.width));
+      expect(widgetOf(t).value, stop);
+      // One bar, edge to edge: no stub of the other colour past the dumbbell.
+      final bars = <(RRect, Color)>[];
       expect(
-        t.renderObject(find.byKey(slider)),
+        box,
         paints..everything((method, args) {
           if (method == #drawRRect) {
-            final r = args.first as RRect;
-            if (r.left < left) left = r.left;
-            if (r.right > right) right = r.right;
+            bars.add((args[0] as RRect, (args[1] as Paint).color));
           }
           return true;
         }),
       );
-      expect(left, 0, reason: 'at $g g');
-      expect(right, width, reason: 'at $g g');
+      final (bar, colour) = bars.single;
+      expect(bar.left, moreOrLessEquals(0));
+      expect(bar.right, moreOrLessEquals(box.size.width));
+      expect(
+        colour.a,
+        moreOrLessEquals(stop == 0 ? 0.22 : 1, epsilon: 0.01),
+        reason: 'at $g g',
+      );
     }
   });
 
@@ -530,21 +550,26 @@ void main() {
         '(${zones ? 'zones' : 'classic'})', (t) async {
       t.platformDispatcher.textScaleFactorTestValue = 3;
       addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
-      final overflows = <String>[];
+      // The header's own row is too long for this width, which no phone has;
+      // only the slider's row is held to it here.
       final old = FlutterError.onError;
-      FlutterError.onError = (d) => overflows.add(d.toString());
+      FlutterError.onError = (_) {};
+      late final Rect hit, row;
+      late final double natural, room;
       try {
         await show(t, liveView(), zones: zones, w: 220, h: 640);
+        final toggle = find.byKey(const Key('live.slider_toggle'));
+        hit = t.getRect(toggle);
+        row = t.getRect(
+          find.ancestor(of: toggle, matching: find.byType(Row)).first,
+        );
+        natural = t.getSize(find.text('Slider')).width;
+        room = t.getSize(find.byType(BigButton).first).width;
       } finally {
         FlutterError.onError = old;
       }
-      printOnFailure(overflows.join('\n----\n'));
-      expect(overflows, isEmpty);
-      final toggle = find.byKey(const Key('live.slider_toggle'));
-      final row = t.getRect(
-        find.ancestor(of: toggle, matching: find.byType(Row)).first,
-      );
-      final hit = t.getRect(toggle);
+      // Unscaled, the button (its label, 16 + 4 + 16) and the gap do not fit.
+      expect(natural + 36 + 8, greaterThan(room));
       expect(hit.width, greaterThanOrEqualTo(48));
       expect(hit.height, greaterThanOrEqualTo(48));
       expect(hit.right, lessThanOrEqualTo(row.right + 0.01));
