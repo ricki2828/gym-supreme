@@ -559,12 +559,24 @@ void main() {
       try {
         await show(t, liveView(), zones: zones, w: 220, h: 640);
         final toggle = find.byKey(const Key('live.slider_toggle'));
-        hit = t.getRect(toggle);
-        row = t.getRect(
-          find.ancestor(of: toggle, matching: find.byType(Row)).first,
+        // Below the fold here, and not built until it is scrolled to.
+        await t.scrollUntilVisible(
+          toggle,
+          100,
+          scrollable: find
+              .byWidgetPredicate(
+                (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+              )
+              .first,
         );
+        await t.pumpAndSettle();
+        hit = t.getRect(toggle);
+        final outer = find
+            .ancestor(of: toggle, matching: find.byType(Row))
+            .first;
+        row = t.getRect(outer);
+        room = t.renderObject<RenderBox>(outer).constraints.maxWidth;
         natural = t.getSize(find.text('Slider')).width;
-        room = t.getSize(find.byType(BigButton).first).width;
       } finally {
         FlutterError.onError = old;
       }
