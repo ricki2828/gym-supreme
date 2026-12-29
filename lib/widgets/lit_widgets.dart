@@ -184,6 +184,8 @@ class GymChip extends StatelessWidget {
     final fg = ink ?? (dark ? Lit.ink : Lit.onColour);
     if (onTap == null) {
       return Semantics(
+        // Its own stop, not a tail of the title beside it.
+        container: true,
         label: 'Gym: $name',
         excludeSemantics: true,
         // As tall as the chip, so the row around it does not move.

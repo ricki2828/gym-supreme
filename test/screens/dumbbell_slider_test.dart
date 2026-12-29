@@ -530,8 +530,16 @@ void main() {
         '(${zones ? 'zones' : 'classic'})', (t) async {
       t.platformDispatcher.textScaleFactorTestValue = 3;
       addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
-      await show(t, liveView(), zones: zones, w: 220, h: 640);
-      expect(t.takeException(), isNull);
+      final overflows = <String>[];
+      final old = FlutterError.onError;
+      FlutterError.onError = (d) => overflows.add(d.toString());
+      try {
+        await show(t, liveView(), zones: zones, w: 220, h: 640);
+      } finally {
+        FlutterError.onError = old;
+      }
+      printOnFailure(overflows.join('\n----\n'));
+      expect(overflows, isEmpty);
       final toggle = find.byKey(const Key('live.slider_toggle'));
       final row = t.getRect(
         find.ancestor(of: toggle, matching: find.byType(Row)).first,
