@@ -549,8 +549,10 @@ class VoiceButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = listening ? Ledger.text : Ledger.accentSoft;
-    final bg = listening ? Ledger.accentSoft : Ledger.text;
+    // A quiet outlined button: DONE beside it is the one solid black action.
+    // Listening turns it solid, so the hold is plain to see.
+    final fg = listening ? Ledger.card : Ledger.text;
+    final bg = listening ? Ledger.text : Ledger.card2;
     final label = listening ? voiceLabelListening : voiceLabelIdle;
     final words = Text(
       label,
@@ -571,11 +573,12 @@ class VoiceButton extends StatelessWidget {
         onPointerCancel: (_) => onUp(),
         child: Container(
           constraints: BoxConstraints(minHeight: height, minWidth: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          // 8 dp with the border.
+          padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 6),
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(SupremeShapes.rMd),
-            border: Border.all(color: Ledger.text, width: listening ? 4 : 0),
+            border: Border.all(color: Ledger.text, width: 1.5),
           ),
           child: stacked
               ? Row(

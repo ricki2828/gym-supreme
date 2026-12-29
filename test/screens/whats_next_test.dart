@@ -790,7 +790,7 @@ void main() {
       expect(moved, [(1, 2)]);
     });
 
-    // DONE is the one-tap path: it must sit above the pinned Finish bar on a
+    // DONE is the one-tap path: it must sit in view on a
     // 393x851 phone with a status bar (48 dp) and a gesture/nav area (34 dp),
     // without scrolling, at 1.0x and 1.3x text.
     void phone393(WidgetTester tester, double scale) {
@@ -814,7 +814,7 @@ void main() {
     };
     for (final e in doneCases.entries) {
       for (final scale in e.value.$2) {
-        testWidgets('DONE stays above the Finish bar: ${e.key}, 393x851, '
+        testWidgets('DONE stays on screen: ${e.key}, 393x851, '
             'text x$scale', (tester) async {
           phone393(tester, scale);
           await tester.pumpWidget(
@@ -839,16 +839,8 @@ void main() {
             of: find.text('DONE'),
             matching: find.byType(BigButton),
           );
-          final finishTop = tester
-              .getRect(find.byKey(const Key('live.finish')))
-              .top;
           final r = tester.getRect(done);
           expect(r.top, greaterThan(48), reason: 'below the status bar');
-          expect(
-            r.bottom,
-            lessThanOrEqualTo(finishTop),
-            reason: 'DONE ${r.bottom} vs Finish bar $finishTop',
-          );
           expect(r.bottom, lessThanOrEqualTo(851 - 86));
         });
       }

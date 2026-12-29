@@ -5,7 +5,7 @@ import 'package:gym_supreme/screens/live_screen.dart';
 import 'live_fixtures.dart';
 
 /// Small phones (320 dp wide, 580-616 tall, a status bar): the live set,
-/// rest and all-done screens fit with the pinned Finish bar, Pause in the
+/// rest and all-done screens fit with Pause and the menu in the
 /// header and every link shown (Undo, Swap, Add a set, Skip).
 void main() {
   void small(WidgetTester tester, double h) {
@@ -41,7 +41,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }
-      // Finish is on screen and tappable without scrolling.
+      // The menu (with Finish) is on screen without scrolling.
       await tester.pumpWidget(
         MaterialApp(
           home: LiveScreen(
@@ -52,7 +52,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        tester.getRect(find.byKey(const Key('live.finish'))).bottom,
+        tester.getRect(find.byKey(const Key('live.menu'))).bottom,
         lessThanOrEqualTo(h),
       );
     });

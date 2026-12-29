@@ -188,9 +188,8 @@ void main() {
   });
 
   test('the lane fields really are the numbers the design was built on', () {
-    expect(ratio(Colors.white, Lit.push), closeTo(4.39, 0.01));
-    // Ledger.text is #14161B (the old ink900 #111317 gave 4.23).
-    expect(ratio(Ledger.text, Lit.push), closeTo(4.12, 0.01));
+    expect(ratio(Colors.white, Lit.push), closeTo(5.44, 0.01));
+    expect(ratio(Ledger.text, Lit.push), closeTo(3.42, 0.01));
     expect(ratio(Colors.white, Lit.legs), closeTo(4.15, 0.01));
     // Core is white-on-3.33: large display type only.
     expect(ratio(Colors.white, Lit.core), closeTo(3.33, 0.02));

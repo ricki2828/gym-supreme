@@ -59,14 +59,41 @@ void main() {
     final bands = [for (final b in RecencyBand.values) ?RecencyColours.of(b)];
     for (final c in bands) {
       for (final t in taken.entries) {
-        expect(dist(c, t.value), greaterThanOrEqualTo(60), reason: t.key);
+        // The 4-7 day amber may sit nearer Core: chosen by Ricki, 29-Dec.
+        final near = c == RecencyColours.week && t.key == 'core';
+        expect(
+          dist(c, t.value),
+          greaterThanOrEqualTo(near ? 49 : 60),
+          reason: t.key,
+        );
       }
     }
     // And from each other, so neighbouring bands stay apart.
     for (var i = 0; i < bands.length; i++) {
       for (var k = i + 1; k < bands.length; k++) {
-        expect(dist(bands[i], bands[k]), greaterThanOrEqualTo(60));
+        // Same choice: amber and gold are nearer, and gold has its edge.
+        final near =
+            bands[i] == RecencyColours.week && bands[k] == RecencyColours.month;
+        expect(dist(bands[i], bands[k]), greaterThanOrEqualTo(near ? 44 : 60));
       }
+    }
+  });
+
+  // P1-6: 4-7 d was 2.04:1 and 8-30 d 1.27:1 on the white card.
+  test('every band reaches 3:1 on the card, by its fill or its edge', () {
+    double ratio(Color a, Color b) {
+      final x = a.computeLuminance(), y = b.computeLuminance();
+      return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
+    }
+
+    for (final b in RecencyBand.values) {
+      final fill = RecencyColours.of(b);
+      if (fill == null) continue; // unlit: ringed in text3
+      expect(
+        ratio(RecencyColours.edgeOf(fill) ?? fill, Ledger.card),
+        greaterThanOrEqualTo(3),
+        reason: '$b',
+      );
     }
   });
 

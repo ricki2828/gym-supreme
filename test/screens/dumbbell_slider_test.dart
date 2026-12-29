@@ -113,24 +113,75 @@ void main() {
       );
     });
 
-    testWidgets('$name: 360x640 keeps DONE where it was', (t) async {
-      await show(
-        t,
-        liveView(loadStepsG: const []),
-        zones: zones,
-        w: 360,
-        h: 640,
-      );
-      final before = t.getRect(find.text('DONE', skipOffstage: false));
+    testWidgets('$name: a short phone folds the slider under KG, never '
+        'after DONE', (t) async {
       await show(t, liveView(), zones: zones, w: 360, h: 640);
-      expect(t.getRect(find.text('DONE', skipOffstage: false)), before);
-      // The slider is under it, so it never pushes DONE down.
-      expect(find.byKey(slider, skipOffstage: false), findsOneWidget);
+      final toggle = find.byKey(const Key('live.slider_toggle'));
+      expect(find.byKey(slider), findsNothing);
+      expect(t.getSize(toggle).height, greaterThanOrEqualTo(48));
+      final done = t.getRect(find.byType(BigButton).first);
+      expect(t.getRect(toggle).bottom, lessThanOrEqualTo(done.top));
+      expect(done.bottom, lessThanOrEqualTo(640), reason: 'DONE in view');
+      await t.tap(toggle);
+      await t.pumpAndSettle();
       expect(
-        t.getRect(find.byKey(slider, skipOffstage: false)).top,
-        greaterThanOrEqualTo(before.bottom),
+        t.getRect(find.byKey(slider)).bottom,
+        lessThanOrEqualTo(t.getRect(find.byType(BigButton).first).top),
       );
+      await t.tap(toggle);
+      await t.pumpAndSettle();
+      expect(find.byKey(slider), findsNothing);
     });
+
+    for (final (w, h, scale) in [(360.0, 600.0, 1.3), (320.0, 640.0, 1.5)]) {
+      testWidgets('$name: ${w.toInt()}x${h.toInt()} at ${scale}x keeps the '
+          'slider, behind a 48 dp button', (t) async {
+        t.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+        await show(t, liveView(), zones: zones, w: w, h: h);
+        expect(t.takeException(), isNull);
+        final toggle = find.byKey(const Key('live.slider_toggle'));
+        await t.ensureVisible(toggle);
+        await t.pumpAndSettle();
+        // As painted: a scaled-down button is smaller than its layout size.
+        final hit = t.getRect(toggle);
+        expect(hit.height, greaterThanOrEqualTo(48));
+        expect(hit.width, greaterThanOrEqualTo(48));
+        await t.tap(toggle);
+        await t.pumpAndSettle();
+        await t.ensureVisible(find.byKey(slider));
+        await t.pumpAndSettle();
+        final g = await t.startGesture(thumb(t, 10, 12));
+        await g.moveBy(const Offset(-20, 0));
+        await g.moveBy(const Offset(-600, 0));
+        await g.up();
+        await t.pumpAndSettle();
+        expect(picks, [2000]);
+      });
+    }
+
+    // P0-4: at 1.3x the slider sat below DONE.
+    for (final (w, h) in [(412.0, 915.0), (393.0, 851.0)]) {
+      testWidgets('$name: 1.3x text at ${w.toInt()}x${h.toInt()}, the slider '
+          'is between KG and DONE and DONE is in view', (t) async {
+        t.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+        await show(t, liveView(), zones: zones, w: w, h: h);
+        final s = t.getRect(find.byKey(slider));
+        final done = t.getRect(find.byType(BigButton).first);
+        expect(
+          s.top,
+          greaterThanOrEqualTo(
+            t.getRect(find.bySemanticsLabel('More kilograms')).bottom,
+          ),
+        );
+        expect(s.bottom, lessThanOrEqualTo(done.top));
+        final fold = zones
+            ? t.getRect(find.byKey(const Key('live.dock'))).top
+            : h;
+        expect(done.bottom, lessThanOrEqualTo(fold));
+      });
+    }
   }
 
   test('DONE: the check is whole before the button goes, never undone', () {
@@ -343,17 +394,6 @@ void main() {
       );
     });
   }
-
-  testWidgets('classic at 360x640: where DONE sits without the slider', (
-    t,
-  ) async {
-    await show(t, liveView(loadStepsG: const []), zones: false, w: 360, h: 640);
-    debugPrint(
-      'BASELINE classic 360x640: DONE bottom '
-      '${t.getRect(find.byType(BigButton).first).bottom}, Finish top '
-      '${t.getRect(find.byKey(const Key('live.finish'))).top}',
-    );
-  });
 
   testWidgets('a tap on the track and a scroll over it change nothing', (
     t,

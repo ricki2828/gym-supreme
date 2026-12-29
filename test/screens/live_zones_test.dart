@@ -218,13 +218,14 @@ void main() {
     expect(find.byKey(const Key('live.swap')), findsNothing);
   });
 
-  testWidgets('zones off: the classic layout with its Finish bar', (
+  testWidgets('zones off: the classic layout, Finish in the menu', (
     tester,
   ) async {
     screen(tester, 412, 915);
     await tester.pumpWidget(host(zones: false));
-    expect(find.byKey(const Key('live.finish')), findsOneWidget);
-    expect(find.byKey(const Key('live.menu')), findsNothing);
+    expect(find.byKey(const Key('live.finish')), findsNothing);
+    await menu(tester, 'live.finish');
+    expect(find.byKey(const Key('finish.confirm')), findsOneWidget);
     expect(find.text('THIS SET'), findsNothing);
   });
 

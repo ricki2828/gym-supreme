@@ -6,18 +6,19 @@ import 'package:flutter/painting.dart';
 /// every pair are in the spec; nothing here may be used off those pairs.
 abstract final class Ledger {
   // Surfaces
-  static const Color bg = Color(0xFFF6F5F1);
+  static const Color bg = Color(0xFFF6F6F2);
   static const Color card = Color(0xFFFFFFFF);
-  static const Color card2 = Color(0xFFECEDF1);
-  static const Color divider = Color(0xFFE1E3E8);
+  static const Color card2 = Color(0xFFECEAE2);
+  static const Color divider = Color(0xFFE2DFD6);
 
   // Text (AA on bg, card and card2)
-  static const Color text = Color(0xFF14161B);
+  static const Color text = Color(0xFF111317);
   static const Color text2 = Color(0xFF4A4F5C);
   static const Color text3 = Color(0xFF626878);
 
   // Status
-  static const Color success = Color(0xFF1B7A44);
+  /// One step darker than Run's #1B7A44, which is 4.45:1 on the warm card2.
+  static const Color success = Color(0xFF1A7842);
   static const Color warning = Color(0xFF8A6100);
   static const Color error = Color(0xFFC42B2B);
   static const Color onZoneLight = Color(0xFFFFFFFF);
@@ -30,17 +31,18 @@ abstract final class Ledger {
   /// Workout-type colours: DATA ONLY (chips, chart marks, body-map fills,
   /// legend dots). Never a screen or card background. Labels on them use
   /// [typeLabel]. Light set from spec v2 section 4: a 10 px dot on a card2 chip; bars and body-map use the hex.
-  static const Color push = Color(0xFFD6329A);
+  static const Color push = Color(0xFFC41E83);
   static const Color pull = Color(0xFF2F6BDB);
   static const Color legs = Color(0xFF2E8F1F);
   static const Color core = Color(0xFFD9702E);
   static const Color engine = Color(0xFF7A35CC);
-  static const Color typeLabel = Color(0xFF14161B);
+  static const Color typeLabel = Color(0xFF111317);
 
   // Gym accent (the pink of the hero tile, DONE press, COACH rows). Merged from
-  // the old SupremeColors in the Stage 4 palette consolidation. NOT for small
-  // text on white: #DC3693 on card is 4.21:1; use [text2] for kickers.
-  static const Color accent = Color(0xFFDC3693);
+  // the old SupremeColors in the Stage 4 palette consolidation; the same pink
+  // as [push] since 29-Dec, dark enough for a white label (5.44:1). Kickers
+  // stay [text2].
+  static const Color accent = Color(0xFFC41E83);
   static const Color accentSoft = Color(0xFFFCE7F3);
   static const Color pullSoft = Color(0xFFE6EEFE);
 
@@ -56,7 +58,7 @@ abstract final class Ledger {
   };
 
   /// Text colour on a data colour: white or black, whichever contrasts more
-  /// (Push and Legs only reach 4.5:1 with one of the two; `text` misses).
+  /// (Legs only reaches 4.5:1 with one of the two; `text` misses).
   static Color labelOn(Color c) {
     final l = c.computeLuminance();
     final onWhite = 1.05 / (l + 0.05);
@@ -64,10 +66,10 @@ abstract final class Ledger {
     return onWhite >= onBlack ? onZoneLight : const Color(0xFF000000);
   }
 
-  /// Card and hero shadow (spec v2 section 1): white on bg is only 1.09:1.
+  /// Card and hero shadow (spec v2 section 1): white on bg is only 1.08:1.
   static const List<BoxShadow> shadowCard = [
-    BoxShadow(color: Color(0x1414161B), blurRadius: 3, offset: Offset(0, 1)),
-    BoxShadow(color: Color(0x0A14161B), blurRadius: 16, offset: Offset(0, 6)),
+    BoxShadow(color: Color(0x14111317), blurRadius: 3, offset: Offset(0, 1)),
+    BoxShadow(color: Color(0x0A111317), blurRadius: 16, offset: Offset(0, 6)),
   ];
 
   /// Zone ramp Z1-Z5, data only. [zoneLabel] gives the text colour on each.
@@ -89,7 +91,7 @@ abstract final class Ledger {
 
 abstract final class LedgerRadius {
   static const double card = 20;
-  static const double hero = 24;
+  static const double hero = 28;
   static const double button = 16;
   static const double chip = 8;
 }

@@ -60,6 +60,27 @@ class _Hero extends StatelessWidget {
   );
 }
 
+/// What is pinned under a scrolling live screen: solid paper with a hairline
+/// on top, so a row passing under it reads as covered, not cut in half.
+class _Dock extends StatelessWidget {
+  const _Dock({required this.child, this.color = Ledger.bg});
+  final Widget child;
+  final Color color;
+
+  /// Room under the last row of the list above a dock.
+  static const double clearance = 24;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    key: const Key('live.dock'),
+    decoration: BoxDecoration(
+      color: color,
+      border: const Border(top: BorderSide(color: Ledger.divider)),
+    ),
+    child: Padding(padding: const EdgeInsets.only(top: 1), child: child),
+  );
+}
+
 /// Under a dumbbell weight on the hero: who the number belongs to (D1). A
 /// dumbbell and "EACH HAND", then the both-hands total in words so
 /// 20 and 40 can't be mixed up. [compact] (a short screen) drops the
@@ -109,6 +130,115 @@ class _EachHand extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The weight slider under the KG stepper, always before DONE. Open where the
+/// phone has room; else behind a Slider button, so DONE stays on screen.
+class _WeightSlider extends StatefulWidget {
+  const _WeightSlider({
+    required this.slider,
+    required this.loadG,
+    required this.eachHand,
+    this.gap = 6,
+  });
+
+  /// Null with nothing to slide between: only the EACH HAND tag is drawn.
+  final Widget? slider;
+  final int? loadG;
+  final bool eachHand;
+
+  /// Between the stepper and the tag.
+  final double gap;
+
+  /// Room for the open slider with DONE still on screen: 740 dp, and more as
+  /// the text grows (measured in dumbbell_slider_test).
+  static bool fits(BuildContext context) {
+    final q = MediaQuery.of(context);
+    final grown = q.textScaler.scale(10) / 10 - 1;
+    return q.size.height - q.padding.vertical >=
+        740 + 260 * (grown < 0 ? 0 : grown);
+  }
+
+  @override
+  State<_WeightSlider> createState() => _WeightSliderState();
+}
+
+class _WeightSliderState extends State<_WeightSlider> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final slider = widget.slider;
+    if (slider == null || _WeightSlider.fits(context)) {
+      return Column(
+        children: [
+          if (widget.eachHand) ...[
+            SizedBox(height: widget.gap),
+            _EachHand(
+              loadG: widget.loadG,
+              compact: _EachHand.shortScreen(context),
+            ),
+          ],
+          ?slider,
+        ],
+      );
+    }
+    return Column(
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Only the tag shrinks at big text: the button keeps its 48 dp.
+            if (widget.eachHand) ...[
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: _EachHand(loadG: widget.loadG, compact: true),
+                ),
+              ),
+              const SizedBox(width: 8),
+            ],
+            Semantics(
+              button: true,
+              expanded: _open,
+              label: 'Weight slider',
+              excludeSemantics: true,
+              onTap: _toggle,
+              child: InkWell(
+                key: const Key('live.slider_toggle'),
+                onTap: _toggle,
+                borderRadius: BorderRadius.circular(SupremeShapes.rPill),
+                child: Container(
+                  constraints: const BoxConstraints(
+                    minHeight: SupremeShapes.target,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Slider',
+                        style: _body(14, Ledger.text, FontWeight.w800),
+                      ),
+                      const SizedBox(width: 4),
+                      LaneIcon(
+                        _open ? LaneIcons.chevronUp : LaneIcons.chevronDown,
+                        size: 16,
+                        color: Ledger.text,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (_open) slider,
+      ],
+    );
+  }
+
+  void _toggle() => setState(() => _open = !_open);
 }
 
 /// The workout type as data: a dot in its colour and its name. Never a
@@ -631,10 +761,9 @@ class LiveScreen extends StatelessWidget {
     }
   }
 
-  /// Finish, pinned to the bottom of every live screen so it never needs a
-  /// scroll; Pause lives in the header, away from it. A secondary button, so
-  /// it never competes with DONE.
-  /// [onOrder] (the rest screen) puts Change order beside it.
+  /// Finish, pinned to the bottom of the rest screen. The set screens have it
+  /// in the menu, away from the thumb that taps DONE.
+  /// [onOrder] puts Change order beside it.
   Widget _finishBar(BuildContext context, {VoidCallback? onOrder}) {
     final finish = _barButton(
       'Finish workout',
@@ -801,10 +930,8 @@ class LiveScreen extends StatelessWidget {
         ? 'First time here. Pick a starting weight; the app remembers it.'
         : view.lastLine;
     final slider = blockUi ? null : _loadSlider();
-    final beside = _sliderBesideStepper(context);
     return Scaffold(
       backgroundColor: Ledger.bg,
-      bottomNavigationBar: _finishBar(context),
       body: SafeArea(
         bottom: false,
         child: ScrollCompress(
@@ -816,13 +943,19 @@ class LiveScreen extends StatelessWidget {
           start: 130,
           end: 190,
           child: ListView(
-            padding: EdgeInsets.fromLTRB(side, 16, side, 24),
+            padding: EdgeInsets.fromLTRB(
+              side,
+              16,
+              side,
+              24 + MediaQuery.paddingOf(context).bottom,
+            ),
             children: [
               _Header(
                 view: view,
                 ink: Ledger.text3,
                 onPause: onPause,
                 onOpenLog: onOpenLog,
+                menu: _menu(context),
               ),
               const SizedBox(height: 8),
               // The set strip runs across the screen (it used to be a column
@@ -868,15 +1001,13 @@ class LiveScreen extends StatelessWidget {
                           bg: Ledger.accentSoft,
                           size: 84,
                         ),
-                        if (view.unit == LoadUnit.kgEach) ...[
-                          const SizedBox(height: 6),
-                          Center(
-                            child: _EachHand(
-                              loadG: view.loadG,
-                              compact: _EachHand.shortScreen(context),
-                            ),
+                        Center(
+                          child: _WeightSlider(
+                            slider: slider,
+                            loadG: view.loadG,
+                            eachHand: view.unit == LoadUnit.kgEach,
                           ),
-                        ],
+                        ),
                         if (view.plateLine != null) ...[
                           const SizedBox(height: 6),
                           PlateLine(
@@ -886,7 +1017,6 @@ class LiveScreen extends StatelessWidget {
                             style: _body(16, Ledger.text, FontWeight.w800),
                           ),
                         ],
-                        if (beside) ?slider,
                       ],
                       const SizedBox(height: 10),
                       Text(
@@ -908,12 +1038,12 @@ class LiveScreen extends StatelessWidget {
                             height: 96,
                             fontSize: 64,
                             radius: SupremeShapes.rLg,
+                            sidePad: voiceButton == null ? 12 : 14,
                             onTap: _doneTap(button),
                             weighted: true,
                           ),
                         ),
                       ),
-                      if (!beside) ?slider,
                     ],
                   ),
                 ),
@@ -1061,14 +1191,6 @@ class LiveScreen extends StatelessWidget {
     );
   }
 
-  /// A tall phone has room for the slider under the stepper. On a short one
-  /// or with big text it goes under DONE, so DONE stays where it was.
-  static bool _sliderBesideStepper(BuildContext context) =>
-      MediaQuery.sizeOf(context).height -
-              MediaQuery.paddingOf(context).vertical >=
-          740 &&
-      MediaQuery.textScalerOf(context).scale(10) <= 11.5;
-
   /// DONE, then its two lanes and the check: the set is logged before anything is drawn.
   VoidCallback? _doneTap(BuildContext button) {
     final done = onDone;
@@ -1127,7 +1249,6 @@ class LiveScreen extends StatelessWidget {
         MediaQuery.sizeOf(context).height < 620 &&
         MediaQuery.textScalerOf(context).scale(10) > 11.5;
     final slider = blockUi ? null : _loadSlider();
-    final beside = _sliderBesideStepper(context);
     // The stats line is a 48 dp button, 14 dp more than plain text: a short
     // phone gives that back from the padding, so DONE stays where it fits.
     final squeeze =
@@ -1165,7 +1286,7 @@ class LiveScreen extends StatelessWidget {
                     side,
                     squeeze ? 0 : 10,
                     side,
-                    16,
+                    _Dock.clearance,
                   ),
                   children: [
                     if (!tight) _TypeKicker(view.type),
@@ -1234,15 +1355,15 @@ class LiveScreen extends StatelessWidget {
                               ),
                               // Short phone at big text: DONE's caption says
                               // "each hand" and there is no room for the tag.
-                              if (view.unit == LoadUnit.kgEach && !tight) ...[
-                                const SizedBox(height: 4),
-                                Center(
-                                  child: _EachHand(
-                                    loadG: view.loadG,
-                                    compact: _EachHand.shortScreen(context),
-                                  ),
+                              Center(
+                                child: _WeightSlider(
+                                  slider: slider,
+                                  loadG: view.loadG,
+                                  eachHand:
+                                      view.unit == LoadUnit.kgEach && !tight,
+                                  gap: 4,
                                 ),
-                              ],
+                              ),
                               if (view.plateLine != null)
                                 PlateLine(
                                   text: view.plateLine!,
@@ -1254,7 +1375,6 @@ class LiveScreen extends StatelessWidget {
                                     FontWeight.w800,
                                   ),
                                 ),
-                              if (beside) ?slider,
                             ],
                             ?setExtra,
                             SizedBox(height: tight || squeeze ? 8 : 12),
@@ -1271,12 +1391,12 @@ class LiveScreen extends StatelessWidget {
                                   height: tight ? 72 : 96,
                                   fontSize: tight ? 48 : 64,
                                   radius: SupremeShapes.rLg,
+                                  sidePad: voiceButton == null ? 12 : 14,
                                   onTap: _doneTap(button),
                                   weighted: true,
                                 ),
                               ),
                             ),
-                            if (!beside) ?slider,
                           ],
                         ),
                       ),
@@ -1768,8 +1888,8 @@ class _NextStrip extends StatelessWidget {
               ),
             ),
           );
-    return Container(
-      decoration: const BoxDecoration(color: Ledger.card),
+    return _Dock(
+      color: Ledger.card,
       child: SafeArea(
         top: false,
         child: Padding(
@@ -1861,11 +1981,15 @@ class _Header extends StatelessWidget {
   const _Header({
     required this.view,
     required this.ink,
+    required this.menu,
     this.onPause,
     this.onOpenLog,
   });
   final LiveView view;
   final Color ink;
+
+  /// Finish and Discard live here.
+  final Widget menu;
   final VoidCallback? onPause;
   final VoidCallback? onOpenLog;
   @override
@@ -1943,7 +2067,9 @@ class _Header extends StatelessWidget {
           ),
         ),
       ],
-      if (onPause != null) ...[
+      // A narrow phone with the LOG pill has no room for both: Pause is the
+      // menu's first row there.
+      if (onPause != null && !(onOpenLog != null && _tightHeader(context))) ...[
         const SizedBox(width: 4),
         TextButton.icon(
           key: const Key('live.pause'),
@@ -1952,21 +2078,19 @@ class _Header extends StatelessWidget {
             foregroundColor: ink,
             minimumSize: const Size(48, 48),
           ),
-          // With the LOG pill on a narrow phone or at large text the label
-          // would squeeze the set count out of the header: icon only (the
-          // icon then carries the name for screen readers).
+          // Icon only where the label would squeeze the set count (the icon
+          // then carries the name for screen readers).
           icon: LaneIcon(
             LaneIcons.pauseSolid,
             size: 20,
-            semanticLabel: onOpenLog != null && _narrowHeader(context)
-                ? 'Pause'
-                : null,
+            semanticLabel: _tightHeader(context) ? 'Pause' : null,
           ),
-          label: onOpenLog != null && _narrowHeader(context)
+          label: _tightHeader(context)
               ? const SizedBox.shrink()
               : Text('Pause', style: _body(14, ink, FontWeight.w700)),
         ),
       ],
+      menu,
     ],
   );
 }
@@ -3053,6 +3177,8 @@ class _RestScreen extends StatelessWidget {
     fontSize: fontSize,
     height: height,
     radius: SupremeShapes.rPill,
+    // The round ends eat into the label at big text.
+    sidePad: 22,
     semanticLabel: choose && view.queue.isNotEmpty
         ? 'Skip rest and start ${view.queue.first.name} now'
         : null,
@@ -3301,11 +3427,11 @@ class _RestScreen extends StatelessWidget {
     final small = _small(context);
     return Scaffold(
       backgroundColor: Ledger.bg,
-      bottomNavigationBar: finishBar,
+      bottomNavigationBar: finishBar == null ? null : _Dock(child: finishBar!),
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: EdgeInsets.fromLTRB(side, 8, side, 24),
+          padding: EdgeInsets.fromLTRB(side, 8, side, _Dock.clearance),
           children: [
             _top(),
             _hero(context, clockSize: small ? 96 : 128, choose: choose),
@@ -3367,7 +3493,7 @@ class _RestScreen extends StatelessWidget {
     Widget list(Widget? full, ValueChanged<bool>? onEditing) => ListView(
       // Each side keeps its own scroll position.
       key: Key(full == null ? 'rest.planner' : 'rest.stats'),
-      padding: EdgeInsets.fromLTRB(side, 8, side, 16),
+      padding: EdgeInsets.fromLTRB(side, 8, side, _Dock.clearance),
       children: [
         _top(),
         _hero(
@@ -3396,13 +3522,16 @@ class _RestScreen extends StatelessWidget {
     Widget screen(ValueChanged<bool>? onEditing) => Scaffold(
       backgroundColor: Ledger.bg,
       bottomNavigationBar: !canSwitch
-          ? finishBar
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _PlanStats(stats: full != null, onChanged: onStatsOpen!),
-                ?finishBar,
-              ],
+          ? (finishBar == null ? null : _Dock(child: finishBar!))
+          : _Dock(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 6),
+                  _PlanStats(stats: full != null, onChanged: onStatsOpen!),
+                  ?finishBar,
+                ],
+              ),
             ),
       body: SafeArea(
         bottom: false,
@@ -4173,6 +4302,10 @@ class _SummaryCard extends StatelessWidget {
 
 /// Short live header: narrow phones (320 dp) at any text size, and 360 dp
 /// phones at large text, where the full line would shrink to ~0.6x.
+/// The classic header also holds the menu: below 400 dp Pause gives way.
+bool _tightHeader(BuildContext context) =>
+    _narrowHeader(context) || MediaQuery.sizeOf(context).width < 400;
+
 bool _narrowHeader(BuildContext context) {
   final w = MediaQuery.sizeOf(context).width;
   return w < 360 || w / MediaQuery.textScalerOf(context).scale(1) < 300;

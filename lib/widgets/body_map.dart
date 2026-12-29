@@ -22,7 +22,12 @@ class BodyMap extends StatelessWidget {
     this.ledger = false,
     this.igniteOrder,
     this.igniteT = 1,
+    this.edgeOf,
   });
+
+  /// Outline for a fill too light to stand on the card by itself; null (or a
+  /// null answer) keeps the card-coloured seam. Ledger look only.
+  final Color? Function(Color fill)? edgeOf;
 
   /// One-shot ignition: muscles in this order (first lights first) fade from
   /// [unlit] to their [fills] colour as [igniteT] runs 0..1. Muscles not
@@ -98,6 +103,7 @@ class BodyMap extends StatelessWidget {
       ledger: ledger,
       igniteOrder: igniteOrder,
       igniteT: igniteT,
+      edgeOf: edgeOf,
     );
     Widget child = CustomPaint(size: Size(width, height), painter: painter);
     if (igniteOrder != null) {
@@ -252,6 +258,7 @@ class _BodyPainter extends CustomPainter {
     this.ledger = false,
     this.igniteOrder,
     this.igniteT = 1,
+    this.edgeOf,
   }) : _rank = _rankOf(igniteOrder);
 
   /// Each muscle's place, first mention wins, so ranks run 0..n-1 even if a
@@ -264,6 +271,7 @@ class _BodyPainter extends CustomPainter {
     return out;
   }
 
+  final Color? Function(Color fill)? edgeOf;
   final List<String>? igniteOrder;
   final double igniteT;
   final Map<String, int> _rank;
@@ -392,6 +400,16 @@ class _BodyPainter extends CustomPainter {
         } else if (_fill(id) case final colour?) {
           canvas.drawPath(path, Paint()..color = colour);
           canvas.drawPath(path, seam);
+          if (edgeOf?.call(colour) case final edge?) {
+            canvas.drawPath(
+              path,
+              Paint()
+                ..color = edge
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 1.3
+                ..strokeJoin = StrokeJoin.round,
+            );
+          }
         } else {
           canvas.drawPath(path, Paint()..color = Ledger.card2);
           canvas.drawPath(path, ring);
@@ -432,6 +450,7 @@ class _BodyPainter extends CustomPainter {
   @override
   bool shouldRepaint(_BodyPainter old) =>
       !mapEquals(old.fills, fills) ||
+      old.edgeOf != edgeOf ||
       !setEquals(old.resting, resting) ||
       !setEquals(old.noKit, noKit) ||
       old.unlit != unlit ||

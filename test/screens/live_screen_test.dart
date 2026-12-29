@@ -378,10 +378,9 @@ void main() {
         ),
       ),
     );
-    // Both on screen with no scrolling: Pause in the header, Finish pinned.
+    // Both in reach with no scrolling: Pause in the header, Finish in the menu.
     await tester.tap(find.byKey(const Key('live.pause')));
-    await tester.tap(find.byKey(const Key('live.finish')));
-    await tester.pumpAndSettle();
+    await tapLiveFinish(tester);
     expect(got, ['pause', 'finish'], reason: 'no sets left: no confirm');
   });
 
@@ -639,29 +638,26 @@ void main() {
     await tester.pumpWidget(
       app(LiveScreen(view: withCounts(liveView()), onFinish: () => finished++)),
     );
-    await tester.tap(find.byKey(const Key('live.finish')));
-    await tester.pumpAndSettle();
+    await tapLiveFinish(tester);
     expect(find.text('2 sets logged. 7 not done are dropped.'), findsOneWidget);
     await tester.tap(find.byKey(const Key('finish.keep')));
     await tester.pumpAndSettle();
     expect(finished, 0);
-    await tester.tap(find.byKey(const Key('live.finish')));
-    await tester.pumpAndSettle();
+    await tapLiveFinish(tester);
     await tester.tap(find.byKey(const Key('finish.confirm')));
     await tester.pumpAndSettle();
     expect(finished, 1);
   });
 
-  testWidgets('Finish is pinned: reachable on a long list and during rest', (
+  testWidgets('Finish: in the menu on a long list, pinned during rest', (
     tester,
   ) async {
     phone(tester, textScale: 1.3);
     await tester.pumpWidget(
       app(LiveScreen(view: withCounts(liveView()), onFinish: () {})),
     );
-    // Tappable where it is, with no scrolling (sets left: the confirm).
-    await tester.tap(find.byKey(const Key('live.finish')));
-    await tester.pumpAndSettle();
+    // No scrolling needed (sets left: the confirm).
+    await tapLiveFinish(tester);
     expect(find.byKey(const Key('finish.confirm')), findsOneWidget);
     await tester.tap(find.byKey(const Key('finish.keep')));
     await tester.pumpAndSettle();
