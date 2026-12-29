@@ -185,48 +185,53 @@ class _WeightSliderState extends State<_WeightSlider> {
     }
     return Column(
       children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            children: [
-              if (widget.eachHand) ...[
-                _EachHand(loadG: widget.loadG, compact: true),
-                const SizedBox(width: 8),
-              ],
-              Semantics(
-                button: true,
-                expanded: _open,
-                label: 'Weight slider',
-                excludeSemantics: true,
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Only the tag shrinks at big text: the button keeps its 48 dp.
+            if (widget.eachHand) ...[
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: _EachHand(loadG: widget.loadG, compact: true),
+                ),
+              ),
+              const SizedBox(width: 8),
+            ],
+            Semantics(
+              button: true,
+              expanded: _open,
+              label: 'Weight slider',
+              excludeSemantics: true,
+              onTap: _toggle,
+              child: InkWell(
+                key: const Key('live.slider_toggle'),
                 onTap: _toggle,
-                child: InkWell(
-                  key: const Key('live.slider_toggle'),
-                  onTap: _toggle,
-                  borderRadius: BorderRadius.circular(SupremeShapes.rPill),
-                  child: Container(
-                    constraints: const BoxConstraints(
-                      minHeight: SupremeShapes.target,
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Row(
-                      children: [
-                        Text(
-                          'Slider',
-                          style: _body(14, Ledger.text, FontWeight.w800),
-                        ),
-                        const SizedBox(width: 4),
-                        LaneIcon(
-                          _open ? LaneIcons.chevronUp : LaneIcons.chevronDown,
-                          size: 16,
-                          color: Ledger.text,
-                        ),
-                      ],
-                    ),
+                borderRadius: BorderRadius.circular(SupremeShapes.rPill),
+                child: Container(
+                  constraints: const BoxConstraints(
+                    minHeight: SupremeShapes.target,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Slider',
+                        style: _body(14, Ledger.text, FontWeight.w800),
+                      ),
+                      const SizedBox(width: 4),
+                      LaneIcon(
+                        _open ? LaneIcons.chevronUp : LaneIcons.chevronDown,
+                        size: 16,
+                        color: Ledger.text,
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
         if (_open) slider,
       ],
@@ -1350,17 +1355,15 @@ class LiveScreen extends StatelessWidget {
                               ),
                               // Short phone at big text: DONE's caption says
                               // "each hand" and there is no room for the tag.
-                              // No room for the slider either: - / + and
-                              // typing set the weight there.
-                              if (!tight)
-                                Center(
-                                  child: _WeightSlider(
-                                    slider: slider,
-                                    loadG: view.loadG,
-                                    eachHand: view.unit == LoadUnit.kgEach,
-                                    gap: 4,
-                                  ),
+                              Center(
+                                child: _WeightSlider(
+                                  slider: slider,
+                                  loadG: view.loadG,
+                                  eachHand:
+                                      view.unit == LoadUnit.kgEach && !tight,
+                                  gap: 4,
                                 ),
+                              ),
                               if (view.plateLine != null)
                                 PlateLine(
                                   text: view.plateLine!,

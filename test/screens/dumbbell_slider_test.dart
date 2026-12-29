@@ -133,6 +133,33 @@ void main() {
       expect(find.byKey(slider), findsNothing);
     });
 
+    for (final (w, h, scale) in [(360.0, 600.0, 1.3), (320.0, 640.0, 1.5)]) {
+      testWidgets('$name: ${w.toInt()}x${h.toInt()} at ${scale}x keeps the '
+          'slider, behind a 48 dp button', (t) async {
+        t.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+        await show(t, liveView(), zones: zones, w: w, h: h);
+        expect(t.takeException(), isNull);
+        final toggle = find.byKey(const Key('live.slider_toggle'));
+        await t.ensureVisible(toggle);
+        await t.pumpAndSettle();
+        // As painted: a scaled-down button is smaller than its layout size.
+        final hit = t.getRect(toggle);
+        expect(hit.height, greaterThanOrEqualTo(48));
+        expect(hit.width, greaterThanOrEqualTo(48));
+        await t.tap(toggle);
+        await t.pumpAndSettle();
+        await t.ensureVisible(find.byKey(slider));
+        await t.pumpAndSettle();
+        final g = await t.startGesture(thumb(t, 10, 12));
+        await g.moveBy(const Offset(-20, 0));
+        await g.moveBy(const Offset(-600, 0));
+        await g.up();
+        await t.pumpAndSettle();
+        expect(picks, [2000]);
+      });
+    }
+
     // P0-4: at 1.3x the slider sat below DONE.
     for (final (w, h) in [(412.0, 915.0), (393.0, 851.0)]) {
       testWidgets('$name: 1.3x text at ${w.toInt()}x${h.toInt()}, the slider '
