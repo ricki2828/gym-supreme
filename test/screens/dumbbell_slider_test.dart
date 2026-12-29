@@ -7,6 +7,7 @@ import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/widgets/dumbbell_slider.dart';
 import 'package:gym_supreme/widgets/lit_widgets.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon;
 
 import 'live_fixtures.dart';
 
@@ -525,6 +526,37 @@ void main() {
     }
   });
 
+  testWidgets('one step from either end, the fill still ends behind the '
+      'dumbbell', (t) async {
+    // A barbell's long list, where one step is only a few dp.
+    final steps = [for (var g = 20000; g <= 300000; g += 2500) g];
+    for (final g in [22500, 297500]) {
+      await show(t, liveView(loadG: g, loadStepsG: steps));
+      final box = t.renderObject<RenderBox>(find.byKey(slider));
+      final theme = SliderTheme.of(t.element(find.byKey(slider)));
+      final stops = theme.trackShape!.getPreferredRect(
+        parentBox: box,
+        sliderTheme: theme,
+        isEnabled: true,
+        isDiscrete: true,
+      );
+      final cap = theme.trackHeight! / 2;
+      final at = steps.indexOf(g) / (steps.length - 1);
+      final centre = stops.left + cap + at * (stops.width - 2 * cap);
+      final fills = <RRect>[];
+      expect(
+        box,
+        paints..everything((method, args) {
+          if (method == #drawRRect && (args[1] as Paint).color.a > 0.9) {
+            fills.add(args[0] as RRect);
+          }
+          return true;
+        }),
+      );
+      expect(fills.single.right, moreOrLessEquals(centre, epsilon: cap + 1));
+    }
+  });
+
   testWidgets('the lightest and heaviest weight are under the ends', (t) async {
     for (final scale in [1.0, 1.3]) {
       t.platformDispatcher.textScaleFactorTestValue = scale;
@@ -554,7 +586,7 @@ void main() {
       // only the slider's row is held to it here.
       final old = FlutterError.onError;
       FlutterError.onError = (_) {};
-      late final Rect hit, row;
+      late final Rect hit, row, label, chevron;
       late final double natural, room;
       try {
         await show(t, liveView(), zones: zones, w: 220, h: 640);
@@ -571,6 +603,10 @@ void main() {
         );
         await t.pumpAndSettle();
         hit = t.getRect(toggle);
+        label = t.getRect(find.text('Slider'));
+        chevron = t.getRect(
+          find.descendant(of: toggle, matching: find.byType(LaneIcon)),
+        );
         final outer = find
             .ancestor(of: toggle, matching: find.byType(Row))
             .first;
@@ -585,6 +621,10 @@ void main() {
       expect(hit.width, greaterThanOrEqualTo(48));
       expect(hit.height, greaterThanOrEqualTo(48));
       expect(hit.right, lessThanOrEqualTo(row.right + 0.01));
+      // And what is in the button stays in it, as painted.
+      expect(label.left, greaterThanOrEqualTo(hit.left));
+      expect(label.right, lessThanOrEqualTo(chevron.left + 0.01));
+      expect(chevron.right, lessThanOrEqualTo(hit.right + 0.01));
     });
   }
 }

@@ -61,7 +61,14 @@ void main() {
       // A white ring round the mark is its ground.
       if (w case DecoratedBox(
         decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: Ledger.card, width: >= 2)),
+          border: Border(
+            isUniform: true,
+            top: BorderSide(
+              color: Ledger.card,
+              width: >= 2,
+              style: BorderStyle.solid,
+            ),
+          ),
         ),
       )) {
         continue;

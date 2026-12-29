@@ -312,16 +312,18 @@ class DumbbellTrackShape extends RoundedRectSliderTrackShape {
       isEnabled: isEnabled,
       isDiscrete: isDiscrete,
     );
-    // The fill meets the rest of the track somewhere behind the dumbbell: at
-    // its middle half way, at its outer edge at either end. So the lightest
-    // weight shows no fill and the heaviest a full track.
+    // The fill ends behind the middle of the dumbbell. At the lightest weight
+    // there is none, and at the heaviest it is the whole track: no stub of the
+    // other colour past the dumbbell.
     final cap = sliderTheme.trackHeight! / 2;
     final stops = rect(this).deflate(cap);
     const wide = _EdgeToEdgeTrack();
     final drawn = rect(wide).deflate(cap);
-    final at = stops.width <= 0
-        ? 0.0
-        : ((thumbCenter.dx - stops.left) / stops.width).clamp(0.0, 1.0);
+    final seam = thumbCenter.dx <= stops.left + 0.01
+        ? drawn.left
+        : thumbCenter.dx >= stops.right - 0.01
+        ? drawn.right
+        : thumbCenter.dx;
     wide.paint(
       context,
       offset,
@@ -329,7 +331,7 @@ class DumbbellTrackShape extends RoundedRectSliderTrackShape {
       sliderTheme: sliderTheme,
       enableAnimation: enableAnimation,
       textDirection: textDirection,
-      thumbCenter: Offset(drawn.left + at * drawn.width, thumbCenter.dy),
+      thumbCenter: Offset(seam, thumbCenter.dy),
       secondaryOffset: secondaryOffset,
       isDiscrete: isDiscrete,
       isEnabled: isEnabled,
