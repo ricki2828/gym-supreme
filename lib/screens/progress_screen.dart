@@ -1267,9 +1267,11 @@ class _RecencyDot extends StatelessWidget {
     decoration: BoxDecoration(
       color: colour ?? Ledger.card2,
       shape: BoxShape.circle,
-      border: colour == null
-          ? Border.all(color: Ledger.text3, width: 1.3)
-          : null,
+      border: switch (RecencyColours.edgeOf(colour)) {
+        _ when colour == null => Border.all(color: Ledger.text3, width: 1.3),
+        final edge? => Border.all(color: edge, width: 1.3),
+        null => null,
+      },
     ),
   );
 }

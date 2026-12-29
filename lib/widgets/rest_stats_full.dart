@@ -198,10 +198,10 @@ class RestStatsFull extends StatelessWidget {
     );
     return LedgerCard(
       child: Table(
-        columnWidths: const {
-          0: IntrinsicColumnWidth(),
-          // At least its own line, so the date does not wrap.
-          1: IntrinsicColumnWidth(flex: 1),
+        columnWidths: {
+          0: const IntrinsicColumnWidth(),
+          // As wide as its line at big text, so the date does not wrap.
+          if (big && !_ahead) 1: const IntrinsicColumnWidth(),
         },
         defaultVerticalAlignment: TableCellVerticalAlignment.middle,
         children: [

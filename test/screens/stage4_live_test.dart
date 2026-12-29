@@ -302,10 +302,9 @@ void main() {
     fail('the strip never became whole');
   });
 
-  test('D2: the pink accent is never small text on white', () {
-    // The accent is 4.21:1 on white: it is for borders and fills. The kicker
-    // and chip text on those cards is Ledger.text / text2.
-    expect(ratio(Ledger.accent, Ledger.card), lessThan(4.5));
+  test('D2: a white label reads on the pink; card text stays ink', () {
+    // The kicker and chip text on pink-edged cards is Ledger.text / text2.
+    expect(ratio(Ledger.accent, Ledger.card), greaterThanOrEqualTo(4.5));
     expect(ratio(Ledger.text2, Ledger.card), greaterThanOrEqualTo(4.5));
     expect(ratio(Ledger.text2, Ledger.accentSoft), greaterThanOrEqualTo(4.5));
     expect(ratio(Ledger.text, Ledger.accentSoft), greaterThanOrEqualTo(4.5));
@@ -324,6 +323,6 @@ void main() {
         }
       }
     }
-    expect(hits, isEmpty, reason: 'small text in the accent fails AA on white');
+    expect(hits, isEmpty, reason: 'the accent is for borders and fills');
   });
 }

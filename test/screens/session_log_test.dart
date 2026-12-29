@@ -348,27 +348,28 @@ void main() {
       expect(opened, 2);
     });
 
-    testWidgets('narrow header: the icon-only Pause is still named Pause', (
+    testWidgets('narrow header: Pause gives way to the menu, which has it', (
       tester,
     ) async {
+      var paused = 0;
       phone(tester, textScale: 1.3);
       tester.view.physicalSize = const Size(320 * 2.625, 580 * 2.625);
       await tester.pumpWidget(
         MaterialApp(
           home: LiveScreen(
             view: liveView(doneSets: 7),
-            onPause: () {},
+            onPause: () => paused++,
             onOpenLog: () {},
           ),
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Pause'), findsNothing, reason: 'icon only here');
-      expect(
-        find.bySemanticsLabel('Pause'),
-        findsOneWidget,
-        reason: 'but a screen reader hears it',
-      );
+      expect(find.byKey(const Key('live.pause')), findsNothing);
+      await tester.tap(find.byKey(const Key('live.menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('menu.pause')));
+      await tester.pumpAndSettle();
+      expect(paused, 1);
     });
 
     testWidgets('the rail and the pill say the same thing', (tester) async {

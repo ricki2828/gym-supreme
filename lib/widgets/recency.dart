@@ -29,7 +29,7 @@ RecencyBand recencyBand(int? days) {
   return RecencyBand.month;
 }
 
-/// The fatigue scale: darkest = trained lately (wine, amber, pale yellow).
+/// The fatigue scale: darkest = trained lately (wine, burnt amber, gold).
 /// Kept at least 60 RGB units from every workout-type colour, the resting
 /// hatch ground, PB cyan, the unlit well and the error red, so no fill reads
 /// as "a pull day", "resting" or a warning. A different consumer of
@@ -39,8 +39,18 @@ RecencyBand recencyBand(int? days) {
 /// unlit well).
 abstract final class RecencyColours {
   static const Color recent = Color(0xFF8A1538);
-  static const Color week = Color(0xFFF5A524);
-  static const Color month = Color(0xFFFBE38E);
+
+  /// 4.41:1 on white. Not a lighter amber: that lands within 60 units of the
+  /// Core orange.
+  static const Color week = Color(0xFFB46400);
+
+  /// Lighter than 3:1 on white by itself, so it is always drawn with
+  /// [monthEdge] (4.28:1) round it.
+  static const Color month = Color(0xFFD4A100);
+  static const Color monthEdge = Color(0xFF9C7400);
+
+  /// The outline a fill needs to reach 3:1 (null = none).
+  static Color? edgeOf(Color? fill) => fill == month ? monthEdge : null;
 
   /// Null for [RecencyBand.neglected]: drawn unlit.
   static Color? of(RecencyBand b) => switch (b) {
@@ -79,8 +89,8 @@ Map<String, Color> recencyFills(Map<String, int?> daysByMuscle) => {
 /// The colour word for each band, for screen readers and the key.
 String recencyColourName(RecencyBand b) => switch (b) {
   RecencyBand.recent => 'dark red',
-  RecencyBand.week => 'amber',
-  RecencyBand.month => 'pale yellow',
+  RecencyBand.week => 'dark amber',
+  RecencyBand.month => 'gold',
   RecencyBand.neglected => 'unfilled',
 };
 
@@ -161,9 +171,11 @@ class _Swatch extends StatelessWidget {
     decoration: BoxDecoration(
       color: colour ?? Ledger.card2,
       borderRadius: BorderRadius.circular(6),
-      border: colour == null
-          ? Border.all(color: Ledger.text3, width: 1.3)
-          : null,
+      border: switch (RecencyColours.edgeOf(colour)) {
+        _ when colour == null => Border.all(color: Ledger.text3, width: 1.3),
+        final edge? => Border.all(color: edge, width: 1.3),
+        null => null,
+      },
     ),
   );
 }

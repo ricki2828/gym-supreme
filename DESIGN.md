@@ -3,22 +3,22 @@ version: alpha
 name: Gym Supreme
 description: Local-only Android strength log with a lock-screen workout service. Light warm-paper "Ledger" surfaces, one pastel hero per screen, display numerals you can read mid-set.
 colors:
-  bg: "#F6F5F1"
+  bg: "#F6F6F2"
   card: "#FFFFFF"
-  card2: "#ECEDF1"
-  divider: "#E1E3E8"
-  text: "#14161B"
+  card2: "#ECEAE2"
+  divider: "#E2DFD6"
+  text: "#111317"
   text2: "#4A4F5C"
   text3: "#626878"
-  success: "#1B7A44"
+  success: "#1A7842"
   warning: "#8A6100"
   error: "#C42B2B"
-  accent: "#DC3693"
+  accent: "#C41E83"
   accent-soft: "#FCE7F3"
   hero: "#F6CBE0"
   hero-ink: "#160E14"
   hero-ink-muted: "#5C3D4D"
-  push: "#D6329A"
+  push: "#C41E83"
   pull: "#2F6BDB"
   legs: "#2E8F1F"
   core: "#D9702E"
@@ -82,7 +82,7 @@ rounded:
   chip: 8px
   button: 16px
   card: 20px
-  hero: 24px
+  hero: 28px
 spacing:
   grid: 4px
   card-gap: 12px
@@ -102,17 +102,17 @@ Sources of truth: packages/supreme_ui/lib/src/ledger.dart (tokens), docs/design/
 
 ## Overview
 
-Gym Supreme is a local-only Android strength log: pick a lift, log sets with big thumb-sized controls, rest on a visible timer, see progress. The shared "Ledger" direction (light, warm paper, white cards, one pastel hero per screen) is common to Run, Health and Gym Supreme; Gym's accent is the pink `accent` (#DC3693, merged into `Ledger` in Stage 4B) over the `hero` pastel tile.
+Gym Supreme is a local-only Android strength log: pick a lift, log sets with big thumb-sized controls, rest on a visible timer, see progress. The shared "Ledger" direction (light, warm paper, white cards, one pastel hero per screen) is common to Run, Health and Gym Supreme; Gym's accent is the pink `accent` (#C41E83, merged into `Ledger` in Stage 4B) over the `hero` pastel tile.
 
 ## Colors
 
 One palette: `Ledger`. Stage 4B folded the old `SupremeColors` values into it; the accent is `Ledger.accent`.
 
-- Cards are `card` on `bg` and rely on the card shadow, because white on `bg` is only 1.09:1.
-- Workout-type colours (`push`, `pull`, `legs`, `core`, `engine`) are data only: chips, chart bars, body-map fills, legend dots. Never a screen or card background. A type chip is a `card2` fill, `text` label and a 10 px dot in the type colour. Do not place a `core` bar on `card2` (2.85:1).
+- Cards are `card` on `bg` and rely on the card shadow, because white on `bg` is only 1.08:1.
+- Workout-type colours (`push`, `pull`, `legs`, `core`, `engine`) are data only: chips, chart bars, body-map fills, legend dots. Never a screen or card background. A type chip is a `card2` fill, `text` label and a 10 px dot in the type colour. Do not place a `core` bar on `card2` (2.76:1).
 - Pastel hero tiles carry `hero-ink` text; never put text directly on `bg` in the hero colour.
 - `pb-lime` is the NEW PB colour (badge and PB card) and nothing else.
-- Text on `card`: `text` 18.1, `text2` 8.19, `text3` 5.57; every text pair passes AA 4.5 (spec v2 section 1).
+- Text on `card`: `text` 18.6, `text2` 8.19, `text3` 5.57; every text pair passes AA 4.5 (spec v2 section 1).
 
 ## Themes
 
@@ -132,7 +132,7 @@ Cards and heroes: two-layer card shadow (0 1 3 at 8 % and 0 6 16 at 4 % of `text
 
 ## Shapes
 
-Heroes 24 px, cards 20 px, buttons 16 px, chips 8 px.
+Heroes 28 px, cards 20 px, buttons 16 px, chips 8 px.
 
 ## Components
 

@@ -149,7 +149,12 @@ class HomeRecencyCard extends StatelessWidget {
             children: [
               // No per-muscle taps: the whole card is one target (a tap
               // between muscles would otherwise do nothing).
-              BodyMap(ledger: true, fills: fills, width: 150),
+              BodyMap(
+                ledger: true,
+                fills: fills,
+                edgeOf: RecencyColours.edgeOf,
+                width: 150,
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(

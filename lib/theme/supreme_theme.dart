@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:supreme_ui/supreme_ui.dart' show Ledger;
+import 'package:supreme_ui/supreme_ui.dart' show Ledger, LedgerRadius;
 
 /// 4 dp grid, radii and touch targets.
 abstract final class SupremeShapes {
   static const double rSm = 12;
-  static const double rMd = 20;
-  static const double rLg = 28;
+  static const double rMd = LedgerRadius.card;
+  static const double rLg = LedgerRadius.hero;
   static const double rPill = 999;
   static const double gutter = 16;
   static const double cardGap = 12;

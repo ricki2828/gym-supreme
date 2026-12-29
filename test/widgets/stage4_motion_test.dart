@@ -945,7 +945,7 @@ void main() {
   });
 
   test('Ledger carries the merged gym accent', () {
-    expect(Ledger.accent, const Color(0xFFDC3693));
+    expect(Ledger.accent, const Color(0xFFC41E83));
     expect(Ledger.wash(Ledger.accent), Ledger.accentSoft);
     expect(Ledger.wash(Ledger.pull), Ledger.pullSoft);
   });

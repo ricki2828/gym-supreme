@@ -70,6 +70,24 @@ void main() {
     }
   });
 
+  // P1-6: 4-7 d was 2.04:1 and 8-30 d 1.27:1 on the white card.
+  test('every band reaches 3:1 on the card, by its fill or its edge', () {
+    double ratio(Color a, Color b) {
+      final x = a.computeLuminance(), y = b.computeLuminance();
+      return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
+    }
+
+    for (final b in RecencyBand.values) {
+      final fill = RecencyColours.of(b);
+      if (fill == null) continue; // unlit: ringed in text3
+      expect(
+        ratio(RecencyColours.edgeOf(fill) ?? fill, Ledger.card),
+        greaterThanOrEqualTo(3),
+        reason: '$b',
+      );
+    }
+  });
+
   group('longestWithout', () {
     test('never trained comes first, in map order', () {
       expect(longestWithout({'chest': 40, 'calves': null, 'abs': null}), (
