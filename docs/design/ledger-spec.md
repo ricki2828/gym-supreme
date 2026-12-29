@@ -53,7 +53,7 @@ The dark neon set fails on white (Legs 1.27). Light set, graphic vs `card`:
 | Legs | `#2E8F1F` | 4.15 | 3.44 |
 | Core | `#D9702E` | 3.33 | 2.76 |
 | Engine | `#7A35CC` | 6.54 | 5.43 |
-A type chip on light is `card2` fill + `text` label + a 10 px dot in the type colour (avoids label-contrast problems). Chart bars and body-map fills use the hex directly. Core is 2.76 on `card2`: do not place a Core bar on `card2`. To verify in a golden: types stay at least 90 apart in RGB from each other and from the PB colour (not computed).
+A type chip on light is `card2` fill + `text` label + a 10 px dot in the type colour (avoids label-contrast problems). Chart bars and body-map fills use the hex directly. Core is 2.76 on `card2`: do not place a Core bar on `card2` (`Ledger.trackUnder` gives its track `bg`, 3.07; guarded by `core_on_card2_test`). To verify in a golden: types stay at least 90 apart in RGB from each other and from the PB colour (not computed).
 
 ## 5. Data colours for the combined score (Health Supreme Today)
 Component colours: Recovery violet, Training lime, Strength magenta, Body ice, Fuel amber. Fills may use the bright hex; as TEXT on `card` use the dark variant:

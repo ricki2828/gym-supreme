@@ -163,7 +163,7 @@ class BigButton extends StatelessWidget {
       weighted ? PressWeight(enabled: onTap != null, child: child) : child;
 }
 
-/// "Condo gym ▾".
+/// "Condo gym ▾" when it opens the switcher; plain text with one gym.
 class GymChip extends StatelessWidget {
   const GymChip({
     super.key,
@@ -182,9 +182,32 @@ class GymChip extends StatelessWidget {
   Widget build(BuildContext context) {
     // dark: on a dark surface (light text); otherwise on a pastel tile.
     final fg = ink ?? (dark ? Lit.ink : Lit.onColour);
+    if (onTap == null) {
+      return Semantics(
+        label: 'Gym: $name',
+        excludeSemantics: true,
+        // As tall as the chip, so the row around it does not move.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: LitType.body(
+                13,
+                ink ?? (dark ? Ledger.text2 : Lit.onColour),
+                FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Semantics(
-      button: onTap != null,
-      label: onTap == null ? 'Gym: $name' : 'Gym: $name. Change gym',
+      button: true,
+      label: 'Gym: $name. Change gym',
       excludeSemantics: true,
       onTap: onTap,
       // 48 dp tap target around a 32 dp chip.
@@ -216,10 +239,8 @@ class GymChip extends StatelessWidget {
                       style: LitType.body(12, fg, FontWeight.w700),
                     ),
                   ),
-                  if (onTap != null) ...[
-                    const SizedBox(width: 4),
-                    LaneIcon(LaneIcons.chevronDown, size: 14, color: fg),
-                  ],
+                  const SizedBox(width: 4),
+                  LaneIcon(LaneIcons.chevronDown, size: 14, color: fg),
                 ],
               ),
             ),

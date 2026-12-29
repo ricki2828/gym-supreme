@@ -395,7 +395,7 @@ class _Row extends StatelessWidget {
       label: [label, value, ?mark, ?note].join(', '),
       excludeSemantics: true,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 40),
+        constraints: const BoxConstraints(minHeight: 48),
         decoration: const BoxDecoration(
           border: Border(top: BorderSide(color: Lit.hair)),
         ),

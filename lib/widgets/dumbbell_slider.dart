@@ -42,6 +42,15 @@ class LoadSlider extends StatefulWidget {
   /// Completes once the weight has landed or been refused.
   final Future<void> Function(int grams)? onPick;
 
+  static const double _endSize = 12;
+  static final _endStyle = LedgerType.caption(Ledger.text2)
+      .copyWith(fontSize: _endSize, height: 1);
+
+  /// How far the end labels reach below the 64 dp slider: they start at 54,
+  /// just under the dumbbell.
+  static double footOf(BuildContext context) =>
+      max(0, 54 + MediaQuery.textScalerOf(context).scale(_endSize) - 64);
+
   @override
   State<LoadSlider> createState() => _LoadSliderState();
 }
@@ -174,8 +183,43 @@ class _LoadSliderState extends State<LoadSlider> with TickerProviderStateMixin {
       builder: (context, box) {
         // The track is the width less the thumb's half-width each side.
         _stepPx = last == 0 ? 0 : (box.maxWidth - 74) / last;
-        return _body(slider, still);
+        return _ends(context, _body(slider, still));
       },
+    );
+  }
+
+  /// The lightest and heaviest weight, small, under the ends of the track.
+  /// They sit in the slider's own empty foot; [LoadSlider.footOf] is the
+  /// little that sticks out.
+  Widget _ends(BuildContext context, Widget body) {
+    Widget end(int g) => Flexible(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(widget.label(g), style: LoadSlider._endStyle),
+      ),
+    );
+    return Stack(
+      children: [
+        Padding(
+          padding: EdgeInsets.only(bottom: LoadSlider.footOf(context)),
+          child: body,
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: IgnorePointer(
+            // The slider reads its own weight out.
+            child: ExcludeSemantics(
+              child: Row(
+                key: const Key('live.slider_ends'),
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [end(widget.loadsG.first), end(widget.loadsG.last)],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -201,6 +245,7 @@ class _LoadSliderState extends State<LoadSlider> with TickerProviderStateMixin {
             builder: (context, _) => SliderTheme(
               data: SliderTheme.of(context).copyWith(
                 trackHeight: 12,
+                trackShape: const DumbbellTrackShape(),
                 activeTrackColor: Ledger.push,
                 inactiveTrackColor: Ledger.push.withValues(alpha: 0.22),
                 disabledActiveTrackColor: Ledger.push.withValues(alpha: 0.22),
@@ -235,6 +280,67 @@ class _LoadSliderState extends State<LoadSlider> with TickerProviderStateMixin {
 
 /// 220 ms pull onto a stop: one small overshoot, no wobble.
 const magnetCurve = Cubic(0.25, 1.12, 0.4, 1);
+
+/// The track drawn out to the slider's edges, so the dumbbell stays inside it
+/// at the lightest and the heaviest weight. Only the paint is wider: the stops
+/// and the drag keep the inset of half a thumb each side.
+class DumbbellTrackShape extends RoundedRectSliderTrackShape {
+  const DumbbellTrackShape();
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset offset, {
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required Animation<double> enableAnimation,
+    required TextDirection textDirection,
+    required Offset thumbCenter,
+    Offset? secondaryOffset,
+    bool isDiscrete = false,
+    bool isEnabled = false,
+    double additionalActiveTrackHeight = 2,
+  }) => const _EdgeToEdgeTrack().paint(
+    context,
+    offset,
+    parentBox: parentBox,
+    sliderTheme: sliderTheme,
+    enableAnimation: enableAnimation,
+    textDirection: textDirection,
+    thumbCenter: thumbCenter,
+    secondaryOffset: secondaryOffset,
+    isDiscrete: isDiscrete,
+    isEnabled: isEnabled,
+    additionalActiveTrackHeight: additionalActiveTrackHeight,
+  );
+}
+
+class _EdgeToEdgeTrack extends RoundedRectSliderTrackShape {
+  const _EdgeToEdgeTrack();
+
+  @override
+  Rect getPreferredRect({
+    required RenderBox parentBox,
+    Offset offset = Offset.zero,
+    required SliderThemeData sliderTheme,
+    bool isEnabled = false,
+    bool isDiscrete = false,
+  }) {
+    final r = super.getPreferredRect(
+      parentBox: parentBox,
+      offset: offset,
+      sliderTheme: sliderTheme,
+      isEnabled: isEnabled,
+      isDiscrete: isDiscrete,
+    );
+    return Rect.fromLTRB(
+      offset.dx,
+      r.top,
+      offset.dx + parentBox.size.width,
+      r.bottom,
+    );
+  }
+}
 
 /// The dumbbell art as the thumb; a plain disc until it has decoded.
 class DumbbellThumbShape extends SliderComponentShape {
