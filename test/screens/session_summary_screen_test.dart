@@ -249,4 +249,14 @@ void main() {
       expect(t.takeException(), isNull);
     }
   });
+
+  for (final scale in [1.0, 1.3, 2.0]) {
+    testWidgets('time and volume keep a 20 dp gutter at ${scale}x', (t) async {
+      await pump(t, fullSummary, textScale: scale);
+      // As painted: the numerals scale down to their column.
+      final time = t.getRect(find.text('48:12'));
+      final volume = t.getRect(find.text('7,220'));
+      expect(volume.left - time.right, greaterThanOrEqualTo(19.9));
+    });
+  }
 }

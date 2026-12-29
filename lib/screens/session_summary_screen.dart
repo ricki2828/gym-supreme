@@ -18,7 +18,6 @@ import 'view_models.dart';
 /// stay Ledger's, which pass 4.5:1 on white.
 abstract final class _Tone {
   static const ground = Ledger.bg;
-  static const track = Ledger.card2;
   static const text = Ledger.text;
   static const muted = Ledger.text3;
   static const line = Ledger.text3;
@@ -373,6 +372,7 @@ class _StatsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
+            flex: 5,
             child: _Stat(
               label: 'TIME',
               value: clock(view.durationS),
@@ -381,9 +381,11 @@ class _StatsCard extends StatelessWidget {
               note: view.strain == null ? null : 'strain ${view.strain!.label}',
             ),
           ),
-          // A gutter, so big numerals never touch at large text (2x golden).
-          const SizedBox(width: 12),
+          // A gutter, so big numerals never crowd at large text. SETS is
+          // short and gives its width to the other two.
+          const SizedBox(width: 20),
           Expanded(
+            flex: 5,
             child: _Stat(
               label: 'VOLUME',
               value: hasVolume ? thousands(view.volumeKg.round()) : '—',
@@ -391,8 +393,9 @@ class _StatsCard extends StatelessWidget {
               note: note,
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 20),
           Expanded(
+            flex: 4,
             child: _Stat(label: 'SETS', value: '${view.setCount}', end: true),
           ),
         ],
@@ -401,7 +404,7 @@ class _StatsCard extends StatelessWidget {
   }
 }
 
-/// One of three equal columns: one-line label, big numeral, optional note.
+/// One of the three columns: one-line label, big numeral, optional note.
 class _Stat extends StatelessWidget {
   const _Stat({
     required this.label,
@@ -527,6 +530,7 @@ class _EmphasisCard extends StatelessWidget {
                 delay: Duration(milliseconds: 60 * i),
                 child: _ShareRow(
                   share: s,
+                  track: Ledger.trackUnder(colour),
                   colour: s.isOther
                       ? _Tone.other
                       : colour.withValues(alpha: _shareAlpha(s.pct, top)),
@@ -542,9 +546,14 @@ class _EmphasisCard extends StatelessWidget {
 }
 
 class _ShareRow extends StatelessWidget {
-  const _ShareRow({required this.share, required this.colour});
+  const _ShareRow({
+    required this.share,
+    required this.colour,
+    required this.track,
+  });
   final SummaryShare share;
   final Color colour;
+  final Color track;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -570,7 +579,7 @@ class _ShareRow extends StatelessWidget {
         child: LinearProgressIndicator(
           value: (share.pct / 100).clamp(0.0, 1.0),
           minHeight: 5,
-          backgroundColor: _Tone.track,
+          backgroundColor: track,
           valueColor: AlwaysStoppedAnimation(colour),
         ),
       ),

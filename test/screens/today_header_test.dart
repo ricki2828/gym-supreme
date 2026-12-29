@@ -78,6 +78,30 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('one gym: its name is plain text, not a button', (tester) async {
+    final handle = tester.ensureSemantics();
+    phone(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GymRoot(deps: depsWith(['Condo gym']), todayHero: hero()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final chip = find.byType(GymChip);
+    expect(tester.getSemantics(chip).label, 'Gym: Condo gym');
+    expect(
+      find.descendant(of: chip, matching: find.byType(InkWell)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: chip, matching: find.byType(DecoratedBox)),
+      findsNothing,
+      reason: 'no pill border',
+    );
+    expect(tester.getSize(chip).height, 48, reason: 'the row does not move');
+    handle.dispose();
+  });
+
   testWidgets('a long gym name does not overflow the header at 1.3', (
     tester,
   ) async {

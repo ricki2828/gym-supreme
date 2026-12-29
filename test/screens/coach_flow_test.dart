@@ -453,6 +453,8 @@ void main() {
       final alt = find.byKey(const Key('today.hero.alt.legs'));
       if (alt.evaluate().isNotEmpty) {
         await tester.ensureVisible(alt);
+        // The scroll lands before the tap: the pill starts under the tab bar.
+        await tester.pumpAndSettle();
         await tester.tap(alt);
         await tester.pumpAndSettle();
       }

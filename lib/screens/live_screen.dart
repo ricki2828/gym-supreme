@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show max;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
@@ -150,13 +151,14 @@ class _WeightSlider extends StatefulWidget {
   /// Between the stepper and the tag.
   final double gap;
 
-  /// Room for the open slider with DONE still on screen: 740 dp, and more as
-  /// the text grows (measured in dumbbell_slider_test).
+  /// Room for the open slider with DONE still on screen: 740 dp and the foot
+  /// of its end labels, and more as the text grows (measured in
+  /// dumbbell_slider_test).
   static bool fits(BuildContext context) {
     final q = MediaQuery.of(context);
     final grown = q.textScaler.scale(10) / 10 - 1;
     return q.size.height - q.padding.vertical >=
-        740 + 260 * (grown < 0 ? 0 : grown);
+        740 + LoadSlider.footOf(context) + 260 * (grown < 0 ? 0 : grown);
   }
 
   @override
@@ -185,53 +187,70 @@ class _WeightSliderState extends State<_WeightSlider> {
     }
     return Column(
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Only the tag shrinks at big text: the button keeps its 48 dp.
-            if (widget.eachHand) ...[
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: _EachHand(loadG: widget.loadG, compact: true),
+        LayoutBuilder(
+          builder: (context, box) => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Only the tag shrinks at big text: the button keeps its 48 dp.
+              if (widget.eachHand) ...[
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: _EachHand(loadG: widget.loadG, compact: true),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              // The button stops growing where the row ends (huge text on a tiny
+              // screen) and leaves the tag 40 dp; its label shrinks inside.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: max(
+                    SupremeShapes.target,
+                    box.maxWidth - (widget.eachHand ? 48 : 0),
+                  ),
+                ),
+                child: Semantics(
+                  button: true,
+                  expanded: _open,
+                  label: 'Weight slider',
+                  excludeSemantics: true,
+                  onTap: _toggle,
+                  child: InkWell(
+                    key: const Key('live.slider_toggle'),
+                    onTap: _toggle,
+                    borderRadius: BorderRadius.circular(SupremeShapes.rPill),
+                    child: Container(
+                      constraints: const BoxConstraints(
+                        minHeight: SupremeShapes.target,
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'Slider',
+                                style: _body(14, Ledger.text, FontWeight.w800),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          LaneIcon(
+                            _open ? LaneIcons.chevronUp : LaneIcons.chevronDown,
+                            size: 16,
+                            color: Ledger.text,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(width: 8),
             ],
-            Semantics(
-              button: true,
-              expanded: _open,
-              label: 'Weight slider',
-              excludeSemantics: true,
-              onTap: _toggle,
-              child: InkWell(
-                key: const Key('live.slider_toggle'),
-                onTap: _toggle,
-                borderRadius: BorderRadius.circular(SupremeShapes.rPill),
-                child: Container(
-                  constraints: const BoxConstraints(
-                    minHeight: SupremeShapes.target,
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Slider',
-                        style: _body(14, Ledger.text, FontWeight.w800),
-                      ),
-                      const SizedBox(width: 4),
-                      LaneIcon(
-                        _open ? LaneIcons.chevronUp : LaneIcons.chevronDown,
-                        size: 16,
-                        color: Ledger.text,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
         if (_open) slider,
       ],

@@ -141,7 +141,10 @@ class _LanePainter extends CustomPainter {
       Rect.fromLTWH(0, y, size.width, h),
       const Radius.circular(h / 2),
     );
-    canvas.drawRRect(track, Paint()..color = look.rail);
+    final rail = look.rail == Ledger.card2
+        ? Ledger.trackUnder(color)
+        : look.rail;
+    canvas.drawRRect(track, Paint()..color = rail);
     final w = (size.width * value * p).clamp(0.0, size.width);
     if (w > 0) {
       canvas.drawRRect(

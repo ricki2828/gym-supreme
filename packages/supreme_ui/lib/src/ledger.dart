@@ -57,6 +57,13 @@ abstract final class Ledger {
     _ => Color.alphaBlend(a.withValues(alpha: 0.12), card),
   };
 
+  /// The track under a bar in a data colour: [card2], or [bg] for one that
+  /// misses 3:1 there (Core is 2.76; spec section 4).
+  static Color trackUnder(Color mark) {
+    final on = card2.computeLuminance() + 0.05;
+    return on / (mark.computeLuminance() + 0.05) >= 3 ? card2 : bg;
+  }
+
   /// Text colour on a data colour: white or black, whichever contrasts more
   /// (Legs only reaches 4.5:1 with one of the two; `text` misses).
   static Color labelOn(Color c) {

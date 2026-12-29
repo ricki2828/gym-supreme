@@ -368,6 +368,22 @@ void main() {
       expect(find.byKey(const Key('swap.cancel')), findsOneWidget);
     });
 
+    testWidgets('scrolled to the end at 1.3x, "Show more" stands clear of '
+        'USE THIS LIFT', (tester) async {
+      phone(tester, textScale: 1.3);
+      await tester.pumpWidget(host(swapFixture()));
+      await tester.drag(
+        find.byKey(const Key('swap.sheet')),
+        const Offset(0, -3000),
+      );
+      await tester.pumpAndSettle();
+      final gap =
+          tester.getRect(find.byKey(const Key('swap.use'))).top -
+          tester.getRect(find.byKey(const Key('swap.more'))).bottom;
+      // The list's own 16, the new 12 and the button's 12.
+      expect(gap, greaterThanOrEqualTo(40));
+    });
+
     testWidgets('fits 320x580 at 1.3x', (tester) async {
       tester.view.physicalSize = const Size(320, 580);
       tester.view.devicePixelRatio = 1;

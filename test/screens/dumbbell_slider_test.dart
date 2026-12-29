@@ -7,6 +7,7 @@ import 'package:gym_supreme/screens/live_screen.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/widgets/dumbbell_slider.dart';
 import 'package:gym_supreme/widgets/lit_widgets.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon;
 
 import 'live_fixtures.dart';
 
@@ -383,11 +384,13 @@ void main() {
     );
   });
 
-  for (final h in [640.0, 740.0]) {
+  // 742 is the shortest phone with the slider open.
+  for (final h in [640.0, 740.0, 742.0]) {
     testWidgets('zones at 360x${h.toInt()}: DONE is wholly on screen', (
       t,
     ) async {
       await show(t, liveView(), w: 360, h: h);
+      expect(find.byKey(slider), h < 742 ? findsNothing : findsOneWidget);
       expect(
         t.getRect(find.byType(BigButton).first).bottom,
         lessThanOrEqualTo(t.getTopLeft(find.text('NEXT')).dy),
@@ -483,4 +486,145 @@ void main() {
     await t.pump(const Duration(milliseconds: 60));
     expect(find.byKey(burst), findsNothing);
   });
+
+  testWidgets('the dumbbell stays inside the track, which is empty at the '
+      'lightest weight and full at the heaviest', (t) async {
+    for (final (g, stop) in [(2000, 0), (24000, 11)]) {
+      await show(t, liveView(loadG: g));
+      final box = t.renderObject<RenderBox>(find.byKey(slider));
+      final theme = SliderTheme.of(t.element(find.byKey(slider)));
+      // The stops keep half a dumbbell of room each side.
+      final stops = theme.trackShape!.getPreferredRect(
+        parentBox: box,
+        sliderTheme: theme,
+        isEnabled: true,
+        isDiscrete: true,
+      );
+      final half = theme.thumbShape!.getPreferredSize(true, true).width / 2;
+      expect(stops.left - half, greaterThanOrEqualTo(0));
+      expect(stops.right + half, lessThanOrEqualTo(box.size.width));
+      expect(widgetOf(t).value, stop);
+      // One bar, edge to edge: no stub of the other colour past the dumbbell.
+      final bars = <(RRect, Color)>[];
+      expect(
+        box,
+        paints..everything((method, args) {
+          if (method == #drawRRect) {
+            bars.add((args[0] as RRect, (args[1] as Paint).color));
+          }
+          return true;
+        }),
+      );
+      final (bar, colour) = bars.single;
+      expect(bar.left, moreOrLessEquals(0));
+      expect(bar.right, moreOrLessEquals(box.size.width));
+      expect(
+        colour.a,
+        moreOrLessEquals(stop == 0 ? 0.22 : 1, epsilon: 0.01),
+        reason: 'at $g g',
+      );
+    }
+  });
+
+  testWidgets('one step from either end, the fill still ends behind the '
+      'dumbbell', (t) async {
+    // A barbell's long list, where one step is only a few dp.
+    final steps = [for (var g = 20000; g <= 300000; g += 2500) g];
+    for (final g in [22500, 297500]) {
+      await show(t, liveView(loadG: g, loadStepsG: steps));
+      final box = t.renderObject<RenderBox>(find.byKey(slider));
+      final theme = SliderTheme.of(t.element(find.byKey(slider)));
+      final stops = theme.trackShape!.getPreferredRect(
+        parentBox: box,
+        sliderTheme: theme,
+        isEnabled: true,
+        isDiscrete: true,
+      );
+      final cap = theme.trackHeight! / 2;
+      final at = steps.indexOf(g) / (steps.length - 1);
+      final centre = stops.left + cap + at * (stops.width - 2 * cap);
+      final fills = <RRect>[];
+      expect(
+        box,
+        paints..everything((method, args) {
+          if (method == #drawRRect && (args[1] as Paint).color.a > 0.9) {
+            fills.add(args[0] as RRect);
+          }
+          return true;
+        }),
+      );
+      expect(fills.single.right, moreOrLessEquals(centre, epsilon: cap + 1));
+    }
+  });
+
+  testWidgets('the lightest and heaviest weight are under the ends', (t) async {
+    for (final scale in [1.0, 1.3]) {
+      t.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await show(t, liveView());
+      final ends = find.byKey(const Key('live.slider_ends'));
+      Rect end(String s) =>
+          t.getRect(find.descendant(of: ends, matching: find.text(s)));
+      final s = t.getRect(find.byKey(slider));
+      expect(end('2 kg').left, s.left);
+      expect(end('24 kg').right, moreOrLessEquals(s.right, epsilon: 0.5));
+      // Under the 42 dp dumbbell, above DONE.
+      expect(end('24 kg').top, greaterThanOrEqualTo(s.center.dy + 21));
+      expect(
+        end('24 kg').bottom,
+        lessThanOrEqualTo(t.getRect(find.byType(BigButton).first).top),
+      );
+    }
+  });
+
+  for (final zones in [false, true]) {
+    testWidgets('220 dp wide at 3x text: the Slider button fits, 48 dp '
+        '(${zones ? 'zones' : 'classic'})', (t) async {
+      t.platformDispatcher.textScaleFactorTestValue = 3;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      // The header's own row is too long for this width, which no phone has;
+      // only the slider's row is held to it here.
+      final old = FlutterError.onError;
+      FlutterError.onError = (_) {};
+      late final Rect hit, row, label, chevron;
+      late final double natural, room;
+      try {
+        await show(t, liveView(), zones: zones, w: 220, h: 640);
+        final toggle = find.byKey(const Key('live.slider_toggle'));
+        // Below the fold here, and not built until it is scrolled to.
+        await t.scrollUntilVisible(
+          toggle,
+          100,
+          scrollable: find
+              .byWidgetPredicate(
+                (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+              )
+              .first,
+        );
+        await t.pumpAndSettle();
+        hit = t.getRect(toggle);
+        label = t.getRect(find.text('Slider'));
+        chevron = t.getRect(
+          find.descendant(of: toggle, matching: find.byType(LaneIcon)),
+        );
+        final outer = find
+            .ancestor(of: toggle, matching: find.byType(Row))
+            .first;
+        row = t.getRect(outer);
+        room = t.renderObject<RenderBox>(outer).constraints.maxWidth;
+        natural = t.getSize(find.text('Slider')).width;
+      } finally {
+        FlutterError.onError = old;
+      }
+      // Unscaled, the button (its label, 16 + 4 + 16) and the gap do not fit.
+      expect(natural + 36 + 8, greaterThan(room));
+      expect(hit.width, greaterThanOrEqualTo(48));
+      expect(hit.height, greaterThanOrEqualTo(48));
+      expect(hit.right, lessThanOrEqualTo(row.right + 0.01));
+      // And what is in the button stays in it, as painted.
+      expect(label.left, greaterThanOrEqualTo(hit.left));
+      expect(label.right, lessThanOrEqualTo(chevron.left + 0.01));
+      expect(chevron.right, lessThanOrEqualTo(hit.right + 0.01));
+    });
+  }
 }

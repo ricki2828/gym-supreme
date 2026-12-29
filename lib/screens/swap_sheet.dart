@@ -88,10 +88,13 @@ class _SwapSheetState extends State<SwapSheet> {
                       onTap: () => setState(() => _picked = i),
                     ),
                   if (more > 0)
-                    LedgerButton(
-                      key: const Key('swap.more'),
-                      label: 'Show $more more',
-                      onTap: () => setState(() => _all = true),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: LedgerButton(
+                        key: const Key('swap.more'),
+                        label: 'Show $more more',
+                        onTap: () => setState(() => _all = true),
+                      ),
                     ),
                 ],
               ],
@@ -146,7 +149,7 @@ class _SwapSheetState extends State<SwapSheet> {
   );
 
   Widget _use(SwapOffer o, double side) => Padding(
-    padding: EdgeInsets.fromLTRB(side, 8, side, 12),
+    padding: EdgeInsets.fromLTRB(side, 12, side, 12),
     child: BigButton(
       key: const Key('swap.use'),
       label: 'USE THIS LIFT',

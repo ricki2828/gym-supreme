@@ -402,9 +402,10 @@ class RotationHeroCard extends StatelessWidget {
   }
 }
 
-/// One lift in the plate: name and prescription on one line when they fit,
-/// stacked when they do not (long names, each-hand loads, large text), so
-/// nothing wraps into a four-line row.
+/// One lift in the plate: the name, and what to do under it. Every row has
+/// the same two lines, so the list keeps one rhythm whatever the lift. "EA"
+/// is short for "each hand" here only; the set screen and a screen reader
+/// say it in full.
 class _LiftRow extends StatelessWidget {
   const _LiftRow({
     required this.item,
@@ -421,22 +422,7 @@ class _LiftRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final nameStyle = LitType.body(15, ink, FontWeight.w800);
-    final prStyle = LitType.display(18, ink);
-    final pr = prescription(item).toUpperCase();
-    final scaler = MediaQuery.textScalerOf(context);
-    double width(String text, TextStyle style) {
-      final p = TextPainter(
-        text: TextSpan(text: text, style: style),
-        textDirection: TextDirection.ltr,
-        textScaler: scaler,
-        maxLines: 1,
-      )..layout();
-      final w = p.width;
-      p.dispose();
-      return w;
-    }
-
+    final pr = prescription(item).replaceFirst('each hand', 'ea').toUpperCase();
     final row = Container(
       constraints: BoxConstraints(minHeight: onStats == null ? 44 : 48),
       decoration: BoxDecoration(
@@ -445,35 +431,26 @@ class _LiftRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: LayoutBuilder(
-              builder: (context, c) {
-                final fits =
-                    width(item.name, nameStyle) + 12 + width(pr, prStyle) <=
-                    c.maxWidth;
-                if (fits) {
-                  return Row(
-                    children: [
-                      Expanded(child: Text(item.name, style: nameStyle)),
-                      const SizedBox(width: 12),
-                      Text(pr, style: prStyle),
-                    ],
-                  );
-                }
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(item.name, style: nameStyle),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(pr, style: prStyle),
-                      ),
-                    ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name,
+                    style: LitType.body(15, ink, FontWeight.w800),
                   ),
-                );
-              },
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      pr,
+                      semanticsLabel: prescription(item),
+                      style: LitType.display(18, ink),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           ...trailing,

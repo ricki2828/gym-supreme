@@ -51,4 +51,20 @@ void main() {
       }
     }
   });
+
+  test('a bar in any type colour reaches 3:1 on its track; Core never sits '
+      'on card2', () {
+    for (final c in [
+      Ledger.push,
+      Ledger.pull,
+      Ledger.legs,
+      Ledger.core,
+      Ledger.engine,
+    ]) {
+      expect(ratio(c, Ledger.trackUnder(c)), greaterThanOrEqualTo(3));
+    }
+    expect(ratio(Ledger.core, Ledger.card2), lessThan(3));
+    expect(Ledger.trackUnder(Ledger.core), isNot(Ledger.card2));
+    expect(Ledger.trackUnder(Ledger.push), Ledger.card2);
+  });
 }
