@@ -60,6 +60,52 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('every lift has the same two lines: name, then EA', (t) async {
+    phone(t);
+    final sem = t.ensureSemantics();
+    final lifts = [
+      for (final i in pushPlan.items)
+        if (i.unit != LoadUnit.timed) i,
+    ];
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: RotationHeroCard(
+              type: WorkoutType.push,
+              title: 'Push',
+              dayLine: 'ROTATION · DAY 1 OF 3',
+              muscleLine: 'Chest',
+              plan: pushPlan,
+              alternatives: const [],
+              onStart: () {},
+              onAlternative: (_) {},
+              onPickMuscles: () {},
+              onStats: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    final heights = {
+      for (final i in lifts)
+        t
+            .getSize(find.byKey(Key('today.hero.stats.${i.exerciseId}')))
+            .height
+            .round(),
+    };
+    // The first row has no 1 dp rule above it.
+    expect(heights.reduce(max) - heights.reduce(min), lessThanOrEqualTo(1));
+    expect(find.text('3 × 10 · 22 KG EA'), findsOneWidget);
+    expect(find.textContaining('EACH HAND'), findsNothing);
+    // Read out in full.
+    expect(
+      find.bySemanticsLabel(RegExp('22 kg each hand. See stats')),
+      findsOneWidget,
+    );
+    sem.dispose();
+  });
+
   group('hero warning line', () {
     Future<void> pumpCard(
       WidgetTester tester, {

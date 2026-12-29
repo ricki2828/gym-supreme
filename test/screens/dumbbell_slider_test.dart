@@ -483,4 +483,63 @@ void main() {
     await t.pump(const Duration(milliseconds: 60));
     expect(find.byKey(burst), findsNothing);
   });
+
+  testWidgets('the track reaches past the dumbbell at both ends', (t) async {
+    for (final g in [2000, 24000]) {
+      await show(t, liveView(loadG: g));
+      final width = t.getSize(find.byKey(slider)).width;
+      var left = double.infinity, right = 0.0;
+      expect(
+        t.renderObject(find.byKey(slider)),
+        paints..everything((method, args) {
+          if (method == #drawRRect) {
+            final r = args.first as RRect;
+            if (r.left < left) left = r.left;
+            if (r.right > right) right = r.right;
+          }
+          return true;
+        }),
+      );
+      expect(left, 0, reason: 'at $g g');
+      expect(right, width, reason: 'at $g g');
+    }
+  });
+
+  testWidgets('the lightest and heaviest weight are under the ends', (t) async {
+    for (final scale in [1.0, 1.3]) {
+      t.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await show(t, liveView());
+      final ends = find.byKey(const Key('live.slider_ends'));
+      Rect end(String s) =>
+          t.getRect(find.descendant(of: ends, matching: find.text(s)));
+      final s = t.getRect(find.byKey(slider));
+      expect(end('2 kg').left, s.left);
+      expect(end('24 kg').right, moreOrLessEquals(s.right, epsilon: 0.5));
+      // Under the 42 dp dumbbell, above DONE.
+      expect(end('24 kg').top, greaterThanOrEqualTo(s.center.dy + 21));
+      expect(
+        end('24 kg').bottom,
+        lessThanOrEqualTo(t.getRect(find.byType(BigButton).first).top),
+      );
+    }
+  });
+
+  for (final zones in [false, true]) {
+    testWidgets('220 dp wide at 3x text: the Slider button fits, 48 dp '
+        '(${zones ? 'zones' : 'classic'})', (t) async {
+      t.platformDispatcher.textScaleFactorTestValue = 3;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await show(t, liveView(), zones: zones, w: 220, h: 640);
+      expect(t.takeException(), isNull);
+      final toggle = find.byKey(const Key('live.slider_toggle'));
+      final row = t.getRect(
+        find.ancestor(of: toggle, matching: find.byType(Row)).first,
+      );
+      final hit = t.getRect(toggle);
+      expect(hit.width, greaterThanOrEqualTo(48));
+      expect(hit.height, greaterThanOrEqualTo(48));
+      expect(hit.right, lessThanOrEqualTo(row.right + 0.01));
+    });
+  }
 }
