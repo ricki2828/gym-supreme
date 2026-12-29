@@ -29,8 +29,8 @@ RecencyBand recencyBand(int? days) {
   return RecencyBand.month;
 }
 
-/// The fatigue scale: darkest = trained lately (wine, burnt amber, gold).
-/// Kept at least 60 RGB units from every workout-type colour, the resting
+/// The fatigue scale: darkest = trained lately (wine, amber, gold).
+/// Kept at least 60 RGB units (but for [week], see there) from every workout-type colour, the resting
 /// hatch ground, PB cyan, the unlit well and the error red, so no fill reads
 /// as "a pull day", "resting" or a warning. A different consumer of
 /// `BodyMap.fills`, not a new meaning for the map: recency maps pass no
@@ -40,9 +40,10 @@ RecencyBand recencyBand(int? days) {
 abstract final class RecencyColours {
   static const Color recent = Color(0xFF8A1538);
 
-  /// 4.41:1 on white. Not a lighter amber: that lands within 60 units of the
-  /// Core orange.
-  static const Color week = Color(0xFFB46400);
+  /// 3.47:1 on white. Ricki's choice (29-Dec, card b_330fef06b5fa) over a
+  /// darker amber, knowing it is close to the Core orange: 49 units from it,
+  /// and 45 from [month], which has its edge.
+  static const Color week = Color(0xFFC87600);
 
   /// Lighter than 3:1 on white by itself, so it is always drawn with
   /// [monthEdge] (4.28:1) round it.

@@ -59,13 +59,22 @@ void main() {
     final bands = [for (final b in RecencyBand.values) ?RecencyColours.of(b)];
     for (final c in bands) {
       for (final t in taken.entries) {
-        expect(dist(c, t.value), greaterThanOrEqualTo(60), reason: t.key);
+        // The 4-7 day amber may sit nearer Core: chosen by Ricki, 29-Dec.
+        final near = c == RecencyColours.week && t.key == 'core';
+        expect(
+          dist(c, t.value),
+          greaterThanOrEqualTo(near ? 49 : 60),
+          reason: t.key,
+        );
       }
     }
     // And from each other, so neighbouring bands stay apart.
     for (var i = 0; i < bands.length; i++) {
       for (var k = i + 1; k < bands.length; k++) {
-        expect(dist(bands[i], bands[k]), greaterThanOrEqualTo(60));
+        // Same choice: amber and gold are nearer, and gold has its edge.
+        final near =
+            bands[i] == RecencyColours.week && bands[k] == RecencyColours.month;
+        expect(dist(bands[i], bands[k]), greaterThanOrEqualTo(near ? 44 : 60));
       }
     }
   });
