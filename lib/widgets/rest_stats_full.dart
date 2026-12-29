@@ -72,7 +72,7 @@ class RestStatsFull extends StatelessWidget {
           ),
         ),
         if (stats.todaySets.isNotEmpty || stats.lastSets.isNotEmpty)
-          _table(kicker),
+          _table(context, kicker),
         if (stats.repMaxesG.isNotEmpty) ...[
           Text('HEAVIEST FOR AT LEAST$_each', style: kicker),
           const SizedBox(height: 6),
@@ -173,16 +173,24 @@ class RestStatsFull extends StatelessWidget {
     ];
   }
 
-  Widget _table(TextStyle kicker) {
+  Widget _table(BuildContext context, TextStyle kicker) {
     final s = stats;
+    final big = MediaQuery.textScalerOf(context).scale(10) > 11.5;
+    // "LAST · 10 Dec" at big text, so the date stays on the line.
+    final lastHead = s.lastAtMs == null
+        ? 'LAST TIME'
+        : '${big && !_ahead ? 'LAST' : 'LAST TIME'} · '
+              '${_date(s.lastAtMs!, s.lastTzOffsetMin)}';
     Map<int, eng.RestSet> byNumber(List<eng.RestSet> sets) => {
       for (final (i, x) in sets.indexed) x.no ?? i + 1: x,
     };
     final last = byNumber(s.lastSets), today = byNumber(s.todaySets);
     final rows = {...last.keys, ...today.keys}.toList()..sort();
     final cell = LedgerType.displayXL(Ledger.text).copyWith(fontSize: 20);
-    Widget set(eng.RestSet? x, Color colour) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+    // LAST TIME keeps clear of TODAY: the two columns touched at big text.
+    final gap = _ahead ? 0.0 : 12.0;
+    Widget set(eng.RestSet? x, Color colour, {double right = 0}) => Padding(
+      padding: EdgeInsets.only(top: 6, bottom: 6, right: right),
       child: Text(
         x == null ? '\u2014' : restSetText(x),
         style: cell.copyWith(color: colour),
@@ -190,7 +198,11 @@ class RestStatsFull extends StatelessWidget {
     );
     return LedgerCard(
       child: Table(
-        columnWidths: const {0: IntrinsicColumnWidth()},
+        columnWidths: const {
+          0: IntrinsicColumnWidth(),
+          // At least its own line, so the date does not wrap.
+          1: IntrinsicColumnWidth(flex: 1),
+        },
         defaultVerticalAlignment: TableCellVerticalAlignment.middle,
         children: [
           TableRow(
@@ -199,11 +211,9 @@ class RestStatsFull extends StatelessWidget {
                 padding: const EdgeInsets.only(right: 14),
                 child: Text('SET', style: kicker),
               ),
-              Text(
-                s.lastAtMs == null
-                    ? 'LAST TIME'
-                    : 'LAST TIME · ${_date(s.lastAtMs!, s.lastTzOffsetMin)}',
-                style: kicker,
+              Padding(
+                padding: EdgeInsets.only(right: gap),
+                child: Text(lastHead, style: kicker),
               ),
               if (!_ahead) Text('TODAY', style: kicker),
             ],
@@ -212,7 +222,7 @@ class RestStatsFull extends StatelessWidget {
             TableRow(
               children: [
                 Text('$n', style: kicker),
-                set(last[n], _ahead ? Ledger.text : Ledger.text3),
+                set(last[n], _ahead ? Ledger.text : Ledger.text3, right: gap),
                 if (!_ahead) set(today[n], Ledger.text),
               ],
             ),

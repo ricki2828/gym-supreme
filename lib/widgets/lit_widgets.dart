@@ -85,6 +85,7 @@ class BigButton extends StatelessWidget {
     this.sub,
     this.subColour,
     this.radius = 16,
+    this.sidePad = 12,
     this.semanticLabel,
     this.weighted = false,
   });
@@ -98,6 +99,9 @@ class BigButton extends StatelessWidget {
   final String? sub;
   final Color? subColour;
   final double radius;
+
+  /// Least space left and right of the label; it scales down to keep it.
+  final double sidePad;
   final String? semanticLabel;
 
   /// Sinks under the finger and springs back (the DONE button).
@@ -126,10 +130,7 @@ class BigButton extends StatelessWidget {
               // Scales down rather than clipping at large text (1.3x): the sub
               // line ("as planned / changed") is what one-tap Done relies on.
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
+                padding: EdgeInsets.symmetric(horizontal: sidePad, vertical: 6),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Column(

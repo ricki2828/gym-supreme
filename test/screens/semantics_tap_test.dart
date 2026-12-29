@@ -441,8 +441,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byKey(const Key('live.finish')));
-      await tester.pumpAndSettle();
+      await tapLiveFinish(tester);
       expect(
         find.byKey(Key(nothing ? 'finish.nothing_discard' : 'finish.discard')),
         findsOneWidget,
