@@ -204,7 +204,7 @@ void main() {
         [for (final i in all) i.name, title],
       );
       await leave(tester);
-    }, skip: skip);
+    }, skip: skip || Features.flex); // flex: another list, flex_flow_test
 
     testWidgets('a new budget or "Do Pull instead" drops his edits', (
       tester,
