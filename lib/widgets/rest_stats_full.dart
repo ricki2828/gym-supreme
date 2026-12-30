@@ -49,7 +49,9 @@ class RestStatsFull extends StatelessWidget {
             children: [
               Text(name.toUpperCase(), style: kicker),
               const SizedBox(height: 4),
-              if (repsBest && stats.bestReps != null) ...[
+              if (repsBest &&
+                  stats.bestReps != null &&
+                  stats.bestG == null) ...[
                 Text(
                   '${stats.bestReps} ${stats.bestReps == 1 ? 'REP' : 'REPS'}',
                   key: const Key('reststats.full.bestReps'),

@@ -282,7 +282,7 @@ KeptPlan planWithKept(
   final start = <PlannedItem>[], end = <PlannedItem>[];
   for (final k in kept) {
     final ex = catalog.exercise(k.exerciseId);
-    if (ex == null) continue;
+    if (ex == null || catalog.isHidden(ex.id)) continue;
     final item = ex.availableWith(kit) || k.gymIds.contains(plan.gymId)
         ? build(k)
         : null;

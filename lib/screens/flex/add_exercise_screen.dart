@@ -110,6 +110,17 @@ class _AddExerciseScreenState extends State<AddExerciseScreen> {
         o,
   ];
 
+  /// One sheet or screen at a time: a second quick tap would stack another.
+  Future<void> _once(Future<void> Function() run) async {
+    if (_busy) return;
+    _busy = true;
+    try {
+      await run();
+    } finally {
+      _busy = false;
+    }
+  }
+
   Future<void> _pick(eng.FlexOption o) async {
     final choice = await showModalBottomSheet<AddChoice>(
       context: context,
@@ -121,23 +132,20 @@ class _AddExerciseScreenState extends State<AddExerciseScreen> {
         muscleNames: widget.muscleNames,
         place: widget.place,
         typeName: widget.typeName,
+        moving:
+            widget.place == AddPlace.running &&
+            widget.inPlan.contains(o.exerciseId),
       ),
     );
     if (choice != null && mounted) Navigator.of(context).pop(choice);
   }
 
   Future<void> _make() async {
-    if (_busy) return;
-    _busy = true;
-    try {
-      final id = await widget.onMakeOwn!(_search.text.trim());
-      if (id == null || !mounted) return;
-      setState(() => _all = widget.options());
-      final o = _all.where((x) => x.exerciseId == id).firstOrNull;
-      if (o != null) await _pick(o);
-    } finally {
-      _busy = false;
-    }
+    final id = await widget.onMakeOwn!(_search.text.trim());
+    if (id == null || !mounted) return;
+    setState(() => _all = widget.options());
+    final o = _all.where((x) => x.exerciseId == id).firstOrNull;
+    if (o != null) await _pick(o);
   }
 
   @override
@@ -234,18 +242,15 @@ class _AddExerciseScreenState extends State<AddExerciseScreen> {
         : o.bestReps != null
         ? 'Best ${o.bestReps}'
         : o.lastLine ?? 'New';
-    return Semantics(
+    final row = Semantics(
       container: true,
       button: true,
       label: '${o.name}, $sub, $last. Add',
       excludeSemantics: true,
-      onTap: () => _pick(o),
+      onTap: () => _once(() => _pick(o)),
       child: InkWell(
         key: Key('add.row.${o.exerciseId}'),
-        onTap: () => _pick(o),
-        onLongPress: o.custom && widget.onOwnMenu != null
-            ? () => _own(o.exerciseId)
-            : null,
+        onTap: () => _once(() => _pick(o)),
         child: Container(
           constraints: const BoxConstraints(minHeight: 64),
           padding: const EdgeInsets.symmetric(vertical: 10),
@@ -269,17 +274,6 @@ class _AddExerciseScreenState extends State<AddExerciseScreen> {
                   ],
                 ),
               ),
-              if (o.custom && widget.onOwnMenu != null)
-                IconButton(
-                  key: Key('add.own.${o.exerciseId}'),
-                  tooltip: 'Change ${o.name}',
-                  constraints: const BoxConstraints(
-                    minWidth: 48,
-                    minHeight: 48,
-                  ),
-                  icon: const LaneIcon(LaneIcons.more, color: Ledger.text2),
-                  onPressed: () => _own(o.exerciseId),
-                ),
               const SizedBox(width: 8),
               Container(
                 width: 40,
@@ -299,6 +293,20 @@ class _AddExerciseScreenState extends State<AddExerciseScreen> {
           ),
         ),
       ),
+    );
+    if (!o.custom || widget.onOwnMenu == null) return row;
+    // Its own node, so a screen reader can reach it.
+    return Row(
+      children: [
+        Expanded(child: row),
+        IconButton(
+          key: Key('add.own.${o.exerciseId}'),
+          tooltip: 'Change ${o.name}',
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          icon: const LaneIcon(LaneIcons.more, color: Ledger.text2),
+          onPressed: () => _once(() => _own(o.exerciseId)),
+        ),
+      ],
     );
   }
 
@@ -328,7 +336,7 @@ class _AddExerciseScreenState extends State<AddExerciseScreen> {
           title: 'Not in the list?',
           sub: 'Make your own exercise',
           icon: LaneIcons.chevronRight,
-          onTap: _make,
+          onTap: () => _once(_make),
         ),
       ],
     ],
@@ -343,7 +351,11 @@ class AddOptionsSheet extends StatefulWidget {
     required this.muscleNames,
     required this.place,
     this.typeName,
+    this.moving = false,
   });
+
+  /// Already to do in the running workout: only its place changes.
+  final bool moving;
   final eng.FlexOption option;
   final Map<String, String> muscleNames;
   final AddPlace place;
@@ -445,50 +457,51 @@ class _AddOptionsSheetState extends State<AddOptionsSheet> {
                         ],
                       ),
                     ),
-                  LedgerCard(
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const LedgerKicker('SETS'),
-                              const SizedBox(height: 4),
-                              Text(
-                                reps
-                                    ? 'As many reps as you can'
-                                    : 'Reps and weight from last time',
-                                style: LedgerType.caption(Ledger.text2),
-                              ),
-                            ],
+                  if (!widget.moving)
+                    LedgerCard(
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const LedgerKicker('SETS'),
+                                const SizedBox(height: 4),
+                                Text(
+                                  reps
+                                      ? 'As many reps as you can'
+                                      : 'Reps and weight from last time',
+                                  style: LedgerType.caption(Ledger.text2),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        _step(
-                          const Key('add.sets.less'),
-                          LaneIcons.minus,
-                          'One set less',
-                          _sets > 1 ? () => setState(() => _sets--) : null,
-                        ),
-                        SizedBox(
-                          width: 52,
-                          child: Text(
-                            '$_sets',
-                            key: const Key('add.sets'),
-                            textAlign: TextAlign.center,
-                            style: LedgerType.displayS(),
+                          _step(
+                            const Key('add.sets.less'),
+                            LaneIcons.minus,
+                            'One set less',
+                            _sets > 1 ? () => setState(() => _sets--) : null,
                           ),
-                        ),
-                        _step(
-                          const Key('add.sets.more'),
-                          LaneIcons.plus,
-                          'One set more',
-                          _sets < eng.flexMaxSets
-                              ? () => setState(() => _sets++)
-                              : null,
-                        ),
-                      ],
+                          SizedBox(
+                            width: 52,
+                            child: Text(
+                              '$_sets',
+                              key: const Key('add.sets'),
+                              textAlign: TextAlign.center,
+                              style: LedgerType.displayS(),
+                            ),
+                          ),
+                          _step(
+                            const Key('add.sets.more'),
+                            LaneIcons.plus,
+                            'One set more',
+                            _sets < eng.flexMaxSets
+                                ? () => setState(() => _sets++)
+                                : null,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -497,7 +510,8 @@ class _AddOptionsSheetState extends State<AddOptionsSheet> {
             padding: EdgeInsets.fromLTRB(side, 4, side, 14),
             child: FlexBigButton(
               key: const Key('add.confirm'),
-              label: 'ADD ${o.name.toUpperCase()}',
+              label:
+                  '${widget.moving ? 'MOVE' : 'ADD'} ${o.name.toUpperCase()}',
               onTap: () => Navigator.of(context).pop(
                 AddChoice(
                   exerciseId: o.exerciseId,

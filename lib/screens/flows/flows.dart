@@ -717,6 +717,7 @@ class _GymRootState extends State<GymRoot> {
             controller: c,
             catalog: widget.deps.catalog,
             voice: voiceLinkFor(widget.deps),
+            onSaved: widget.deps.persist,
           ),
         ),
       ),
@@ -1097,6 +1098,7 @@ class _TodayState extends State<_Today> {
                 set: pv.set,
                 finishedUnsaved: p.finished,
                 pausedWhen: _when(p.pausedAtMs ?? p.startedAtMs, deps.nowMs()),
+                addNext: pv.open && pv.allDone,
                 onResume: onResume,
                 // A finished journal is saved by Resume, not thrown away.
                 onDiscard: p.finished ? null : onDiscard,
@@ -2617,6 +2619,19 @@ class _RotationHeroState extends State<RotationHero> {
 
   // ---- his own setup (Features.flex) ---------------------------------------
 
+  bool _busy = false;
+
+  /// One sheet or screen at a time: a second quick tap would stack another.
+  Future<void> _once(Future<void> Function() run) async {
+    if (_busy) return;
+    _busy = true;
+    try {
+      await run();
+    } finally {
+      _busy = false;
+    }
+  }
+
   int get _today =>
       eng.coachDay(widget.deps.nowMs(), widget.deps.tzOffsetMin());
 
@@ -2626,7 +2641,7 @@ class _RotationHeroState extends State<RotationHero> {
     if (!Features.flex || st == null) return const {};
     return {
       for (final k in eng.keptFor(eng.loadKeptLifts(st), typeId, _today))
-        k.exerciseId: k,
+        if (!widget.deps.catalog.isHidden(k.exerciseId)) k.exerciseId: k,
     };
   }
 
@@ -2676,6 +2691,9 @@ class _RotationHeroState extends State<RotationHero> {
     final plan = _plan;
     final st = widget.deps.store;
     if (plan == null || st == null) return;
+    final catalog = widget.deps.catalog;
+    Set<String> plannable() => {for (final e in catalog.plannable) e.id};
+    final before = plannable();
     final pick = await openAddExercise(
       context,
       engine: _engine,
@@ -2688,12 +2706,10 @@ class _RotationHeroState extends State<RotationHero> {
       inPlan: {for (final i in plan.items) i.exerciseId},
       onSaved: widget.deps.persist,
     );
-    final now = _plan;
     if (!mounted) return;
-    if (pick == null || now == null || now.typeId != plan.typeId) {
-      setState(() {}); // an own exercise may have changed
-      return;
-    }
+    _ownChanged(before, plannable());
+    final now = _plan;
+    if (pick == null || now == null || now.typeId != plan.typeId) return;
     final add = _engine.plannedAdd(
       gymId: widget.gym.id,
       exerciseId: pick.exerciseId,
@@ -2728,6 +2744,33 @@ class _RotationHeroState extends State<RotationHero> {
     });
   }
 
+  /// He switched planning on or off for an own exercise, or took it off the
+  /// list: plans not shown are built again; the shown one keeps his edits and
+  /// loses only what he took away.
+  void _ownChanged(Set<String> before, Set<String> after) {
+    final catalog = widget.deps.catalog;
+    final gone = before.difference(after);
+    final kept = _keptIds(_plan?.typeId);
+    setState(() {
+      if (gone.isNotEmpty || after.difference(before).isNotEmpty) {
+        _forgetOthers();
+      }
+      final plan = _plan;
+      if (plan == null) return;
+      var next = plan;
+      for (final i in plan.items) {
+        if (catalog.isHidden(i.exerciseId) ||
+            gone.contains(i.exerciseId) && !kept.contains(i.exerciseId)) {
+          next = eng.planWithout(next, i.exerciseId);
+        }
+      }
+      if (!identical(next, plan)) {
+        _plans[_planKey!] = next;
+        _forgetOthers();
+      }
+    });
+  }
+
   Future<void> _remove(String exerciseId) async {
     final plan = _plan;
     if (plan == null) return;
@@ -2746,7 +2789,7 @@ class _RotationHeroState extends State<RotationHero> {
       if (stop && !_flexSave((st) => eng.stopKeeping(st, k.id))) return;
     }
     final now = _plan;
-    if (now == null) return;
+    if (now == null || now.typeId != plan.typeId) return;
     setState(() {
       _plans[_planKey!] = eng.planWithout(now, exerciseId);
       if (k != null) _forgetOthers();
@@ -2888,15 +2931,15 @@ class _RotationHeroState extends State<RotationHero> {
       addAlways: Features.flex,
       keptTags: _keptTags(plan),
       keptNote: _keptNote(shown),
-      onEmptyWorkout: Features.flex ? _emptyWorkout : null,
+      onEmptyWorkout: Features.flex ? () => _once(_emptyWorkout) : null,
       minutes: minutes,
       onMinutes: (m) => setState(() => _minutes = m),
       editing: _editing,
       onToggleEdit: () => setState(() => _editing = !_editing),
       onSwapItem: (id) =>
           _swap(id, plan!.items.firstWhere((i) => i.exerciseId == id).name),
-      onRemoveItem: _remove,
-      onAddItem: Features.flex ? () => _addAny(t.name) : _addLift,
+      onRemoveItem: (id) => _once(() => _remove(id)),
+      onAddItem: Features.flex ? () => _once(() => _addAny(t.name)) : _addLift,
       onStats: _plannedStats(context, widget.deps, widget.gym.id),
       onAlternative: (id) => setState(() => _override = id),
       onPickMuscles: widget.onPickMuscles,
@@ -3172,7 +3215,11 @@ class LiveFlow extends StatefulWidget {
     required this.controller,
     required this.catalog,
     this.voice,
+    this.onSaved,
   });
+
+  /// Something of his own setup was stored: back it up.
+  final VoidCallback? onSaved;
   final LiveController controller;
   final eng.Catalog catalog;
 
@@ -3642,7 +3689,24 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
 
   // ---- his own setup (Features.flex) ---------------------------------------
 
+  /// A sheet or screen of the add or save flow is up.
+  bool _flexBusy = false;
+
+  /// The workout ended meanwhile (the lock screen can finish it).
+  bool get _over =>
+      _leaving || c.finishedUuid != null || (c.snapshot?.finished ?? true);
+
   Future<void> _addExercise() async {
+    if (_flexBusy) return;
+    _flexBusy = true;
+    try {
+      await _addExerciseOnce();
+    } finally {
+      _flexBusy = false;
+    }
+  }
+
+  Future<void> _addExerciseOnce() async {
     final s = c.snapshot;
     if (_leaving || s == null || s.finished) return;
     final todo = pendingExercises(s);
@@ -3655,6 +3719,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
       muscles: s.muscles,
       place: todo.isEmpty ? AddPlace.open : AddPlace.running,
       inPlan: {for (final i in todo) s.exercises[i].exerciseId},
+      onSaved: widget.onSaved,
       wrap: (w) => LiveTheme(child: w),
     );
     final done = c.finishedUuid;
@@ -3662,14 +3727,17 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
       _leave(done);
       return;
     }
-    if (pick == null || !mounted || _leaving) return;
+    if (pick == null || !mounted || _over) return;
     final r = await c.addLift(
       pick.exerciseId,
       sets: pick.sets,
       atEnd: !pick.atStart,
     );
-    if (r == PlanResult.failed &&
-        mounted &&
+    if (!mounted || _over) return;
+    if (r == PlanResult.unchanged) {
+      final name = widget.catalog.exercise(pick.exerciseId)?.name ?? '';
+      _say('$name is already there.');
+    } else if (r == PlanResult.failed &&
         (c.lastError == null || c.lastError is StaleRevException)) {
       _say('Not added: the workout changed. Try again.');
     }
@@ -3709,7 +3777,12 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
       return '${sets.map((x) => x.reps ?? 0).join(', ')} '
           '${sets.length == 1 && sets.first.reps == 1 ? 'rep' : 'reps'}';
     }
-    return sets.map((x) => setText(x.reps ?? 0, x.loadG, unit)).join(', ');
+    return sets
+        .map(
+          (x) =>
+              x.block == null ? setText(x.reps ?? 0, x.loadG, unit) : 'timer',
+        )
+        .join(', ');
   }
 
   Future<void> _saveToRepeat(
@@ -3719,14 +3792,23 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
   ) async {
     String? name;
     if (on) {
-      name = await askWorkoutName(
-        context,
-        'My workout ${eng.loadSavedWorkouts(st).length + 1}',
-      );
+      if (_flexBusy) return;
+      _flexBusy = true;
+      try {
+        name = await askWorkoutName(
+          context,
+          'My workout ${eng.loadSavedWorkouts(st).length + 1}',
+        );
+      } finally {
+        _flexBusy = false;
+      }
       if (name == null || !mounted) return;
     }
     try {
       eng.setSaveToRepeat(st, s.workoutUuid, name);
+      // It ended while he typed the name: it is already stored.
+      eng.settleSavedWorkouts(st);
+      widget.onSaved?.call();
     } on Object {
       _say('Could not save that. Try again.');
     }

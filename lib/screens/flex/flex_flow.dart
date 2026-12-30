@@ -101,9 +101,11 @@ Future<KeptRemoval?> askKeptRemoval(
   required String tag,
 }) => showModalBottomSheet<KeptRemoval>(
   context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
   backgroundColor: Ledger.bg,
   builder: (ctx) => SafeArea(
-    child: Padding(
+    child: SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(ledgerSide(ctx), 18, ledgerSide(ctx), 14),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -143,113 +145,119 @@ Future<({eng.SavedWorkout? saved})?> pickOwnWorkout(
   required List<eng.SavedWorkout> Function() saved,
   required String Function(String exerciseId) nameOf,
   required void Function(String id) onRemove,
-}) => showModalBottomSheet<({eng.SavedWorkout? saved})>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  backgroundColor: Ledger.bg,
-  builder: (_) => StatefulBuilder(
-    builder: (ctx, setLocal) {
-      final side = ledgerSide(ctx);
-      return SafeArea(
-        child: ListView(
-          key: const Key('own.pick'),
-          shrinkWrap: true,
-          padding: EdgeInsets.fromLTRB(side, 18, side, 14),
-          children: [
-            Text('YOUR WORKOUTS', style: LedgerType.title()),
-            const SizedBox(height: 12),
-            FlexOutlineRow(
-              key: const Key('own.pick.empty'),
-              title: 'Empty workout',
-              sub: 'Add each exercise as you go',
-              icon: LaneIcons.plus,
-              onTap: () => Navigator.of(ctx).pop((saved: null)),
-            ),
-            const SizedBox(height: 12),
-            for (final w in saved())
-              LedgerCard(
-                padding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: InkWell(
-                        key: Key('own.pick.${w.id}'),
-                        onTap: () => Navigator.of(ctx).pop((saved: w)),
-                        child: Semantics(
-                          button: true,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 56),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  w.name,
-                                  style: LedgerType.bodyL().copyWith(
-                                    fontWeight: FontWeight.w700,
+}) {
+  var asking = false;
+  return showModalBottomSheet<({eng.SavedWorkout? saved})>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Ledger.bg,
+    builder: (_) => StatefulBuilder(
+      builder: (ctx, setLocal) {
+        final side = ledgerSide(ctx);
+        return SafeArea(
+          child: ListView(
+            key: const Key('own.pick'),
+            shrinkWrap: true,
+            padding: EdgeInsets.fromLTRB(side, 18, side, 14),
+            children: [
+              Text('YOUR WORKOUTS', style: LedgerType.title()),
+              const SizedBox(height: 12),
+              FlexOutlineRow(
+                key: const Key('own.pick.empty'),
+                title: 'Empty workout',
+                sub: 'Add each exercise as you go',
+                icon: LaneIcons.plus,
+                onTap: () => Navigator.of(ctx).pop((saved: null)),
+              ),
+              const SizedBox(height: 12),
+              for (final w in saved())
+                LedgerCard(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: InkWell(
+                          key: Key('own.pick.${w.id}'),
+                          onTap: () => Navigator.of(ctx).pop((saved: w)),
+                          child: Semantics(
+                            button: true,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 56),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    w.name,
+                                    style: LedgerType.bodyL().copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  [
-                                    for (final i in w.items)
-                                      nameOf(i.exerciseId),
-                                  ].join(' · '),
-                                  style: LedgerType.caption(Ledger.text2),
-                                ),
-                              ],
+                                  Text(
+                                    [
+                                      for (final i in w.items)
+                                        nameOf(i.exerciseId),
+                                    ].join(' · '),
+                                    style: LedgerType.caption(Ledger.text2),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    IconButton(
-                      key: Key('own.pick.remove.${w.id}'),
-                      tooltip: 'Remove ${w.name}',
-                      constraints: const BoxConstraints(
-                        minWidth: 48,
-                        minHeight: 48,
-                      ),
-                      icon: const LaneIcon(
-                        LaneIcons.close,
-                        color: Ledger.text2,
-                      ),
-                      onPressed: () async {
-                        final ok = await showDialog<bool>(
-                          context: ctx,
-                          builder: (d) => AlertDialog(
-                            title: Text('Remove ${w.name}?'),
-                            content: const Text(
-                              'Workouts you did with it stay in your history.',
+                      IconButton(
+                        key: Key('own.pick.remove.${w.id}'),
+                        tooltip: 'Remove ${w.name}',
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
+                        icon: const LaneIcon(
+                          LaneIcons.close,
+                          color: Ledger.text2,
+                        ),
+                        onPressed: () async {
+                          if (asking) return;
+                          asking = true;
+                          final ok = await showDialog<bool>(
+                            context: ctx,
+                            builder: (d) => AlertDialog(
+                              title: Text('Remove ${w.name}?'),
+                              content: const Text(
+                                'Workouts you did with it stay in your history.',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.of(d).pop(false),
+                                  child: const Text('Keep it'),
+                                ),
+                                TextButton(
+                                  key: const Key('own.pick.remove.ok'),
+                                  onPressed: () => Navigator.of(d).pop(true),
+                                  child: const Text('Remove'),
+                                ),
+                              ],
                             ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.of(d).pop(false),
-                                child: const Text('Keep it'),
-                              ),
-                              TextButton(
-                                key: const Key('own.pick.remove.ok'),
-                                onPressed: () => Navigator.of(d).pop(true),
-                                child: const Text('Remove'),
-                              ),
-                            ],
-                          ),
-                        );
-                        if (ok != true || !ctx.mounted) return;
-                        onRemove(w.id);
-                        if (saved().isEmpty) {
-                          Navigator.of(ctx).pop();
-                        } else {
-                          setLocal(() {});
-                        }
-                      },
-                    ),
-                  ],
+                          );
+                          asking = false;
+                          if (ok != true || !ctx.mounted) return;
+                          onRemove(w.id);
+                          if (saved().isEmpty) {
+                            Navigator.of(ctx).pop();
+                          } else {
+                            setLocal(() {});
+                          }
+                        },
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-          ],
-        ),
-      );
-    },
-  ),
-);
+            ],
+          ),
+        );
+      },
+    ),
+  );
+}

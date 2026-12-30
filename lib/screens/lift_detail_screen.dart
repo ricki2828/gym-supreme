@@ -293,7 +293,12 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   for (final p in [pts.first, pts.last])
-                    Text(p.date, style: LedgerType.caption(Ledger.text2)),
+                    Flexible(
+                      child: Text(
+                        p.date,
+                        style: LedgerType.caption(Ledger.text2),
+                      ),
+                    ),
                 ],
               ),
             ),

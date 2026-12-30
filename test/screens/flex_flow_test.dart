@@ -255,5 +255,85 @@ void main() {
       await tapKey(tester, 'own.remove');
       expect(find.byKey(const Key('add.none')), findsOneWidget);
     });
+
+    testWidgets('a planned own exercise he switches off leaves Today at once', (
+      tester,
+    ) async {
+      // Every push muscle at once: the app always plans it.
+      eng.saveCustomExercise(
+        store,
+        catalog,
+        eng.CustomExercise(
+          id: 'custom-1',
+          name: 'My press',
+          log: eng.CustomLog.weight,
+          primary: eng.workoutType('push')!.muscles,
+          appMayPlan: true,
+        ),
+      );
+      await pumpRoot(tester);
+      expect(find.text('My press'), findsOneWidget);
+      await tapKey(tester, 'today.hero.add');
+      await tapKey(tester, 'add.show.mine');
+      await tapKey(tester, 'add.own.custom-1');
+      await tapKey(tester, 'own.plan');
+      await tapKey(tester, 'own.save');
+      await tapKey(tester, 'flex.close');
+      expect(find.text('My press'), findsNothing);
+    });
+
+    testWidgets('a lift still to do is moved, not added; quick taps open one', (
+      tester,
+    ) async {
+      await pumpRoot(tester);
+      await tapKey(tester, 'today.hero.start');
+      await tapKey(tester, 'live.menu');
+      await tapKey(tester, 'menu.add');
+      await add(tester, 'pull-ups', 'pullups', taps: ['add.where.end']);
+      await tapKey(tester, 'live.menu');
+      await tapKey(tester, 'menu.add');
+      await tester.enterText(find.byKey(const Key('add.search')), 'pullups');
+      await tester.pumpAndSettle();
+      expect(find.text('In the list'), findsOneWidget);
+      final row = tester.getCenter(find.byKey(const Key('add.row.pullups')));
+      await tester.tapAt(row);
+      await tester.tapAt(row);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('add.options')), findsOneWidget);
+      expect(find.byKey(const Key('add.sets')), findsNothing);
+      expect(find.text('MOVE PULLUPS'), findsOneWidget);
+      await tapKey(tester, 'add.where.end');
+      await tapKey(tester, 'add.confirm');
+      expect(find.text('Pullups is already there.'), findsOneWidget);
+      await tapKey(tester, 'live.pause');
+    });
+
+    testWidgets('paused empty workout reads as his own on Today', (
+      tester,
+    ) async {
+      await pumpRoot(tester);
+      await tapKey(tester, 'today.hero.empty');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('YOUR OWN WORKOUT'), findsOneWidget);
+      expect(find.textContaining('OF 0'), findsNothing);
+    });
+
+    testWidgets('small phone, big text: taking off a kept lift fits', (
+      tester,
+    ) async {
+      await pumpRoot(tester);
+      tester.view.physicalSize = const Size(320, 580) * 2.625;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'today.hero.add');
+      await add(tester, 'pull-ups', 'pullups', taps: ['add.often.all']);
+      await tapKey(tester, 'today.hero.shape');
+      await tapKey(tester, 'today.hero.remove.pullups');
+      await tapKey(tester, 'kept.today');
+      expect(find.text('Pullups'), findsNothing);
+      await pumpRoot(tester);
+      expect(find.text('Pullups'), findsOneWidget);
+    });
   });
 }
