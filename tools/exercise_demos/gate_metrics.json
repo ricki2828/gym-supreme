@@ -1,0 +1,265 @@
+{
+  "blender_version": "4.0.2",
+  "keyframes_per_lift": 11,
+  "quantization": 1000,
+  "export_all_muscles": true,
+  "size_unit_note": "KiB = 1024 bytes; zlib-9 projections from 6 lifts (not measured APK build delta)",
+  "per_lift": {
+    "arnold-dumbbell-press": {
+      "tier": "gate_hard",
+      "template": "T01_overhead_press",
+      "name": "Arnold Dumbbell Press",
+      "primary": [
+        "front-delts"
+      ],
+      "secondary": [
+        "triceps"
+      ],
+      "export_ms": 141.0,
+      "raw_bytes": 24556,
+      "deflated_bytes": 7249,
+      "sha256_12": "c4accba9083f",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0002686603327408849,
+        "min_x": 0.27199999999999996,
+        "max_x": 0.715,
+        "min_y": 0.10200000000000001,
+        "max_y": 0.8759353011846542,
+        "primary_visible_area": {
+          "front-delts": 0.0014664556893269065
+        },
+        "secondary_visible_area": {
+          "triceps": 0.0006780934867176569
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 18,
+        "passed": true
+      }
+    },
+    "cable-crossover": {
+      "tier": "gate_hard",
+      "template": "T03_cable_fly",
+      "name": "Cable Crossover",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "front-delts"
+      ],
+      "export_ms": 135.0,
+      "raw_bytes": 23592,
+      "deflated_bytes": 7780,
+      "sha256_12": "b1afb87a3155",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00036486931693465824,
+        "min_x": 0.063,
+        "max_x": 0.753,
+        "min_y": 0.127,
+        "max_y": 0.8432039767503738,
+        "primary_visible_area": {
+          "chest": 0.0034926163256479015
+        },
+        "secondary_visible_area": {
+          "front-delts": 0.001252151843760707
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 15,
+        "passed": true
+      }
+    },
+    "standing-cable-wood-chop": {
+      "tier": "gate_hard",
+      "template": "T11_rotational_core",
+      "name": "Standing Cable Wood Chop",
+      "primary": [
+        "obliques"
+      ],
+      "secondary": [
+        "abs",
+        "front-delts"
+      ],
+      "export_ms": 163.9,
+      "raw_bytes": 27309,
+      "deflated_bytes": 9945,
+      "sha256_12": "3c07599fefe3",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00017441362009524742,
+        "min_x": 0.3051316738128662,
+        "max_x": 0.794,
+        "min_y": 0.128,
+        "max_y": 0.867375984787941,
+        "primary_visible_area": {
+          "obliques": 0.0037601211824056513
+        },
+        "secondary_visible_area": {
+          "abs": 0.0034938877038634963,
+          "front-delts": 0.0016294591453185348
+        },
+        "extra_checks": {
+          "kf0_torso_faces_handle": true,
+          "kf10_torso_faces_handle": true
+        },
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 22,
+        "passed": true
+      }
+    },
+    "barbell-bench-press-medium-grip": {
+      "tier": "baseline",
+      "template": "T02_horizontal_push",
+      "name": "Barbell Bench Press - Medium Grip",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "front-delts",
+        "triceps"
+      ],
+      "export_ms": 145.4,
+      "raw_bytes": 23542,
+      "deflated_bytes": 6375,
+      "sha256_12": "07fa0be7d05a",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00015269146510898468,
+        "min_x": 0.093,
+        "max_x": 0.75,
+        "min_y": 0.15000000000000002,
+        "max_y": 0.8975035101175308,
+        "primary_visible_area": {
+          "chest": 0.0031455151800310333
+        },
+        "secondary_visible_area": {
+          "front-delts": 0.0007720168010276751,
+          "triceps": 0.0007840546654165337
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 16,
+        "passed": true
+      }
+    },
+    "pullups": {
+      "tier": "baseline",
+      "template": "T04_vertical_pull",
+      "name": "Pullups",
+      "primary": [
+        "lats"
+      ],
+      "secondary": [
+        "biceps",
+        "traps"
+      ],
+      "export_ms": 129.0,
+      "raw_bytes": 25674,
+      "deflated_bytes": 9869,
+      "sha256_12": "6ad63b9acce6",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00024778781791832125,
+        "min_x": 0.273,
+        "max_x": 0.742,
+        "min_y": 0.037,
+        "max_y": 0.901,
+        "primary_visible_area": {
+          "lats": 0.0044274100079348955
+        },
+        "secondary_visible_area": {
+          "biceps": 0.000634208670396319,
+          "traps": 0.00469673361798062
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 21,
+        "passed": true
+      }
+    },
+    "romanian-deadlift": {
+      "tier": "baseline",
+      "template": "T06_hip_hinge",
+      "name": "Romanian Deadlift",
+      "primary": [
+        "hamstrings"
+      ],
+      "secondary": [
+        "calves",
+        "glutes",
+        "lower-back"
+      ],
+      "export_ms": 126.1,
+      "raw_bytes": 28573,
+      "deflated_bytes": 11058,
+      "sha256_12": "c2fb92286065",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00014905817079352256,
+        "min_x": 0.33699999999999997,
+        "max_x": 0.8069999999999999,
+        "min_y": 0.078,
+        "max_y": 0.875290997326374,
+        "primary_visible_area": {
+          "hamstrings": 0.002103527540949557
+        },
+        "secondary_visible_area": {
+          "calves": 0.0009331752757471001,
+          "glutes": 0.0029443389703143197,
+          "lower-back": 0.0023591681751229387
+        },
+        "extra_checks": {
+          "max_bar_over_toe_mm": -72.05,
+          "max_bar_leg_gap_mm": 18.0
+        },
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 23,
+        "passed": true
+      }
+    }
+  },
+  "bundle_total_raw_bytes": 153162,
+  "bundle_total_deflated_bytes": 49434,
+  "bundle_sha256_12": "1075ed56b931",
+  "total_export_ms": 955.0,
+  "avg_per_lift_raw_bytes": 25541.0,
+  "avg_per_lift_per_file_zlib9_bytes": 8712.7,
+  "avg_per_lift_bundled_zlib9_bytes": 8239.0,
+  "projected_103_raw_kib": 2569.1,
+  "projected_103_per_file_zlib9_kib": 876.4,
+  "projected_103_bundled_zlib9_kib": 828.7,
+  "projected_103_export_only_s": 16.39,
+  "all_qa_passed": true
+}
