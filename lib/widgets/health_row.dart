@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../platform/hs_brief.dart';
@@ -93,7 +94,7 @@ class HealthRow extends StatelessWidget {
                   score == null ? Ledger.text3 : Ledger.text,
                 ),
               ),
-            const Icon(Icons.chevron_right, color: Ledger.text3),
+            const LaneIcon(LaneIcons.chevronRight, color: Ledger.text3),
           ],
         ),
       ),
