@@ -277,7 +277,11 @@ class PlanList extends StatelessWidget {
     this.moveMenu = false,
     this.onMoveItem,
     this.onStats,
+    this.showHandles = true,
   });
+
+  /// Whether to draw the leading drag grip when [moveMenu] is false.
+  final bool showHandles;
 
   /// A tap on a row (not its handle or menu) opens that lift's stats. Null,
   /// and always for a timed lift (it has none): the row does nothing.
@@ -440,10 +444,11 @@ class PlanList extends StatelessWidget {
         body = tappable(
           Row(
             children: [
-              if (live)
-                ReorderableDragStartListener(index: i, child: handle)
-              else
-                handle,
+              if (showHandles)
+                if (live)
+                  ReorderableDragStartListener(index: i, child: handle)
+                else
+                  handle,
               Expanded(child: text),
               const SizedBox(width: 8),
               // Capped so a long load wraps instead of squeezing the name.

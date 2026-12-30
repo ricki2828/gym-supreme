@@ -2121,7 +2121,9 @@ class _NextStrip extends StatelessWidget {
                       foregroundColor: unifiedEdit ? Ledger.card : Ledger.text,
                       backgroundColor: unifiedEdit ? Ledger.text : Ledger.card2,
                       minimumSize: const Size(0, 48),
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      padding: unifiedEdit
+                          ? const EdgeInsets.symmetric(horizontal: 14)
+                          : null,
                       side: BorderSide.none,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(

@@ -435,43 +435,40 @@ class PickerScreen extends StatelessWidget {
       PlanList(
         items: p.items,
         onReorder: readOnly || onEditExercises != null ? null : onReorder,
+        showHandles: onEditExercises == null,
         onStats: onStats,
         dark: true,
         // Many or long lifts scroll inside the sheet instead of overflowing.
         maxHeight: readOnly ? null : listCap,
       ),
-      if (onEditExercises != null) ...[
-        const SizedBox(height: 10),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            key: const Key('picker.edit'),
-            onPressed: () {
-              if (readOnly) Navigator.of(context).pop();
-              onEditExercises!();
-            },
-            icon: const LaneIcon(LaneIcons.edit, size: 16, color: Ledger.card),
-            label: Text(
-              'Edit exercises',
-              style: LitType.body(14, Ledger.card, FontWeight.w800),
-            ),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Ledger.card,
-              backgroundColor: Ledger.text,
-              minimumSize: const Size(0, 48),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              side: BorderSide.none,
-              shape: const StadiumBorder(),
-            ),
-          ),
-        ),
-      ],
       for (final n in note)
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Text(n, style: LitType.body(13, Lit.inkSecondary)),
         ),
     ];
+    final editButton = onEditExercises == null
+        ? null
+        : OutlinedButton.icon(
+            key: const Key('picker.edit'),
+            onPressed: () {
+              if (readOnly) Navigator.of(context).pop();
+              onEditExercises!();
+            },
+            icon: const LaneIcon(LaneIcons.edit, size: 16, color: Ledger.text),
+            label: Text(
+              'Edit exercises',
+              style: LitType.body(14, Ledger.text, FontWeight.w700),
+            ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Ledger.text,
+              backgroundColor: Ledger.card2,
+              minimumSize: const Size(double.infinity, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              side: BorderSide.none,
+              shape: const StadiumBorder(),
+            ),
+          );
     final start = BigButton(
       label: p.type == null ? 'START' : 'START ${p.type!.label.toUpperCase()}',
       colour: Ledger.text,
@@ -493,6 +490,7 @@ class PickerScreen extends StatelessWidget {
           else
             Flexible(child: _ScrollingMiddle(children: middle)),
           const SizedBox(height: 12),
+          if (editButton != null) ...[editButton, const SizedBox(height: 8)],
           start,
         ],
       ),
