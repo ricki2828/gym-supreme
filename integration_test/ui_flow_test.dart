@@ -120,7 +120,67 @@ void main() {
       await _tap(tester, find.text('SKIP REST'));
       await _waitFor(tester, 'after_rest_$logged', find.text('DONE'));
     }
-    if (find.byKey(const Key('rest.planner')).evaluate().isNotEmpty) {
+    if (Features.flex) {
+      // Unified Edit exercises (Features.flex): Rest drops "Everything else"
+      // and opens the shared Edit exercises sheet from the bottom dock.
+      final planner = find
+          .descendant(
+            of: find.byKey(const Key('rest.planner')),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      Future<String> upNextName() async {
+        final f = find.byKey(const Key('rest.up_next_name'));
+        if (f.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(f, -200, scrollable: planner);
+          await _settle(tester);
+        }
+        return tester.widget<Text>(f).data!;
+      }
+
+      final before = await upNextName();
+      await _tap(tester, find.byKey(const Key('live.change_order')));
+      await _waitFor(
+        tester,
+        'edit_exercises_sheet',
+        find.byKey(const Key('exercises.done')),
+      );
+      await _tap(tester, find.byKey(const Key('exercises.move.1')));
+      await _waitFor(
+        tester,
+        'edit_exercises_move_up',
+        find.byKey(const Key('exercises.up.1')),
+      );
+      await _tap(tester, find.byKey(const Key('exercises.up.1')));
+      await _tap(tester, find.byKey(const Key('exercises.done')));
+      await _waitFor(
+        tester,
+        'reordered_up_next',
+        find.byWidgetPredicate(
+          (w) =>
+              w.key == const Key('rest.up_next_name') &&
+              w is Text &&
+              w.data != before,
+        ),
+      );
+      final upNext = await upNextName();
+      expect(
+        upNext,
+        isNot(before),
+        reason: 'Edit exercises moved lift up next',
+      );
+      if (find.text('SKIP REST').evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          find.text('SKIP REST'),
+          -200,
+          scrollable: planner,
+        );
+      }
+      await _tap(tester, find.text('SKIP REST'));
+      await _waitFor(tester, 'picked_current', find.text('DONE'));
+      expect(find.text(upNext), findsWidgets);
+      step('edit_exercises_picked', {'picked': upNext, 'sets_logged': logged});
+    } else if (find.byKey(const Key('rest.planner')).evaluate().isNotEmpty) {
       // Planner: NEXT on the first candidate makes it the up-next lift.
       final next = find.byWidgetPredicate(
         (w) =>
