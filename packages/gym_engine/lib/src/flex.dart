@@ -212,6 +212,18 @@ void stopKeeping(HistoryStore store, String id) => _saveKept(store, [
   for (final k in loadKeptLifts(store)) k.id == id ? k.turnedOff() : k,
 ]);
 
+/// The widest standing choice that puts [exerciseId] in plans of [typeId]: what
+/// [stopKeepingIn] ends, so what he is asked about. Null: at most "just today".
+KeptLift? widestKept(List<KeptLift> all, String exerciseId, String? typeId) {
+  KeptLift? out;
+  for (final k in all) {
+    if (k.exerciseId != exerciseId || k.scope == KeptScope.today) continue;
+    if (!k.appliesTo(typeId, 0)) continue;
+    if (out == null || k.scope.index > out.scope.index) out = k;
+  }
+  return out;
+}
+
 /// Takes [exerciseId] out of plans of [typeId] for good: every choice that puts
 /// it there, so a wider one does not bring it back.
 void stopKeepingIn(

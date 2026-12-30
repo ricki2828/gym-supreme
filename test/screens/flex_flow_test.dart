@@ -347,7 +347,7 @@ void main() {
       expect(find.text('just today'), findsOneWidget);
       await tapKey(tester, 'today.hero.shape');
       await tapKey(tester, 'today.hero.remove.pullups');
-      expect(find.text('It is in every Push day now.'), findsOneWidget);
+      expect(find.text('It is in every workout now.'), findsOneWidget);
       await tapKey(tester, 'kept.stop');
       await pumpRoot(tester);
       expect(find.text('Pullups'), findsNothing);

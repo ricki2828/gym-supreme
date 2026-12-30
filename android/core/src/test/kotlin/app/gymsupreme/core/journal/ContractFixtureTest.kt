@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
  */
 class ContractFixtureTest {
     private val dir = File("src/test/fixtures/contract")
-    private val names = listOf("fresh", "resting", "mid_set", "paused", "finished", "typed", "voice")
+    private val names = listOf("fresh", "resting", "mid_set", "paused", "finished", "typed", "voice", "own_empty", "own_first", "own_second")
 
     private fun fixture(name: String): String {
         val text = File(dir, "snapshot_v1_$name.json").readText(Charsets.UTF_8)
@@ -72,6 +72,32 @@ class ContractFixtureTest {
         SnapshotSchema.validate(Json.parseObject(voice))
         assertEquals(voice, JsonWriter.write(Json.parse(voice)))
         assertFalse(fixture("mid_set").contains("\"via\""), "older fixtures have no via")
+    }
+
+    @Test
+    fun `an own workout starts with no exercise and takes each one he adds`() {
+        val start = Journal.submit(fixture("own_empty"), 0, null, isStart = true) as Journal.Submit.Accepted
+        val empty = SnapshotView.of(start.snapshot)
+        assertNull(empty.current)
+        assertNull(empty.rest)
+        assertNull(empty.currentSetId)
+        assertFalse(empty.lockEligible)
+        assertEquals(0, empty.setsTotal)
+        assertNull(empty.doneLine())
+
+        val first = Journal.submit(fixture("own_first"), 0, start.head, isStart = false) as Journal.Submit.Accepted
+        val v = SnapshotView.of(first.snapshot)
+        assertEquals("Band pull-ups", v.current?.exerciseName)
+        assertEquals("5 × 20 kg", v.doneLine())
+        assertTrue(v.lockEligible)
+
+        val second = Journal.submit(fixture("own_second"), 1, first.head, isStart = false) as Journal.Submit.Accepted
+        assertEquals(4, SnapshotView.of(second.snapshot).setsTotal)
+
+        // Finished from the lock screen or by discard while it is still empty.
+        val out = FinishStamp.stamp(start.snapshot, 1795400500000L)
+        assertEquals(true, out["finished"])
+        SnapshotSchema.validate(out)
     }
 
     @Test

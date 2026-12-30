@@ -2802,18 +2802,11 @@ class _RotationHeroState extends State<RotationHero> {
     if (k != null) {
       // Below "just today" there can be a wider choice that would bring it
       // back: ask about that one.
-      final wider = eng
-          .keptFor(
-            [
-              for (final x in eng.loadKeptLifts(widget.deps.store!))
-                if (x.exerciseId == exerciseId &&
-                    x.scope != eng.KeptScope.today)
-                  x,
-            ],
-            plan.typeId,
-            _today,
-          )
-          .firstOrNull;
+      final wider = eng.widestKept(
+        eng.loadKeptLifts(widget.deps.store!),
+        exerciseId,
+        plan.typeId,
+      );
       var stop = wider == null;
       if (wider != null) {
         final how = await askKeptRemoval(

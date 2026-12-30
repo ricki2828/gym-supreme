@@ -500,5 +500,62 @@ void main() {
         isTrue,
       );
     });
+
+    test('every order of choices: one winner a day, and stop means stop', () {
+      const scopes = KeptScope.values;
+      for (final first in scopes) {
+        for (final second in scopes) {
+          final why = '${first.name} then ${second.name}';
+          final r = Rig();
+          for (final s in [first, second]) {
+            keepLift(
+              r.store,
+              KeptLift(
+                exerciseId: 'pullups',
+                scope: s,
+                typeId: s == KeptScope.all ? null : 'push',
+                day: s == KeptScope.today ? r.today : null,
+                sets: s == second ? 5 : 2,
+              ),
+              today: r.today,
+            );
+          }
+          List<KeptLift> on(String type, int day) =>
+              keptFor(loadKeptLifts(r.store), type, day);
+          // What he chose last is what he sees.
+          expect(on('push', r.today).single.scope, second, reason: why);
+          expect(on('push', r.today).single.sets, 5, reason: why);
+          // Tomorrow, and on another type: only the choices that last.
+          final standing = {first, second}..remove(KeptScope.today);
+          expect(
+            on('push', r.today + 1).length,
+            standing.isEmpty ? 0 : 1,
+            reason: why,
+          );
+          expect(
+            on('pull', r.today).length,
+            standing.contains(KeptScope.all) ? 1 : 0,
+            reason: why,
+          );
+          // He is asked about the widest one still in force.
+          final asked = widestKept(loadKeptLifts(r.store), 'pullups', 'push');
+          expect(
+            asked?.scope,
+            standing.contains(KeptScope.all)
+                ? KeptScope.all
+                : standing.contains(KeptScope.type)
+                ? KeptScope.type
+                : null,
+            reason: why,
+          );
+          stopKeepingIn(r.store, 'pullups', 'push', today: r.today);
+          for (final type in ['push', 'pull']) {
+            for (final day in [r.today, r.today + 1]) {
+              expect(on(type, day), isEmpty, reason: '$why, $type');
+            }
+          }
+        }
+      }
+    });
   });
 }
