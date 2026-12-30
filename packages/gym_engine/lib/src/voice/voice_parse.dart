@@ -298,10 +298,11 @@ _Num? _readNumber(List<String> t, int i) {
   if (_digits.hasMatch(first)) {
     final parts = first.split('.');
     if (parts[0].length > 6) return null;
-    return _Num(
-      _milli(int.parse(parts[0]), parts.length > 1 ? parts[1] : ''),
-      i + 1,
-    );
+    final whole = int.parse(parts[0]);
+    // "22.5" is complete; "22" may go on: "22 and a half", "17 point 5".
+    if (parts.length > 1) return _Num(_milli(whole, parts[1]), i + 1);
+    // One digit only: in "22 point 5 5" the second 5 may be the reps.
+    return _fraction(t, whole, i + 1, maxDigits: 1);
   }
   // "half" alone.
   if (first == 'half') return _Num(500, i + 1);
@@ -366,12 +367,16 @@ _Num? _readNumber(List<String> t, int i) {
     whole = total;
     j = p;
   }
+  return _fraction(t, whole, j);
+}
 
+/// [whole] plus the spoken fraction that may start at [j], if any.
+_Num _fraction(List<String> t, int whole, int j, {int? maxDigits}) {
   // ".5" spoken: "point five", "point two five".
   if (j < t.length && t[j] == 'point') {
     var q = j + 1;
     var frac = '';
-    while (q < t.length) {
+    while (q < t.length && (maxDigits == null || frac.length < maxDigits)) {
       final d =
           _digitWord(t[q]) ??
           (RegExp(r'^\d$').hasMatch(t[q]) ? int.parse(t[q]) : null);

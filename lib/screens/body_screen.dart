@@ -170,6 +170,7 @@ class BodySection extends StatelessWidget {
                 key: const Key('body.recencyMap'),
                 ledger: true,
                 fills: fills,
+                edgeOf: RecencyColours.edgeOf,
                 onTapMuscle: onTapMuscle,
                 width: box.maxWidth < 260 ? box.maxWidth : 260,
                 semanticLabel:

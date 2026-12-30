@@ -1,11 +1,13 @@
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/material.dart';
+import 'package:supreme_kit/supreme_kit.dart' show SetPip, SetPipState;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../app/session_strain.dart' show SessionStrain;
 import '../widgets/strain_chip.dart';
 import '../widgets/lit_widgets.dart';
 import 'view_models.dart';
+import '../theme/kit_look.dart';
 import '../theme/supreme_theme.dart';
 import '../theme/supreme_widgets.dart';
 
@@ -326,20 +328,19 @@ class ResumeCard extends StatelessWidget {
                             children: [
                               for (var i = 1; i <= lifts; i++)
                                 Expanded(
-                                  child: Container(
-                                    height: 8,
-                                    margin: EdgeInsets.only(
+                                  child: Padding(
+                                    padding: EdgeInsets.only(
                                       right: i == lifts ? 0 : 4,
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: i < lift ? ink : Ledger.card,
-                                      borderRadius: BorderRadius.circular(4),
-                                      border: Border.all(
-                                        color: i <= lift
-                                            ? (i == lift ? accent : ink)
-                                            : Ledger.divider,
-                                        width: 2,
-                                      ),
+                                    child: SetPip(
+                                      number: i,
+                                      slim: true,
+                                      look: gymKitLook.copyWith(accent: accent),
+                                      state: i < lift
+                                          ? SetPipState.done
+                                          : i == lift
+                                          ? SetPipState.now
+                                          : SetPipState.todo,
                                     ),
                                   ),
                                 ),

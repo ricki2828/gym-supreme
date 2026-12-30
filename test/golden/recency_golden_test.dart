@@ -45,6 +45,7 @@ Widget _card({required bool compact}) => Scaffold(
             child: BodyMap(
               ledger: true,
               fills: recencyFills(_days),
+              edgeOf: RecencyColours.edgeOf,
               width: compact ? 150 : 260,
             ),
           ),

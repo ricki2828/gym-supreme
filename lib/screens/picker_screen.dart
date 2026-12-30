@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../theme/supreme_theme.dart';
@@ -30,7 +31,11 @@ class PickerScreen extends StatelessWidget {
     this.sheetExtra,
     this.minutes,
     this.onMinutes,
+    this.onStats,
   });
+
+  /// A tap on a planned lift opens its stats; null = rows do nothing.
+  final ValueChanged<String>? onStats;
 
   /// Cut-2 slot at the top of the session sheet (rotation "next up" chip).
   final Widget? sheetExtra;
@@ -166,7 +171,11 @@ class PickerScreen extends StatelessWidget {
                       IconButton(
                         onPressed: onClose,
                         tooltip: 'Close',
-                        icon: const Icon(Icons.close, size: 30, color: Lit.ink),
+                        icon: const LaneIcon(
+                          LaneIcons.close,
+                          size: 30,
+                          color: Lit.ink,
+                        ),
                       ),
                     ],
                   ),
@@ -402,6 +411,7 @@ class PickerScreen extends StatelessWidget {
             'left out: nothing here can train '
             '${p.uncovered.length == 1 ? 'it' : 'them'}. Add kit in Gyms.',
       if (_allResting) 'Or tap any resting row to train it anyway.',
+      if (onStats != null) 'Tap a lift for its stats.',
       if (readOnly) 'Reorder once you start.',
     ];
     final middle = <Widget>[
@@ -417,6 +427,7 @@ class PickerScreen extends StatelessWidget {
       PlanList(
         items: p.items,
         onReorder: readOnly ? null : onReorder,
+        onStats: onStats,
         dark: true,
         // Many or long lifts scroll inside the sheet instead of overflowing.
         maxHeight: readOnly ? null : listCap,
@@ -547,7 +558,7 @@ class _GroupRow extends StatelessWidget {
               child: Row(
                 children: [
                   if (on) ...[
-                    Icon(Icons.check, size: 15, color: fg),
+                    LaneIcon(LaneIcons.check, size: 15, color: fg),
                     const SizedBox(width: 4),
                   ],
                   // Label keeps most of the row so names wrap at words;

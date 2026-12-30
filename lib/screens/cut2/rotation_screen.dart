@@ -5,6 +5,7 @@ import 'package:gym_engine/gym_engine.dart' show workoutType;
 import '../../widgets/lit_widgets.dart';
 import '../../theme/supreme_theme.dart';
 
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart' show Ledger;
 
 /// Edit the rotation (R5 option a, N1): drag to reorder, tap a row to make
@@ -101,7 +102,7 @@ class RotationScreen extends StatelessWidget {
                                 minWidth: 48,
                                 minHeight: 48,
                               ),
-                              icon: const Icon(Icons.close),
+                              icon: const LaneIcon(LaneIcons.close),
                               onPressed: () => onChanged(r.remove(id)),
                             ),
                           ReorderableDragStartListener(
@@ -109,7 +110,7 @@ class RotationScreen extends StatelessWidget {
                             child: const SizedBox(
                               width: 48,
                               height: 48,
-                              child: Icon(Icons.drag_handle),
+                              child: LaneIcon(LaneIcons.drag),
                             ),
                           ),
                         ],

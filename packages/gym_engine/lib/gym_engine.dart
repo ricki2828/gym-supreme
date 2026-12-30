@@ -8,6 +8,7 @@ export 'src/catalog.dart';
 export 'src/coach/coach.dart';
 export 'src/coach/nl.dart';
 export 'src/coverage.dart';
+export 'src/easier_next.dart';
 export 'src/engine.dart';
 export 'src/import.dart'
     show
@@ -16,6 +17,7 @@ export 'src/import.dart'
         importMaxExportFormat,
         importMaxSchemaVersion;
 export 'src/model.dart';
+export 'src/next_target.dart';
 export 'src/per_hand_fix.dart';
 export 'src/plan_next.dart';
 export 'src/plan_shape.dart';
@@ -25,6 +27,7 @@ export 'src/snapshot.dart';
 export 'src/starting_weights.dart'
     show StartingWeightLift, startingWeightMaxG, startingWeightsSettingKey;
 export 'src/store.dart';
+export 'src/swap_fit.dart';
 export 'src/summary/session_insights.dart';
 export 'src/voice/voice_parse.dart';
 export 'src/voice/voice_readback.dart';

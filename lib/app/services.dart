@@ -10,6 +10,8 @@ import '../screens/notification_access.dart';
 import 'feature_flags.dart';
 import 'flavor.dart';
 import 'health_sync.dart';
+import 'best_sync.dart';
+import 'coach_sync.dart';
 import 'nl_client.dart';
 import 'nl_link.dart' show NlLinkApi;
 import 'session_strain.dart';
@@ -34,6 +36,8 @@ class AppServices {
     this.host,
     this.health,
     this.nl,
+    this.coachSync,
+    this.bestSync,
     this.strain,
     this.strainSync,
   });
@@ -75,6 +79,14 @@ class AppServices {
   /// Sentence box (flag `coach_nl`): the client and the link flow. Null with
   /// the flag off.
   final ({eng.NlClient client, NlLinkApi link})? nl;
+
+  /// Finished sessions to the coach (flag `coach_sync`); null with it off and
+  /// on the temporary store of a pending restore.
+  final CoachSync? coachSync;
+
+  /// Daily bench press and pull-up bests to the desk deck (flag `best_sync`);
+  /// null with it off and on the temporary store of a pending restore.
+  final BestSync? bestSync;
 
   /// Health Supreme's band-scored session strain (own file) and the drain of
   /// the native queue that fills it. Null in tests.
@@ -229,6 +241,24 @@ Future<AppServices> bootstrap() async {
   final strain = await SessionStrainStore.open(
     FileStrainStorage(File('$dir/session_strain.json')),
   );
+  final nl = pending ? null : nlForBuild(dir);
+  CoachSync? coachSync;
+  BestSync? bestSync;
+  if (!pending) {
+    final unlink = sharedUnlink(
+      link: nl?.link,
+      coachNl: Features.coachNl,
+      coachSync: () => coachSync,
+      bestSync: () => bestSync,
+    );
+    coachSync = coachSyncForBuild(
+      dir,
+      store: store,
+      catalog: catalog,
+      unlink: unlink,
+    );
+    bestSync = bestSyncForBuild(dir, store: store, unlink: unlink);
+  }
   return AppServices(
     catalog: catalog,
     store: store,
@@ -248,7 +278,9 @@ Future<AppServices> bootstrap() async {
     health: Features.health && !pending
         ? HealthSync(api: HealthApi(), store: store)
         : null,
-    nl: pending ? null : nlForBuild(dir),
+    nl: nl,
+    coachSync: coachSync,
+    bestSync: bestSync,
     strain: strain,
     strainSync: SessionStrainSync(
       store: strain,

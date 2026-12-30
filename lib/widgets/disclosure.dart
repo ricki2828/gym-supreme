@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import 'ledger/ledger_widgets.dart';
@@ -67,8 +68,8 @@ class _DisclosureState extends State<Disclosure>
                     ],
                   ),
                 ),
-                Icon(
-                  _open ? Icons.expand_less : Icons.expand_more,
+                LaneIcon(
+                  _open ? LaneIcons.chevronUp : LaneIcons.chevronDown,
                   color: Ledger.text3,
                 ),
               ],

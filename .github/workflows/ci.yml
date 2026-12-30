@@ -96,7 +96,7 @@ jobs:
       - run: tools/secret_scan.sh
 
   flutter:
-    name: analyze + packages (supreme_ui, supreme_visuals, gym_engine)
+    name: analyze + packages (supreme_ui, supreme_visuals, supreme_kit, gym_engine)
     needs: changes
     if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
@@ -114,6 +114,7 @@ jobs:
         run: |
           (cd packages/supreme_ui && flutter pub get)
           (cd packages/supreme_visuals && flutter pub get)
+          (cd packages/supreme_kit && flutter pub get)
           (cd packages/gym_engine && dart pub get)
       - name: Pigeon output is committed and current
         run: |
@@ -142,6 +143,12 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: packages/supreme_visuals
         run: flutter test
+      - name: supreme_kit tests (its goldens are checked in run-solo, where the kit is kept)
+        if: ${{ !cancelled() }}
+        working-directory: packages/supreme_kit
+        run: |
+          python3 tool/gen_icons.py --check
+          flutter test $(ls test/*_test.dart | grep -v goldens_test)
       - name: Exercise data is current (tools/build_exercises.py --check; unknown ids or asset drift fail)
         if: ${{ !cancelled() }}
         run: python3 tools/build_exercises.py --check
@@ -202,6 +209,21 @@ jobs:
           flutter test --dart-define=GS_FEATURES=rotation,coach,coach_nl
           test/screens/coach_flow_test.dart test/widgets/coach_widgets_test.dart
           test/widgets/coach_nl_widgets_test.dart test/screens/coach_nl_flow_test.dart test/screens/coach_nl_settings_test.dart test/screens/coach_nl_link_test.dart
+      - name: App tests with gym sessions for the coach on (opt-in flag)
+        if: ${{ matrix.suite == 'flags-variants' && !cancelled() }}
+        run: >
+          flutter test --dart-define=GS_FEATURES=rotation,coach_sync
+          test/app/coach_sync_test.dart test/app/feature_flags_test.dart test/screens/coach_sync_settings_test.dart
+      - name: App tests with desk-deck bests on (opt-in flag)
+        if: ${{ matrix.suite == 'flags-variants' && !cancelled() }}
+        run: >
+          flutter test --dart-define=GS_FEATURES=rotation,coach_nl,coach_sync,best_sync
+          test/app/best_sync_test.dart test/app/feature_flags_test.dart test/screens/best_sync_settings_test.dart test/screens/coach_sync_settings_test.dart
+      - name: Lift stats ahead of the first set, with the flags the phone runs (`all` does not turn reststats or zones on)
+        if: ${{ matrix.suite == 'flags-variants' && !cancelled() }}
+        run: >
+          flutter test --dart-define=GS_FEATURES=ghost,rotation,lockdone,plates,health,timers,planner,sessionlog,liftpage,zones,summary,coach,reststats
+          --dart-define=REQUIRE_LIFT_STATS=true test/screens/lift_stats_flow_test.dart
       # Goldens: the Linux runner is the reference renderer (the aarch64 host cannot match it).
       # When a golden test fails, the fresh PNGs are published to a short-lived release.
       - name: Render goldens on failure
@@ -444,7 +466,11 @@ jobs:
             features: 'coach_nl'
           - label: voice+coach_nl
             features: 'voice,coach_nl'
-          # `all` must NOT merge INTERNET: coach_nl is opt-in.
+          - label: coach_sync
+            features: 'coach_sync'
+          - label: best_sync
+            features: 'best_sync'
+          # `all` must NOT merge INTERNET: coach_nl, coach_sync and best_sync are opt-in.
           - label: all
             features: 'all'
     env:
@@ -491,10 +517,10 @@ jobs:
           case "$GS_FEATURES" in
             health) grep -q "health flag on" "$RUNNER_TEMP/gate.txt" && grep -q "voice flag off" "$RUNNER_TEMP/gate.txt" ;;
             voice)  grep -q "voice flag on" "$RUNNER_TEMP/gate.txt" && grep -q "health flag off" "$RUNNER_TEMP/gate.txt" ;;
-            coach_nl) grep -q "coach_nl flag on" "$RUNNER_TEMP/gate.txt" && grep -q "voice flag off" "$RUNNER_TEMP/gate.txt" ;;
-            voice,coach_nl) grep -q "coach_nl flag on" "$RUNNER_TEMP/gate.txt" && grep -q "voice flag on" "$RUNNER_TEMP/gate.txt" ;;
-            all) grep -q "coach_nl flag off" "$RUNNER_TEMP/gate.txt" && grep -q "voice flag on" "$RUNNER_TEMP/gate.txt" ;;
-            *)      grep -q "health flag off" "$RUNNER_TEMP/gate.txt" && grep -q "voice flag off" "$RUNNER_TEMP/gate.txt" && grep -q "coach_nl flag off" "$RUNNER_TEMP/gate.txt" ;;
+            coach_nl|coach_sync|best_sync) grep -q "coach_nl, coach_sync or best_sync flag on" "$RUNNER_TEMP/gate.txt" && grep -q "voice flag off" "$RUNNER_TEMP/gate.txt" ;;
+            voice,coach_nl) grep -q "coach_nl, coach_sync or best_sync flag on" "$RUNNER_TEMP/gate.txt" && grep -q "voice flag on" "$RUNNER_TEMP/gate.txt" ;;
+            all) grep -q "coach_nl, coach_sync and best_sync flags off" "$RUNNER_TEMP/gate.txt" && grep -q "voice flag on" "$RUNNER_TEMP/gate.txt" ;;
+            *)      grep -q "health flag off" "$RUNNER_TEMP/gate.txt" && grep -q "voice flag off" "$RUNNER_TEMP/gate.txt" && grep -q "coach_nl, coach_sync and best_sync flags off" "$RUNNER_TEMP/gate.txt" ;;
           esac || { echo "::error::the gate did not run the expected flag branch for '$GS_FEATURES'"; exit 1; }
 
   emulator:

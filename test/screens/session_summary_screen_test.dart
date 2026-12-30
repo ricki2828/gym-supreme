@@ -4,7 +4,9 @@ import 'package:gym_supreme/theme/app_theme.dart';
 import 'package:gym_supreme/screens/session_summary_screen.dart';
 import 'package:gym_supreme/screens/session_summary_view.dart';
 import 'package:gym_supreme/screens/view_models.dart' show WorkoutType;
+import 'package:supreme_kit/supreme_kit.dart' show BestMoment, LaneIcons;
 
+import '../support/lane_finder.dart';
 import 'fixtures.dart';
 import 'session_summary_fixtures.dart';
 
@@ -34,16 +36,29 @@ void main() {
     expect(find.text('48:12'), findsOneWidget);
     expect(find.text('1:34'), findsOneWidget);
     expect(find.text('14 rests · rest timer as run'), findsOneWidget);
-    expect(
-      find.text('Dumbbell bench press · 10 × 24 kg each hand'),
-      findsOneWidget,
-    );
-    expect(find.text('was 10 × 22 kg each hand'), findsOneWidget);
+    // The one best is the moment card's: no second card says it again.
+    expect(find.byType(BestMoment), findsOneWidget);
+    expect(find.text('Before: 10 × 22 kg each hand'), findsOneWidget);
+    expect(find.text('PERSONAL BESTS'), findsNothing);
+    expect(find.text('MORE BESTS'), findsNothing);
     expect(find.text('+6%'), findsOneWidget);
     expect(find.textContaining('e1RM 31.9 kg vs 30.2 kg'), findsOneWidget);
     expect(find.text('CHEST & FRONT DELTS'), findsOneWidget);
     expect(find.text('Other'), findsOneWidget);
     expect(find.textContaining('(you have 2)'), findsOneWidget);
+  });
+
+  testWidgets('two bests: one is the moment, the card lists the other', (
+    t,
+  ) async {
+    await pump(t, sixMuscleSummary);
+    expect(find.byType(BestMoment), findsOneWidget);
+    expect(find.text('MORE BESTS'), findsOneWidget);
+    expect(find.textContaining('Back squat ·'), findsNothing);
+    expect(
+      find.text('Dumbbell bench press · 10 × 24 kg each hand'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('first-ever session shows honest empty states', (t) async {
@@ -164,13 +179,13 @@ void main() {
   ) async {
     await pump(t, topSetDownSummary);
     expect(find.text('−5%'), findsOneWidget); // -4.5 rounds away from zero
-    expect(find.byIcon(Icons.south_east_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.north_east_rounded), findsNothing);
+    expect(laneIcon(LaneIcons.trendDown), findsOneWidget);
+    expect(laneIcon(LaneIcons.trendUp), findsNothing);
     expect(find.textContaining('31.4 kg each hand'), findsOneWidget);
     expect(find.text('Volume 0% · Rest 0s'), findsOneWidget);
     expect(find.textContaining('+0'), findsNothing);
     await pump(t, fullSummary);
-    expect(find.byIcon(Icons.north_east_rounded), findsOneWidget);
+    expect(laneIcon(LaneIcons.trendUp), findsOneWidget);
   });
 
   testWidgets('Share shows only when wired, and taps', (t) async {
@@ -234,4 +249,14 @@ void main() {
       expect(t.takeException(), isNull);
     }
   });
+
+  for (final scale in [1.0, 1.3, 2.0]) {
+    testWidgets('time and volume keep a 20 dp gutter at ${scale}x', (t) async {
+      await pump(t, fullSummary, textScale: scale);
+      // As painted: the numerals scale down to their column.
+      final time = t.getRect(find.text('48:12'));
+      final volume = t.getRect(find.text('7,220'));
+      expect(volume.left - time.right, greaterThanOrEqualTo(19.9));
+    });
+  }
 }

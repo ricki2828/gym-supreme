@@ -168,4 +168,11 @@ void main() {
     expect(find.textContaining("Something's off"), findsOneWidget);
     expect(find.text('sc_cue_01_late'), findsNothing);
   });
+
+  testWidgets('a row is at least 48 dp tall', (tester) async {
+    phone(tester);
+    await tester.pumpWidget(app());
+    final row = find.bySemanticsLabel('Lost workouts, 0, ok');
+    expect(tester.getSize(row).height, greaterThanOrEqualTo(48));
+  });
 }

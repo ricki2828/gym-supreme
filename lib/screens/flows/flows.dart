@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:gym_engine/cut2.dart' as c2;
 import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../../app/feature_flags.dart';
 import '../../app/health_brief.dart';
 import '../../app/health_sync.dart';
 import '../../app/health_weight.dart';
+import '../../app/best_sync.dart';
+import '../../app/coach_sync.dart';
 import '../../app/nl_link.dart' show NlLinkApi;
 import '../../app/session_strain.dart';
 import '../../app/sibling_signal.dart';
@@ -16,7 +19,6 @@ import '../../app/workout_port.dart';
 import '../../platform/deep_links.dart';
 import '../../platform/hs_brief.dart';
 import '../../theme/app_theme.dart';
-import '../../theme/supreme_icon.dart';
 import '../../theme/supreme_theme.dart';
 import '../../theme/supreme_widgets.dart';
 import '../../widgets/cut2/amrap_entry.dart';
@@ -34,6 +36,7 @@ import '../engine_adapter.dart';
 import '../gym_setup_screen.dart';
 import '../history_screen.dart';
 import '../history_search_screen.dart';
+import '../lift_history.dart';
 import '../lift_detail_screen.dart';
 import '../live_controller.dart';
 import '../live_screen.dart';
@@ -48,6 +51,8 @@ import '../screen_awake.dart';
 import '../settings_profile.dart';
 import '../settings_screen.dart';
 import '../starting_weights_screen.dart';
+import '../swap_model.dart';
+import '../swap_sheet.dart';
 import '../view_models.dart';
 import '../voice_hold.dart';
 import '../weight_list_screen.dart';
@@ -59,6 +64,7 @@ import '../../widgets/lit_widgets.dart';
 import '../../widgets/live_clock.dart';
 import '../../widgets/rest_planner.dart';
 import '../../widgets/rest_stats_card.dart';
+import '../../widgets/lift_stats_sheet.dart';
 import '../../widgets/rest_stats_full.dart';
 import '../../widgets/tab_glide.dart';
 
@@ -80,6 +86,8 @@ class GymDeps {
     this.voiceLink,
     this.nlClient,
     this.nlLink,
+    this.coachSync,
+    this.bestSync,
     this.strain,
     this.healthBrief,
     this.openHealth,
@@ -135,6 +143,19 @@ class GymDeps {
   /// Link / unlink this phone to the coach (flag `coach_nl`).
   final NlLinkApi? nlLink;
 
+  /// Finished sessions to the coach (flag `coach_sync`); null without it.
+  final CoachSync? coachSync;
+
+  /// Daily bench press and pull-up bests to the desk deck (flag `best_sync`);
+  /// null without it.
+  final BestSync? bestSync;
+
+  /// History changed: send what differs. Never blocks or throws.
+  void _tellCoach() {
+    unawaited(coachSync?.sync());
+    unawaited(bestSync?.sync());
+  }
+
   /// Writes the backup snapshot (AppServices.persist). Called after a delete,
   /// an undo and every edit, so the backup matches the history. Null in tests
   /// that do not care.
@@ -158,6 +179,7 @@ class GymDeps {
 
   /// A finished workout is in history (also after recovery or an undo).
   void siblingEnded(String uuid) {
+    _tellCoach();
     final s = sibling;
     if (s == null) return;
     try {
@@ -172,6 +194,7 @@ class GymDeps {
 
   /// A history edit: the workout's current times.
   void siblingEdited(String uuid) {
+    _tellCoach();
     final s = sibling;
     if (s == null) return;
     try {
@@ -200,6 +223,7 @@ class GymDeps {
 
   /// A delete: the original times, read before the workout leaves history.
   void siblingDeleted(String uuid, ({int startedAtMs, int endedAtMs})? times) {
+    _tellCoach();
     final s = sibling;
     if (s == null || times == null) return;
     try {
@@ -797,24 +821,7 @@ class _GymRootState extends State<GymRoot> {
         child: GlideNavBar(
           selectedIndex: _tab,
           onSelected: _goTab,
-          destinations: const [
-            NavigationDestination(
-              icon: SupremeIcon(SupremeGlyph.home),
-              label: 'Today',
-            ),
-            NavigationDestination(
-              icon: SupremeIcon(SupremeGlyph.history),
-              label: 'History',
-            ),
-            NavigationDestination(
-              icon: SupremeIcon(SupremeGlyph.progress),
-              label: 'Progress',
-            ),
-            NavigationDestination(
-              icon: SupremeIcon(SupremeGlyph.settings),
-              label: 'Settings',
-            ),
-          ],
+          destinations: laneTabs(_tab),
         ),
       ),
     );
@@ -1246,7 +1253,7 @@ class _LastWorkoutCard extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: Ledger.text3),
+            const LaneIcon(LaneIcons.chevronRight, color: Ledger.text3),
           ],
         ),
       ),
@@ -1477,24 +1484,18 @@ ProgressInput progressInputOf(GymDeps d) {
   );
 }
 
-/// F5: the lift page over the stores. Loads off the UI thread; "It is right"
-/// goes through [onConfirm] (the Progress tab saves it) and the page reloads.
+/// F5: the lift page over the stores. Loads off the UI thread.
 class LiftPageFlow extends StatefulWidget {
-  const LiftPageFlow({
-    super.key,
-    required this.deps,
-    required this.liftKey,
-    required this.onConfirm,
-  });
+  const LiftPageFlow({super.key, required this.deps, required this.liftKey});
   final GymDeps deps;
   final String liftKey;
-  final void Function(IgnoredSet set) onConfirm;
   @override
   State<LiftPageFlow> createState() => _LiftPageFlowState();
 }
 
 class _LiftPageFlowState extends State<LiftPageFlow> {
   LiftDetailView? _view;
+  LiftTarget? _next;
   bool _failed = false;
   int _gen = 0;
 
@@ -1511,13 +1512,40 @@ class _LiftPageFlowState extends State<LiftPageFlow> {
         LiftDetailInput(progressInputOf(widget.deps), widget.liftKey),
       );
       if (!mounted || gen != _gen) return;
+      LiftTarget? next;
+      try {
+        next = v == null ? null : _target(v);
+      } on Object {
+        // The page stands without a target.
+      }
       setState(() {
         _view = v;
+        _next = next;
         _failed = v == null;
       });
     } on Object {
       if (mounted && gen == _gen) setState(() => _failed = true);
     }
+  }
+
+  /// The next target at the gym the lift belongs to (a machine) or was last
+  /// done at: the engine's own plan. Null when it has nothing to say.
+  LiftTarget? _target(LiftDetailView v) {
+    final d = widget.deps;
+    final at = widget.liftKey.indexOf('@');
+    final ex = at < 0 ? widget.liftKey : widget.liftKey.substring(0, at);
+    final gymId = at < 0 ? v.lastGymId : widget.liftKey.substring(at + 1);
+    final gym = d.engine.gyms().where((g) => g.id == gymId).firstOrNull;
+    if (gym == null) return null;
+    final last = d.engine.lastTime(gymId: gym.id, exerciseId: ex);
+    return liftTargetOf(
+      plan: d.engine.plannedAdd(gymId: gym.id, exerciseId: ex),
+      last: last,
+      nowMs: d.nowMs(),
+      tzOffsetMin: d.tzOffsetMin(),
+      hold: v.holds[last?.workoutUuid] ?? TypoHold.none,
+      gymName: gym.name,
+    );
   }
 
   @override
@@ -1552,13 +1580,7 @@ class _LiftPageFlowState extends State<LiftPageFlow> {
         ),
       );
     }
-    return LiftDetailScreen(
-      view: v,
-      onConfirm: (s) {
-        widget.onConfirm(s);
-        _load();
-      },
-    );
+    return LiftDetailScreen(view: v, target: _next);
   }
 }
 
@@ -1869,11 +1891,7 @@ class _ProgressTabState extends State<ProgressTab> {
   Future<void> _openLiftPage(LiftCard c) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => LiftPageFlow(
-          deps: widget.deps,
-          liftKey: c.key,
-          onConfirm: _confirm,
-        ),
+        builder: (_) => LiftPageFlow(deps: widget.deps, liftKey: c.key),
       ),
     );
     if (mounted) _reload();
@@ -2011,6 +2029,17 @@ class _ProgressTabState extends State<ProgressTab> {
                 _confirm(s);
               },
             ),
+      // The lift page has no left-out list: all of them are reviewed here.
+      onReviewLeftOut: !Features.liftPage
+          ? null
+          : () => showLeftOutSheet(
+              context,
+              cards: v.cards,
+              onConfirm: (s) {
+                Navigator.of(context).pop();
+                _confirm(s);
+              },
+            ),
       onConfirm: _confirm,
       onEditFlag: _editFlag,
       onIgnoreFlag: _ignore,
@@ -2082,6 +2111,50 @@ eng.SessionPlan? _heroPlan(
     seed: e.counters().sessionsTotal + 1,
   );
   return plan.items.isEmpty ? null : plan;
+}
+
+/// Opens a planned lift's stats before the workout starts (Today and the
+/// muscle picker); null with the flag off or no history to read. Read only:
+/// no session exists and none is made.
+ValueChanged<String>? _plannedStats(
+  BuildContext context,
+  GymDeps deps,
+  String gymId,
+) {
+  final store = deps.store;
+  if (!Features.restStats || store == null) return null;
+  return (exerciseId) {
+    final ex = deps.catalog.exercise(exerciseId);
+    if (ex == null) return;
+    final now = deps.nowMs();
+    final tz = deps.tzOffsetMin();
+    eng.RestStats? stats;
+    try {
+      stats = LiftHistory.read(store).stats(
+        exerciseId,
+        // Nothing done yet: today is an empty session at this gym.
+        today: eng.WorkoutRecord(
+          uuid: '',
+          gymId: gymId,
+          startedAtMs: now,
+          tzOffsetMin: tz,
+          endedAtMs: now,
+          sets: const [],
+        ),
+        catalog: deps.catalog,
+      );
+    } on Object {
+      // Stats are extra: the sheet says they could not be read.
+    }
+    unawaited(
+      showLiftStatsSheet(
+        context,
+        nowMs: deps.nowMs,
+        tzOffsetMin: tz,
+        view: () => (name: ex.name, unit: unitOfKind(ex.load), stats: stats),
+      ),
+    );
+  };
 }
 
 /// The plan item for a coach finisher lift at [gymId]; null for a lift the
@@ -2603,6 +2676,7 @@ class _RotationHeroState extends State<RotationHero> {
         () => _plans[_planKey!] = eng.planWithout(_plan ?? plan!, id),
       ),
       onAddItem: _addLift,
+      onStats: _plannedStats(context, widget.deps, widget.gym.id),
       onAlternative: (id) => setState(() => _override = id),
       onPickMuscles: widget.onPickMuscles,
       onStartingWeights:
@@ -2664,7 +2738,7 @@ Future<String?> showGymSwitcher(
                 style: LitType.body(16, Lit.ink, FontWeight.w700),
               ),
               trailing: g.id == currentId
-                  ? const Icon(Icons.check, color: Lit.ink)
+                  ? const LaneIcon(LaneIcons.check, color: Lit.ink)
                   : null,
               onTap: () => Navigator.of(ctx).pop(g.id),
             ),
@@ -2807,6 +2881,7 @@ class _PickerFlowState extends State<PickerFlow> {
         _order = null;
       }),
       sheetExtra: _rotationChip(),
+      onStats: _plannedStats(context, widget.deps, _gym.id),
     );
   }
 
@@ -3051,7 +3126,9 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
       candidates: c.candidates,
       onNext: c.slotNext,
       onQueue: c.queueEnd,
-      onSwap: c.swapIn,
+      onSwap: (replaceId, newId) async =>
+          c.swapIn(replaceId, newId, item: _swapOffer(replaceId, newId)?.item),
+      swapWeight: (replaceId, newId) => _swapOffer(replaceId, newId)?.said,
       nextExerciseId: s.current == null
           ? null
           : s.exercises[s.current!.exercise].exerciseId,
@@ -3096,6 +3173,13 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
         .firstOrNull;
     if (stats == null || ex == null) return null;
     return build(stats, ex.name, unitOfKind(ex.loadKind));
+  }
+
+  /// The rest screen has no numbers for the lift that comes next: its STATS
+  /// side is about another lift, or is not there (after a timer).
+  bool _nextNeedsStats() {
+    final stats = c.restStats();
+    return stats == null || _movedOn(stats);
   }
 
   /// The screen's current lift is no longer the one [stats] is about.
@@ -3156,43 +3240,54 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
   /// Swap the current exercise for one that trains the same muscles with
   /// this gym's kit (P1-5).
   Future<void> _swap() async {
+    final cur = c.snapshot?.current;
+    if (cur == null) return;
+    await _swapAt(cur.exercise, current: true);
+  }
+
+  /// Swap the lift that follows this one, from the rest screen.
+  Future<void> _swapThen(String exerciseId) async {
+    final i = c.snapshot?.exercises.indexWhere(
+      (e) => e.exerciseId == exerciseId && !e.anyLogged,
+    );
+    if (i == null || i < 0) return;
+    await _swapAt(i, current: false);
+  }
+
+  TypoGuard _typoGuard() =>
+      TypoGuard(store: c.store, catalog: widget.catalog, nowMs: c.nowMs());
+
+  /// The planner's "Swap in": the same offer as on the swap screen.
+  SwapOffer? _swapOffer(String replaceId, String newId) {
     final s = c.snapshot;
-    final cur = s?.current;
-    if (s == null || cur == null || _leaving) return;
-    final ex = s.exercises[cur.exercise];
-    final kit = c.engine.gym(s.gymId)?.equipmentIds ?? const <String>{};
-    final options = swapCandidates(widget.catalog, s, ex.exerciseId, kit);
-    final muscleNames = {for (final m in widget.catalog.muscles) m.id: m.name};
-    final picked = await showModalBottomSheet<eng.Exercise>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text(
-                'SWAP ${ex.name.toUpperCase()}',
-                style: LitType.display(26),
-              ),
-            ),
-            if (options.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(20),
-                child: Text('Nothing else here trains those muscles.'),
-              ),
-            for (final o in options)
-              ListTile(
-                minTileHeight: 56,
-                title: Text(o.name),
-                subtitle: Text(
-                  [for (final m in o.primary) muscleNames[m] ?? m].join(', '),
-                ),
-                onTap: () => Navigator.of(ctx).pop(o),
-              ),
-          ],
-        ),
+    return s == null
+        ? null
+        : swapOfferOf(
+            engine: c.engine,
+            catalog: widget.catalog,
+            s: s,
+            replaceId: replaceId,
+            newId: newId,
+            guard: _typoGuard(),
+            nowMs: c.nowMs(),
+            tzOffsetMin: c.tzOffsetMin,
+          );
+  }
+
+  Future<void> _swapAt(int index, {required bool current}) async {
+    final s = c.snapshot;
+    if (s == null || _leaving) return;
+    final ex = s.exercises[index];
+    final picked = await showSwapSheet(
+      context,
+      swapViewOf(
+        engine: c.engine,
+        catalog: widget.catalog,
+        s: s,
+        index: index,
+        guard: _typoGuard(),
+        nowMs: c.nowMs(),
+        tzOffsetMin: c.tzOffsetMin,
       ),
     );
     // A workout finished elsewhere while the sheet was up: leave now (its
@@ -3203,30 +3298,28 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
       return;
     }
     if (picked == null || !mounted || _leaving) return;
-    final last = c.engine.lastTime(gymId: s.gymId, exerciseId: picked.id);
-    final result = await c.swapCurrent(
-      swapItem(
-        picked,
-        ex,
-        last: last,
-        // S1: no history anywhere, but a starting weight he typed.
-        startLoadG: c.engine.startingLoad(
-          gymId: s.gymId,
-          exerciseId: picked.id,
-        ),
-        // The prefill must be a load this gym has (as progression snaps).
-        steps: c.engine.loadSteps(gymId: s.gymId, exerciseId: picked.id),
-      ),
-      replacingId: ex.exerciseId,
-    );
-    if (result == SwapResult.moved && mounted) {
-      // A save failure ([SwapResult.failed]) shows the error banner instead;
-      // this is the case where the session moved on under the sheet.
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        const SnackBar(
-          content: Text('Not swapped: that exercise has a set logged now.'),
-        ),
+    const started = 'Not swapped: that exercise has a set logged now.';
+    const changed = 'Not swapped: the workout changed. Try again.';
+    // A save failure shows the error banner; these are the cases it is silent
+    // about, where the session moved on under the sheet.
+    bool quiet() => c.lastError == null || c.lastError is StaleRevException;
+    String? say;
+    if (current) {
+      final r = await c.swapCurrent(picked.item, replacingId: ex.exerciseId);
+      if (r == SwapResult.moved) say = started;
+      if (r == SwapResult.failed && quiet()) say = changed;
+    } else {
+      final r = await c.swapIn(
+        ex.exerciseId,
+        picked.item.exerciseId,
+        item: picked.item,
       );
+      if (r == PlanResult.unchanged) say = started;
+      if (r == PlanResult.failed && quiet()) say = changed;
+    }
+    if (say != null && mounted) {
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(say)));
     }
   }
 
@@ -3238,7 +3331,28 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
     view: c.view,
     onMove: c.reorderQueue,
     onMoveItem: c.moveQueueItem,
+    onStats: c.canPreviewStats ? _openStats : null,
   );
+
+  /// A lift's stats before (or during) it, over the live screen. Looking
+  /// only: no transition is asked for.
+  Future<void> _openStats(String exerciseId) async {
+    final ex = widget.catalog.exercise(exerciseId);
+    if (ex == null || _leaving) return;
+    await showLiftStatsSheet(
+      context,
+      listenable: c,
+      nowMs: c.nowMs,
+      tzOffsetMin: c.tzOffsetMin,
+      view: () => (
+        name: ex.name,
+        // The catalog's, not the session's: a timer block sits in the session
+        // under its lift's id with a timed load.
+        unit: unitOfKind(ex.load),
+        stats: c.statsFor(exerciseId),
+      ),
+    );
+  }
 
   /// Pause, then delete the journal; leaves with no uuid (nothing to
   /// summarise). If the delete fails the workout stays paused and Today
@@ -3348,7 +3462,9 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
                     onFinish: _finish,
                     onDiscard: c.active ? _discard : null,
                     onUndo: c.undoLast,
+                    onEasier: (use) => c.easierNext(use, setId: v.setId),
                     onSwap: _swap,
+                    onSwapThen: _swapThen,
                     onAddSet: c.addSet,
                     onOpenLog: Features.sessionLog && c.active
                         ? _openLog
@@ -3359,6 +3475,8 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
                     restStatsFull: _restStatsFull(),
                     restStatsOpen: c.restStatsOpen,
                     onRestStatsOpen: c.showRestStats,
+                    onStats: c.canPreviewStats ? _openStats : null,
+                    restNextStats: _nextNeedsStats(),
                     zones: Features.zones,
                     voiceButton: _voiceButton(),
                     onAddTimer:
@@ -3413,7 +3531,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
                             minWidth: 48,
                             minHeight: 48,
                           ),
-                          icon: const Icon(Icons.close, color: Lit.ink),
+                          icon: const LaneIcon(LaneIcons.close, color: Lit.ink),
                           onPressed: () =>
                               setState(() => _dismissedError = c.lastError),
                         ),
@@ -4023,7 +4141,7 @@ class _GymFlowState extends State<GymFlow> {
                 child: IconButton(
                   key: const Key('gym.back'),
                   tooltip: 'Back',
-                  icon: const Icon(Icons.arrow_back, color: Ledger.text),
+                  icon: const LaneIcon(LaneIcons.back, color: Ledger.text),
                   onPressed: () => Navigator.of(context).maybePop(),
                 ),
               ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../theme/supreme_theme.dart';
@@ -179,7 +180,7 @@ class GymSetupScreen extends StatelessWidget {
                           TextButton.icon(
                             key: const Key('gym.rename'),
                             onPressed: onRename,
-                            icon: const Icon(Icons.edit, size: 18),
+                            icon: const LaneIcon(LaneIcons.edit, size: 18),
                             label: const Text('Rename'),
                             style: TextButton.styleFrom(
                               minimumSize: const Size(48, 48),
@@ -189,7 +190,7 @@ class GymSetupScreen extends StatelessWidget {
                           TextButton.icon(
                             key: const Key('gym.delete'),
                             onPressed: onDelete,
-                            icon: const Icon(Icons.delete_outline, size: 18),
+                            icon: const LaneIcon(LaneIcons.delete, size: 18),
                             label: const Text('Delete gym'),
                             style: TextButton.styleFrom(
                               foregroundColor: Ledger.error,
@@ -285,7 +286,7 @@ class GymSetupScreen extends StatelessWidget {
                     OutlinedButton.icon(
                       key: const Key('gym.starting_weights'),
                       onPressed: onStartingWeights,
-                      icon: const Icon(Icons.edit),
+                      icon: const LaneIcon(LaneIcons.edit),
                       label: const Text('Set starting weights'),
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(48, 48),
@@ -363,7 +364,7 @@ class _GymCards extends StatelessWidget {
               painter: _DashedRRect(),
               child: const SizedBox(
                 width: 64,
-                child: Icon(Icons.add, color: Lit.ink, size: 30),
+                child: LaneIcon(LaneIcons.plus, color: Lit.ink, size: 30),
               ),
             ),
           ),
@@ -490,7 +491,7 @@ class _KitPill extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (on) ...[
-                    const Icon(Icons.check, size: 18, color: Lit.onInk),
+                    const LaneIcon(LaneIcons.check, size: 18, color: Lit.onInk),
                     const SizedBox(width: 6),
                   ],
                   Text(
@@ -583,7 +584,7 @@ class _WeightTile extends StatelessWidget {
               ),
             ),
             Text('Edit', style: LitType.body(15, Lit.ink, FontWeight.w800)),
-            const Icon(Icons.chevron_right, color: Lit.ink),
+            const LaneIcon(LaneIcons.chevronRight, color: Lit.ink),
           ],
         ),
       ),

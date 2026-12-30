@@ -8,7 +8,9 @@ import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/progress_model.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/widgets/lit_widgets.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcons;
 
+import '../support/lane_finder.dart';
 import 'fixtures.dart';
 
 void main() {
@@ -96,9 +98,11 @@ void main() {
     );
     IconButton btn(String tip) => tester.widget<IconButton>(
       find
-          .widgetWithIcon(
-            IconButton,
-            tip == 'Less Rounds' ? Icons.remove : Icons.add,
+          .ancestor(
+            of: laneIcon(
+              tip == 'Less Rounds' ? LaneIcons.minus : LaneIcons.plus,
+            ),
+            matching: find.byType(IconButton),
           )
           .first,
     );

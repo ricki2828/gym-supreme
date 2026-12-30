@@ -6,6 +6,9 @@ import 'package:gym_supreme/screens/cut2/timer_picker_screen.dart';
 import 'package:gym_supreme/widgets/cut2/ghost_lines.dart';
 import 'package:gym_supreme/widgets/cut2/rotation_chip.dart';
 import 'package:gym_supreme/widgets/cut2/timer_panel.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcons;
+
+import '../support/lane_finder.dart';
 
 const names = {'push': 'Push', 'pull': 'Pull', 'legs': 'Legs'};
 
@@ -35,7 +38,7 @@ void main() {
         find.text('Last time 10 × 20 kg each hand · +2.5 kg'),
         findsOneWidget,
       );
-      expect(find.byIcon(Icons.arrow_drop_up), findsOneWidget);
+      expect(laneIcon(LaneIcons.trendUp), findsOneWidget);
       expect(
         find.bySemanticsLabel('Ahead of last time, 20 kilos for 10 reps'),
         findsOneWidget,
@@ -115,7 +118,7 @@ void main() {
 
     testWidgets('drag reorders and keeps next', (t) async {
       final out = await pump(t, Rotation.defaults());
-      final handle = find.byIcon(Icons.drag_handle).first;
+      final handle = laneIcon(LaneIcons.drag).first;
       final g = await t.startGesture(t.getCenter(handle));
       await t.pump();
       for (var i = 0; i < 12; i++) {

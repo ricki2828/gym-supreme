@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:supreme_kit/supreme_kit.dart'
+    show LaneIcon, LaneIcons, LaneKitGallery;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../app/feature_flags.dart';
 import '../app/sibling_backfill.dart';
 import '../app/sibling_signal.dart';
+import '../theme/kit_look.dart';
+import '../widgets/best_sync_card.dart';
 import '../widgets/coach_nl_widgets.dart';
+import '../widgets/coach_sync_card.dart';
 import '../widgets/ledger/ledger_widgets.dart';
 import 'coach_nl_flow.dart';
 import 'coach_nl_link.dart';
@@ -19,7 +24,8 @@ import 'weight_list_screen.dart' show PlatePairsScreen, platePairsSummary;
 ///
 /// Rows: Profile, Gyms, Starting weights, Plates (flag `plates`, a gym with
 /// plates), Notifications (when the host can open them), and Diagnostics
-/// last, only when [onOpenDiagnostics] is set (dogfood and debug builds).
+/// and the design kit preview last, only when [onOpenDiagnostics] is set
+/// (dogfood and debug builds).
 class SettingsTab extends StatefulWidget {
   const SettingsTab({
     super.key,
@@ -147,6 +153,63 @@ class _SettingsTabState extends State<SettingsTab> {
     widget.deps.persist?.call();
   }
 
+  bool _coachRelinkedOnOpen = false;
+
+  Future<bool> _openLink(String? why) async {
+    final ok =
+        await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => NlLinkScreen(link: widget.deps.nlLink!, why: why),
+          ),
+        ) ??
+        false;
+    if (ok && mounted) setState(() {});
+    return ok;
+  }
+
+  Future<void> _relinkSyncs({bool coach = true, bool best = true}) async {
+    final c = coach ? widget.deps.coachSync : null;
+    if (c != null && (c.on || c.removing)) {
+      try {
+        await c.relinked();
+      } on Object {
+        // The card shows the resulting state.
+      }
+    }
+    final b = best ? widget.deps.bestSync : null;
+    if (b != null && (b.on || b.removing)) {
+      try {
+        await b.relinked();
+      } on Object {
+        // The card shows the resulting state.
+      }
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<bool> _openLinkForBest() async {
+    _coachRelinkedOnOpen = false;
+    if (!await _openLink(bestSyncLinkText)) return false;
+    // When BestSync is already active/removing, relink CoachSync first so its
+    // DELETE /v1/overlay/app finishes before BestSync uploads. When BestSync
+    // is still off (turning on), wait until after BestSync turns on so a
+    // removing CoachSync does not revoke the new shared key.
+    final best = widget.deps.bestSync;
+    if (best != null && (best.on || best.removing)) {
+      _coachRelinkedOnOpen = true;
+      await _relinkSyncs(best: false);
+    }
+    return true;
+  }
+
+  Future<void> _afterBestLinked() async {
+    if (_coachRelinkedOnOpen) {
+      _coachRelinkedOnOpen = false;
+      return;
+    }
+    await _relinkSyncs(best: false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final side = ledgerSide(context);
@@ -158,6 +221,26 @@ class _SettingsTabState extends State<SettingsTab> {
         children: [
           Text('SETTINGS', style: LedgerType.title()),
           const SizedBox(height: 16),
+          if (Features.coachSync &&
+              widget.deps.coachSync != null &&
+              widget.deps.nlLink != null) ...[
+            CoachSyncCard(
+              sync: widget.deps.coachSync!,
+              onLink: () => _openLink(coachSyncLinkText),
+              onLinked: () => _relinkSyncs(coach: false),
+            ),
+            const SizedBox(height: 20),
+          ],
+          if (Features.bestSync &&
+              widget.deps.bestSync != null &&
+              widget.deps.nlLink != null) ...[
+            BestSyncCard(
+              sync: widget.deps.bestSync!,
+              onLink: _openLinkForBest,
+              onLinked: _afterBestLinked,
+            ),
+            const SizedBox(height: 20),
+          ],
           if (Features.coachNl &&
               widget.deps.store != null &&
               widget.deps.nlLink != null) ...[
@@ -173,16 +256,46 @@ class _SettingsTabState extends State<SettingsTab> {
                   currentGymId: widget.gym.id,
                 ),
               ),
-              onLink: () => _then(
-                () => Navigator.of(context).push<bool>(
-                  MaterialPageRoute(
-                    builder: (_) => NlLinkScreen(link: widget.deps.nlLink!),
-                  ),
-                ),
-              ),
+              onLink: () async {
+                if (await _openLink(null)) await _relinkSyncs();
+              },
               onUnlink: widget.deps.nlLink!.linked
                   ? () => _then(() async {
                       final messenger = ScaffoldMessenger.of(context);
+                      // Without the key Gym cannot remove what it sent.
+                      final sync = widget.deps.coachSync;
+                      if (sync != null &&
+                          (sync.on || sync.removing) &&
+                          !await sync.turnOff() &&
+                          // A dead key removes nothing: the card says so.
+                          !sync.needsLink) {
+                        messenger.showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Still linked: your gym sessions could not be '
+                              'removed from the coach. Try again when you '
+                              'have a connection.',
+                            ),
+                          ),
+                        );
+                        return;
+                      }
+                      final best = widget.deps.bestSync;
+                      if (best != null &&
+                          (best.on || best.removing) &&
+                          !await best.turnOff() &&
+                          !best.needsLink) {
+                        messenger.showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Still linked: your bests could not be removed '
+                              'from your server. Try again when you have a '
+                              'connection.',
+                            ),
+                          ),
+                        );
+                        return;
+                      }
                       final ok = await widget.deps.nlLink!.unlink();
                       if (!ok && mounted) {
                         messenger.showSnackBar(
@@ -322,6 +435,15 @@ class _SettingsTabState extends State<SettingsTab> {
                   label: 'Diagnostics',
                   onTap: () => _then(widget.onOpenDiagnostics!),
                 ),
+                _MenuRow(
+                  rowKey: const Key('settings.design_kit'),
+                  label: 'Design kit preview',
+                  onTap: () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => LaneKitGallery(look: gymKitLook),
+                    ),
+                  ),
+                ),
               ],
             ),
           ],
@@ -406,7 +528,7 @@ class _MenuRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(Icons.chevron_right, color: Ledger.text3),
+              const LaneIcon(LaneIcons.chevronRight, color: Ledger.text3),
             ],
           ),
         ),

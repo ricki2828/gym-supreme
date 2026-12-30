@@ -123,6 +123,33 @@ void main() {
       expect(a.bestFor(bench)!.best.loadG, 70000);
     });
 
+    test('cold_start after an earlier session at the gym counts', () {
+      // A swap held back for a typo gives no weight: he picks one himself, and
+      // the app or the lock screen logs that set as cold_start.
+      List<RejectReason?> of(String gym, {Set<String> deleted = const {}}) => [
+        for (final v in analyse([
+          w('a', monday - 7 * day, [s(bench, 1, 70, 5)], gym: gym),
+          w('b', monday, [
+            s(bench, 1, 72, 5, completion: Completion.coldStart),
+            s(bench, 2, 72, 5),
+          ]),
+        ], deleted: deleted).verdicts)
+          if (v.workoutUuid == 'b') v.reason,
+      ];
+      expect(of('g1'), [null, null]);
+      expect(of('g2'), [
+        RejectReason.coldStart,
+        null,
+      ], reason: 'the first time at this gym is still a guess');
+      expect(of('g1', deleted: {'a'}).first, RejectReason.coldStart);
+      // Counted, so the typo guard sees it as well.
+      final slip = analyse([
+        w('a', monday - 7 * day, [s(bench, 1, 70, 5)]),
+        w('b', monday, [s(bench, 1, 720, 5, completion: Completion.coldStart)]),
+      ]);
+      expect(slip.verdicts.last.reason, RejectReason.typoUnconfirmed);
+    });
+
     test('warm-up: leading sets under 60% of the heaviest', () {
       final a = analyse([
         w('a', monday, [

@@ -7,6 +7,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../theme/supreme_theme.dart';
@@ -611,7 +612,7 @@ class NlEditorBody extends StatelessWidget {
         child: Row(
           children: [
             Expanded(child: Text(label, style: LedgerType.bodyL())),
-            const Icon(Icons.chevron_right, color: Ledger.text3),
+            const LaneIcon(LaneIcons.chevronRight, color: Ledger.text3),
           ],
         ),
       ),
@@ -658,7 +659,7 @@ class NlEditorBody extends StatelessWidget {
                 key: Key('nl.ed.remove.$i'),
                 tooltip: 'Remove',
                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                icon: const Icon(Icons.close),
+                icon: const LaneIcon(LaneIcons.close),
                 onPressed: () => onRemove(i),
               ),
             ],
@@ -807,6 +808,7 @@ enum NlLinkStage { idle, starting, waiting, code, confirming, failed }
 class NlLinkBody extends StatelessWidget {
   const NlLinkBody({
     super.key,
+    this.why,
     required this.stage,
     required this.onStart,
     required this.onConfirm,
@@ -817,6 +819,7 @@ class NlLinkBody extends StatelessWidget {
     this.message,
   });
   final NlLinkStage stage;
+  final String? why;
   final String? nonce;
   final String? link;
   final String? message;
@@ -835,8 +838,9 @@ class NlLinkBody extends StatelessWidget {
       Text('LINK THIS PHONE', style: LedgerType.title()),
       const SizedBox(height: 12),
       Text(
-        'Links this phone to your coach so it can read your sentences. The '
-        'key stays on this phone only. You can unlink any time.',
+        why ??
+            'Links this phone to your coach so it can read your sentences. '
+                'The key stays on this phone only. You can unlink any time.',
         style: LitType.body(16, Ledger.text),
       ),
       const SizedBox(height: 16),

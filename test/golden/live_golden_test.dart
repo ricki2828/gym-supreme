@@ -64,10 +64,14 @@ void main() {
     );
   }
 
-  testWidgets('set, as planned', (t) => shot(t, 'set', liveView()));
+  testWidgets('set, as planned', (t) => shot(t, 'set', liveView(doneSets: 2)));
   testWidgets(
     'cold start',
-    (t) => shot(t, 'cold_start', liveView(loadG: 12000, targetLoadG: null)),
+    (t) => shot(
+      t,
+      'cold_start',
+      liveView(doneSets: 2, loadG: 12000, targetLoadG: null),
+    ),
   );
   // 0.3 P1: a barbell lift with plate math on (the line is null with the
   // flag off, which is every golden above).
@@ -77,6 +81,7 @@ void main() {
       t,
       'plates',
       liveView(
+        doneSets: 2,
         unit: LoadUnit.kg,
         name: 'Barbell bench press',
         loadG: 62500,
@@ -117,28 +122,30 @@ void main() {
   // Mixed session (no type colour): the dark canvas with light ink.
   testWidgets(
     'set, mixed session',
-    (t) => shot(t, 'set_mixed', liveView(type: null, canSwap: true)),
+    (t) =>
+        shot(t, 'set_mixed', liveView(doneSets: 2, type: null, canSwap: true)),
   );
   testWidgets(
     'set, mixed session, zones',
     (t) => shot(
       t,
       'set_mixed_zones',
-      liveView(type: null, canSwap: true),
+      liveView(doneSets: 2, type: null, canSwap: true),
       zones: true,
     ),
   );
   // F4: the set screen in zones.
   testWidgets(
     'set, zones',
-    (t) => shot(t, 'set_zones', liveView(canSwap: true), zones: true),
+    (t) =>
+        shot(t, 'set_zones', liveView(doneSets: 2, canSwap: true), zones: true),
   );
   testWidgets(
     'set, zones, 1.3x text',
     (t) => shot(
       t,
       'set_zones_large_font',
-      liveView(canSwap: true),
+      liveView(doneSets: 2, canSwap: true),
       textScale: 1.3,
       zones: true,
     ),
@@ -173,7 +180,7 @@ void main() {
   );
   testWidgets(
     'set at 1.3x text',
-    (t) => shot(t, 'set_large_font', liveView(), textScale: 1.3),
+    (t) => shot(t, 'set_large_font', liveView(doneSets: 2), textScale: 1.3),
   );
 
   // 0.3.1 R2: "What's next?" after an exercise (rest screen: the default card
@@ -210,12 +217,12 @@ void main() {
         home: LiveTheme(
           child: Builder(
             builder: (ctx) => LiveScreen(
-              view: liveView(),
+              view: liveView(doneSets: 2),
               onDone: () {},
               onChangeOrder: () => showReorderSheet(
                 ctx,
                 listenable: ValueNotifier(0),
-                view: () => liveView(),
+                view: () => liveView(doneSets: 2),
                 onMove: (_, _) {},
               ),
               onDoLater: () {},

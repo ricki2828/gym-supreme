@@ -1,8 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:supreme_kit/supreme_kit.dart';
 import 'package:supreme_ui/supreme_ui.dart';
 
 import 'press_weight.dart' show tapSpring;
+
+/// The four tabs. The selected one's inner lane runs one lap and stays in the
+/// accent. One icon serves both states, so it is kept across the select.
+List<NavigationDestination> laneTabs(int selected) => [
+  for (final (i, (icon, label)) in const [
+    (LaneIcons.home, 'Today'),
+    (LaneIcons.history, 'History'),
+    (LaneIcons.progress, 'Progress'),
+    (LaneIcons.settings, 'Settings'),
+  ].indexed)
+    NavigationDestination(
+      icon: LaneIconLap(
+        icon,
+        on: i == selected,
+        size: 28,
+        color: i == selected ? Ledger.text : Ledger.text3,
+        accent: Ledger.accent,
+      ),
+      label: label,
+    ),
+];
 
 /// The bottom tab bar with a selection pill that glides between tabs on the
 /// tap spring ([MotionSprings.tap]). The pill sits behind a transparent

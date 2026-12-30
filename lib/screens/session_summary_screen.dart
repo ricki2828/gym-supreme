@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:supreme_kit/supreme_kit.dart'
+    show LaneIcon, LaneIconData, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../theme/supreme_theme.dart';
@@ -6,6 +8,7 @@ import '../theme/supreme_widgets.dart';
 import '../widgets/after_reveal.dart';
 import '../widgets/body_map.dart';
 import '../widgets/lit_widgets.dart';
+import '../widgets/pb_moment.dart';
 import 'post_workout_screen.dart' show PbView;
 import 'session_summary_view.dart';
 import '../app/session_strain.dart' show SessionStrain;
@@ -16,7 +19,6 @@ import 'view_models.dart';
 /// stay Ledger's, which pass 4.5:1 on white.
 abstract final class _Tone {
   static const ground = Ledger.bg;
-  static const track = Ledger.card2;
   static const text = Ledger.text;
   static const muted = Ledger.text3;
   static const line = Ledger.text3;
@@ -76,6 +78,12 @@ class SessionSummaryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = view.type;
+    final moment = PbMoment.of(view.pbs);
+    // The moment has said its own; the card below lists the rest.
+    final bests = [
+      for (final pb in view.pbs)
+        if (!identical(pb, moment)) pb,
+    ];
     final colour = supremeAccent(type);
     final typeLabel = (type?.label ?? 'Session').toUpperCase();
     final history = view.mode == SummaryMode.history;
@@ -193,6 +201,13 @@ class SessionSummaryScreen extends StatelessWidget {
                       delay: const Duration(milliseconds: 60),
                       child: _EmphasisCard(view: view, colour: colour),
                     ),
+                    if (moment != null) ...[
+                      const SizedBox(height: 12),
+                      PbMoment(
+                        pb: moment,
+                        delay: const Duration(milliseconds: 220),
+                      ),
+                    ],
                     const SizedBox(height: 22),
                     Text('KEY INSIGHTS', style: LitType.cap(11, _Tone.muted)),
                     const SizedBox(height: 10),
@@ -200,13 +215,15 @@ class SessionSummaryScreen extends StatelessWidget {
                       id: 'rest',
                       child: _RestCard(rest: view.rest),
                     ),
-                    const SizedBox(height: 10),
-                    StackIn(
-                      id: 'pbs',
-                      child: view.pbs.isEmpty
-                          ? _PbCard(pbs: view.pbs)
-                          : BestRing(child: _PbCard(pbs: view.pbs)),
-                    ),
+                    if (moment == null || bests.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      StackIn(
+                        id: 'pbs',
+                        child: bests.isEmpty || moment != null
+                            ? _PbCard(pbs: bests, more: moment != null)
+                            : BestRing(child: _PbCard(pbs: bests)),
+                      ),
+                    ],
                     const SizedBox(height: 10),
                     StackIn(
                       id: 'topSet',
@@ -412,6 +429,7 @@ class _StatsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
+            flex: 5,
             child: _Stat(
               label: 'TIME',
               value: clock(view.durationS),
@@ -420,9 +438,11 @@ class _StatsCard extends StatelessWidget {
               note: view.strain == null ? null : 'strain ${view.strain!.label}',
             ),
           ),
-          // A gutter, so big numerals never touch at large text (2x golden).
-          const SizedBox(width: 12),
+          // A gutter, so big numerals never crowd at large text. SETS is
+          // short and gives its width to the other two.
+          const SizedBox(width: 20),
           Expanded(
+            flex: 5,
             child: _Stat(
               label: 'VOLUME',
               value: hasVolume ? thousands(view.volumeKg.round()) : '—',
@@ -430,8 +450,9 @@ class _StatsCard extends StatelessWidget {
               note: note,
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 20),
           Expanded(
+            flex: 4,
             child: _Stat(label: 'SETS', value: '${view.setCount}', end: true),
           ),
         ],
@@ -440,7 +461,7 @@ class _StatsCard extends StatelessWidget {
   }
 }
 
-/// One of three equal columns: one-line label, big numeral, optional note.
+/// One of the three columns: one-line label, big numeral, optional note.
 class _Stat extends StatelessWidget {
   const _Stat({
     required this.label,
@@ -566,6 +587,7 @@ class _EmphasisCard extends StatelessWidget {
                 delay: Duration(milliseconds: 60 * i),
                 child: _ShareRow(
                   share: s,
+                  track: Ledger.trackUnder(colour),
                   colour: s.isOther
                       ? _Tone.other
                       : colour.withValues(alpha: _shareAlpha(s.pct, top)),
@@ -581,9 +603,14 @@ class _EmphasisCard extends StatelessWidget {
 }
 
 class _ShareRow extends StatelessWidget {
-  const _ShareRow({required this.share, required this.colour});
+  const _ShareRow({
+    required this.share,
+    required this.colour,
+    required this.track,
+  });
   final SummaryShare share;
   final Color colour;
+  final Color track;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -609,7 +636,7 @@ class _ShareRow extends StatelessWidget {
         child: LinearProgressIndicator(
           value: (share.pct / 100).clamp(0.0, 1.0),
           minHeight: 5,
-          backgroundColor: _Tone.track,
+          backgroundColor: track,
           valueColor: AlwaysStoppedAnimation(colour),
         ),
       ),
@@ -628,7 +655,7 @@ class _InsightRow extends StatelessWidget {
     this.lineColour = _Tone.muted,
   });
   final Color lineColour;
-  final IconData? icon;
+  final LaneIconData? icon;
   final String label;
   final Color accent;
   final List<String> lines;
@@ -644,8 +671,8 @@ class _InsightRow extends StatelessWidget {
           children: [
             Row(
               children: [
-                if (icon != null) ...[
-                  Icon(icon, size: 14, color: accent),
+                if (icon case final icon?) ...[
+                  LaneIcon(icon, size: 14, color: accent),
                   const SizedBox(width: 5),
                 ],
                 Flexible(child: Text(label, style: LitType.cap(12, accent))),
@@ -683,7 +710,7 @@ class _RestCard extends StatelessWidget {
         semantics: 'Average rest. Still building, needs 3 timed rests.',
         child: _InsightRow(
           label: 'AVERAGE REST',
-          icon: Icons.schedule_rounded,
+          icon: LaneIcons.clock,
           accent: _Tone.rest,
           lines: ['Still building — needs 3 timed rests'],
         ),
@@ -694,7 +721,7 @@ class _RestCard extends StatelessWidget {
           'Average rest ${clock(r.avgS)}, ${r.count} rests, rest timer as run.',
       child: _InsightRow(
         label: 'AVERAGE REST',
-        icon: Icons.schedule_rounded,
+        icon: LaneIcons.clock,
         accent: _Tone.rest,
         lines: ['${r.count} rests · rest timer as run'],
         numeral: clock(r.avgS),
@@ -704,8 +731,11 @@ class _RestCard extends StatelessWidget {
 }
 
 class _PbCard extends StatelessWidget {
-  const _PbCard({required this.pbs});
+  const _PbCard({required this.pbs, this.more = false});
   final List<PbView> pbs;
+
+  /// These come after the one the moment card shows.
+  final bool more;
 
   @override
   Widget build(BuildContext context) {
@@ -728,11 +758,13 @@ class _PbCard extends StatelessWidget {
       ],
     ];
     return _Card(
-      semantics: 'Personal bests, ${pbs.length}. ${lines.join('. ')}',
+      semantics:
+          '${more ? 'More' : 'Personal'} bests, ${pbs.length}. '
+          '${lines.join('. ')}',
       color: Ledger.glintLime,
       child: _InsightRow(
-        label: 'PERSONAL BESTS',
-        icon: Icons.star_rounded,
+        label: more ? 'MORE BESTS' : 'PERSONAL BESTS',
+        icon: LaneIcons.star,
         accent: _Tone.text,
         lineColour: _Tone.text,
         lines: lines,
@@ -787,10 +819,10 @@ class _TopSetCard extends StatelessWidget {
       child: _InsightRow(
         label: 'TOP SET VS USUAL',
         icon: pct > 0
-            ? Icons.north_east_rounded
+            ? LaneIcons.trendUp
             : pct < 0
-            ? Icons.south_east_rounded
-            : Icons.remove_rounded,
+            ? LaneIcons.trendDown
+            : LaneIcons.minus,
         accent: pct > 0 ? _Tone.topSet : _Tone.muted,
         lines: [line],
         numeral: signed,

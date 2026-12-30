@@ -13,6 +13,7 @@ import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/live_controller.dart';
 import 'package:gym_supreme/screens/view_models.dart';
 import 'package:gym_supreme/screens/voice_hold.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon;
 
 import '../support/fake_voice_api.dart';
 import 'fixtures.dart';
@@ -920,9 +921,14 @@ void main() {
         final txt = rt.text.toPlainText().trim();
         if (txt.isEmpty) continue;
         n++;
-        final icon = rt.text.style?.fontFamily == 'MaterialIcons';
         final r = contrast(col, behind(el));
-        if (r < (icon ? 3.0 : 4.5)) bad.add('"$txt" ${r.toStringAsFixed(2)}:1');
+        if (r < 4.5) bad.add('"$txt" ${r.toStringAsFixed(2)}:1');
+      }
+      final icons = find.descendant(of: under, matching: find.byType(LaneIcon));
+      for (final el in icons.evaluate()) {
+        final icon = el.widget as LaneIcon;
+        final r = contrast(icon.color ?? IconTheme.of(el).color!, behind(el));
+        if (r < 3) bad.add('${icon.icon.name} ${r.toStringAsFixed(2)}:1');
       }
       expect(n, greaterThan(0), reason: 'measured something');
       return bad;

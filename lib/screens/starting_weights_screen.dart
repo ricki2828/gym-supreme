@@ -7,6 +7,7 @@ import 'live_screen.dart' show askNumber;
 import 'view_models.dart';
 import '../theme/supreme_widgets.dart';
 
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart' show Ledger;
 
 /// One lift on the starting-weights screen (0.3 S1).
@@ -193,7 +194,7 @@ class _LiftTile extends StatelessWidget {
               IconButton(
                 key: Key('start.clear.${row.exerciseId}'),
                 tooltip: 'Clear ${row.name}',
-                icon: const Icon(Icons.close),
+                icon: const LaneIcon(LaneIcons.close),
                 color: Ledger.text,
                 onPressed: onClear,
               ),

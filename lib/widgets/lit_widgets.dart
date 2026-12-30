@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../screens/view_models.dart';
@@ -84,6 +85,7 @@ class BigButton extends StatelessWidget {
     this.sub,
     this.subColour,
     this.radius = 16,
+    this.sidePad = 12,
     this.semanticLabel,
     this.weighted = false,
   });
@@ -97,6 +99,9 @@ class BigButton extends StatelessWidget {
   final String? sub;
   final Color? subColour;
   final double radius;
+
+  /// Least space left and right of the label; it scales down to keep it.
+  final double sidePad;
   final String? semanticLabel;
 
   /// Sinks under the finger and springs back (the DONE button).
@@ -125,10 +130,7 @@ class BigButton extends StatelessWidget {
               // Scales down rather than clipping at large text (1.3x): the sub
               // line ("as planned / changed") is what one-tap Done relies on.
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
+                padding: EdgeInsets.symmetric(horizontal: sidePad, vertical: 6),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Column(
@@ -161,7 +163,7 @@ class BigButton extends StatelessWidget {
       weighted ? PressWeight(enabled: onTap != null, child: child) : child;
 }
 
-/// "Condo gym ▾".
+/// "Condo gym ▾" when it opens the switcher; plain text with one gym.
 class GymChip extends StatelessWidget {
   const GymChip({
     super.key,
@@ -180,9 +182,34 @@ class GymChip extends StatelessWidget {
   Widget build(BuildContext context) {
     // dark: on a dark surface (light text); otherwise on a pastel tile.
     final fg = ink ?? (dark ? Lit.ink : Lit.onColour);
+    if (onTap == null) {
+      return Semantics(
+        // Its own stop, not a tail of the title beside it.
+        container: true,
+        label: 'Gym: $name',
+        excludeSemantics: true,
+        // As tall as the chip, so the row around it does not move.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: LitType.body(
+                13,
+                ink ?? (dark ? Ledger.text2 : Lit.onColour),
+                FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Semantics(
-      button: onTap != null,
-      label: onTap == null ? 'Gym: $name' : 'Gym: $name. Change gym',
+      button: true,
+      label: 'Gym: $name. Change gym',
       excludeSemantics: true,
       onTap: onTap,
       // 48 dp tap target around a 32 dp chip.
@@ -214,8 +241,8 @@ class GymChip extends StatelessWidget {
                       style: LitType.body(12, fg, FontWeight.w700),
                     ),
                   ),
-                  if (onTap != null)
-                    Icon(Icons.arrow_drop_down, size: 16, color: fg),
+                  const SizedBox(width: 4),
+                  LaneIcon(LaneIcons.chevronDown, size: 14, color: fg),
                 ],
               ),
             ),
@@ -226,29 +253,13 @@ class GymChip extends StatelessWidget {
   }
 }
 
-/// Three-bar drag handle.
+/// The drag handle.
 class Grip extends StatelessWidget {
   const Grip({super.key, this.colour = Ledger.text3});
   final Color colour;
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 18,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < 3; i++) ...[
-          if (i > 0) const SizedBox(height: 4),
-          Container(
-            height: 2.5,
-            decoration: BoxDecoration(
-              color: colour,
-              borderRadius: BorderRadius.circular(1),
-            ),
-          ),
-        ],
-      ],
-    ),
-  );
+  Widget build(BuildContext context) =>
+      LaneIcon(LaneIcons.drag, size: 24, color: colour);
 }
 
 /// Planned exercises with drag handles; reorder through [onReorder]
@@ -265,7 +276,12 @@ class PlanList extends StatelessWidget {
     this.lockFirst = false,
     this.moveMenu = false,
     this.onMoveItem,
+    this.onStats,
   });
+
+  /// A tap on a row (not its handle or menu) opens that lift's stats. Null,
+  /// and always for a timed lift (it has none): the row does nothing.
+  final ValueChanged<String>? onStats;
 
   /// Move up / down from the row menu, by exercise id (live lists): resolved
   /// by the owner at the moment it runs, not by the index the row had when it
@@ -312,7 +328,7 @@ class PlanList extends StatelessWidget {
             ? (dark ? const Color(0x558C93A4) : const Color(0x55121417))
             : (dark ? Ledger.text3 : Lit.onColour),
       );
-      // The handle: an opaque 48 x 56 target around the 18 dp bars.
+      // The handle: an opaque 48 x 56 target around the icon.
       final handle = moveMenu
           ? Container(
               key: Key('plan.handle.$i'),
@@ -344,6 +360,24 @@ class PlanList extends StatelessWidget {
         ],
       );
       final live = onReorder != null && !locked;
+      final stats = onStats == null || p.unit == LoadUnit.timed
+          ? null
+          : () => onStats!(p.exerciseId);
+      // The label and the tap of a row, in one place for both layouts.
+      Widget tappable(Widget child) => stats == null
+          ? Semantics(label: label, excludeSemantics: true, child: child)
+          : Semantics(
+              button: true,
+              label: label,
+              onTapHint: 'see its stats',
+              excludeSemantics: true,
+              onTap: stats,
+              child: InkWell(
+                key: Key('plan.stats.$i'),
+                onTap: stats,
+                child: child,
+              ),
+            );
       Widget body;
       if (moveMenu) {
         final canUp = i > 0 && !locked && !(lockFirst && i == 1);
@@ -354,10 +388,17 @@ class PlanList extends StatelessWidget {
           children: [
             live ? _HandleDrag(index: i, child: handle) : handle,
             Expanded(
-              child: Semantics(
-                label: label,
-                excludeSemantics: true,
-                child: text,
+              child: tappable(
+                stats == null
+                    ? text
+                    : ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          heightFactor: 1,
+                          child: text,
+                        ),
+                      ),
               ),
             ),
             SizedBox(
@@ -370,7 +411,7 @@ class PlanList extends StatelessWidget {
                 enabled:
                     (onReorder != null || onMoveItem != null) &&
                     (canUp || canDown),
-                icon: Icon(Icons.more_vert, color: fg),
+                icon: LaneIcon(LaneIcons.more, color: fg),
                 onSelected: (d) => onMoveItem != null
                     ? onMoveItem!(p.exerciseId, d)
                     : onReorder!(i, i + d),
@@ -396,10 +437,8 @@ class PlanList extends StatelessWidget {
           body = ReorderableDelayedDragStartListener(index: i, child: body);
         }
       } else {
-        body = Semantics(
-          label: label,
-          excludeSemantics: true,
-          child: Row(
+        body = tappable(
+          Row(
             children: [
               if (live)
                 ReorderableDragStartListener(index: i, child: handle)

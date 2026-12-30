@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../platform/platform_api.g.dart';
@@ -548,15 +549,17 @@ class VoiceButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = listening ? Ledger.text : Ledger.accentSoft;
-    final bg = listening ? Ledger.accentSoft : Ledger.text;
+    // A quiet outlined button: DONE beside it is the one solid black action.
+    // Listening turns it solid, so the hold is plain to see.
+    final fg = listening ? Ledger.card : Ledger.text;
+    final bg = listening ? Ledger.text : Ledger.card2;
     final label = listening ? voiceLabelListening : voiceLabelIdle;
     final words = Text(
       label,
       textAlign: TextAlign.center,
       style: LedgerType.kicker(fg).copyWith(fontSize: 14),
     );
-    final icon = Icon(Icons.mic_rounded, size: stacked ? 24 : 32, color: fg);
+    final icon = LaneIcon(LaneIcons.mic, size: stacked ? 24 : 32, color: fg);
     return Semantics(
       button: true,
       label: listening ? voiceSemListening : voiceSemIdle,
@@ -570,11 +573,12 @@ class VoiceButton extends StatelessWidget {
         onPointerCancel: (_) => onUp(),
         child: Container(
           constraints: BoxConstraints(minHeight: height, minWidth: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          // 8 dp with the border.
+          padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 6),
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(SupremeShapes.rMd),
-            border: Border.all(color: Ledger.text, width: listening ? 4 : 0),
+            border: Border.all(color: Ledger.text, width: 1.5),
           ),
           child: stacked
               ? Row(

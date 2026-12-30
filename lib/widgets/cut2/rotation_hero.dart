@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:supreme_kit/supreme_kit.dart'
+    show LaneIcon, LaneIconData, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
 import '../../screens/view_models.dart';
@@ -34,7 +36,11 @@ class RotationHeroCard extends StatelessWidget {
     this.onWarningAccept,
     this.readyLine,
     this.coach,
+    this.onStats,
   });
+
+  /// A tap on a lift opens its stats (not while [editing]).
+  final ValueChanged<String>? onStats;
 
   /// The on-device coach's chip (or what it added), under the plan card; at
   /// most one, and null with the coach off.
@@ -170,7 +176,7 @@ class RotationHeroCard extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.warning_amber_rounded, color: ink),
+                          LaneIcon(LaneIcons.warning, color: ink),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -231,6 +237,12 @@ class RotationHeroCard extends StatelessWidget {
                             item: plan.items[i],
                             first: i == 0,
                             ink: ink,
+                            onStats:
+                                editing ||
+                                    onStats == null ||
+                                    plan.items[i].unit == LoadUnit.timed
+                                ? null
+                                : () => onStats!(plan.items[i].exerciseId),
                             trailing: [
                               if (editing && onSwapItem != null)
                                 _RowIcon(
@@ -238,7 +250,7 @@ class RotationHeroCard extends StatelessWidget {
                                     'today.hero.swap.${plan.items[i].exerciseId}',
                                   ),
                                   ink: ink,
-                                  icon: Icons.swap_horiz,
+                                  icon: LaneIcons.swap,
                                   semantic: 'Swap ${plan.items[i].name}',
                                   onTap: () =>
                                       onSwapItem!(plan.items[i].exerciseId),
@@ -249,7 +261,7 @@ class RotationHeroCard extends StatelessWidget {
                                     'today.hero.remove.${plan.items[i].exerciseId}',
                                   ),
                                   ink: ink,
-                                  icon: Icons.close,
+                                  icon: LaneIcons.close,
                                   semantic: 'Remove ${plan.items[i].name}',
                                   // A plan keeps at least one lift.
                                   onTap: plan.items.length <= 1
@@ -390,16 +402,19 @@ class RotationHeroCard extends StatelessWidget {
   }
 }
 
-/// One lift in the plate: name and prescription on one line when they fit,
-/// stacked when they do not (long names, each-hand loads, large text), so
-/// nothing wraps into a four-line row.
+/// One lift in the plate: the name, and what to do under it. Every row has
+/// the same two lines, so the list keeps one rhythm whatever the lift. "EA"
+/// is short for "each hand" here only; the set screen and a screen reader
+/// say it in full.
 class _LiftRow extends StatelessWidget {
   const _LiftRow({
     required this.item,
     required this.first,
     required this.ink,
     this.trailing = const [],
+    this.onStats,
   });
+  final VoidCallback? onStats;
   final PlanItem item;
   final bool first;
   final Color ink;
@@ -407,63 +422,58 @@ class _LiftRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final nameStyle = LitType.body(15, ink, FontWeight.w800);
-    final prStyle = LitType.display(18, ink);
-    final pr = prescription(item).toUpperCase();
-    final scaler = MediaQuery.textScalerOf(context);
-    double width(String text, TextStyle style) {
-      final p = TextPainter(
-        text: TextSpan(text: text, style: style),
-        textDirection: TextDirection.ltr,
-        textScaler: scaler,
-        maxLines: 1,
-      )..layout();
-      final w = p.width;
-      p.dispose();
-      return w;
-    }
-
-    return Container(
-      constraints: const BoxConstraints(minHeight: 44),
+    final pr = prescription(item).replaceFirst('each hand', 'ea').toUpperCase();
+    final row = Container(
+      constraints: BoxConstraints(minHeight: onStats == null ? 44 : 48),
       decoration: BoxDecoration(
         border: first ? null : Border(top: BorderSide(color: Ledger.divider)),
       ),
       child: Row(
         children: [
           Expanded(
-            child: LayoutBuilder(
-              builder: (context, c) {
-                final fits =
-                    width(item.name, nameStyle) + 12 + width(pr, prStyle) <=
-                    c.maxWidth;
-                if (fits) {
-                  return Row(
-                    children: [
-                      Expanded(child: Text(item.name, style: nameStyle)),
-                      const SizedBox(width: 12),
-                      Text(pr, style: prStyle),
-                    ],
-                  );
-                }
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(item.name, style: nameStyle),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(pr, style: prStyle),
-                      ),
-                    ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name,
+                    style: LitType.body(15, ink, FontWeight.w800),
                   ),
-                );
-              },
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      pr,
+                      semanticsLabel: prescription(item),
+                      style: LitType.display(18, ink),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           ...trailing,
+          if (onStats != null) ...[
+            const SizedBox(width: 4),
+            LaneIcon(LaneIcons.chevronRight, size: 18, color: ink),
+          ],
         ],
+      ),
+    );
+    if (onStats == null) return row;
+    return Semantics(
+      button: true,
+      label: '${item.name}, ${prescription(item)}. See stats',
+      excludeSemantics: true,
+      onTap: onStats,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          key: Key('today.hero.stats.${item.exerciseId}'),
+          onTap: onStats,
+          child: row,
+        ),
       ),
     );
   }
@@ -542,7 +552,7 @@ class _RowIcon extends StatelessWidget {
     required this.ink,
   });
   final Color ink;
-  final IconData icon;
+  final LaneIconData icon;
   final String semantic;
   final VoidCallback? onTap;
   @override
@@ -558,7 +568,7 @@ class _RowIcon extends StatelessWidget {
       child: SizedBox(
         width: 44,
         height: 44,
-        child: Icon(
+        child: LaneIcon(
           icon,
           size: 22,
           color: onTap == null ? ink.withValues(alpha: 0.3) : ink,

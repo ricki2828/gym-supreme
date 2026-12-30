@@ -10,7 +10,7 @@ import '../app/workout_port.dart';
 import '../widgets/live_clock.dart';
 import 'engine_adapter.dart';
 import 'live_screen.dart';
-import 'progress_model.dart' show loadConfirmed;
+import 'lift_history.dart';
 import 'screen_awake.dart';
 import 'view_models.dart' show LoadUnit;
 
@@ -162,6 +162,7 @@ class LiveController extends ChangeNotifier {
   /// Per exercise: his typed starting weight when it seeded this session
   /// (no history anywhere; 0.3 S1), else null. Read once per workout.
   final Map<String, int?> _start = {};
+  final Map<String, bool> _elsewhere = {};
 
   eng.SessionSnapshot? get snapshot => _s;
   bool get active => _s != null && !_s!.finished;
@@ -481,8 +482,30 @@ class LiveController extends ChangeNotifier {
     return _applied((s) {
       final last = lastDoneSet(s);
       if (last == null || last.setId != shown) return s;
-      return c2.TimerSession.undo(s, last.setId);
+      return c2.TimerSession.undo(_dropEasier(s, last.setId), last.setId);
     });
+  }
+
+  /// The lighter next set after missed reps ([eng.easierNextOf]): take it, or
+  /// go back to the weight he just used. Only while [setId] is still next.
+  Future<bool> easierNext(bool use, {String? setId}) => _onShown(
+    setId,
+    (s, _) =>
+        eng.applyEasierNext(s, _stepsFor(s)?.loadsG ?? const [], use: use),
+  );
+
+  /// [s] without a lighter next set that set [missedSetId] was the reason for.
+  /// Its lift may not be the current one ("Do this lift later").
+  eng.SessionSnapshot _dropEasier(eng.SessionSnapshot s, String missedSetId) {
+    final lift = s.exercises
+        .where((e) => e.sets.any((x) => x.setId == missedSetId))
+        .firstOrNull;
+    if (lift == null) return s;
+    return eng.withoutEasierNext(
+      s,
+      _stepsOf(s.gymId, lift.exerciseId).loadsG,
+      missedSetId: missedSetId,
+    );
   }
 
   /// One more set on the current exercise, copying its last set's targets.
@@ -498,24 +521,34 @@ class LiveController extends ChangeNotifier {
   Future<bool> editDoneSet(String setId, {int? reps, int? loadG}) => _applied((
     s,
   ) {
-    try {
+    // The missed set changes: a lighter next set is asked about again.
+    final base = _dropEasier(s, setId);
+    eng.SessionSnapshot edited() {
       // Omitted = unchanged (the engine's sentinel is private).
       if (reps != null && loadG != null) {
-        return eng.Session.editDoneSet(s, setId, reps: reps, loadG: loadG);
+        return eng.Session.editDoneSet(base, setId, reps: reps, loadG: loadG);
       }
-      if (reps != null) return eng.Session.editDoneSet(s, setId, reps: reps);
+      if (reps != null) return eng.Session.editDoneSet(base, setId, reps: reps);
       if (loadG != null) {
-        return eng.Session.editDoneSet(s, setId, loadG: loadG);
+        return eng.Session.editDoneSet(base, setId, loadG: loadG);
       }
-      return s;
+      return base;
+    }
+
+    try {
+      final next = edited();
+      return identical(next, base) ? s : next;
     } on ArgumentError {
       return s;
     }
   });
 
   /// F3: delete a logged set (not a lift's only set). One rev.
-  Future<bool> deleteDoneSet(String setId) =>
-      _applied((s) => eng.Session.deleteDoneSet(s, setId, nowMs: nowMs()));
+  Future<bool> deleteDoneSet(String setId) => _applied((s) {
+    final base = _dropEasier(s, setId);
+    final next = eng.Session.deleteDoneSet(base, setId, nowMs: nowMs());
+    return identical(next, base) ? s : next;
+  });
 
   /// F3: one more set on [exerciseId], done or not, copying its last set's
   /// targets. One rev. A lift that is finished and not the one on screen
@@ -844,7 +877,13 @@ class LiveController extends ChangeNotifier {
   /// landed first can never swap the wrong lift. [PlanResult.added] when it
   /// swapped; [PlanResult.unchanged] when the lift has since been started,
   /// the new one is already waiting, or the swap is not possible.
-  Future<PlanResult> swapIn(String replaceId, String newId) async {
+  ///
+  /// [item] is the plan he was shown for [newId]; without it, the engine's.
+  Future<PlanResult> swapIn(
+    String replaceId,
+    String newId, {
+    eng.PlannedItem? item,
+  }) async {
     var result = PlanResult.unchanged;
     await _transition((s) {
       final i = s.exercises.indexWhere(
@@ -868,7 +907,12 @@ class LiveController extends ChangeNotifier {
         muscles: s.muscles,
       );
       if (add == null) return s;
-      final next = eng.Session.swap(s, i, add.item, loadKind: add.loadKind);
+      final next = eng.Session.swap(
+        s,
+        i,
+        item ?? add.item,
+        loadKind: add.loadKind,
+      );
       if (!identical(next, s)) result = PlanResult.added;
       return next;
     });
@@ -1060,36 +1104,21 @@ class LiveController extends ChangeNotifier {
 
   /// Finished workouts, read once at [start] / [resume]: history cannot
   /// change during a session, so nothing is read while resting.
-  List<eng.WorkoutRecord>? _history;
-  Set<String> _confirmed = const {};
-  final Map<String, List<eng.WorkoutRecord>> _liftHistories = {};
+  LiftHistory? _history;
   (int, eng.RestStats?)? _restStats;
+  (int, String, eng.RestStats?)? _liftStats;
 
   void _readHistory(String runningUuid) {
     // The side stays for this workout, also through a resume.
     if (_side.workout != runningUuid) _side.open = false;
     _side.workout = runningUuid;
     _history = null;
-    _liftHistories.clear();
     _restStats = null;
+    _liftStats = null;
     final st = store;
     if (restStatsCatalog == null || st == null) return;
     try {
-      final all = [
-        for (final w in st.workouts())
-          if (w.uuid != runningUuid) w,
-      ];
-      final sets = {
-        for (final w in all)
-          for (final x in w.sets) x.setId: x,
-      };
-      // A confirmed typo flag holds only while the set is as confirmed.
-      _confirmed = {
-        for (final k in loadConfirmed(st))
-          if (sets[k.setId]?.loadG == k.loadG && sets[k.setId]?.reps == k.reps)
-            k.setId,
-      };
-      _history = all;
+      _history = LiftHistory.read(st, except: runningUuid);
     } on Object {
       // Stats are extra: a failed read hides them, never blocks the workout.
     }
@@ -1129,21 +1158,44 @@ class LiveController extends ChangeNotifier {
     eng.RestStats? out;
     try {
       if (lift != null) {
-        out = eng.restStats(
-          exerciseId: lift,
-          history: _liftHistories.putIfAbsent(
-            lift,
-            () => eng.liftHistory(history, lift!),
-          ),
+        out = history.stats(
+          lift,
           today: s.toRecord(),
           catalog: restStatsCatalog!,
-          confirmedSetIds: _confirmed,
         );
       }
     } on Object {
       // Stats are extra: a bad record hides them, never breaks the screen.
     }
     _restStats = (s.rev, out);
+    return out;
+  }
+
+  /// A lift can be looked up now ([statsFor]).
+  bool get canPreviewStats => _s != null && _history != null;
+
+  /// The same stats for any lift of this workout, before its first set too.
+  /// Reads only: no transition, nothing sent. Null when off or unreadable.
+  /// Kept apart from [restStats], which is about the lift just done.
+  eng.RestStats? statsFor(String exerciseId) {
+    final s = _s;
+    final history = _history;
+    if (s == null || history == null) return null;
+    final cached = _liftStats;
+    if (cached != null && cached.$1 == s.rev && cached.$2 == exerciseId) {
+      return cached.$3;
+    }
+    eng.RestStats? out;
+    try {
+      out = history.stats(
+        exerciseId,
+        today: s.toRecord(),
+        catalog: restStatsCatalog!,
+      );
+    } on Object {
+      // As in [restStats]: a bad record never breaks the screen.
+    }
+    _liftStats = (s.rev, exerciseId, out);
     return out;
   }
 
@@ -1163,6 +1215,14 @@ class LiveController extends ChangeNotifier {
       lastTime: (exerciseId) => _last.putIfAbsent(
         exerciseId,
         () => engine.lastTime(gymId: s.gymId, exerciseId: exerciseId),
+      ),
+      doneElsewhere: (exerciseId) => _elsewhere.putIfAbsent(
+        exerciseId,
+        () => engine.gyms().any(
+          (g) =>
+              g.id != s.gymId &&
+              engine.lastTime(gymId: g.id, exerciseId: exerciseId) != null,
+        ),
       ),
       plateLine: plateMath
           ? (exerciseId, loadG) {
@@ -1205,12 +1265,13 @@ class LiveController extends ChangeNotifier {
   eng.LoadSteps? _stepsFor(eng.SessionSnapshot s) {
     final c = s.current;
     if (c == null) return null;
-    final id = s.exercises[c.exercise].exerciseId;
-    return _steps.putIfAbsent(
-      '${s.gymId}/$id',
-      () => engine.loadSteps(gymId: s.gymId, exerciseId: id),
-    );
+    return _stepsOf(s.gymId, s.exercises[c.exercise].exerciseId);
   }
+
+  eng.LoadSteps _stepsOf(String gymId, String id) => _steps.putIfAbsent(
+    '$gymId/$id',
+    () => engine.loadSteps(gymId: gymId, exerciseId: id),
+  );
 
   Future<void> _onCurrent(
     eng.SessionSnapshot Function(eng.SessionSnapshot, eng.SnapshotSet) f,
@@ -1457,7 +1518,11 @@ class LiveController extends ChangeNotifier {
     _disposed = true;
     unawaited(_foreign?.cancel());
     _timer?.cancel();
-    clock.dispose();
+    // [clock] is left alone on purpose. The controller goes as soon as the live
+    // route is popped, while that route is still sliding away: pausing from the
+    // rest screen swaps in the set screen there, whose clock widgets then
+    // listen to [clock] for the first time. It holds no resource, and nothing
+    // publishes to it once [_disposed] is set.
     super.dispose();
   }
 }

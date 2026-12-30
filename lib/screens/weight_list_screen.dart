@@ -6,6 +6,7 @@ import 'view_models.dart';
 import '../theme/supreme_theme.dart';
 import '../theme/supreme_widgets.dart';
 
+import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart' show Ledger;
 
 /// One loaded kit item's weights at a gym, for the gym setup list.
@@ -242,7 +243,7 @@ class _WeightListScreenState extends State<WeightListScreen> {
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: _addOne,
-                          icon: const Icon(Icons.add),
+                          icon: const LaneIcon(LaneIcons.plus),
                           label: const Text('Add one'),
                           style: _outline,
                         ),
@@ -251,7 +252,7 @@ class _WeightListScreenState extends State<WeightListScreen> {
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: _fill,
-                          icon: const Icon(Icons.linear_scale),
+                          icon: const LaneIcon(LaneIcons.settings),
                           label: const Text('Fill a range'),
                           style: _outline,
                         ),
@@ -441,7 +442,7 @@ class _PairRow extends StatelessWidget {
             key: Key('plates.minus.$size'),
             tooltip: 'Fewer $name pairs',
             onPressed: pairs == 0 ? null : onMinus,
-            icon: const Icon(Icons.remove),
+            icon: const LaneIcon(LaneIcons.minus),
             iconSize: 28,
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           ),
@@ -458,7 +459,7 @@ class _PairRow extends StatelessWidget {
             key: Key('plates.plus.$size'),
             tooltip: 'More $name pairs',
             onPressed: pairs >= maxPlatePairs ? null : onPlus,
-            icon: const Icon(Icons.add),
+            icon: const LaneIcon(LaneIcons.plus),
             iconSize: 28,
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           ),

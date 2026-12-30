@@ -35,10 +35,17 @@ void main() {
     var height = 900.0;
     for (var i = 0; i < 3; i++) {
       await pump(height);
-      final extent = tester
+      final list = tester
           .state<ScrollableState>(find.byType(Scrollable).first)
-          .position
-          .maxScrollExtent;
+          .position;
+      // The list only guesses its length until its end is laid out.
+      for (var j = 0; j < 5 && list.pixels < list.maxScrollExtent; j++) {
+        list.jumpTo(list.maxScrollExtent);
+        await tester.pumpAndSettle();
+      }
+      final extent = list.maxScrollExtent;
+      list.jumpTo(0);
+      await tester.pumpAndSettle();
       if (extent < 1) break;
       height += extent.ceilToDouble() + 8;
     }

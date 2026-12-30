@@ -148,7 +148,7 @@ void main() {
         child: SizedBox(),
       ),
     ),
-    // F5: the lift page (range chips, show more, left-out toggle).
+    // F5: the lift page (range chips, folded lists).
     'lift page': LiftDetailScreen(
       view: buildLiftDetailFrom(
         LiftDetailInput(
@@ -163,7 +163,6 @@ void main() {
           pf.bench,
         ),
       )!,
-      onConfirm: (_) {},
     ),
     'picker': PickerScreen(
       gym: condo,
@@ -442,8 +441,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byKey(const Key('live.finish')));
-      await tester.pumpAndSettle();
+      await tapLiveFinish(tester);
       expect(
         find.byKey(Key(nothing ? 'finish.nothing_discard' : 'finish.discard')),
         findsOneWidget,

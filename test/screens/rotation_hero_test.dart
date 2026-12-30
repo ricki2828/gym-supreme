@@ -60,6 +60,100 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('every lift has the same two lines: name, then EA', (t) async {
+    phone(t);
+    final sem = t.ensureSemantics();
+    final lifts = [
+      for (final i in pushPlan.items)
+        if (i.unit != LoadUnit.timed) i,
+    ];
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: RotationHeroCard(
+              type: WorkoutType.push,
+              title: 'Push',
+              dayLine: 'ROTATION · DAY 1 OF 3',
+              muscleLine: 'Chest',
+              plan: pushPlan,
+              alternatives: const [],
+              onStart: () {},
+              onAlternative: (_) {},
+              onPickMuscles: () {},
+              onStats: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    final heights = {
+      for (final i in lifts)
+        t
+            .getSize(find.byKey(Key('today.hero.stats.${i.exerciseId}')))
+            .height
+            .round(),
+    };
+    // The first row has no 1 dp rule above it.
+    expect(heights.reduce(max) - heights.reduce(min), lessThanOrEqualTo(1));
+    // Two lines: what to do stands under the name.
+    final cable = lifts.firstWhere((i) => i.unit == LoadUnit.kg);
+    final row = find.byKey(Key('today.hero.stats.${cable.exerciseId}'));
+    final name = t.getRect(
+      find.descendant(of: row, matching: find.text(cable.name)),
+    );
+    final work = t.getRect(
+      find.descendant(of: row, matching: find.textContaining('KG')),
+    );
+    expect(work.top, greaterThanOrEqualTo(name.bottom));
+    expect(work.left, moreOrLessEquals(name.left, epsilon: 0.5));
+    expect(find.text('3 × 10 · 22 KG EA'), findsOneWidget);
+    expect(find.textContaining('EACH HAND'), findsNothing);
+    // Read out in full.
+    expect(
+      find.bySemanticsLabel(RegExp('22 kg each hand. See stats')),
+      findsOneWidget,
+    );
+    sem.dispose();
+  });
+
+  testWidgets('while shaping, a lift is still read out as "each hand"', (
+    t,
+  ) async {
+    phone(t);
+    final sem = t.ensureSemantics();
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: RotationHeroCard(
+              type: WorkoutType.push,
+              title: 'Push',
+              dayLine: 'ROTATION · DAY 1 OF 3',
+              muscleLine: 'Chest',
+              plan: pushPlan,
+              alternatives: const [],
+              onStart: () {},
+              onAlternative: (_) {},
+              onPickMuscles: () {},
+              editing: true,
+              onToggleEdit: () {},
+              onSwapItem: (_) {},
+              onRemoveItem: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('3 × 10 · 22 KG EA'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp('3 × 10 · 22 kg each hand')),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel(RegExp(r'KG EA\b')), findsNothing);
+    sem.dispose();
+  });
+
   group('hero warning line', () {
     Future<void> pumpCard(
       WidgetTester tester, {
