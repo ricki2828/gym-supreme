@@ -1,0 +1,4658 @@
+{
+  "blender_version": "4.0.2",
+  "catalog_count": 103,
+  "exported_count": 103,
+  "keyframes_per_lift": 11,
+  "quantization": 1000,
+  "export_all_muscles": true,
+  "per_lift": {
+    "arnold-dumbbell-press": {
+      "template": "T01_overhead_press",
+      "variant": "arnold",
+      "name": "Arnold Dumbbell Press",
+      "primary": [
+        "front-delts"
+      ],
+      "secondary": [
+        "triceps"
+      ],
+      "export_ms": 132.1,
+      "raw_bytes": 24556,
+      "deflated_bytes": 7125,
+      "sha256_12": "f9d9e52d28fe",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00024073562653964027,
+        "min_elbow_deg": 44.28823848735011,
+        "min_knee_deg": 156.54178856907762,
+        "max_lr_sym_err_mm": 0.00023760227440449558,
+        "max_motion_span": 0.25085792553831787,
+        "min_x": 0.27199999999999996,
+        "max_x": 0.715,
+        "min_y": 0.10200000000000001,
+        "max_y": 0.87558713555336,
+        "primary_visible_area": {
+          "front-delts": 0.001473965459307891
+        },
+        "secondary_visible_area": {
+          "triceps": 0.0006777814645193558
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 18,
+        "passed": true
+      }
+    },
+    "band-pull-apart": {
+      "template": "T03_fly_raise",
+      "variant": "band_pull_apart",
+      "name": "Band Pull Apart",
+      "primary": [
+        "rear-delts"
+      ],
+      "secondary": [
+        "traps"
+      ],
+      "export_ms": 142.8,
+      "raw_bytes": 26100,
+      "deflated_bytes": 7296,
+      "sha256_12": "4845659b3eb1",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0002457562461863554,
+        "min_elbow_deg": 132.10100229761315,
+        "min_knee_deg": 145.97045619809853,
+        "max_lr_sym_err_mm": 0.00037814907850174665,
+        "max_motion_span": 0.20648761306892477,
+        "min_x": 0.2641846239566803,
+        "max_x": 0.7760722041130066,
+        "min_y": 0.203,
+        "max_y": 0.8516523689031601,
+        "primary_visible_area": {
+          "rear-delts": 0.0013354710139168446
+        },
+        "secondary_visible_area": {
+          "traps": 0.005536030384392099
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 21,
+        "passed": true
+      }
+    },
+    "barbell-bench-press-medium-grip": {
+      "template": "T02_horizontal_push",
+      "variant": "barbell_bench",
+      "name": "Barbell Bench Press - Medium Grip",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "front-delts",
+        "triceps"
+      ],
+      "export_ms": 123.5,
+      "raw_bytes": 23542,
+      "deflated_bytes": 6208,
+      "sha256_12": "986094bdeded",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00016049041769309352,
+        "min_elbow_deg": 57.00925979449045,
+        "min_knee_deg": 87.03572824653615,
+        "max_lr_sym_err_mm": 0.0001737759081973225,
+        "max_motion_span": 0.14776519653732254,
+        "min_x": 0.093,
+        "max_x": 0.75,
+        "min_y": 0.15000000000000002,
+        "max_y": 0.8975035101175308,
+        "primary_visible_area": {
+          "chest": 0.0032682947044104793
+        },
+        "secondary_visible_area": {
+          "front-delts": 0.0007720166395124295,
+          "triceps": 0.0007840564940400085
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 16,
+        "passed": true
+      }
+    },
+    "barbell-curl": {
+      "template": "T09_curl_forearm",
+      "variant": "barbell_curl",
+      "name": "Barbell Curl",
+      "primary": [
+        "biceps"
+      ],
+      "secondary": [
+        "forearms"
+      ],
+      "export_ms": 128.7,
+      "raw_bytes": 21881,
+      "deflated_bytes": 6053,
+      "sha256_12": "c060866d6aba",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00017120130796843851,
+        "min_elbow_deg": 42.403376469491675,
+        "min_knee_deg": 156.54179458302602,
+        "max_lr_sym_err_mm": 0.0002682209014892578,
+        "max_motion_span": 0.1987631216999342,
+        "min_x": 0.257,
+        "max_x": 0.777,
+        "min_y": 0.16,
+        "max_y": 0.8748680949211121,
+        "primary_visible_area": {
+          "biceps": 0.0015323772622561904
+        },
+        "secondary_visible_area": {
+          "forearms": 0.0009303837665202153
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 15,
+        "passed": true
+      }
+    },
+    "barbell-deadlift": {
+      "template": "T06_hip_hinge",
+      "variant": "barbell_deadlift",
+      "name": "Barbell Deadlift",
+      "primary": [
+        "lower-back"
+      ],
+      "secondary": [
+        "calves",
+        "forearms",
+        "glutes",
+        "hamstrings",
+        "lats",
+        "traps",
+        "quads"
+      ],
+      "export_ms": 119.7,
+      "raw_bytes": 27774,
+      "deflated_bytes": 10649,
+      "sha256_12": "fb6f0268df28",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0002421152116249788,
+        "min_elbow_deg": 141.7414959201446,
+        "min_knee_deg": 108.00000202401003,
+        "max_lr_sym_err_mm": 7.450580596923828e-05,
+        "max_motion_span": 0.23663052173868016,
+        "min_x": 0.373,
+        "max_x": 0.765,
+        "min_y": 0.08,
+        "max_y": 0.867,
+        "primary_visible_area": {
+          "lower-back": 0.0017284565991371181
+        },
+        "secondary_visible_area": {
+          "calves": 0.00075397113182607,
+          "forearms": 0.0004415943072721973,
+          "glutes": 0.0023958514656130525,
+          "hamstrings": 0.0014738673695209314,
+          "lats": 0.006557204371826053,
+          "traps": 0.0015509124626076343,
+          "quads": 0.0012281401572082906
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 22,
+        "passed": true
+      }
+    },
+    "barbell-hip-thrust": {
+      "template": "T08_lower_isolation",
+      "variant": "barbell_hip_thrust",
+      "name": "Barbell Hip Thrust",
+      "primary": [
+        "glutes"
+      ],
+      "secondary": [
+        "calves",
+        "hamstrings"
+      ],
+      "export_ms": 131.4,
+      "raw_bytes": 29093,
+      "deflated_bytes": 10238,
+      "sha256_12": "2e3c095dc6a9",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 9.884312124119401e-05,
+        "min_elbow_deg": 141.7415196389587,
+        "min_knee_deg": 64.79650197238529,
+        "max_lr_sym_err_mm": 0.0001228781230931777,
+        "max_motion_span": 0.15887935338032635,
+        "min_x": 0.109,
+        "max_x": 0.895,
+        "min_y": 0.276,
+        "max_y": 0.727,
+        "primary_visible_area": {
+          "glutes": 0.0020379891236563807
+        },
+        "secondary_visible_area": {
+          "calves": 0.001252658233513948,
+          "hamstrings": 0.0010202487629928925
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 23,
+        "passed": true
+      }
+    },
+    "barbell-squat": {
+      "template": "T07_squat_lunge",
+      "variant": "barbell_squat",
+      "name": "Barbell Squat",
+      "primary": [
+        "quads"
+      ],
+      "secondary": [
+        "calves",
+        "glutes",
+        "hamstrings",
+        "lower-back"
+      ],
+      "export_ms": 122.3,
+      "raw_bytes": 26073,
+      "deflated_bytes": 9954,
+      "sha256_12": "b134b113db64",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00018863363416749484,
+        "min_elbow_deg": 35.774713909188634,
+        "min_knee_deg": 72.72950282297057,
+        "max_lr_sym_err_mm": 0.0002772777388383209,
+        "max_motion_span": 0.23581822483741188,
+        "min_x": 0.345,
+        "max_x": 0.65,
+        "min_y": 0.033,
+        "max_y": 0.874714195728302,
+        "primary_visible_area": {
+          "quads": 0.003231320362143464
+        },
+        "secondary_visible_area": {
+          "calves": 0.0007047120941039431,
+          "glutes": 0.0020552376146274476,
+          "hamstrings": 0.0028319005480383908,
+          "lower-back": 0.0013590631355389071
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 20,
+        "passed": true
+      }
+    },
+    "bench-dips": {
+      "template": "T10_triceps_dips",
+      "variant": "bench_dip",
+      "name": "Bench Dips",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": [
+        "chest",
+        "front-delts"
+      ],
+      "export_ms": 130.4,
+      "raw_bytes": 25158,
+      "deflated_bytes": 9397,
+      "sha256_12": "5c293059a800",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.000155572690202453,
+        "min_elbow_deg": 93.85404027419087,
+        "min_knee_deg": 112.07081779697694,
+        "max_lr_sym_err_mm": 0.000155572690202453,
+        "max_motion_span": 0.15378307069140773,
+        "min_x": 0.137,
+        "max_x": 0.8987929224967957,
+        "min_y": 0.106,
+        "max_y": 0.8145859688520432,
+        "primary_visible_area": {
+          "triceps": 0.002501246869379692
+        },
+        "secondary_visible_area": {
+          "chest": 0.004460347957500943,
+          "front-delts": 0.0014693084876693518
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 20,
+        "passed": true
+      }
+    },
+    "bent-over-barbell-row": {
+      "template": "T05_horizontal_row_shrug",
+      "variant": "bent_over_bb",
+      "name": "Bent Over Barbell Row",
+      "primary": [
+        "lats",
+        "traps"
+      ],
+      "secondary": [
+        "biceps",
+        "rear-delts"
+      ],
+      "export_ms": 123.7,
+      "raw_bytes": 26952,
+      "deflated_bytes": 4939,
+      "sha256_12": "5fb238d855c7",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00016735843343889645,
+        "min_elbow_deg": 94.45920713465347,
+        "min_knee_deg": 142.99999047640455,
+        "max_lr_sym_err_mm": 0.00022302015940987713,
+        "max_motion_span": 0.1087434402229813,
+        "min_x": 0.284,
+        "max_x": 0.889,
+        "min_y": 0.246,
+        "max_y": 0.816312626004219,
+        "primary_visible_area": {
+          "lats": 0.007347107806246811,
+          "traps": 0.002177520560600499
+        },
+        "secondary_visible_area": {
+          "biceps": 0.002073539188090834,
+          "rear-delts": 0.0008819869934679758
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 21,
+        "passed": true
+      }
+    },
+    "bent-over-two-dumbbell-row": {
+      "template": "T05_horizontal_row_shrug",
+      "variant": "bent_over_db",
+      "name": "Bent Over Two-Dumbbell Row",
+      "primary": [
+        "lats",
+        "traps"
+      ],
+      "secondary": [
+        "biceps",
+        "rear-delts"
+      ],
+      "export_ms": 134.4,
+      "raw_bytes": 27124,
+      "deflated_bytes": 4999,
+      "sha256_12": "d7c19e4dca21",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.000155572690202453,
+        "min_elbow_deg": 94.35868712228059,
+        "min_knee_deg": 142.99999047640455,
+        "max_lr_sym_err_mm": 0.00014600096599955427,
+        "max_motion_span": 0.10275245382634127,
+        "min_x": 0.366,
+        "max_x": 0.713,
+        "min_y": 0.246,
+        "max_y": 0.816312626004219,
+        "primary_visible_area": {
+          "lats": 0.007347107806246811,
+          "traps": 0.002177520560600499
+        },
+        "secondary_visible_area": {
+          "biceps": 0.0021076653437823722,
+          "rear-delts": 0.0008516980040766953
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 21,
+        "passed": true
+      }
+    },
+    "bodyweight-squat": {
+      "template": "T07_squat_lunge",
+      "variant": "bodyweight_squat",
+      "name": "Bodyweight Squat",
+      "primary": [
+        "quads"
+      ],
+      "secondary": [
+        "glutes",
+        "hamstrings"
+      ],
+      "export_ms": 114.3,
+      "raw_bytes": 27106,
+      "deflated_bytes": 10685,
+      "sha256_12": "6f84cb60172e",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0,
+        "min_elbow_deg": 89.09010082404767,
+        "min_knee_deg": 72.7295070547934,
+        "max_lr_sym_err_mm": 0.0002563692708922215,
+        "max_motion_span": 0.24569205279769077,
+        "min_x": 0.341,
+        "max_x": 0.7233319282531738,
+        "min_y": 0.043,
+        "max_y": 0.9127764254808426,
+        "primary_visible_area": {
+          "quads": 0.003970275718640615
+        },
+        "secondary_visible_area": {
+          "glutes": 0.0015740245228377248,
+          "hamstrings": 0.0029940776906305366
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 23,
+        "passed": true
+      }
+    },
+    "butt-lift-bridge": {
+      "template": "T08_lower_isolation",
+      "variant": "glute_bridge",
+      "name": "Butt Lift (Bridge)",
+      "primary": [
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings"
+      ],
+      "export_ms": 131.3,
+      "raw_bytes": 26294,
+      "deflated_bytes": 9381,
+      "sha256_12": "00b8b2c3941f",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0,
+        "min_elbow_deg": 107.23371835384823,
+        "min_knee_deg": 62.808552344185514,
+        "max_lr_sym_err_mm": 0.00020047462056687042,
+        "max_motion_span": 0.15623399483976264,
+        "min_x": 0.117,
+        "max_x": 0.9174511432647705,
+        "min_y": 0.3872988820075989,
+        "max_y": 0.7262946963310242,
+        "primary_visible_area": {
+          "glutes": 0.002103581745040106
+        },
+        "secondary_visible_area": {
+          "hamstrings": 0.0016855356434728463
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 22,
+        "passed": true
+      }
+    },
+    "cable-crossover": {
+      "template": "T03_fly_raise",
+      "variant": "cable_crossover",
+      "name": "Cable Crossover",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "front-delts"
+      ],
+      "export_ms": 125.9,
+      "raw_bytes": 23591,
+      "deflated_bytes": 7688,
+      "sha256_12": "3a69fe46aec4",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00024620758953479384,
+        "min_elbow_deg": 50.56356421840231,
+        "min_knee_deg": 143.12002908757276,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.35279910695872346,
+        "min_x": 0.063,
+        "max_x": 0.753,
+        "min_y": 0.127,
+        "max_y": 0.8432040065526962,
+        "primary_visible_area": {
+          "chest": 0.0034740292162327435
+        },
+        "secondary_visible_area": {
+          "front-delts": 0.0012221925403101963
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 15,
+        "passed": true
+      }
+    },
+    "cable-crunch": {
+      "template": "T12_core_flexion_isometric",
+      "variant": "cable_crunch",
+      "name": "Cable Crunch",
+      "primary": [
+        "abs"
+      ],
+      "secondary": [],
+      "export_ms": 135.2,
+      "raw_bytes": 27766,
+      "deflated_bytes": 8535,
+      "sha256_12": "b578e81a57aa",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00025375763127098087,
+        "min_elbow_deg": 39.291350570274304,
+        "min_knee_deg": 68.25807854958735,
+        "max_lr_sym_err_mm": 0.00018189185285171421,
+        "max_motion_span": 0.24886014484728658,
+        "min_x": 0.3041025400161743,
+        "max_x": 0.71,
+        "min_y": 0.14,
+        "max_y": 0.857,
+        "primary_visible_area": {
+          "abs": 0.0011145613998846393
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 22,
+        "passed": true
+      }
+    },
+    "cable-hammer-curls-rope-attachment": {
+      "template": "T09_curl_forearm",
+      "variant": "cable_curl",
+      "name": "Cable Hammer Curls - Rope Attachment",
+      "primary": [
+        "biceps"
+      ],
+      "secondary": [],
+      "export_ms": 118.6,
+      "raw_bytes": 21978,
+      "deflated_bytes": 5883,
+      "sha256_12": "f3f5b83920bf",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0002421152116249788,
+        "min_elbow_deg": 51.30251904863861,
+        "min_knee_deg": 156.54179458302602,
+        "max_lr_sym_err_mm": 0.00024755668231600747,
+        "max_motion_span": 0.16076692410256269,
+        "min_x": 0.32485803961753845,
+        "max_x": 0.698,
+        "min_y": 0.229,
+        "max_y": 0.879,
+        "primary_visible_area": {
+          "biceps": 0.0010614784074665096
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 15,
+        "passed": true
+      }
+    },
+    "cable-incline-pushdown": {
+      "template": "T04_vertical_pull",
+      "variant": "cable_incline_pushdown",
+      "name": "Cable Incline Pushdown",
+      "primary": [
+        "lats"
+      ],
+      "secondary": [],
+      "export_ms": 132.0,
+      "raw_bytes": 29037,
+      "deflated_bytes": 5816,
+      "sha256_12": "67846b2bca6b",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00016924465733171324,
+        "min_elbow_deg": 131.52081534693696,
+        "min_knee_deg": 87.03571816462336,
+        "max_lr_sym_err_mm": 0.00015840151626966373,
+        "max_motion_span": 0.28614225665256304,
+        "min_x": 0.28099999999999997,
+        "max_x": 0.7280762791633606,
+        "min_y": 0.109,
+        "max_y": 0.893,
+        "primary_visible_area": {
+          "lats": 0.0027091850375158266
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 23,
+        "passed": true
+      }
+    },
+    "cable-lying-triceps-extension": {
+      "template": "T10_triceps_dips",
+      "variant": "lying_triceps_ext",
+      "name": "Cable Lying Triceps Extension",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": [],
+      "export_ms": 118.4,
+      "raw_bytes": 27001,
+      "deflated_bytes": 4679,
+      "sha256_12": "346eaacfb20e",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00017881393432617188,
+        "min_elbow_deg": 104.83713356514826,
+        "min_knee_deg": 87.03573593997987,
+        "max_lr_sym_err_mm": 0.00014600096599955427,
+        "max_motion_span": 0.08868037797637529,
+        "min_x": 0.31,
+        "max_x": 0.8050881624221802,
+        "min_y": 0.23,
+        "max_y": 0.823845848441124,
+        "primary_visible_area": {
+          "triceps": 0.0010089701746571755
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 21,
+        "passed": true
+      }
+    },
+    "cable-rear-delt-fly": {
+      "template": "T03_fly_raise",
+      "variant": "cable_rear_delt",
+      "name": "Cable Rear Delt Fly",
+      "primary": [
+        "rear-delts"
+      ],
+      "secondary": [],
+      "export_ms": 130.5,
+      "raw_bytes": 26917,
+      "deflated_bytes": 7288,
+      "sha256_12": "b73faf419f6f",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00021073424255447018,
+        "min_elbow_deg": 57.21156110535954,
+        "min_knee_deg": 145.97045619809853,
+        "max_lr_sym_err_mm": 0.0002669762502188819,
+        "max_motion_span": 0.26172420254140766,
+        "min_x": 0.28383612632751465,
+        "max_x": 0.775,
+        "min_y": 0.251,
+        "max_y": 0.8260967433452606,
+        "primary_visible_area": {
+          "rear-delts": 0.0012014434759937132
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 20,
+        "passed": true
+      }
+    },
+    "cable-rope-overhead-triceps-extension": {
+      "template": "T10_triceps_dips",
+      "variant": "cable_overhead_ext",
+      "name": "Cable Rope Overhead Triceps Extension",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": [],
+      "export_ms": 125.0,
+      "raw_bytes": 27039,
+      "deflated_bytes": 4917,
+      "sha256_12": "aa6efb65ee8d",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0002682209014892578,
+        "min_elbow_deg": 14.658153427671683,
+        "min_knee_deg": 169.07287327568713,
+        "max_lr_sym_err_mm": 0.0003674277068954096,
+        "max_motion_span": 0.2127357524559604,
+        "min_x": 0.18400000000000002,
+        "max_x": 0.7783541083335876,
+        "min_y": 0.15897589921951294,
+        "max_y": 0.943,
+        "primary_visible_area": {
+          "triceps": 0.0017402961843284714
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 21,
+        "passed": true
+      }
+    },
+    "cable-russian-twists": {
+      "template": "T11_rotational_core",
+      "variant": "cable_russian_twist",
+      "name": "Cable Russian Twists",
+      "primary": [
+        "obliques"
+      ],
+      "secondary": [
+        "abs"
+      ],
+      "export_ms": 125.1,
+      "raw_bytes": 24829,
+      "deflated_bytes": 7135,
+      "sha256_12": "3d300f6d449c",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00011638178938488147,
+        "min_elbow_deg": 105.53836464794999,
+        "min_knee_deg": 93.70313241316475,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.16223816009341985,
+        "min_x": 0.34354618191719055,
+        "max_x": 0.74,
+        "min_y": 0.234,
+        "max_y": 0.7782114595174789,
+        "primary_visible_area": {
+          "obliques": 0.002773579147208327
+        },
+        "secondary_visible_area": {
+          "abs": 0.002507367374717795
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 19,
+        "passed": true
+      }
+    },
+    "cable-seated-lateral-raise": {
+      "template": "T03_fly_raise",
+      "variant": "cable_seated_lateral",
+      "name": "Cable Seated Lateral Raise",
+      "primary": [
+        "side-delts"
+      ],
+      "secondary": [
+        "traps"
+      ],
+      "export_ms": 121.1,
+      "raw_bytes": 27061,
+      "deflated_bytes": 3682,
+      "sha256_12": "5419f0135d69",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00024620758953479384,
+        "min_elbow_deg": 71.97487529293923,
+        "min_knee_deg": 99.86452726955721,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.19203505193046763,
+        "min_x": 0.312,
+        "max_x": 0.7932310104370117,
+        "min_y": 0.209,
+        "max_y": 0.83,
+        "primary_visible_area": {
+          "side-delts": 0.001104618846383687
+        },
+        "secondary_visible_area": {
+          "traps": 0.003298860293870831
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 21,
+        "passed": true
+      }
+    },
+    "cable-shrugs": {
+      "template": "T05_horizontal_row_shrug",
+      "variant": "shrug",
+      "name": "Cable Shrugs",
+      "primary": [
+        "traps"
+      ],
+      "secondary": [],
+      "export_ms": 126.2,
+      "raw_bytes": 24909,
+      "deflated_bytes": 4043,
+      "sha256_12": "038a375f0c63",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00015269146510898468,
+        "min_elbow_deg": 141.74157874052227,
+        "min_knee_deg": 156.5417964217462,
+        "max_lr_sym_err_mm": 0.0002457562461863554,
+        "max_motion_span": 0.032347629441175925,
+        "min_x": 0.4021792709827423,
+        "max_x": 0.601,
+        "min_y": 0.228,
+        "max_y": 0.8266223222017288,
+        "primary_visible_area": {
+          "traps": 0.0041368290937064955
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 19,
+        "passed": true
+      }
+    },
+    "close-grip-front-lat-pulldown": {
+      "template": "T04_vertical_pull",
+      "variant": "lat_pulldown",
+      "name": "Close-Grip Front Lat Pulldown",
+      "primary": [
+        "lats"
+      ],
+      "secondary": [
+        "biceps",
+        "traps",
+        "rear-delts"
+      ],
+      "export_ms": 118.5,
+      "raw_bytes": 28652,
+      "deflated_bytes": 8006,
+      "sha256_12": "739409245927",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00017441362009524742,
+        "min_elbow_deg": 61.60110140789268,
+        "min_knee_deg": 94.83524585827233,
+        "max_lr_sym_err_mm": 0.0002430305843099965,
+        "max_motion_span": 0.16852142527696598,
+        "min_x": 0.395,
+        "max_x": 0.629,
+        "min_y": 0.138,
+        "max_y": 0.852,
+        "primary_visible_area": {
+          "lats": 0.004615847577819299
+        },
+        "secondary_visible_area": {
+          "biceps": 0.0008858344061328793,
+          "traps": 0.0038483437100937934,
+          "rear-delts": 0.0008130362407259284
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 23,
+        "passed": true
+      }
+    },
+    "concentration-curls": {
+      "template": "T09_curl_forearm",
+      "variant": "concentration_curl",
+      "name": "Concentration Curls",
+      "primary": [
+        "biceps"
+      ],
+      "secondary": [
+        "forearms"
+      ],
+      "export_ms": 141.3,
+      "raw_bytes": 22545,
+      "deflated_bytes": 3014,
+      "sha256_12": "1025b16662ff",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00014600096599955427,
+        "min_elbow_deg": 29.395137395096228,
+        "min_knee_deg": 100.02371268765789,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.23085803702969135,
+        "min_x": 0.363,
+        "max_x": 0.7635224461555481,
+        "min_y": 0.204,
+        "max_y": 0.8862763494253159,
+        "primary_visible_area": {
+          "biceps": 0.0022318444333047083
+        },
+        "secondary_visible_area": {
+          "forearms": 0.001388644782849724
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 16,
+        "passed": true
+      }
+    },
+    "crunches": {
+      "template": "T12_core_flexion_isometric",
+      "variant": "crunches",
+      "name": "Crunches",
+      "primary": [
+        "abs"
+      ],
+      "secondary": [],
+      "export_ms": 120.7,
+      "raw_bytes": 23780,
+      "deflated_bytes": 7636,
+      "sha256_12": "8f668a8c6a64",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0,
+        "min_elbow_deg": 52.81223158464725,
+        "min_knee_deg": 72.29892820668931,
+        "max_lr_sym_err_mm": 0.0001666000468656264,
+        "max_motion_span": 0.18905044535808224,
+        "min_x": 0.1483277678489685,
+        "max_x": 0.9014270305633545,
+        "min_y": 0.285,
+        "max_y": 0.7841777503490448,
+        "primary_visible_area": {
+          "abs": 0.0033103839896524434
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 19,
+        "passed": true
+      }
+    },
+    "dead-bug": {
+      "template": "T12_core_flexion_isometric",
+      "variant": "dead_bug",
+      "name": "Dead Bug",
+      "primary": [
+        "abs"
+      ],
+      "secondary": [],
+      "export_ms": 142.5,
+      "raw_bytes": 25417,
+      "deflated_bytes": 4877,
+      "sha256_12": "0e632c3f08f6",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0,
+        "min_elbow_deg": 133.86197842115158,
+        "min_knee_deg": 93.99998745940795,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.26854329391681564,
+        "min_x": 0.2366102784872055,
+        "max_x": 0.9151791334152222,
+        "min_y": 0.33793044090270996,
+        "max_y": 0.7101032137870789,
+        "primary_visible_area": {
+          "abs": 0.002324685963390749
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 21,
+        "passed": true
+      }
+    },
+    "dips-triceps-version": {
+      "template": "T10_triceps_dips",
+      "variant": "dip_station",
+      "name": "Dips - Triceps Version",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": [
+        "chest",
+        "front-delts"
+      ],
+      "export_ms": 123.8,
+      "raw_bytes": 25832,
+      "deflated_bytes": 9982,
+      "sha256_12": "0380b622f692",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00024168493722839048,
+        "min_elbow_deg": 42.66778452499232,
+        "min_knee_deg": 121.280634188291,
+        "max_lr_sym_err_mm": 0.0002995096332168844,
+        "max_motion_span": 0.1247747233133878,
+        "min_x": 0.323,
+        "max_x": 0.659,
+        "min_y": 0.054,
+        "max_y": 0.918,
+        "primary_visible_area": {
+          "triceps": 0.0008140107793925822
+        },
+        "secondary_visible_area": {
+          "chest": 0.003235191954154004,
+          "front-delts": 0.0010815566214201766
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 21,
+        "passed": true
+      }
+    },
+    "dumbbell-bench-press": {
+      "template": "T02_horizontal_push",
+      "variant": "db_bench",
+      "name": "Dumbbell Bench Press",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "front-delts",
+        "triceps"
+      ],
+      "export_ms": 160.9,
+      "raw_bytes": 24236,
+      "deflated_bytes": 6100,
+      "sha256_12": "46f9796a4716",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00016049041769309352,
+        "min_elbow_deg": 49.991622056640914,
+        "min_knee_deg": 87.03572135326668,
+        "max_lr_sym_err_mm": 0.00021073424255447018,
+        "max_motion_span": 0.16036081417948594,
+        "min_x": 0.24300000000000002,
+        "max_x": 0.7648903131484985,
+        "min_y": 0.234,
+        "max_y": 0.8962427899241447,
+        "primary_visible_area": {
+          "chest": 0.003481600535030882
+        },
+        "secondary_visible_area": {
+          "front-delts": 0.0006708037061771144,
+          "triceps": 0.0012661794461239495
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 17,
+        "passed": true
+      }
+    },
+    "dumbbell-bicep-curl": {
+      "template": "T09_curl_forearm",
+      "variant": "db_curl",
+      "name": "Dumbbell Bicep Curl",
+      "primary": [
+        "biceps"
+      ],
+      "secondary": [
+        "forearms"
+      ],
+      "export_ms": 137.6,
+      "raw_bytes": 22093,
+      "deflated_bytes": 6151,
+      "sha256_12": "29c64401361f",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00017120130796843851,
+        "min_elbow_deg": 42.403376469491675,
+        "min_knee_deg": 156.54179458302602,
+        "max_lr_sym_err_mm": 0.0002682209014892578,
+        "max_motion_span": 0.1987631216999342,
+        "min_x": 0.36,
+        "max_x": 0.6980000000000001,
+        "min_y": 0.16,
+        "max_y": 0.8748680949211121,
+        "primary_visible_area": {
+          "biceps": 0.0015323772622561904
+        },
+        "secondary_visible_area": {
+          "forearms": 0.0009303837665202153
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 15,
+        "passed": true
+      }
+    },
+    "dumbbell-flyes": {
+      "template": "T03_fly_raise",
+      "variant": "db_fly",
+      "name": "Dumbbell Flyes",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [],
+      "export_ms": 130.1,
+      "raw_bytes": 24250,
+      "deflated_bytes": 5326,
+      "sha256_12": "8e299262fe5f",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00013657139822709083,
+        "min_elbow_deg": 122.91507697253635,
+        "min_knee_deg": 87.03573593997987,
+        "max_lr_sym_err_mm": 0.00017120130796843851,
+        "max_motion_span": 0.21063708120749236,
+        "min_x": 0.188,
+        "max_x": 0.7220090627670288,
+        "min_y": 0.26899999999999996,
+        "max_y": 0.8576435893774033,
+        "primary_visible_area": {
+          "chest": 0.0026336626960237197
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 17,
+        "passed": true
+      }
+    },
+    "dumbbell-incline-row": {
+      "template": "T05_horizontal_row_shrug",
+      "variant": "incline_db_row",
+      "name": "Dumbbell Incline Row",
+      "primary": [
+        "lats",
+        "traps"
+      ],
+      "secondary": [
+        "biceps",
+        "rear-delts"
+      ],
+      "export_ms": 136.8,
+      "raw_bytes": 27515,
+      "deflated_bytes": 5427,
+      "sha256_12": "56b0ddb9dd56",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00013328003749250113,
+        "min_elbow_deg": 49.2251353637936,
+        "min_knee_deg": 141.15745088818113,
+        "max_lr_sym_err_mm": 0.00014901161193847656,
+        "max_motion_span": 0.13122735646249634,
+        "min_x": 0.19952252507209778,
+        "max_x": 0.761,
+        "min_y": 0.32,
+        "max_y": 0.8847079575061798,
+        "primary_visible_area": {
+          "lats": 0.007021690417809978,
+          "traps": 0.00290296478070573
+        },
+        "secondary_visible_area": {
+          "biceps": 0.0018179779389209116,
+          "rear-delts": 0.0007089243232840658
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 21,
+        "passed": true
+      }
+    },
+    "dumbbell-lunges": {
+      "template": "T07_squat_lunge",
+      "variant": "forward_lunge",
+      "name": "Dumbbell Lunges",
+      "primary": [
+        "quads"
+      ],
+      "secondary": [
+        "calves",
+        "glutes",
+        "hamstrings"
+      ],
+      "export_ms": 124.6,
+      "raw_bytes": 27802,
+      "deflated_bytes": 10974,
+      "sha256_12": "bce6fbacd92c",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0002075825887285923,
+        "min_elbow_deg": 135.89627722574716,
+        "min_knee_deg": 78.05943831578308,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.23137977660975892,
+        "min_x": 0.37999999999999995,
+        "max_x": 0.7379065155982971,
+        "min_y": 0.081,
+        "max_y": 0.8662794232368469,
+        "primary_visible_area": {
+          "quads": 0.0013648023880747928
+        },
+        "secondary_visible_area": {
+          "calves": 0.0007074527387684881,
+          "glutes": 0.0016052833489443863,
+          "hamstrings": 0.001562553437097769
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 22,
+        "passed": true
+      }
+    },
+    "dumbbell-rear-lunge": {
+      "template": "T07_squat_lunge",
+      "variant": "rear_lunge",
+      "name": "Dumbbell Rear Lunge",
+      "primary": [
+        "quads"
+      ],
+      "secondary": [
+        "calves",
+        "glutes",
+        "hamstrings"
+      ],
+      "export_ms": 144.2,
+      "raw_bytes": 27785,
+      "deflated_bytes": 10922,
+      "sha256_12": "21cc4a922024",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0002075825887285923,
+        "min_elbow_deg": 135.89627722574716,
+        "min_knee_deg": 78.05944307100344,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.18200785472207096,
+        "min_x": 0.35534006357192993,
+        "max_x": 0.652,
+        "min_y": 0.082,
+        "max_y": 0.8628027141094208,
+        "primary_visible_area": {
+          "quads": 0.0013949814341751576
+        },
+        "secondary_visible_area": {
+          "calves": 0.0005198912423307611,
+          "glutes": 0.0012779541204990252,
+          "hamstrings": 0.001403388208629508
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 22,
+        "passed": true
+      }
+    },
+    "dumbbell-seated-one-leg-calf-raise": {
+      "template": "T08_lower_isolation",
+      "variant": "seated_one_leg_calf_raise",
+      "name": "Dumbbell Seated One-Leg Calf Raise",
+      "primary": [
+        "calves"
+      ],
+      "secondary": [],
+      "export_ms": 134.2,
+      "raw_bytes": 27557,
+      "deflated_bytes": 4358,
+      "sha256_12": "bf3e538f014d",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 8.940696716308594e-05,
+        "min_elbow_deg": 132.80338467931742,
+        "min_knee_deg": 82.13912983103734,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.05567312770976224,
+        "min_x": 0.286,
+        "max_x": 0.7564041018486023,
+        "min_y": 0.129,
+        "max_y": 0.886,
+        "primary_visible_area": {
+          "calves": 0.001462008295106898
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 22,
+        "passed": true
+      }
+    },
+    "dumbbell-shrug": {
+      "template": "T05_horizontal_row_shrug",
+      "variant": "shrug",
+      "name": "Dumbbell Shrug",
+      "primary": [
+        "traps"
+      ],
+      "secondary": [],
+      "export_ms": 130.3,
+      "raw_bytes": 24656,
+      "deflated_bytes": 4315,
+      "sha256_12": "042bafa417fa",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00019825580576286408,
+        "min_elbow_deg": 138.34644685881008,
+        "min_knee_deg": 156.5417964217462,
+        "max_lr_sym_err_mm": 0.000321326533747432,
+        "max_motion_span": 0.03653069485053911,
+        "min_x": 0.366,
+        "max_x": 0.641,
+        "min_y": 0.175,
+        "max_y": 0.8469364047050476,
+        "primary_visible_area": {
+          "traps": 0.005958986860385984
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 18,
+        "passed": true
+      }
+    },
+    "dumbbell-side-bend": {
+      "template": "T11_rotational_core",
+      "variant": "db_side_bend",
+      "name": "Dumbbell Side Bend",
+      "primary": [
+        "obliques"
+      ],
+      "secondary": [
+        "abs"
+      ],
+      "export_ms": 132.8,
+      "raw_bytes": 21278,
+      "deflated_bytes": 7696,
+      "sha256_12": "381e6c3ff8be",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0001264405455326821,
+        "min_elbow_deg": 121.91235953180217,
+        "min_knee_deg": 147.80899589998054,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.1042295664296036,
+        "min_x": 0.33299999999999996,
+        "max_x": 0.6452681422233582,
+        "min_y": 0.172,
+        "max_y": 0.8592183142900467,
+        "primary_visible_area": {
+          "obliques": 0.0038423650920105246
+        },
+        "secondary_visible_area": {
+          "abs": 0.00418646280568602
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 15,
+        "passed": true
+      }
+    },
+    "dumbbell-squat": {
+      "template": "T07_squat_lunge",
+      "variant": "db_squat",
+      "name": "Dumbbell Squat",
+      "primary": [
+        "quads"
+      ],
+      "secondary": [
+        "calves",
+        "glutes",
+        "hamstrings",
+        "lower-back"
+      ],
+      "export_ms": 147.8,
+      "raw_bytes": 28566,
+      "deflated_bytes": 11006,
+      "sha256_12": "acd0c66f0fea",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00018671101460071904,
+        "min_elbow_deg": 131.7928539665606,
+        "min_knee_deg": 72.7295070547934,
+        "max_lr_sym_err_mm": 0.00020212918469683134,
+        "max_motion_span": 0.23745933672582178,
+        "min_x": 0.355,
+        "max_x": 0.658,
+        "min_y": 0.062,
+        "max_y": 0.8874422237277031,
+        "primary_visible_area": {
+          "quads": 0.003454094923927453
+        },
+        "secondary_visible_area": {
+          "calves": 0.0007538341889614664,
+          "glutes": 0.0021808102740967783,
+          "hamstrings": 0.0030183792157938427,
+          "lower-back": 0.0013996187988505326
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 23,
+        "passed": true
+      }
+    },
+    "dumbbell-squat-to-a-bench": {
+      "template": "T07_squat_lunge",
+      "variant": "db_bench_squat",
+      "name": "Dumbbell Squat To A Bench",
+      "primary": [
+        "quads"
+      ],
+      "secondary": [
+        "calves",
+        "glutes",
+        "hamstrings",
+        "lower-back"
+      ],
+      "export_ms": 133.8,
+      "raw_bytes": 29097,
+      "deflated_bytes": 11082,
+      "sha256_12": "82a38806d7f0",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00018189185285171421,
+        "min_elbow_deg": 131.79285550444558,
+        "min_knee_deg": 90.20752470369268,
+        "max_lr_sym_err_mm": 0.00020212918469683134,
+        "max_motion_span": 0.19399503691763254,
+        "min_x": 0.256,
+        "max_x": 0.683,
+        "min_y": 0.091,
+        "max_y": 0.89,
+        "primary_visible_area": {
+          "quads": 0.0018126186132967348
+        },
+        "secondary_visible_area": {
+          "calves": 0.0006328644799342698,
+          "glutes": 0.001945441174989071,
+          "hamstrings": 0.0013537808438344179,
+          "lower-back": 0.001270062992672294
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 23,
+        "passed": true
+      }
+    },
+    "dumbbell-step-ups": {
+      "template": "T07_squat_lunge",
+      "variant": "step_up",
+      "name": "Dumbbell Step Ups",
+      "primary": [
+        "quads"
+      ],
+      "secondary": [
+        "calves",
+        "glutes",
+        "hamstrings"
+      ],
+      "export_ms": 124.6,
+      "raw_bytes": 27995,
+      "deflated_bytes": 10955,
+      "sha256_12": "d24dbdc758ed",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00026151431761360536,
+        "min_elbow_deg": 135.68955560632642,
+        "min_knee_deg": 75.67627513129177,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.22906571121649474,
+        "min_x": 0.373,
+        "max_x": 0.677,
+        "min_y": 0.046,
+        "max_y": 0.934,
+        "primary_visible_area": {
+          "quads": 0.0009802167685553087
+        },
+        "secondary_visible_area": {
+          "calves": 0.00040797829731786805,
+          "glutes": 0.0011446645490806873,
+          "hamstrings": 0.004133785957344038
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 22,
+        "passed": true
+      }
+    },
+    "face-pull": {
+      "template": "T03_fly_raise",
+      "variant": "face_pull",
+      "name": "Face Pull",
+      "primary": [
+        "rear-delts"
+      ],
+      "secondary": [
+        "traps"
+      ],
+      "export_ms": 127.7,
+      "raw_bytes": 24618,
+      "deflated_bytes": 6805,
+      "sha256_12": "d74f4b371227",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00015269146510898468,
+        "min_elbow_deg": 49.891166070746564,
+        "min_knee_deg": 154.00200045055132,
+        "max_lr_sym_err_mm": 0.000274763836183932,
+        "max_motion_span": 0.143154786452069,
+        "min_x": 0.2820882797241211,
+        "max_x": 0.667,
+        "min_y": 0.232,
+        "max_y": 0.8759219273924828,
+        "primary_visible_area": {
+          "rear-delts": 0.0009062344471040262
+        },
+        "secondary_visible_area": {
+          "traps": 0.0042314782972718845
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 18,
+        "passed": true
+      }
+    },
+    "flat-bench-cable-flyes": {
+      "template": "T03_fly_raise",
+      "variant": "flat_cable_fly",
+      "name": "Flat Bench Cable Flyes",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [],
+      "export_ms": 119.4,
+      "raw_bytes": 24821,
+      "deflated_bytes": 5195,
+      "sha256_12": "703ca5cacaea",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00013657139822709083,
+        "min_elbow_deg": 122.91507697253635,
+        "min_knee_deg": 87.03573593997987,
+        "max_lr_sym_err_mm": 0.00017120130796843851,
+        "max_motion_span": 0.16900684635121518,
+        "min_x": 0.106,
+        "max_x": 0.746,
+        "min_y": 0.132,
+        "max_y": 0.7919735312461853,
+        "primary_visible_area": {
+          "chest": 0.0015661039042562663
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 17,
+        "passed": true
+      }
+    },
+    "front-dumbbell-raise": {
+      "template": "T03_fly_raise",
+      "variant": "front_raise",
+      "name": "Front Dumbbell Raise",
+      "primary": [
+        "front-delts"
+      ],
+      "secondary": [],
+      "export_ms": 138.4,
+      "raw_bytes": 23631,
+      "deflated_bytes": 3686,
+      "sha256_12": "c33453105223",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0001497548166084422,
+        "min_elbow_deg": 134.06227907695325,
+        "min_knee_deg": 156.5417964217462,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.2897770351164297,
+        "min_x": 0.375,
+        "max_x": 0.631,
+        "min_y": 0.17,
+        "max_y": 0.8777964562177658,
+        "primary_visible_area": {
+          "front-delts": 0.001988607691508548
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 17,
+        "passed": true
+      }
+    },
+    "goblet-squat": {
+      "template": "T07_squat_lunge",
+      "variant": "goblet_squat",
+      "name": "Goblet Squat",
+      "primary": [
+        "quads"
+      ],
+      "secondary": [
+        "calves",
+        "glutes",
+        "hamstrings",
+        "front-delts"
+      ],
+      "export_ms": 117.9,
+      "raw_bytes": 27521,
+      "deflated_bytes": 10804,
+      "sha256_12": "bb4362bf16c0",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0001543187735766767,
+        "min_elbow_deg": 57.00514034949822,
+        "min_knee_deg": 72.7295070547934,
+        "max_lr_sym_err_mm": 0.0002430305843099965,
+        "max_motion_span": 0.2655577491358329,
+        "min_x": 0.346,
+        "max_x": 0.677,
+        "min_y": 0.045,
+        "max_y": 0.9158678650856018,
+        "primary_visible_area": {
+          "quads": 0.004045560634859058
+        },
+        "secondary_visible_area": {
+          "calves": 0.00040856231828456657,
+          "glutes": 0.0009551759619608191,
+          "hamstrings": 0.0024741311774243435,
+          "front-delts": 0.002340457990093192
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 23,
+        "passed": true
+      }
+    },
+    "hammer-curls": {
+      "template": "T09_curl_forearm",
+      "variant": "hammer_curl",
+      "name": "Hammer Curls",
+      "primary": [
+        "biceps"
+      ],
+      "secondary": [],
+      "export_ms": 158.1,
+      "raw_bytes": 22906,
+      "deflated_bytes": 6415,
+      "sha256_12": "8641700f9ff3",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00017120130796843851,
+        "min_elbow_deg": 42.403376469491675,
+        "min_knee_deg": 156.54179458302602,
+        "max_lr_sym_err_mm": 0.0002682209014892578,
+        "max_motion_span": 0.19890389109300438,
+        "min_x": 0.37157654762268066,
+        "max_x": 0.673,
+        "min_y": 0.161,
+        "max_y": 0.8746601641178131,
+        "primary_visible_area": {
+          "biceps": 0.0014869381509807766
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 16,
+        "passed": true
+      }
+    },
+    "hanging-leg-raise": {
+      "template": "T12_core_flexion_isometric",
+      "variant": "hanging_leg_raise",
+      "name": "Hanging Leg Raise",
+      "primary": [
+        "abs"
+      ],
+      "secondary": [],
+      "export_ms": 119.9,
+      "raw_bytes": 23926,
+      "deflated_bytes": 6475,
+      "sha256_12": "b74a5738d3ec",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00030321666218526114,
+        "min_elbow_deg": 146.9862741147739,
+        "min_knee_deg": 171.97853414190035,
+        "max_lr_sym_err_mm": 0.00031700009702898273,
+        "max_motion_span": 0.4045021041566396,
+        "min_x": 0.266,
+        "max_x": 0.7704772353172302,
+        "min_y": 0.053,
+        "max_y": 0.953,
+        "primary_visible_area": {
+          "abs": 0.0022181400239249527
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 19,
+        "passed": true
+      }
+    },
+    "high-cable-curls": {
+      "template": "T09_curl_forearm",
+      "variant": "high_cable_curl",
+      "name": "High Cable Curls",
+      "primary": [
+        "biceps"
+      ],
+      "secondary": [],
+      "export_ms": 131.7,
+      "raw_bytes": 21051,
+      "deflated_bytes": 3590,
+      "sha256_12": "fe15f5d9e4ee",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0002568019619526578,
+        "min_elbow_deg": 57.783558829457064,
+        "min_knee_deg": 156.78921617674672,
+        "max_lr_sym_err_mm": 0.0003772672683349897,
+        "max_motion_span": 0.16282062121852073,
+        "min_x": 0.091,
+        "max_x": 0.846,
+        "min_y": 0.154,
+        "max_y": 0.842,
+        "primary_visible_area": {
+          "biceps": 0.0011587137856334806
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 13,
+        "passed": true
+      }
+    },
+    "hip-extension-with-bands": {
+      "template": "T08_lower_isolation",
+      "variant": "standing_kickback",
+      "name": "Hip Extension with Bands",
+      "primary": [
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings"
+      ],
+      "export_ms": 118.2,
+      "raw_bytes": 25271,
+      "deflated_bytes": 3074,
+      "sha256_12": "3d5160e8c05e",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0,
+        "min_elbow_deg": 139.51770757556235,
+        "min_knee_deg": 152.6314367605456,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.26963356432654445,
+        "min_x": 0.2449483722448349,
+        "max_x": 0.729,
+        "min_y": 0.181,
+        "max_y": 0.8952014818787575,
+        "primary_visible_area": {
+          "glutes": 0.002468471830849861
+        },
+        "secondary_visible_area": {
+          "hamstrings": 0.0019901440553153904
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 20,
+        "passed": true
+      }
+    },
+    "hyperextensions-with-no-hyperextension-bench": {
+      "template": "T06_hip_hinge",
+      "variant": "floor_hyperextension",
+      "name": "Hyperextensions With No Hyperextension Bench",
+      "primary": [
+        "lower-back"
+      ],
+      "secondary": [
+        "glutes",
+        "hamstrings"
+      ],
+      "export_ms": 137.2,
+      "raw_bytes": 28002,
+      "deflated_bytes": 11042,
+      "sha256_12": "bfe9cc4cb7b2",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0,
+        "min_elbow_deg": 58.63989450483328,
+        "min_knee_deg": 179.98029495732337,
+        "max_lr_sym_err_mm": 0.0001497548166084422,
+        "max_motion_span": 0.1588365562687176,
+        "min_x": 0.050254303961992264,
+        "max_x": 0.8671271204948425,
+        "min_y": 0.32137686014175415,
+        "max_y": 0.7230969667434692,
+        "primary_visible_area": {
+          "lower-back": 0.002416984463344818
+        },
+        "secondary_visible_area": {
+          "glutes": 0.0026302915832632223,
+          "hamstrings": 0.002568146734591714
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 24,
+        "passed": true
+      }
+    },
+    "incline-dumbbell-curl": {
+      "template": "T09_curl_forearm",
+      "variant": "incline_db_curl",
+      "name": "Incline Dumbbell Curl",
+      "primary": [
+        "biceps"
+      ],
+      "secondary": [],
+      "export_ms": 138.3,
+      "raw_bytes": 24603,
+      "deflated_bytes": 4707,
+      "sha256_12": "19aaca9a256b",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 7.598131170262075e-05,
+        "min_elbow_deg": 21.1744138456726,
+        "min_knee_deg": 87.0357308490862,
+        "max_lr_sym_err_mm": 0.00012013700229374392,
+        "max_motion_span": 0.19858535127692215,
+        "min_x": 0.297,
+        "max_x": 0.7971788644790649,
+        "min_y": 0.299,
+        "max_y": 0.8965049460530281,
+        "primary_visible_area": {
+          "biceps": 0.0011790291448958712
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 17,
+        "passed": true
+      }
+    },
+    "incline-dumbbell-flyes": {
+      "template": "T03_fly_raise",
+      "variant": "incline_db_fly",
+      "name": "Incline Dumbbell Flyes",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "front-delts"
+      ],
+      "export_ms": 134.8,
+      "raw_bytes": 23743,
+      "deflated_bytes": 5267,
+      "sha256_12": "ae3d53209325",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.000150678667546486,
+        "min_elbow_deg": 124.9962008868403,
+        "min_knee_deg": 87.03572307950775,
+        "max_lr_sym_err_mm": 0.00013348812510944095,
+        "max_motion_span": 0.2115699104741485,
+        "min_x": 0.195,
+        "max_x": 0.6994410753250122,
+        "min_y": 0.302,
+        "max_y": 0.8857561647891998,
+        "primary_visible_area": {
+          "chest": 0.003122570386396184
+        },
+        "secondary_visible_area": {
+          "front-delts": 0.0006802268338832462
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 16,
+        "passed": true
+      }
+    },
+    "incline-dumbbell-press": {
+      "template": "T02_horizontal_push",
+      "variant": "incline_db",
+      "name": "Incline Dumbbell Press",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "front-delts",
+        "triceps"
+      ],
+      "export_ms": 144.3,
+      "raw_bytes": 26207,
+      "deflated_bytes": 6640,
+      "sha256_12": "a49231a794b6",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0002457562461863554,
+        "min_elbow_deg": 51.333641375852956,
+        "min_knee_deg": 87.0357099212662,
+        "max_lr_sym_err_mm": 0.0002502330485544602,
+        "max_motion_span": 0.14839717441843378,
+        "min_x": 0.26099999999999995,
+        "max_x": 0.7313224673271179,
+        "min_y": 0.24500000000000002,
+        "max_y": 0.9285203590989113,
+        "primary_visible_area": {
+          "chest": 0.003850064736090175
+        },
+        "secondary_visible_area": {
+          "front-delts": 0.0005392730602906681,
+          "triceps": 0.0013936147911426389
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 19,
+        "passed": true
+      }
+    },
+    "kettlebell-overhead-triceps-extension": {
+      "template": "T10_triceps_dips",
+      "variant": "standing_overhead_ext",
+      "name": "Kettlebell Overhead Triceps Extension",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": [
+        "front-delts",
+        "abs"
+      ],
+      "export_ms": 115.5,
+      "raw_bytes": 25081,
+      "deflated_bytes": 5120,
+      "sha256_12": "68826965eecc",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00034118453090951776,
+        "min_elbow_deg": 24.32394934438009,
+        "min_knee_deg": 148.1477320124548,
+        "max_lr_sym_err_mm": 0.000303925246810483,
+        "max_motion_span": 0.21838335706180556,
+        "min_x": 0.42600000000000005,
+        "max_x": 0.6970000000000001,
+        "min_y": 0.053,
+        "max_y": 0.9227500259876251,
+        "primary_visible_area": {
+          "triceps": 0.0007887066595779757
+        },
+        "secondary_visible_area": {
+          "front-delts": 0.0015563032238006258,
+          "abs": 0.0019311552325760317
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 20,
+        "passed": true
+      }
+    },
+    "lateral-raise-with-bands": {
+      "template": "T03_fly_raise",
+      "variant": "band_lateral",
+      "name": "Lateral Raise - With Bands",
+      "primary": [
+        "side-delts"
+      ],
+      "secondary": [],
+      "export_ms": 131.0,
+      "raw_bytes": 21502,
+      "deflated_bytes": 4366,
+      "sha256_12": "e78ef6a09891",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0002528810910653642,
+        "min_elbow_deg": 138.67214268232186,
+        "min_knee_deg": 156.54179343058203,
+        "max_lr_sym_err_mm": 0.00018128044993574082,
+        "max_motion_span": 0.2589702099259781,
+        "min_x": 0.24353328347206116,
+        "max_x": 0.7676569223403931,
+        "min_y": 0.193,
+        "max_y": 0.8497157990932465,
+        "primary_visible_area": {
+          "side-delts": 0.0008578892393069637
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 15,
+        "passed": true
+      }
+    },
+    "leg-extensions": {
+      "template": "T08_lower_isolation",
+      "variant": "leg_extension",
+      "name": "Leg Extensions",
+      "primary": [
+        "quads"
+      ],
+      "secondary": [],
+      "export_ms": 120.5,
+      "raw_bytes": 27375,
+      "deflated_bytes": 3144,
+      "sha256_12": "27ba451b7231",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0,
+        "min_elbow_deg": 141.7415265683329,
+        "min_knee_deg": 88.95477627697096,
+        "max_lr_sym_err_mm": 0.00016049041769309352,
+        "max_motion_span": 0.2586978894864521,
+        "min_x": 0.165,
+        "max_x": 0.8371759057044983,
+        "min_y": 0.123,
+        "max_y": 0.818,
+        "primary_visible_area": {
+          "quads": 0.0014773517702946215
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 21,
+        "passed": true
+      }
+    },
+    "leg-press": {
+      "template": "T07_squat_lunge",
+      "variant": "leg_press",
+      "name": "Leg Press",
+      "primary": [
+        "quads"
+      ],
+      "secondary": [
+        "calves",
+        "glutes",
+        "hamstrings"
+      ],
+      "export_ms": 131.5,
+      "raw_bytes": 27874,
+      "deflated_bytes": 4630,
+      "sha256_12": "cd7d3d2113f6",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0,
+        "min_elbow_deg": 141.74154483405187,
+        "min_knee_deg": 92.27054068653972,
+        "max_lr_sym_err_mm": 0.00017881393432617188,
+        "max_motion_span": 0.09941285163686911,
+        "min_x": 0.041,
+        "max_x": 0.929,
+        "min_y": 0.241,
+        "max_y": 0.812,
+        "primary_visible_area": {
+          "quads": 0.0013670833955004014
+        },
+        "secondary_visible_area": {
+          "calves": 0.0003697674838623044,
+          "glutes": 0.0007319380039954027,
+          "hamstrings": 0.002493528923355637
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 20,
+        "passed": true
+      }
+    },
+    "leverage-high-row": {
+      "template": "T05_horizontal_row_shrug",
+      "variant": "machine_row",
+      "name": "Leverage High Row",
+      "primary": [
+        "traps"
+      ],
+      "secondary": [
+        "lats"
+      ],
+      "export_ms": 119.6,
+      "raw_bytes": 29210,
+      "deflated_bytes": 5054,
+      "sha256_12": "04f6108d36e9",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00017881393432617188,
+        "min_elbow_deg": 20.708095407447406,
+        "min_knee_deg": 94.55207179989306,
+        "max_lr_sym_err_mm": 0.00014057727354849282,
+        "max_motion_span": 0.1615301174713015,
+        "min_x": 0.3082939684391022,
+        "max_x": 0.699,
+        "min_y": 0.252,
+        "max_y": 0.853,
+        "primary_visible_area": {
+          "traps": 0.004357408516818317
+        },
+        "secondary_visible_area": {
+          "lats": 0.0069977019846598765
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 23,
+        "passed": true
+      }
+    },
+    "leverage-iso-row": {
+      "template": "T05_horizontal_row_shrug",
+      "variant": "machine_row",
+      "name": "Leverage Iso Row",
+      "primary": [
+        "lats"
+      ],
+      "secondary": [
+        "biceps",
+        "traps"
+      ],
+      "export_ms": 130.0,
+      "raw_bytes": 30040,
+      "deflated_bytes": 5424,
+      "sha256_12": "ed12f7ccddb2",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00015269146510898468,
+        "min_elbow_deg": 40.477446098136014,
+        "min_knee_deg": 94.55207179989306,
+        "max_lr_sym_err_mm": 0.00017943374184954607,
+        "max_motion_span": 0.1180355047775963,
+        "min_x": 0.31459373235702515,
+        "max_x": 0.693,
+        "min_y": 0.252,
+        "max_y": 0.853,
+        "primary_visible_area": {
+          "lats": 0.0069977019846598765
+        },
+        "secondary_visible_area": {
+          "biceps": 0.0015929999448918153,
+          "traps": 0.004357408516818317
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 24,
+        "passed": true
+      }
+    },
+    "lying-dumbbell-tricep-extension": {
+      "template": "T10_triceps_dips",
+      "variant": "lying_triceps_ext",
+      "name": "Lying Dumbbell Tricep Extension",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": [
+        "chest",
+        "front-delts"
+      ],
+      "export_ms": 129.8,
+      "raw_bytes": 26732,
+      "deflated_bytes": 5080,
+      "sha256_12": "b2a73618ff71",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00017881393432617188,
+        "min_elbow_deg": 104.83713356514826,
+        "min_knee_deg": 87.03573593997987,
+        "max_lr_sym_err_mm": 0.00014600096599955427,
+        "max_motion_span": 0.10076399484089463,
+        "min_x": 0.20700000000000002,
+        "max_x": 0.8321402072906494,
+        "min_y": 0.26099999999999995,
+        "max_y": 0.9093861877918243,
+        "primary_visible_area": {
+          "triceps": 0.0019498587819102298
+        },
+        "secondary_visible_area": {
+          "chest": 0.0032114021567566375,
+          "front-delts": 0.001762991191293306
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 20,
+        "passed": true
+      }
+    },
+    "lying-leg-curls": {
+      "template": "T08_lower_isolation",
+      "variant": "lying_leg_curl",
+      "name": "Lying Leg Curls",
+      "primary": [
+        "hamstrings"
+      ],
+      "secondary": [],
+      "export_ms": 127.2,
+      "raw_bytes": 23882,
+      "deflated_bytes": 3008,
+      "sha256_12": "311117a2289f",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0,
+        "min_elbow_deg": 63.694005823426856,
+        "min_knee_deg": 57.63411200025733,
+        "max_lr_sym_err_mm": 8.024520884654676e-05,
+        "max_motion_span": 0.3642264365127822,
+        "min_x": 0.017710361629724503,
+        "max_x": 0.863,
+        "min_y": 0.30658072233200073,
+        "max_y": 0.799,
+        "primary_visible_area": {
+          "hamstrings": 0.002292311287810378
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 17,
+        "passed": true
+      }
+    },
+    "machine-bench-press": {
+      "template": "T02_horizontal_push",
+      "variant": "machine_chest",
+      "name": "Machine Bench Press",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "front-delts",
+        "triceps"
+      ],
+      "export_ms": 121.8,
+      "raw_bytes": 23755,
+      "deflated_bytes": 4394,
+      "sha256_12": "0d23b2da71fc",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0001999200562387517,
+        "min_elbow_deg": 51.60378191905937,
+        "min_knee_deg": 104.24278142667247,
+        "max_lr_sym_err_mm": 0.0003182017282256875,
+        "max_motion_span": 0.12747257124751254,
+        "min_x": 0.305,
+        "max_x": 0.7257866263389587,
+        "min_y": 0.236,
+        "max_y": 0.8891085609793663,
+        "primary_visible_area": {
+          "chest": 0.0044682425105362356
+        },
+        "secondary_visible_area": {
+          "front-delts": 0.001191303149373546,
+          "triceps": 0.0006820616339773267
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 15,
+        "passed": true
+      }
+    },
+    "machine-shoulder-military-press": {
+      "template": "T01_overhead_press",
+      "variant": "machine",
+      "name": "Machine Shoulder (Military) Press",
+      "primary": [
+        "front-delts"
+      ],
+      "secondary": [
+        "triceps"
+      ],
+      "export_ms": 149.2,
+      "raw_bytes": 25420,
+      "deflated_bytes": 5367,
+      "sha256_12": "0199037d8936",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00024131141216608354,
+        "min_elbow_deg": 43.08204896804429,
+        "min_knee_deg": 102.74310461658098,
+        "max_lr_sym_err_mm": 0.00028361180887631,
+        "max_motion_span": 0.17414547182650308,
+        "min_x": 0.326,
+        "max_x": 0.7145438194274902,
+        "min_y": 0.23016810417175293,
+        "max_y": 0.8931013643741608,
+        "primary_visible_area": {
+          "front-delts": 0.001359621879625017
+        },
+        "secondary_visible_area": {
+          "triceps": 0.000710412532785476
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 17,
+        "passed": true
+      }
+    },
+    "one-arm-dumbbell-row": {
+      "template": "T05_horizontal_row_shrug",
+      "variant": "one_arm_bench_row",
+      "name": "One-Arm Dumbbell Row",
+      "primary": [
+        "lats",
+        "traps"
+      ],
+      "secondary": [
+        "biceps",
+        "rear-delts"
+      ],
+      "export_ms": 160.2,
+      "raw_bytes": 24241,
+      "deflated_bytes": 3431,
+      "sha256_12": "762ccd224a62",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00013978528260658472,
+        "min_elbow_deg": 87.62727853207011,
+        "min_knee_deg": 66.93937875433758,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.12193256656758818,
+        "min_x": 0.23909275233745575,
+        "max_x": 0.745,
+        "min_y": 0.211,
+        "max_y": 0.848,
+        "primary_visible_area": {
+          "lats": 0.007459137601960819,
+          "traps": 0.0018314142453945692
+        },
+        "secondary_visible_area": {
+          "biceps": 0.0022661130397008122,
+          "rear-delts": 0.00038752566564248525
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 18,
+        "passed": true
+      }
+    },
+    "one-arm-kettlebell-floor-press": {
+      "template": "T02_horizontal_push",
+      "variant": "kb_floor_press",
+      "name": "One-Arm Kettlebell Floor Press",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "triceps"
+      ],
+      "export_ms": 137.1,
+      "raw_bytes": 25057,
+      "deflated_bytes": 3496,
+      "sha256_12": "fff995769693",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00012377834115800374,
+        "min_elbow_deg": 60.45788792525559,
+        "min_knee_deg": 68.9977294747158,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.16067935967520383,
+        "min_x": 0.28700000000000003,
+        "max_x": 0.8690207600593567,
+        "min_y": 0.3533453941345215,
+        "max_y": 0.8587939143180847,
+        "primary_visible_area": {
+          "chest": 0.0038269697704809147
+        },
+        "secondary_visible_area": {
+          "triceps": 0.0014993332319432895
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 20,
+        "passed": true
+      }
+    },
+    "one-arm-kettlebell-row": {
+      "template": "T05_horizontal_row_shrug",
+      "variant": "one_arm_bench_row",
+      "name": "One-Arm Kettlebell Row",
+      "primary": [
+        "traps"
+      ],
+      "secondary": [
+        "biceps",
+        "lats"
+      ],
+      "export_ms": 139.0,
+      "raw_bytes": 23946,
+      "deflated_bytes": 3292,
+      "sha256_12": "32315111bd0e",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00013978528260658472,
+        "min_elbow_deg": 87.62727853207011,
+        "min_knee_deg": 66.93937875433758,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.12193256656758818,
+        "min_x": 0.23909275233745575,
+        "max_x": 0.7160000000000001,
+        "min_y": 0.211,
+        "max_y": 0.848,
+        "primary_visible_area": {
+          "traps": 0.0018314142453945692
+        },
+        "secondary_visible_area": {
+          "biceps": 0.0022661130397008122,
+          "lats": 0.007459137601960819
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 18,
+        "passed": true
+      }
+    },
+    "one-arm-lat-pulldown": {
+      "template": "T04_vertical_pull",
+      "variant": "lat_pulldown",
+      "name": "One Arm Lat Pulldown",
+      "primary": [
+        "lats"
+      ],
+      "secondary": [
+        "biceps",
+        "traps"
+      ],
+      "export_ms": 117.1,
+      "raw_bytes": 26183,
+      "deflated_bytes": 7132,
+      "sha256_12": "80e8b87ec3d5",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00018189185285171421,
+        "min_elbow_deg": 51.89051107272394,
+        "min_knee_deg": 94.83524585827233,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.18450786678802925,
+        "min_x": 0.39619311690330505,
+        "max_x": 0.625,
+        "min_y": 0.138,
+        "max_y": 0.853,
+        "primary_visible_area": {
+          "lats": 0.004608873661566815
+        },
+        "secondary_visible_area": {
+          "biceps": 0.0003346957886627422,
+          "traps": 0.003964870244272056
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 20,
+        "passed": true
+      }
+    },
+    "one-legged-cable-kickback": {
+      "template": "T08_lower_isolation",
+      "variant": "standing_kickback",
+      "name": "One-Legged Cable Kickback",
+      "primary": [
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings"
+      ],
+      "export_ms": 128.0,
+      "raw_bytes": 25283,
+      "deflated_bytes": 3073,
+      "sha256_12": "a9441379e06e",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0,
+        "min_elbow_deg": 139.51770757556235,
+        "min_knee_deg": 152.6314367605456,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.26963356432654445,
+        "min_x": 0.2449483722448349,
+        "max_x": 0.729,
+        "min_y": 0.181,
+        "max_y": 0.8952014818787575,
+        "primary_visible_area": {
+          "glutes": 0.002468471830849861
+        },
+        "secondary_visible_area": {
+          "hamstrings": 0.0019901440553153904
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 20,
+        "passed": true
+      }
+    },
+    "pallof-press": {
+      "template": "T11_rotational_core",
+      "variant": "pallof_press",
+      "name": "Pallof Press",
+      "primary": [
+        "obliques"
+      ],
+      "secondary": [
+        "abs"
+      ],
+      "export_ms": 118.5,
+      "raw_bytes": 21557,
+      "deflated_bytes": 3946,
+      "sha256_12": "5553d67178be",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00021490760299348766,
+        "min_elbow_deg": 61.348502314533555,
+        "min_knee_deg": 139.92986823272332,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.04906632078137346,
+        "min_x": 0.3665691614151001,
+        "max_x": 0.797,
+        "min_y": 0.229,
+        "max_y": 0.8340064436197281,
+        "primary_visible_area": {
+          "obliques": 0.0030394009622485285
+        },
+        "secondary_visible_area": {
+          "abs": 0.003189803356209442
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 15,
+        "passed": true
+      }
+    },
+    "palms-down-dumbbell-wrist-curl-over-a-bench": {
+      "template": "T09_curl_forearm",
+      "variant": "wrist_curl",
+      "name": "Palms-Down Dumbbell Wrist Curl Over A Bench",
+      "primary": [
+        "forearms"
+      ],
+      "secondary": [],
+      "export_ms": 138.8,
+      "raw_bytes": 24283,
+      "deflated_bytes": 3753,
+      "sha256_12": "f2c6eb5940bf",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0001264405455326821,
+        "min_elbow_deg": 83.38078694426461,
+        "min_knee_deg": 91.16042015328809,
+        "max_lr_sym_err_mm": 0.0001837138534477048,
+        "max_motion_span": 0.030684595139230966,
+        "min_x": 0.309,
+        "max_x": 0.7401361465454102,
+        "min_y": 0.187,
+        "max_y": 0.8921915367245674,
+        "primary_visible_area": {
+          "forearms": 0.001631064558492934
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 17,
+        "passed": true
+      }
+    },
+    "palms-up-dumbbell-wrist-curl-over-a-bench": {
+      "template": "T09_curl_forearm",
+      "variant": "wrist_curl",
+      "name": "Palms-Up Dumbbell Wrist Curl Over A Bench",
+      "primary": [
+        "forearms"
+      ],
+      "secondary": [],
+      "export_ms": 142.5,
+      "raw_bytes": 24281,
+      "deflated_bytes": 3768,
+      "sha256_12": "35f7d11ff699",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0001264405455326821,
+        "min_elbow_deg": 83.38078694426461,
+        "min_knee_deg": 91.16042015328809,
+        "max_lr_sym_err_mm": 0.0001837138534477048,
+        "max_motion_span": 0.030684595139230966,
+        "min_x": 0.309,
+        "max_x": 0.7401361465454102,
+        "min_y": 0.187,
+        "max_y": 0.8921915367245674,
+        "primary_visible_area": {
+          "forearms": 0.001631064558492934
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 17,
+        "passed": true
+      }
+    },
+    "plank": {
+      "template": "T12_core_flexion_isometric",
+      "variant": "plank",
+      "name": "Plank",
+      "primary": [
+        "abs"
+      ],
+      "secondary": [],
+      "export_ms": 150.9,
+      "raw_bytes": 25364,
+      "deflated_bytes": 8237,
+      "sha256_12": "9910f3f618b5",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0,
+        "min_elbow_deg": 90.50261447045737,
+        "min_knee_deg": 177.6676120845105,
+        "max_lr_sym_err_mm": 8.940696716308594e-05,
+        "max_motion_span": 0.02789977722687798,
+        "min_x": 0.2719038724899292,
+        "max_x": 0.947776734828949,
+        "min_y": 0.307,
+        "max_y": 0.6504005789756775,
+        "primary_visible_area": {
+          "abs": 0.0008693893933013896
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 21,
+        "passed": true
+      }
+    },
+    "pull-through": {
+      "template": "T06_hip_hinge",
+      "variant": "pull_through",
+      "name": "Pull Through",
+      "primary": [
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings",
+        "lower-back"
+      ],
+      "export_ms": 164.3,
+      "raw_bytes": 27823,
+      "deflated_bytes": 10405,
+      "sha256_12": "1e68d461327c",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0001844677091112725,
+        "min_elbow_deg": 141.74150824426516,
+        "min_knee_deg": 141.99999131380577,
+        "max_lr_sym_err_mm": 0.00018055171990473024,
+        "max_motion_span": 0.16206048131808207,
+        "min_x": 0.22599999999999998,
+        "max_x": 0.762,
+        "min_y": 0.186,
+        "max_y": 0.882,
+        "primary_visible_area": {
+          "glutes": 0.0019990414966661874
+        },
+        "secondary_visible_area": {
+          "hamstrings": 0.001661939589447492,
+          "lower-back": 0.0016822163951868419
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 22,
+        "passed": true
+      }
+    },
+    "pullups": {
+      "template": "T04_vertical_pull",
+      "variant": "pullups",
+      "name": "Pullups",
+      "primary": [
+        "lats"
+      ],
+      "secondary": [
+        "biceps",
+        "traps"
+      ],
+      "export_ms": 122.0,
+      "raw_bytes": 25674,
+      "deflated_bytes": 9869,
+      "sha256_12": "97e4765b0c72",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00024778781791832125,
+        "min_elbow_deg": 31.708180714749766,
+        "min_knee_deg": 91.86305175252645,
+        "max_lr_sym_err_mm": 0.0002708531997209174,
+        "max_motion_span": 0.2295587054287992,
+        "min_x": 0.273,
+        "max_x": 0.742,
+        "min_y": 0.037,
+        "max_y": 0.901,
+        "primary_visible_area": {
+          "lats": 0.0044274100079348955
+        },
+        "secondary_visible_area": {
+          "biceps": 0.000634208670396319,
+          "traps": 0.00469673361798062
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 21,
+        "passed": true
+      }
+    },
+    "pushups": {
+      "template": "T02_horizontal_push",
+      "variant": "pushup",
+      "name": "Pushups",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "front-delts",
+        "triceps"
+      ],
+      "export_ms": 141.7,
+      "raw_bytes": 27120,
+      "deflated_bytes": 10557,
+      "sha256_12": "26c3665d2f8c",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00010745380149674383,
+        "min_elbow_deg": 44.89543586478917,
+        "min_knee_deg": 179.3412405448547,
+        "max_lr_sym_err_mm": 0.00014057727354849282,
+        "max_motion_span": 0.20072271256386176,
+        "min_x": 0.255132257938385,
+        "max_x": 0.938,
+        "min_y": 0.272,
+        "max_y": 0.7050201594829559,
+        "primary_visible_area": {
+          "chest": 0.003643314697690414
+        },
+        "secondary_visible_area": {
+          "front-delts": 0.003220370894259972,
+          "triceps": 0.0017210676000969372
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 23,
+        "passed": true
+      }
+    },
+    "reverse-crunch": {
+      "template": "T12_core_flexion_isometric",
+      "variant": "reverse_crunch",
+      "name": "Reverse Crunch",
+      "primary": [
+        "abs"
+      ],
+      "secondary": [],
+      "export_ms": 124.5,
+      "raw_bytes": 25439,
+      "deflated_bytes": 9658,
+      "sha256_12": "9e15dc0521c4",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0,
+        "min_elbow_deg": 123.63182753314497,
+        "min_knee_deg": 91.19150771294643,
+        "max_lr_sym_err_mm": 0.00012377834115800374,
+        "max_motion_span": 0.46434640508227454,
+        "min_x": 0.256,
+        "max_x": 0.9440068006515503,
+        "min_y": 0.20666861534118652,
+        "max_y": 0.6952680945396423,
+        "primary_visible_area": {
+          "abs": 0.0025668414780937177
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 21,
+        "passed": true
+      }
+    },
+    "reverse-flyes": {
+      "template": "T03_fly_raise",
+      "variant": "reverse_fly",
+      "name": "Reverse Flyes",
+      "primary": [
+        "rear-delts"
+      ],
+      "secondary": [],
+      "export_ms": 139.6,
+      "raw_bytes": 23778,
+      "deflated_bytes": 4025,
+      "sha256_12": "719a70bdadcd",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00022500259981366247,
+        "min_elbow_deg": 126.77985447975465,
+        "min_knee_deg": 145.99997506030394,
+        "max_lr_sym_err_mm": 0.0002602375924076584,
+        "max_motion_span": 0.2351997236097809,
+        "min_x": 0.27899999999999997,
+        "max_x": 0.8350000000000001,
+        "min_y": 0.248,
+        "max_y": 0.7836241871118546,
+        "primary_visible_area": {
+          "rear-delts": 0.0012416432483171036
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 17,
+        "passed": true
+      }
+    },
+    "romanian-deadlift": {
+      "template": "T06_hip_hinge",
+      "variant": "rdl",
+      "name": "Romanian Deadlift",
+      "primary": [
+        "hamstrings"
+      ],
+      "secondary": [
+        "calves",
+        "glutes",
+        "lower-back"
+      ],
+      "export_ms": 125.3,
+      "raw_bytes": 28573,
+      "deflated_bytes": 11058,
+      "sha256_12": "c2fb92286065",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00014905817079352256,
+        "min_elbow_deg": 149.53286501039375,
+        "min_knee_deg": 146.9999866895169,
+        "max_lr_sym_err_mm": 0.00013943737203041392,
+        "max_motion_span": 0.22725598532530564,
+        "min_x": 0.33699999999999997,
+        "max_x": 0.8069999999999999,
+        "min_y": 0.078,
+        "max_y": 0.875290997326374,
+        "primary_visible_area": {
+          "hamstrings": 0.002103527540949557
+        },
+        "secondary_visible_area": {
+          "calves": 0.0009331752757471001,
+          "glutes": 0.0029443389703143197,
+          "lower-back": 0.0023591681751229387
+        },
+        "extra_checks": {
+          "max_bar_over_toe_mm": -72.05,
+          "max_bar_leg_gap_mm": 18.0
+        },
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 23,
+        "passed": true
+      }
+    },
+    "seated-bent-over-rear-delt-raise": {
+      "template": "T03_fly_raise",
+      "variant": "seated_rear_delt",
+      "name": "Seated Bent-Over Rear Delt Raise",
+      "primary": [
+        "rear-delts"
+      ],
+      "secondary": [],
+      "export_ms": 139.9,
+      "raw_bytes": 25129,
+      "deflated_bytes": 4235,
+      "sha256_12": "f0ac54796fad",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00013328003749250113,
+        "min_elbow_deg": 126.77985514748913,
+        "min_knee_deg": 98.51431314292958,
+        "max_lr_sym_err_mm": 0.00013328003749250113,
+        "max_motion_span": 0.22814365310990725,
+        "min_x": 0.3,
+        "max_x": 0.848,
+        "min_y": 0.29,
+        "max_y": 0.781,
+        "primary_visible_area": {
+          "rear-delts": 0.0012268063367830706
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 18,
+        "passed": true
+      }
+    },
+    "seated-cable-rows": {
+      "template": "T05_horizontal_row_shrug",
+      "variant": "seated_cable_row",
+      "name": "Seated Cable Rows",
+      "primary": [
+        "lats",
+        "traps"
+      ],
+      "secondary": [
+        "biceps",
+        "rear-delts"
+      ],
+      "export_ms": 117.8,
+      "raw_bytes": 29540,
+      "deflated_bytes": 8765,
+      "sha256_12": "0a76a22ec63c",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00018863363416749484,
+        "min_elbow_deg": 95.92050333444253,
+        "min_knee_deg": 141.00767684603778,
+        "max_lr_sym_err_mm": 0.0001375838019894018,
+        "max_motion_span": 0.1240996446957599,
+        "min_x": 0.268,
+        "max_x": 0.694,
+        "min_y": 0.217,
+        "max_y": 0.86,
+        "primary_visible_area": {
+          "lats": 0.006449626862543578,
+          "traps": 0.003405114768538553
+        },
+        "secondary_visible_area": {
+          "biceps": 0.0018322637136503062,
+          "rear-delts": 0.0012567595296131273
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 24,
+        "passed": true
+      }
+    },
+    "seated-dumbbell-press": {
+      "template": "T01_overhead_press",
+      "variant": "seated_db",
+      "name": "Seated Dumbbell Press",
+      "primary": [
+        "front-delts"
+      ],
+      "secondary": [
+        "triceps"
+      ],
+      "export_ms": 151.2,
+      "raw_bytes": 24590,
+      "deflated_bytes": 5533,
+      "sha256_12": "f9a0d5957915",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0002699743350147223,
+        "min_elbow_deg": 41.45329853165273,
+        "min_knee_deg": 102.74310461658098,
+        "max_lr_sym_err_mm": 0.000158445315943187,
+        "max_motion_span": 0.1958289600383826,
+        "min_x": 0.32599999999999996,
+        "max_x": 0.6993972659111023,
+        "min_y": 0.184,
+        "max_y": 0.912877231836319,
+        "primary_visible_area": {
+          "front-delts": 0.0015811060144406142
+        },
+        "secondary_visible_area": {
+          "triceps": 0.0007944467470260008
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 17,
+        "passed": true
+      }
+    },
+    "seated-one-arm-cable-pulley-rows": {
+      "template": "T05_horizontal_row_shrug",
+      "variant": "seated_cable_row",
+      "name": "Seated One-arm Cable Pulley Rows",
+      "primary": [
+        "lats",
+        "traps"
+      ],
+      "secondary": [
+        "biceps",
+        "rear-delts"
+      ],
+      "export_ms": 138.6,
+      "raw_bytes": 28712,
+      "deflated_bytes": 8442,
+      "sha256_12": "d01894f38b0a",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00012377834115800374,
+        "min_elbow_deg": 86.19011176337918,
+        "min_knee_deg": 141.00767684603778,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.10490742144438295,
+        "min_x": 0.268,
+        "max_x": 0.694,
+        "min_y": 0.217,
+        "max_y": 0.86,
+        "primary_visible_area": {
+          "lats": 0.006449626862543578,
+          "traps": 0.003405114768538553
+        },
+        "secondary_visible_area": {
+          "biceps": 0.001847556117369198,
+          "rear-delts": 0.0005146364690125083
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 23,
+        "passed": true
+      }
+    },
+    "seated-side-lateral-raise": {
+      "template": "T03_fly_raise",
+      "variant": "seated_lateral",
+      "name": "Seated Side Lateral Raise",
+      "primary": [
+        "side-delts"
+      ],
+      "secondary": [],
+      "export_ms": 199.4,
+      "raw_bytes": 23500,
+      "deflated_bytes": 5220,
+      "sha256_12": "ed7b5ba07901",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00032098083538618704,
+        "min_elbow_deg": 138.67214572213672,
+        "min_knee_deg": 99.86452726955721,
+        "max_lr_sym_err_mm": 0.00018128044993574082,
+        "max_motion_span": 0.264919264829757,
+        "min_x": 0.195,
+        "max_x": 0.81,
+        "min_y": 0.24,
+        "max_y": 0.8741822391748428,
+        "primary_visible_area": {
+          "side-delts": 0.0010100543323492417
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 16,
+        "passed": true
+      }
+    },
+    "shoulder-press-with-bands": {
+      "template": "T01_overhead_press",
+      "variant": "bands",
+      "name": "Shoulder Press - With Bands",
+      "primary": [
+        "front-delts"
+      ],
+      "secondary": [
+        "triceps"
+      ],
+      "export_ms": 188.1,
+      "raw_bytes": 23115,
+      "deflated_bytes": 6513,
+      "sha256_12": "ebf7e986b44b",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0002466088717398361,
+        "min_elbow_deg": 24.80165869676787,
+        "min_knee_deg": 156.54178856907762,
+        "max_lr_sym_err_mm": 0.0002499000702984396,
+        "max_motion_span": 0.18589235376478588,
+        "min_x": 0.33833909034729004,
+        "max_x": 0.6699286699295044,
+        "min_y": 0.1384263038635254,
+        "max_y": 0.8836076557636261,
+        "primary_visible_area": {
+          "front-delts": 0.001135056708589488
+        },
+        "secondary_visible_area": {
+          "triceps": 0.0007035570632609733
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 17,
+        "passed": true
+      }
+    },
+    "side-bridge": {
+      "template": "T12_core_flexion_isometric",
+      "variant": "side_bridge",
+      "name": "Side Bridge",
+      "primary": [
+        "obliques"
+      ],
+      "secondary": [
+        "abs",
+        "side-delts"
+      ],
+      "export_ms": 194.5,
+      "raw_bytes": 20466,
+      "deflated_bytes": 7554,
+      "sha256_12": "03bd828bb6d2",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0,
+        "min_elbow_deg": 89.99996142982987,
+        "min_knee_deg": 179.97964824728803,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.05887797474861145,
+        "min_x": 0.054,
+        "max_x": 0.9315760731697083,
+        "min_y": 0.3277930021286011,
+        "max_y": 0.6571543216705322,
+        "primary_visible_area": {
+          "obliques": 0.00560717221755791
+        },
+        "secondary_visible_area": {
+          "abs": 0.0074018649079690135,
+          "side-delts": 0.0007942479445768313
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 15,
+        "passed": true
+      }
+    },
+    "side-lateral-raise": {
+      "template": "T03_fly_raise",
+      "variant": "side_lateral",
+      "name": "Side Lateral Raise",
+      "primary": [
+        "side-delts"
+      ],
+      "secondary": [],
+      "export_ms": 181.9,
+      "raw_bytes": 22151,
+      "deflated_bytes": 4751,
+      "sha256_12": "ccd8ee52db4e",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0002528810910653642,
+        "min_elbow_deg": 138.67214268232186,
+        "min_knee_deg": 156.54179343058203,
+        "max_lr_sym_err_mm": 0.00018128044993574082,
+        "max_motion_span": 0.2589702099259781,
+        "min_x": 0.213,
+        "max_x": 0.807,
+        "min_y": 0.193,
+        "max_y": 0.8497157990932465,
+        "primary_visible_area": {
+          "side-delts": 0.0008578892393069637
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 15,
+        "passed": true
+      }
+    },
+    "single-leg-glute-bridge": {
+      "template": "T08_lower_isolation",
+      "variant": "glute_bridge",
+      "name": "Single Leg Glute Bridge",
+      "primary": [
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings"
+      ],
+      "export_ms": 158.5,
+      "raw_bytes": 26289,
+      "deflated_bytes": 9376,
+      "sha256_12": "cab541e58db5",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0,
+        "min_elbow_deg": 107.23371835384823,
+        "min_knee_deg": 62.808552344185514,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.1549730474252381,
+        "min_x": 0.133,
+        "max_x": 0.8932686448097229,
+        "min_y": 0.14098912477493286,
+        "max_y": 0.7672808617353439,
+        "primary_visible_area": {
+          "glutes": 0.0016587385698643153
+        },
+        "secondary_visible_area": {
+          "hamstrings": 0.0013264258854306377
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 22,
+        "passed": true
+      }
+    },
+    "single-leg-leg-extension": {
+      "template": "T08_lower_isolation",
+      "variant": "leg_extension",
+      "name": "Single-Leg Leg Extension",
+      "primary": [
+        "quads"
+      ],
+      "secondary": [],
+      "export_ms": 161.8,
+      "raw_bytes": 26563,
+      "deflated_bytes": 2583,
+      "sha256_12": "24d19cb37c83",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0,
+        "min_elbow_deg": 141.7415265683329,
+        "min_knee_deg": 88.95477627697096,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.2586978894864521,
+        "min_x": 0.165,
+        "max_x": 0.818,
+        "min_y": 0.123,
+        "max_y": 0.818,
+        "primary_visible_area": {
+          "quads": 0.0014773517702946215
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 20,
+        "passed": true
+      }
+    },
+    "split-squat-with-dumbbells": {
+      "template": "T07_squat_lunge",
+      "variant": "split_squat",
+      "name": "Split Squat with Dumbbells",
+      "primary": [
+        "quads"
+      ],
+      "secondary": [
+        "glutes",
+        "hamstrings"
+      ],
+      "export_ms": 181.7,
+      "raw_bytes": 27799,
+      "deflated_bytes": 10834,
+      "sha256_12": "1cf263d581b3",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00018162461732698835,
+        "min_elbow_deg": 135.8962739837379,
+        "min_knee_deg": 87.23919820697006,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.15887074212458138,
+        "min_x": 0.33705368638038635,
+        "max_x": 0.7430797815322876,
+        "min_y": 0.106,
+        "max_y": 0.8689771443605423,
+        "primary_visible_area": {
+          "quads": 0.0013792563947649938
+        },
+        "secondary_visible_area": {
+          "glutes": 0.0013403920425800742,
+          "hamstrings": 0.0018959284145729782
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 22,
+        "passed": true
+      }
+    },
+    "standing-biceps-cable-curl": {
+      "template": "T09_curl_forearm",
+      "variant": "cable_curl",
+      "name": "Standing Biceps Cable Curl",
+      "primary": [
+        "biceps"
+      ],
+      "secondary": [],
+      "export_ms": 153.1,
+      "raw_bytes": 21537,
+      "deflated_bytes": 5909,
+      "sha256_12": "b08d0978bf6d",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00017120130796843851,
+        "min_elbow_deg": 42.403376469491675,
+        "min_knee_deg": 156.54179458302602,
+        "max_lr_sym_err_mm": 0.0002682209014892578,
+        "max_motion_span": 0.18105209236530767,
+        "min_x": 0.3437504172325134,
+        "max_x": 0.723,
+        "min_y": 0.196,
+        "max_y": 0.93,
+        "primary_visible_area": {
+          "biceps": 0.0011081513674087162
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 15,
+        "passed": true
+      }
+    },
+    "standing-cable-chest-press": {
+      "template": "T02_horizontal_push",
+      "variant": "standing_cable",
+      "name": "Standing Cable Chest Press",
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "front-delts",
+        "triceps"
+      ],
+      "export_ms": 161.5,
+      "raw_bytes": 21983,
+      "deflated_bytes": 5266,
+      "sha256_12": "de6d9cc1740d",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00016924465733171324,
+        "min_elbow_deg": 19.05347653247487,
+        "min_knee_deg": 146.47104510202723,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.17443303166083243,
+        "min_x": 0.251,
+        "max_x": 0.7059403657913208,
+        "min_y": 0.22,
+        "max_y": 0.842613935470581,
+        "primary_visible_area": {
+          "chest": 0.00445243189399136
+        },
+        "secondary_visible_area": {
+          "front-delts": 0.0013899028857258244,
+          "triceps": 0.00023638382745616582
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 15,
+        "passed": true
+      }
+    },
+    "standing-cable-wood-chop": {
+      "template": "T11_rotational_core",
+      "variant": "wood_chop",
+      "name": "Standing Cable Wood Chop",
+      "primary": [
+        "obliques"
+      ],
+      "secondary": [
+        "abs",
+        "front-delts"
+      ],
+      "export_ms": 145.4,
+      "raw_bytes": 27312,
+      "deflated_bytes": 9949,
+      "sha256_12": "ee120effbdba",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00016049041769309352,
+        "min_elbow_deg": 123.3081426548043,
+        "min_knee_deg": 130.2588200657544,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.3828247549054225,
+        "min_x": 0.30478137731552124,
+        "max_x": 0.794,
+        "min_y": 0.128,
+        "max_y": 0.8673759698867798,
+        "primary_visible_area": {
+          "obliques": 0.0037316597173662203
+        },
+        "secondary_visible_area": {
+          "abs": 0.0034501441437573277,
+          "front-delts": 0.0014829231505055773
+        },
+        "extra_checks": {
+          "kf0_torso_faces_handle": true,
+          "kf10_torso_faces_handle": true
+        },
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 22,
+        "passed": true
+      }
+    },
+    "standing-dumbbell-calf-raise": {
+      "template": "T08_lower_isolation",
+      "variant": "standing_calf_raise",
+      "name": "Standing Dumbbell Calf Raise",
+      "primary": [
+        "calves"
+      ],
+      "secondary": [],
+      "export_ms": 146.5,
+      "raw_bytes": 25334,
+      "deflated_bytes": 8582,
+      "sha256_12": "55a41fe9a6ac",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00020371071398509502,
+        "min_elbow_deg": 135.68953701138335,
+        "min_knee_deg": 152.75962051336109,
+        "max_lr_sym_err_mm": 0.00017120130796843851,
+        "max_motion_span": 0.05564381791767164,
+        "min_x": 0.38799999999999996,
+        "max_x": 0.641,
+        "min_y": 0.068,
+        "max_y": 0.8776624575257301,
+        "primary_visible_area": {
+          "calves": 0.0012549813210691596
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 19,
+        "passed": true
+      }
+    },
+    "standing-dumbbell-press": {
+      "template": "T01_overhead_press",
+      "variant": "standing_db",
+      "name": "Standing Dumbbell Press",
+      "primary": [
+        "front-delts"
+      ],
+      "secondary": [
+        "triceps"
+      ],
+      "export_ms": 143.8,
+      "raw_bytes": 23742,
+      "deflated_bytes": 6952,
+      "sha256_12": "c7e143057f29",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0002466088717398361,
+        "min_elbow_deg": 24.80165869676787,
+        "min_knee_deg": 156.54178856907762,
+        "max_lr_sym_err_mm": 0.0002499000702984396,
+        "max_motion_span": 0.18764162663899855,
+        "min_x": 0.32699999999999996,
+        "max_x": 0.6710044145584106,
+        "min_y": 0.11400000000000002,
+        "max_y": 0.8868493139743805,
+        "primary_visible_area": {
+          "front-delts": 0.0011561763338470143
+        },
+        "secondary_visible_area": {
+          "triceps": 0.0007158084080796101
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 17,
+        "passed": true
+      }
+    },
+    "standing-dumbbell-triceps-extension": {
+      "template": "T10_triceps_dips",
+      "variant": "standing_overhead_ext",
+      "name": "Standing Dumbbell Triceps Extension",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": [],
+      "export_ms": 151.0,
+      "raw_bytes": 27075,
+      "deflated_bytes": 5317,
+      "sha256_12": "c7b18bc7faa2",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00034118453090951776,
+        "min_elbow_deg": 24.32394934438009,
+        "min_knee_deg": 148.1477320124548,
+        "max_lr_sym_err_mm": 0.000303925246810483,
+        "max_motion_span": 0.19576232846379768,
+        "min_x": 0.411,
+        "max_x": 0.6515279412269592,
+        "min_y": 0.10600000000000001,
+        "max_y": 0.9096002206206322,
+        "primary_visible_area": {
+          "triceps": 0.0017055452541470117
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 22,
+        "passed": true
+      }
+    },
+    "standing-dumbbell-upright-row": {
+      "template": "T05_horizontal_row_shrug",
+      "variant": "upright_row",
+      "name": "Standing Dumbbell Upright Row",
+      "primary": [
+        "traps"
+      ],
+      "secondary": [
+        "biceps",
+        "side-delts"
+      ],
+      "export_ms": 181.6,
+      "raw_bytes": 28003,
+      "deflated_bytes": 5398,
+      "sha256_12": "3cd022ac7d05",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00026193850981067043,
+        "min_elbow_deg": 45.42379548611416,
+        "min_knee_deg": 156.5417964217462,
+        "max_lr_sym_err_mm": 0.0001666000468656264,
+        "max_motion_span": 0.15386476836465451,
+        "min_x": 0.4060361981391907,
+        "max_x": 0.6808151602745056,
+        "min_y": 0.173,
+        "max_y": 0.8575204014778137,
+        "primary_visible_area": {
+          "traps": 0.005506904653540978
+        },
+        "secondary_visible_area": {
+          "biceps": 0.00022137276763345426,
+          "side-delts": 0.0016024183181837515
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 22,
+        "passed": true
+      }
+    },
+    "stiff-legged-dumbbell-deadlift": {
+      "template": "T06_hip_hinge",
+      "variant": "stiff_leg_db",
+      "name": "Stiff-Legged Dumbbell Deadlift",
+      "primary": [
+        "hamstrings"
+      ],
+      "secondary": [
+        "glutes",
+        "lower-back"
+      ],
+      "export_ms": 204.6,
+      "raw_bytes": 28674,
+      "deflated_bytes": 11150,
+      "sha256_12": "bcdcd72be1b7",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00014905817079352256,
+        "min_elbow_deg": 149.53286501039375,
+        "min_knee_deg": 146.9999866895169,
+        "max_lr_sym_err_mm": 0.00013943737203041392,
+        "max_motion_span": 0.22725598532530564,
+        "min_x": 0.355,
+        "max_x": 0.726,
+        "min_y": 0.078,
+        "max_y": 0.875290997326374,
+        "primary_visible_area": {
+          "hamstrings": 0.002103527540949557
+        },
+        "secondary_visible_area": {
+          "glutes": 0.0029443389703143197,
+          "lower-back": 0.0023591681751229387
+        },
+        "extra_checks": {
+          "max_bar_over_toe_mm": -72.05,
+          "max_bar_leg_gap_mm": 18.0
+        },
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 23,
+        "passed": true
+      }
+    },
+    "straight-arm-pulldown": {
+      "template": "T04_vertical_pull",
+      "variant": "straight_arm_pulldown",
+      "name": "Straight-Arm Pulldown",
+      "primary": [
+        "lats"
+      ],
+      "secondary": [],
+      "export_ms": 136.3,
+      "raw_bytes": 28180,
+      "deflated_bytes": 5344,
+      "sha256_12": "d9131f71ea86",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00021542358837725164,
+        "min_elbow_deg": 134.06226324193364,
+        "min_knee_deg": 137.9894184041291,
+        "max_lr_sym_err_mm": 0.00026151431761360536,
+        "max_motion_span": 0.3016977984281932,
+        "min_x": 0.35,
+        "max_x": 0.696,
+        "min_y": 0.152,
+        "max_y": 0.8750275820493698,
+        "primary_visible_area": {
+          "lats": 0.005912556362294374
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 23,
+        "passed": true
+      }
+    },
+    "trap-bar-deadlift": {
+      "template": "T06_hip_hinge",
+      "variant": "trap_bar_deadlift",
+      "name": "Trap Bar Deadlift",
+      "primary": [
+        "quads"
+      ],
+      "secondary": [
+        "glutes",
+        "hamstrings"
+      ],
+      "export_ms": 147.7,
+      "raw_bytes": 30860,
+      "deflated_bytes": 11384,
+      "sha256_12": "a0e27fd1bc27",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00017881393432617188,
+        "min_elbow_deg": 141.74151733967085,
+        "min_knee_deg": 97.999971672442,
+        "max_lr_sym_err_mm": 0.00015914447131226827,
+        "max_motion_span": 0.23049053525328686,
+        "min_x": 0.366,
+        "max_x": 0.707,
+        "min_y": 0.075,
+        "max_y": 0.8683014065027237,
+        "primary_visible_area": {
+          "quads": 0.0018401991961862763
+        },
+        "secondary_visible_area": {
+          "glutes": 0.0016273455527771041,
+          "hamstrings": 0.00067423316826698
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 23,
+        "passed": true
+      }
+    },
+    "tricep-dumbbell-kickback": {
+      "template": "T10_triceps_dips",
+      "variant": "kickback",
+      "name": "Tricep Dumbbell Kickback",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": [],
+      "export_ms": 145.9,
+      "raw_bytes": 26233,
+      "deflated_bytes": 3567,
+      "sha256_12": "922d353ceb42",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0001497548166084422,
+        "min_elbow_deg": 82.4189625303247,
+        "min_knee_deg": 145.99999747242728,
+        "max_lr_sym_err_mm": 0.0,
+        "max_motion_span": 0.16698417382366068,
+        "min_x": 0.33499999999999996,
+        "max_x": 0.747,
+        "min_y": 0.239,
+        "max_y": 0.8493202030658722,
+        "primary_visible_area": {
+          "triceps": 0.0011314519638716547
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 21,
+        "passed": true
+      }
+    },
+    "triceps-pushdown": {
+      "template": "T10_triceps_dips",
+      "variant": "cable_pushdown",
+      "name": "Triceps Pushdown",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": [],
+      "export_ms": 133.0,
+      "raw_bytes": 24895,
+      "deflated_bytes": 4055,
+      "sha256_12": "b4c2d23cbdcb",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00026151431761360536,
+        "min_elbow_deg": 61.767829800222636,
+        "min_knee_deg": 162.7821172768146,
+        "max_lr_sym_err_mm": 0.00039000071073479653,
+        "max_motion_span": 0.1651618448894938,
+        "min_x": 0.394,
+        "max_x": 0.649,
+        "min_y": 0.094,
+        "max_y": 0.8866115584969521,
+        "primary_visible_area": {
+          "triceps": 0.0012108401882544584
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 19,
+        "passed": true
+      }
+    },
+    "triceps-pushdown-rope-attachment": {
+      "template": "T10_triceps_dips",
+      "variant": "cable_pushdown",
+      "name": "Triceps Pushdown - Rope Attachment",
+      "primary": [
+        "triceps"
+      ],
+      "secondary": [],
+      "export_ms": 143.7,
+      "raw_bytes": 25355,
+      "deflated_bytes": 3988,
+      "sha256_12": "efc24108d6f9",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0001519626234052415,
+        "min_elbow_deg": 62.420275676990926,
+        "min_knee_deg": 162.7821172768146,
+        "max_lr_sym_err_mm": 0.00013657139822709083,
+        "max_motion_span": 0.15660499410925355,
+        "min_x": 0.3915623426437378,
+        "max_x": 0.649,
+        "min_y": 0.094,
+        "max_y": 0.8866115584969521,
+        "primary_visible_area": {
+          "triceps": 0.0011656187055937295
+        },
+        "secondary_visible_area": {},
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 19,
+        "passed": true
+      }
+    },
+    "two-arm-kettlebell-military-press": {
+      "template": "T01_overhead_press",
+      "variant": "kettlebell",
+      "name": "Two-Arm Kettlebell Military Press",
+      "primary": [
+        "front-delts"
+      ],
+      "secondary": [
+        "triceps"
+      ],
+      "export_ms": 126.5,
+      "raw_bytes": 22323,
+      "deflated_bytes": 6367,
+      "sha256_12": "546073ac012d",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.0002467706078541159,
+        "min_elbow_deg": 25.497688220204605,
+        "min_knee_deg": 156.54178856907762,
+        "max_lr_sym_err_mm": 0.00030719530773294423,
+        "max_motion_span": 0.1856566124069302,
+        "min_x": 0.356,
+        "max_x": 0.6709539294242859,
+        "min_y": 0.13937383890151978,
+        "max_y": 0.8821921497583389,
+        "primary_visible_area": {
+          "front-delts": 0.0006960774384427992
+        },
+        "secondary_visible_area": {
+          "triceps": 0.0007040620165508216
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 16,
+        "passed": true
+      }
+    },
+    "underhand-cable-pulldowns": {
+      "template": "T04_vertical_pull",
+      "variant": "lat_pulldown",
+      "name": "Underhand Cable Pulldowns",
+      "primary": [
+        "lats"
+      ],
+      "secondary": [
+        "biceps",
+        "traps",
+        "rear-delts"
+      ],
+      "export_ms": 140.0,
+      "raw_bytes": 28655,
+      "deflated_bytes": 7997,
+      "sha256_12": "3c0c6cf6bed1",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00026066386229598376,
+        "min_elbow_deg": 60.115798410757556,
+        "min_knee_deg": 94.83524585827233,
+        "max_lr_sym_err_mm": 0.0002913358032109909,
+        "max_motion_span": 0.1707596994384076,
+        "min_x": 0.37561190128326416,
+        "max_x": 0.625,
+        "min_y": 0.138,
+        "max_y": 0.853,
+        "primary_visible_area": {
+          "lats": 0.004608873661566815
+        },
+        "secondary_visible_area": {
+          "biceps": 0.0007885984516811106,
+          "traps": 0.003964870244272056,
+          "rear-delts": 0.0008143848302895051
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 23,
+        "passed": true
+      }
+    },
+    "wide-grip-lat-pulldown": {
+      "template": "T04_vertical_pull",
+      "variant": "lat_pulldown",
+      "name": "Wide-Grip Lat Pulldown",
+      "primary": [
+        "lats"
+      ],
+      "secondary": [
+        "biceps",
+        "traps",
+        "rear-delts"
+      ],
+      "export_ms": 133.6,
+      "raw_bytes": 27842,
+      "deflated_bytes": 7821,
+      "sha256_12": "d45cc5a60143",
+      "qa": {
+        "max_ik_reach_deficit_mm": 0.0,
+        "max_solved_contact_err_mm": 0.00024073562653964027,
+        "min_elbow_deg": 77.17216662505083,
+        "min_knee_deg": 94.83524585827233,
+        "max_lr_sym_err_mm": 0.0002421152116249788,
+        "max_motion_span": 0.1661598448733755,
+        "min_x": 0.34256353974342346,
+        "max_x": 0.663,
+        "min_y": 0.142,
+        "max_y": 0.849,
+        "primary_visible_area": {
+          "lats": 0.004461335490448359
+        },
+        "secondary_visible_area": {
+          "biceps": 0.0006063272083318694,
+          "traps": 0.003980662403943569,
+          "rear-delts": 0.0004446689197061815
+        },
+        "extra_checks": {},
+        "failures": [],
+        "framing_ok": true,
+        "reach_ok": true,
+        "contact_ok": true,
+        "joint_angle_ok": true,
+        "symmetry_ok": true,
+        "motion_ok": true,
+        "primary_all_visible": true,
+        "secondary_all_visible": true,
+        "muscle_patches_exported": 22,
+        "passed": true
+      }
+    }
+  },
+  "total_export_ms": 14561.0,
+  "total_raw_bytes": 2642467,
+  "total_deflated_bytes": 682256,
+  "total_raw_kib": 2580.53,
+  "total_deflated_kib": 666.27,
+  "avg_per_lift_raw_bytes": 25655.0,
+  "avg_per_lift_deflated_bytes": 6623.8,
+  "combined_sha256": "8697a55d3b5fcbb7147d2d0001c205f0660635d1f88cdc98ca11ddfb276b8ef9",
+  "qa_passed_count": 103,
+  "qa_failed_count": 0,
+  "orphan_files": [],
+  "all_qa_passed": true
+}

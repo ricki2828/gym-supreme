@@ -581,6 +581,7 @@ class LiveScreen extends StatelessWidget {
     this.onEasier,
     this.onSwap,
     this.onSwapThen,
+    this.onForm,
     this.onAddSet,
     this.onOpenLog,
     this.setExtra,
@@ -705,6 +706,9 @@ class LiveScreen extends StatelessWidget {
 
   /// Swap the lift that follows this one (its id), from the rest screen.
   final void Function(String exerciseId)? onSwapThen;
+
+  /// Opens the 1-tap Ledger Form Sheet for the current exercise.
+  final VoidCallback? onForm;
 
   /// One more set on the current exercise.
   final VoidCallback? onAddSet;
@@ -1084,6 +1088,7 @@ class LiveScreen extends StatelessWidget {
                 ink: Ledger.text3,
                 undoLabel: view.undoLabel,
                 onUndo: onUndo,
+                onForm: onForm,
                 onSwap: view.canSwap ? onSwap : null,
                 onAddSet: onAddSet,
                 onSkipSet: onSkipSet,
@@ -1322,6 +1327,16 @@ class LiveScreen extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (onForm != null) ...[
+                          const SizedBox(width: 8),
+                          _ZoneIconButton(
+                            icon: LaneIcons.help,
+                            ink: ink,
+                            onTap: onForm,
+                            buttonKey: const Key('live.form'),
+                            semantic: 'Form guide for ${view.exerciseName}',
+                          ),
+                        ],
                         if (view.canSwap && onSwap != null) ...[
                           const SizedBox(width: 8),
                           _ZoneButton(
@@ -1751,6 +1766,44 @@ class _ZoneButton extends StatelessWidget {
   );
 }
 
+/// A compact 48 dp circular icon pill next to Swap (e.g. Form guide `?`).
+class _ZoneIconButton extends StatelessWidget {
+  const _ZoneIconButton({
+    required this.icon,
+    required this.ink,
+    required this.onTap,
+    required this.buttonKey,
+    required this.semantic,
+  });
+  final LaneIconData icon;
+  final Color ink;
+  final VoidCallback? onTap;
+  final Key buttonKey;
+  final String semantic;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    enabled: onTap != null,
+    label: semantic,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: IconButton(
+      key: buttonKey,
+      onPressed: onTap,
+      tooltip: semantic,
+      icon: LaneIcon(icon, size: 20, color: ink),
+      style: IconButton.styleFrom(
+        foregroundColor: ink,
+        backgroundColor: Ledger.card2,
+        minimumSize: const Size(48, 48),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(SupremeShapes.rPill),
+        ),
+      ),
+    ),
+  );
+}
+
 /// "Rest 1:30": the planned rest after this set; tap for -15 / +15. The
 /// sheet reads the value through [_seconds], which follows the screen's view
 /// (so it shows what the controller saved, not a local guess).
@@ -2121,6 +2174,7 @@ class _SetLinks extends StatelessWidget {
     required this.ink,
     this.undoLabel,
     this.onUndo,
+    this.onForm,
     this.onSwap,
     this.onAddSet,
     this.onSkipSet,
@@ -2128,6 +2182,7 @@ class _SetLinks extends StatelessWidget {
   final Color ink;
   final String? undoLabel;
   final VoidCallback? onUndo;
+  final VoidCallback? onForm;
   final VoidCallback? onSwap;
   final VoidCallback? onAddSet;
   final VoidCallback? onSkipSet;
@@ -2168,6 +2223,14 @@ class _SetLinks extends StatelessWidget {
           semantic: undoLabel!.startsWith('skip: ')
               ? 'Undo ${undoLabel!}'
               : 'Undo last set: $undoLabel',
+        ),
+      if (onForm != null)
+        _link(
+          'Form',
+          LaneIcons.help,
+          onForm!,
+          key: const Key('live.form'),
+          semantic: 'Form guide for this exercise',
         ),
       if (onSwap != null)
         _link(

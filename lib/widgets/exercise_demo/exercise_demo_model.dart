@@ -34,7 +34,9 @@ class ExerciseDemoBundle {
   factory ExerciseDemoBundle.fromJsonString(String source) {
     final decoded = jsonDecode(source);
     if (decoded is! Map<String, Object?>) {
-      throw const FormatException('ExerciseDemoBundle root must be a JSON object');
+      throw const FormatException(
+        'ExerciseDemoBundle root must be a JSON object',
+      );
     }
     return ExerciseDemoBundle.fromJson(decoded);
   }
@@ -48,7 +50,9 @@ class ExerciseDemoBundle {
     final invQ = 1.0 / q;
     final rawExercises = json['exercises'];
     if (rawExercises is! Map<String, Object?>) {
-      throw const FormatException('Missing exercises map in ExerciseDemoBundle');
+      throw const FormatException(
+        'Missing exercises map in ExerciseDemoBundle',
+      );
     }
     final parsed = <String, ExerciseDemoClip>{};
     for (final entry in rawExercises.entries) {
@@ -89,20 +93,28 @@ class ExerciseDemoClip {
     for (int fi = 0; fi < frames.length; fi++) {
       final f = frames[fi];
       if (f.torsoPoints.length != torsoLen || f.headPoints.length != headLen) {
-        throw FormatException('Clip "$id" frame $fi has ragged silhouette lengths');
+        throw FormatException(
+          'Clip "$id" frame $fi has ragged silhouette lengths',
+        );
       }
       if (f.limbs.length != 8 || f.hands.length != 2 || f.shoes.length != 2) {
-        throw FormatException('Clip "$id" frame $fi has invalid limb/hand/shoe counts');
+        throw FormatException(
+          'Clip "$id" frame $fi has invalid limb/hand/shoe counts',
+        );
       }
       if (f.muscles.length != muscleCount) {
-        throw FormatException('Clip "$id" frame $fi muscle count != muscleMeta count');
+        throw FormatException(
+          'Clip "$id" frame $fi muscle count != muscleMeta count',
+        );
       }
       if (f.props.length != propCount) {
         throw FormatException('Clip "$id" frame $fi has ragged prop count');
       }
       for (int mi = 0; mi < muscleCount; mi++) {
         if (f.muscles[mi].points.length != first.muscles[mi].points.length) {
-          throw FormatException('Clip "$id" frame $fi muscle $mi has ragged vertex count');
+          throw FormatException(
+            'Clip "$id" frame $fi muscle $mi has ragged vertex count',
+          );
         }
       }
     }
@@ -134,7 +146,9 @@ class ExerciseDemoClip {
   factory ExerciseDemoClip.fromJsonString(String source) {
     final decoded = jsonDecode(source);
     if (decoded is! Map<String, Object?>) {
-      throw const FormatException('ExerciseDemoClip root must be a JSON object');
+      throw const FormatException(
+        'ExerciseDemoClip root must be a JSON object',
+      );
     }
     final version = _requireInt(decoded['v'], 'v');
     if (version != 1) {
@@ -169,31 +183,49 @@ class ExerciseDemoClip {
     final guidesRaw = json['guides'] as List<Object?>? ?? const [];
     final guides = <List<Offset>>[
       for (final g in guidesRaw)
-        [
-          for (final pt in (g! as List<Object?>))
-            () {
-              final pair = pt! as List<Object?>;
-              return Offset(
-                _requireDouble(pair[0], 'guide.x') * invQ,
-                _requireDouble(pair[1], 'guide.y') * invQ,
-              );
-            }(),
-        ],
+        () {
+          if (g is! List<Object?>) {
+            throw FormatException('Clip "$id" guide track must be a list');
+          }
+          return <Offset>[
+            for (final pt in g)
+              () {
+                if (pt is! List<Object?> || pt.length < 2) {
+                  throw FormatException(
+                    'Clip "$id" guide point must have at least 2 coordinates',
+                  );
+                }
+                return Offset(
+                  _requireDouble(pt[0], 'guide.x') * invQ,
+                  _requireDouble(pt[1], 'guide.y') * invQ,
+                );
+              }(),
+          ];
+        }(),
     ];
     final sPropsRaw = json['sProps'] as List<Object?>? ?? const [];
     final staticProps = <StaticPropSpec>[
       for (final sp in sPropsRaw)
-        StaticPropSpec.fromJson(sp! as Map<String, Object?>, invQ),
+        () {
+          if (sp is! Map<String, Object?>) {
+            throw FormatException('Clip "$id" static prop must be an object');
+          }
+          return StaticPropSpec.fromJson(sp, invQ);
+        }(),
     ];
     final mMetaRaw = json['mMeta'] as List<Object?>? ?? const [];
     final muscleMeta = <MuscleTrackMeta>[
       for (final m in mMetaRaw)
         () {
-          final pair = m! as List<Object?>;
-          return MuscleTrackMeta(
-            slug: pair[0]! as String,
-            group: pair[1]! as String,
-          );
+          if (m is! List<Object?> ||
+              m.length < 2 ||
+              m[0] is! String ||
+              m[1] is! String) {
+            throw FormatException(
+              'Clip "$id" mMeta entry must be [slug, group]',
+            );
+          }
+          return MuscleTrackMeta(slug: m[0]! as String, group: m[1]! as String);
         }(),
     ];
     final framesRaw = json['frames'];
@@ -202,11 +234,20 @@ class ExerciseDemoClip {
     }
     final frames = <ExerciseDemoFrame>[
       for (final f in framesRaw)
-        ExerciseDemoFrame.fromJson(f! as Map<String, Object?>, invQ),
+        () {
+          if (f is! Map<String, Object?>) {
+            throw FormatException('Clip "$id" frame must be an object');
+          }
+          return ExerciseDemoFrame.fromJson(f, invQ);
+        }(),
     ];
+    final durationMs = _requireInt(json['dur'], 'dur').clamp(200, 30000);
     return ExerciseDemoClip(
       id: id,
-      duration: Duration(milliseconds: _requireInt(json['dur'], 'dur').clamp(200, 30000)),
+      // Data-driven rep cycle length from clip JSON (not a hardcoded UI timing).
+      duration: Duration(
+        microseconds: durationMs * Duration.microsecondsPerMillisecond,
+      ),
       tempo: tempoRaw,
       peakPhase: _requireDouble(json['peak'], 'peak').clamp(0.0, 1.0),
       floorY: _requireDouble(json['floorY'], 'floorY') * invQ,
@@ -273,7 +314,10 @@ class ExerciseDemoClip {
       final smooth = _openSmoothPath(pts);
       for (final m in smooth.computeMetrics()) {
         for (double d = 0; d < m.length; d += 0.022) {
-          dashed.addPath(m.extractPath(d, math.min(d + 0.011, m.length)), Offset.zero);
+          dashed.addPath(
+            m.extractPath(d, math.min(d + 0.011, m.length)),
+            Offset.zero,
+          );
         }
       }
     }
@@ -334,10 +378,16 @@ class StaticPropSpec {
   final List<Offset> points;
 
   factory StaticPropSpec.fromJson(Map<String, Object?> json, double invQ) {
-    final type = json['t']! as String;
+    final type = json['t'];
+    if (type is! String || type.isEmpty) {
+      throw const FormatException('StaticPropSpec missing string "t"');
+    }
     final tone = json['tone'] as String? ?? 'dark';
     if (type == 'poly') {
-      final rawPts = json['pts']! as List<Object?>;
+      final rawPts = json['pts'];
+      if (rawPts is! List<Object?> || rawPts.length < 6) {
+        throw const FormatException('StaticPropSpec poly requires >= 6 coords');
+      }
       return StaticPropSpec(
         type: type,
         tone: tone,
@@ -346,10 +396,17 @@ class StaticPropSpec {
         points: _parseOffsets(rawPts, invQ),
       );
     }
-    final rawD = (json['d']! as List<Object?>)
+    final rawDObj = json['d'];
+    if (rawDObj is! List<Object?>) {
+      throw FormatException('StaticPropSpec "$type" missing "d" array');
+    }
+    final rawD = rawDObj
         .map((e) => _requireDouble(e, 'sProp.d'))
         .toList(growable: false);
     if (type == 'beam') {
+      if (rawD.length < 6) {
+        throw const FormatException('StaticPropSpec beam requires 6 values');
+      }
       return StaticPropSpec(
         type: type,
         tone: tone,
@@ -363,6 +420,9 @@ class StaticPropSpec {
         ],
         points: const [],
       );
+    }
+    if (rawD.length < 4) {
+      throw FormatException('StaticPropSpec "$type" requires >= 4 values');
     }
     return StaticPropSpec(
       type: type,
@@ -495,13 +555,7 @@ class MusclePatchFrame {
       z: _lerp(p1.z, p2.z, t),
       points: [
         for (int i = 0; i < len; i++)
-          _crOffset(
-            p0.points[i],
-            p1.points[i],
-            p2.points[i],
-            p3.points[i],
-            t,
-          ),
+          _crOffset(p0.points[i], p1.points[i], p2.points[i], p3.points[i], t),
       ],
     );
   }
@@ -514,58 +568,92 @@ class DynamicPropFrame {
   final List<double> data;
 
   double get sortZ => switch (type) {
-    'bar' => data[5],
-    'plate' => data[5],
+    'bar' || 'beam' || 'plate' || 'kb' => data[5],
     'db' => data[4],
-    'cable' => data[4],
-    'handle' => data[4],
+    'cable' || 'handle' || 'band' => data[4],
     _ => 0.0,
   };
 
   static DynamicPropFrame fromJson(Map<String, Object?> json, double invQ) {
-    final type = json['t']! as String;
-    final raw = (json['d']! as List<Object?>)
+    final type = json['t'];
+    if (type is! String || type.isEmpty) {
+      throw const FormatException('DynamicPropFrame missing string "t"');
+    }
+    final rawObj = json['d'];
+    if (rawObj is! List<Object?>) {
+      throw FormatException('DynamicPropFrame "$type" missing "d" array');
+    }
+    final raw = rawObj
         .map((e) => _requireDouble(e, 'prop.d'))
         .toList(growable: false);
+    void need(int n) {
+      if (raw.length < n) {
+        throw FormatException('DynamicPropFrame "$type" requires $n values');
+      }
+    }
+
     final scaled = switch (type) {
-      'bar' => [
-        raw[0] * invQ,
-        raw[1] * invQ,
-        raw[2] * invQ,
-        raw[3] * invQ,
-        raw[4] * invQ,
-        raw[5],
-      ],
-      'plate' => [
-        raw[0] * invQ,
-        raw[1] * invQ,
-        raw[2] * invQ,
-        raw[3] * invQ,
-        raw[4] * 0.1 * math.pi / 180.0,
-        raw[5],
-      ],
-      'db' => [
-        raw[0] * invQ,
-        raw[1] * invQ,
-        raw[2] * invQ,
-        raw[3] * invQ,
-        raw[4],
-        raw[5] * invQ,
-        raw[6] * invQ,
-        raw[7] * 0.1 * math.pi / 180.0,
-        raw[8],
-        raw[9] * invQ,
-        raw[10] * invQ,
-        raw[11] * 0.1 * math.pi / 180.0,
-        raw[12],
-      ],
-      'cable' || 'handle' => [
-        raw[0] * invQ,
-        raw[1] * invQ,
-        raw[2] * invQ,
-        raw[3] * invQ,
-        raw[4],
-      ],
+      'bar' || 'beam' => () {
+        need(6);
+        return [
+          raw[0] * invQ,
+          raw[1] * invQ,
+          raw[2] * invQ,
+          raw[3] * invQ,
+          raw[4] * invQ,
+          raw[5],
+        ];
+      }(),
+      'kb' => () {
+        need(6);
+        return [
+          raw[0] * invQ,
+          raw[1] * invQ,
+          raw[2] * invQ,
+          raw[3] * invQ,
+          raw[4] * invQ,
+          raw[5],
+        ];
+      }(),
+      'plate' => () {
+        need(6);
+        return [
+          raw[0] * invQ,
+          raw[1] * invQ,
+          raw[2] * invQ,
+          raw[3] * invQ,
+          raw[4] * 0.1 * math.pi / 180.0,
+          raw[5],
+        ];
+      }(),
+      'db' => () {
+        need(13);
+        return [
+          raw[0] * invQ,
+          raw[1] * invQ,
+          raw[2] * invQ,
+          raw[3] * invQ,
+          raw[4],
+          raw[5] * invQ,
+          raw[6] * invQ,
+          raw[7] * 0.1 * math.pi / 180.0,
+          raw[8],
+          raw[9] * invQ,
+          raw[10] * invQ,
+          raw[11] * 0.1 * math.pi / 180.0,
+          raw[12],
+        ];
+      }(),
+      'cable' || 'handle' || 'band' => () {
+        need(5);
+        return [
+          raw[0] * invQ,
+          raw[1] * invQ,
+          raw[2] * invQ,
+          raw[3] * invQ,
+          raw[4],
+        ];
+      }(),
       _ => raw,
     };
     return DynamicPropFrame(type: type, data: scaled);
@@ -584,8 +672,10 @@ class DynamicPropFrame {
     final d3 = p3.data;
     switch (p1.type) {
       case 'bar':
+      case 'beam':
+      case 'kb':
         return DynamicPropFrame(
-          type: 'bar',
+          type: p1.type,
           data: [
             _cr(d0[0], d1[0], d2[0], d3[0], t),
             _cr(d0[1], d1[1], d2[1], d3[1], t),
@@ -628,6 +718,7 @@ class DynamicPropFrame {
         );
       case 'cable':
       case 'handle':
+      case 'band':
         return DynamicPropFrame(
           type: p1.type,
           data: [
@@ -695,8 +786,14 @@ class ExerciseDemoFrame {
     }
     final neckZ = _requireDouble(nRaw[6], 'neck.z');
     final neck = LimbCapsule(
-      a: Offset(_requireDouble(nRaw[0], 'neck.x0') * invQ, _requireDouble(nRaw[1], 'neck.y0') * invQ),
-      b: Offset(_requireDouble(nRaw[2], 'neck.x1') * invQ, _requireDouble(nRaw[3], 'neck.y1') * invQ),
+      a: Offset(
+        _requireDouble(nRaw[0], 'neck.x0') * invQ,
+        _requireDouble(nRaw[1], 'neck.y0') * invQ,
+      ),
+      b: Offset(
+        _requireDouble(nRaw[2], 'neck.x1') * invQ,
+        _requireDouble(nRaw[3], 'neck.y1') * invQ,
+      ),
       r1: _requireDouble(nRaw[4], 'neck.r1') * invQ,
       r2: _requireDouble(nRaw[5], 'neck.r2') * invQ,
       zA: neckZ,
@@ -717,14 +814,22 @@ class ExerciseDemoFrame {
     final limbs = <LimbCapsule>[
       for (final seg in lRaw)
         () {
-          final s = seg! as List<Object?>;
+          if (seg is! List<Object?> || seg.length < 8) {
+            throw const FormatException('Limb segment requires 8 values');
+          }
           return LimbCapsule(
-            a: Offset(_requireDouble(s[0], 'limb.ax') * invQ, _requireDouble(s[1], 'limb.ay') * invQ),
-            b: Offset(_requireDouble(s[2], 'limb.bx') * invQ, _requireDouble(s[3], 'limb.by') * invQ),
-            r1: _requireDouble(s[4], 'limb.r1') * invQ,
-            r2: _requireDouble(s[5], 'limb.r2') * invQ,
-            zA: _requireDouble(s[6], 'limb.zA'),
-            zB: _requireDouble(s[7], 'limb.zB'),
+            a: Offset(
+              _requireDouble(seg[0], 'limb.ax') * invQ,
+              _requireDouble(seg[1], 'limb.ay') * invQ,
+            ),
+            b: Offset(
+              _requireDouble(seg[2], 'limb.bx') * invQ,
+              _requireDouble(seg[3], 'limb.by') * invQ,
+            ),
+            r1: _requireDouble(seg[4], 'limb.r1') * invQ,
+            r2: _requireDouble(seg[5], 'limb.r2') * invQ,
+            zA: _requireDouble(seg[6], 'limb.zA'),
+            zB: _requireDouble(seg[7], 'limb.zB'),
           );
         }(),
     ];
@@ -736,11 +841,16 @@ class ExerciseDemoFrame {
     final hands = <HandDisc>[
       for (final h in hdRaw)
         () {
-          final d = h! as List<Object?>;
+          if (h is! List<Object?> || h.length < 4) {
+            throw const FormatException('Hand entry requires 4 values');
+          }
           return HandDisc(
-            center: Offset(_requireDouble(d[0], 'hand.x') * invQ, _requireDouble(d[1], 'hand.y') * invQ),
-            radius: _requireDouble(d[2], 'hand.r') * invQ,
-            z: _requireDouble(d[3], 'hand.z'),
+            center: Offset(
+              _requireDouble(h[0], 'hand.x') * invQ,
+              _requireDouble(h[1], 'hand.y') * invQ,
+            ),
+            radius: _requireDouble(h[2], 'hand.r') * invQ,
+            z: _requireDouble(h[3], 'hand.z'),
           );
         }(),
     ];
@@ -752,12 +862,20 @@ class ExerciseDemoFrame {
     final shoes = <ShoeSegment>[
       for (final sh in shRaw)
         () {
-          final d = sh! as List<Object?>;
+          if (sh is! List<Object?> || sh.length < 6) {
+            throw const FormatException('Shoe entry requires 6 values');
+          }
           return ShoeSegment(
-            heel: Offset(_requireDouble(d[0], 'shoe.hx') * invQ, _requireDouble(d[1], 'shoe.hy') * invQ),
-            toe: Offset(_requireDouble(d[2], 'shoe.tx') * invQ, _requireDouble(d[3], 'shoe.ty') * invQ),
-            radius: _requireDouble(d[4], 'shoe.r') * invQ,
-            z: _requireDouble(d[5], 'shoe.z'),
+            heel: Offset(
+              _requireDouble(sh[0], 'shoe.hx') * invQ,
+              _requireDouble(sh[1], 'shoe.hy') * invQ,
+            ),
+            toe: Offset(
+              _requireDouble(sh[2], 'shoe.tx') * invQ,
+              _requireDouble(sh[3], 'shoe.ty') * invQ,
+            ),
+            radius: _requireDouble(sh[4], 'shoe.r') * invQ,
+            z: _requireDouble(sh[5], 'shoe.z'),
           );
         }(),
     ];
@@ -766,11 +884,16 @@ class ExerciseDemoFrame {
     final muscles = <MusclePatchFrame>[
       for (final m in mRaw)
         () {
-          final d = m! as List<Object?>;
+          if (m is! List<Object?> || m.length < 8) {
+            throw const FormatException('Muscle patch requires >= 8 values');
+          }
           return MusclePatchFrame(
-            visibility: (_requireDouble(d[0], 'muscle.vis') / 100.0).clamp(0.0, 1.0),
-            z: _requireDouble(d[1], 'muscle.z'),
-            points: _parseOffsets(d.sublist(2), invQ),
+            visibility: (_requireDouble(m[0], 'muscle.vis') / 100.0).clamp(
+              0.0,
+              1.0,
+            ),
+            z: _requireDouble(m[1], 'muscle.z'),
+            points: _parseOffsets(m.sublist(2), invQ),
           );
         }(),
     ];
@@ -778,7 +901,12 @@ class ExerciseDemoFrame {
     final prRaw = json['pr'] as List<Object?>? ?? const [];
     final props = <DynamicPropFrame>[
       for (final p in prRaw)
-        DynamicPropFrame.fromJson(p! as Map<String, Object?>, invQ),
+        () {
+          if (p is! Map<String, Object?>) {
+            throw const FormatException('Dynamic prop must be an object');
+          }
+          return DynamicPropFrame.fromJson(p, invQ);
+        }(),
     ];
 
     return ExerciseDemoFrame(
@@ -808,25 +936,55 @@ class ExerciseDemoFrame {
       torsoZ: _lerp(f1.torsoZ, f2.torsoZ, t),
       torsoPoints: [
         for (int i = 0; i < f1.torsoPoints.length; i++)
-          _crOffset(f0.torsoPoints[i], f1.torsoPoints[i], f2.torsoPoints[i], f3.torsoPoints[i], t),
+          _crOffset(
+            f0.torsoPoints[i],
+            f1.torsoPoints[i],
+            f2.torsoPoints[i],
+            f3.torsoPoints[i],
+            t,
+          ),
       ],
       neck: LimbCapsule.catmullRom(f0.neck, f1.neck, f2.neck, f3.neck, t),
       headZ: _lerp(f1.headZ, f2.headZ, t),
       headPoints: [
         for (int i = 0; i < f1.headPoints.length; i++)
-          _crOffset(f0.headPoints[i], f1.headPoints[i], f2.headPoints[i], f3.headPoints[i], t),
+          _crOffset(
+            f0.headPoints[i],
+            f1.headPoints[i],
+            f2.headPoints[i],
+            f3.headPoints[i],
+            t,
+          ),
       ],
       limbs: [
         for (int i = 0; i < f1.limbs.length; i++)
-          LimbCapsule.catmullRom(f0.limbs[i], f1.limbs[i], f2.limbs[i], f3.limbs[i], t),
+          LimbCapsule.catmullRom(
+            f0.limbs[i],
+            f1.limbs[i],
+            f2.limbs[i],
+            f3.limbs[i],
+            t,
+          ),
       ],
       hands: [
         for (int i = 0; i < f1.hands.length; i++)
-          HandDisc.catmullRom(f0.hands[i], f1.hands[i], f2.hands[i], f3.hands[i], t),
+          HandDisc.catmullRom(
+            f0.hands[i],
+            f1.hands[i],
+            f2.hands[i],
+            f3.hands[i],
+            t,
+          ),
       ],
       shoes: [
         for (int i = 0; i < f1.shoes.length; i++)
-          ShoeSegment.catmullRom(f0.shoes[i], f1.shoes[i], f2.shoes[i], f3.shoes[i], t),
+          ShoeSegment.catmullRom(
+            f0.shoes[i],
+            f1.shoes[i],
+            f2.shoes[i],
+            f3.shoes[i],
+            t,
+          ),
       ],
       muscles: [
         for (int i = 0; i < f1.muscles.length; i++)
@@ -836,11 +994,23 @@ class ExerciseDemoFrame {
               !activeMuscles.contains(muscleMeta[i].slug))
             MusclePatchFrame.hidden
           else
-            MusclePatchFrame.catmullRom(f0.muscles[i], f1.muscles[i], f2.muscles[i], f3.muscles[i], t),
+            MusclePatchFrame.catmullRom(
+              f0.muscles[i],
+              f1.muscles[i],
+              f2.muscles[i],
+              f3.muscles[i],
+              t,
+            ),
       ],
       props: [
         for (int i = 0; i < f1.props.length; i++)
-          DynamicPropFrame.catmullRom(f0.props[i], f1.props[i], f2.props[i], f3.props[i], t),
+          DynamicPropFrame.catmullRom(
+            f0.props[i],
+            f1.props[i],
+            f2.props[i],
+            f3.props[i],
+            t,
+          ),
       ],
     );
   }
@@ -887,10 +1057,11 @@ double _cr(double p0, double p1, double p2, double p3, double t) {
           (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3);
 }
 
-Offset _crOffset(Offset p0, Offset p1, Offset p2, Offset p3, double t) => Offset(
-  _cr(p0.dx, p1.dx, p2.dx, p3.dx, t),
-  _cr(p0.dy, p1.dy, p2.dy, p3.dy, t),
-);
+Offset _crOffset(Offset p0, Offset p1, Offset p2, Offset p3, double t) =>
+    Offset(
+      _cr(p0.dx, p1.dx, p2.dx, p3.dx, t),
+      _cr(p0.dy, p1.dy, p2.dy, p3.dy, t),
+    );
 
 double _lerpEllipseAngle(double a, double b, double t) {
   double diff = (b - a) % math.pi;

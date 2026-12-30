@@ -1,5 +1,7 @@
 import 'package:gym_engine/gym_engine.dart' as eng;
 
+import '../widgets/exercise_demo/exercise_demo_catalog.dart';
+import '../widgets/exercise_demo/exercise_demo_repository.dart';
 import 'engine_adapter.dart';
 import 'progress_model.dart'
     show
@@ -74,6 +76,7 @@ class SwapOffer {
     required this.skips,
     required this.basis,
     required this.note,
+    this.demo,
   });
   final eng.PlannedItem item;
 
@@ -87,6 +90,9 @@ class SwapOffer {
 
   /// Why this weight, or why none.
   final String note;
+
+  /// Optional lazy-loadable form demo & muscle metadata from the live catalog.
+  final ExerciseDemoInfo? demo;
 
   /// The weight is a guess for this gym, not a next step from sets done here.
   bool get estimate =>
@@ -126,6 +132,7 @@ class SwapView {
     required this.replacing,
     required this.targets,
     required this.offers,
+    this.replacingDemo,
   });
   final WorkoutType? type;
   final String gymName;
@@ -134,6 +141,9 @@ class SwapView {
 
   /// Best first.
   final List<SwapOffer> offers;
+
+  /// Optional form demo metadata for the exercise being replaced.
+  final ExerciseDemoInfo? replacingDemo;
 }
 
 /// What can replace exercise [index] of [s], with a weight for each where he
@@ -157,6 +167,7 @@ SwapView swapViewOf({
     type: workoutTypeOf(s.typeId),
     gymName: gym?.name ?? '',
     replacing: queueItemOf(ex),
+    replacingDemo: cur == null ? null : exerciseDemoInfoOf(catalog, cur),
     targets: [
       if (cur != null)
         for (final m in eng.musclesOf(cur)) muscle(m),
@@ -217,6 +228,7 @@ SwapOffer _offer(
     item: item,
     basis: basis,
     note: note,
+    demo: exerciseDemoInfoOf(catalog, e),
     kit: _kitLabel(
       catalog,
       e,

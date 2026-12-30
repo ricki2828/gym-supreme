@@ -1,8 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:supreme_kit/supreme_kit.dart' show LaneIcon, LaneIcons;
 import 'package:supreme_ui/supreme_ui.dart';
 
+import '../widgets/exercise_demo/exercise_demo_lazy.dart';
+import '../widgets/exercise_demo/exercise_demo_painter.dart';
+import '../widgets/exercise_demo/exercise_demo_repository.dart';
+import '../widgets/exercise_demo/exercise_form_sheet.dart';
 import '../widgets/ledger/ledger_widgets.dart';
 import 'progress_model.dart';
 import 'view_models.dart';
@@ -19,12 +25,20 @@ class LiftDetailScreen extends StatefulWidget {
     required this.view,
     this.target,
     this.onBack,
+    this.demo,
+    this.demoRepository,
+    this.demoAssetBundle,
   });
   final LiftDetailView view;
 
   /// Null = nothing to say (no last session, a timed lift).
   final LiftTarget? target;
   final VoidCallback? onBack;
+
+  /// Optional exercise demo & coaching cue for the collapsible Form Guide card.
+  final ExerciseDemoInfo? demo;
+  final ExerciseDemoRepository? demoRepository;
+  final AssetBundle? demoAssetBundle;
 
   @override
   State<LiftDetailScreen> createState() => _LiftDetailScreenState();
@@ -36,6 +50,8 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
   _Range _range = _Range.m3;
   int? _picked; // index into the visible points
   int _shown = 8;
+  bool _demoOpen = false;
+  bool _demoPlaying = true;
   bool _sessionsOpen = false;
   bool _warmUpsOpen = false;
 
@@ -142,6 +158,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
               ),
             const SizedBox(height: 16),
             _hero(),
+            if (widget.demo case final demo?) _demoCard(demo),
             _statsCard(),
             _chartCard(),
             _bests(),
@@ -266,6 +283,152 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
             key: const Key('lift.next.reason'),
             style: LedgerType.bodyText(),
           ),
+        ],
+      ),
+    );
+  }
+
+  /// Collapsible Form Guide card: quiet static thumbnail when collapsed (zero
+  /// running animation tickers), expanding inline to the full 60 fps Ledger
+  /// vector demo, live primary/secondary muscle chips, and coaching cue.
+  Widget _demoCard(ExerciseDemoInfo demo) {
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    return LedgerCard(
+      key: const Key('lift.demo'),
+      padding: const EdgeInsets.symmetric(
+        horizontal: LedgerSpace.cardPad,
+        vertical: 10,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            button: true,
+            expanded: _demoOpen,
+            label: _demoOpen
+                ? 'Hide form guide for ${demo.name}'
+                : 'Show form guide for ${demo.name}',
+            excludeSemantics: true,
+            onTap: () => setState(() => _demoOpen = !_demoOpen),
+            child: InkWell(
+              key: const Key('lift.demo.toggle'),
+              onTap: () => setState(() => _demoOpen = !_demoOpen),
+              borderRadius: BorderRadius.circular(12),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 56),
+                child: Row(
+                  children: [
+                    if (!_demoOpen) ...[
+                      Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Ledger.divider),
+                        ),
+                        child: LazyExerciseDemoPlayer(
+                          info: demo,
+                          size: 52,
+                          staticAtPeak: true,
+                          showProgressBar: false,
+                          backgroundColor: ExerciseDemoPalette.canvas,
+                          borderRadius: 9,
+                          repository: widget.demoRepository,
+                          assetBundle: widget.demoAssetBundle,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const LedgerKicker('FORM GUIDE'),
+                          const SizedBox(height: 2),
+                          Text(
+                            _demoOpen
+                                ? 'Animated demo & target muscles'
+                                : (demo.cue.isNotEmpty
+                                      ? demo.cue
+                                      : 'Watch form demo & target muscles'),
+                            maxLines: _demoOpen ? 1 : 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: LedgerType.caption(Ledger.text2),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    LaneIcon(
+                      _demoOpen ? LaneIcons.chevronUp : LaneIcons.chevronDown,
+                      color: Ledger.text2,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (_demoOpen) ...[
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, box) {
+                final size = math.min(box.maxWidth, 240.0).clamp(140.0, 240.0);
+                return Center(
+                  child: LazyExerciseDemoPlayer(
+                    info: demo,
+                    size: size,
+                    playing: _demoPlaying,
+                    backgroundColor: ExerciseDemoPalette.canvas,
+                    borderRadius: 14,
+                    repository: widget.demoRepository,
+                    assetBundle: widget.demoAssetBundle,
+                  ),
+                );
+              },
+            ),
+            if (!reducedMotion) ...[
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  OutlinedButton.icon(
+                    key: const Key('lift.demo.play'),
+                    onPressed: () =>
+                        setState(() => _demoPlaying = !_demoPlaying),
+                    icon: LaneIcon(
+                      _demoPlaying ? LaneIcons.pause : LaneIcons.play,
+                      size: 16,
+                      color: Ledger.text,
+                    ),
+                    label: Text(
+                      _demoPlaying ? 'Pause' : 'Play',
+                      style: LedgerType.caption(Ledger.text)
+                          .copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Ledger.text,
+                      backgroundColor: Ledger.card2,
+                      minimumSize: const Size(0, 48),
+                      side: BorderSide.none,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          SupremeShapes.rPill,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (demo.primary.isNotEmpty || demo.secondary.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              ExerciseMuscleChips(info: demo),
+            ],
+            if (demo.cue.trim().isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const LedgerDivider(),
+              const SizedBox(height: 10),
+              Text(demo.cue, style: LedgerType.bodyText()),
+            ],
+          ],
         ],
       ),
     );

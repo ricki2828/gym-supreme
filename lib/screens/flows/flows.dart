@@ -57,6 +57,8 @@ import '../view_models.dart';
 import '../voice_hold.dart';
 import '../weight_list_screen.dart';
 import '../workout_detail_screen.dart';
+import '../../widgets/exercise_demo/exercise_demo_catalog.dart';
+import '../../widgets/exercise_demo/exercise_form_sheet.dart';
 import '../../widgets/health_row.dart';
 import '../../widgets/home_stats.dart';
 import '../../widgets/ledger/ledger_widgets.dart';
@@ -1580,7 +1582,11 @@ class _LiftPageFlowState extends State<LiftPageFlow> {
         ),
       );
     }
-    return LiftDetailScreen(view: v, target: _next);
+    return LiftDetailScreen(
+      view: v,
+      target: _next,
+      demo: exerciseDemoInfoById(widget.deps.catalog, widget.liftKey),
+    );
   }
 }
 
@@ -3334,6 +3340,21 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
     onStats: c.canPreviewStats ? _openStats : null,
   );
 
+  /// A lift's form guide (animated demo, target muscles & coaching cue),
+  /// opened on demand over the live screen.
+  Future<void> _openForm() async {
+    if (_leaving) return;
+    final id = c.view()?.queue.firstOrNull?.exerciseId;
+    if (id == null) return;
+    final info = exerciseDemoInfoById(widget.catalog, id);
+    if (info == null) return;
+    await showExerciseFormSheet(context, info: info);
+    final done = c.finishedUuid;
+    if (done != null && mounted && !_leaving) {
+      _leave(done);
+    }
+  }
+
   /// A lift's stats before (or during) it, over the live screen. Looking
   /// only: no transition is asked for.
   Future<void> _openStats(String exerciseId) async {
@@ -3465,6 +3486,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
                     onEasier: (use) => c.easierNext(use, setId: v.setId),
                     onSwap: _swap,
                     onSwapThen: _swapThen,
+                    onForm: _openForm,
                     onAddSet: c.addSet,
                     onOpenLog: Features.sessionLog && c.active
                         ? _openLog

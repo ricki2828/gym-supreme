@@ -17,7 +17,9 @@ abstract final class ExerciseDemoPalette {
   static const Color propPad = Color(0xFF2A2F3A);
   static const Color propMid = Color(0xFF5A606E);
   static const Color primary = Ledger.accent; // #C41E83 (5.02:1 on #F6F6F2)
-  static const Color secondary = Color(0xFFC87600); // 3.21:1 graphics on #F6F6F2
+  static const Color secondary = Color(
+    0xFFC87600,
+  ); // 3.21:1 graphics on #F6F6F2
 }
 
 /// Depth-sorted Ledger 2D vector [CustomPainter] driven by Blender-projected
@@ -39,10 +41,10 @@ class ExerciseDemoPainter extends CustomPainter {
     required this.cycleU,
     this.backgroundColor = ExerciseDemoPalette.canvas,
     this.showProgressBar = true,
-  })  : primary = Set<String>.unmodifiable(primary),
-        secondary = Set<String>.unmodifiable(secondary),
-        _activeMuscles = Set<String>.unmodifiable({...primary, ...secondary}),
-        _sampledPhase = clip.repPhase(cycleU);
+  }) : primary = Set<String>.unmodifiable(primary),
+       secondary = Set<String>.unmodifiable(secondary),
+       _activeMuscles = Set<String>.unmodifiable({...primary, ...secondary}),
+       _sampledPhase = clip.repPhase(cycleU);
 
   final ExerciseDemoClip clip;
   final Set<String> primary;
@@ -74,7 +76,11 @@ class ExerciseDemoPainter extends CustomPainter {
 
     // Group visible active muscle indices by parent anatomical draw group
     final musclesByGroup = <String, List<int>>{};
-    for (int i = 0; i < clip.muscleMeta.length && i < frame.muscles.length; i++) {
+    for (
+      int i = 0;
+      i < clip.muscleMeta.length && i < frame.muscles.length;
+      i++
+    ) {
       final meta = clip.muscleMeta[i];
       if (!_activeMuscles.contains(meta.slug)) continue;
       if (frame.muscles[i].visibility <= 0.02) continue;
@@ -93,7 +99,12 @@ class ExerciseDemoPainter extends CustomPainter {
     items.add(
       _DrawItem(
         frame.torsoZ,
-        (c) => _drawTorsoCore(c, frame, musclesByGroup['torso'] ?? const [], effort),
+        (c) => _drawTorsoCore(
+          c,
+          frame,
+          musclesByGroup['torso'] ?? const [],
+          effort,
+        ),
       ),
     );
 
@@ -175,10 +186,14 @@ class ExerciseDemoPainter extends CustomPainter {
     final visRamp = (visibility / 0.45).clamp(0.0, 1.0);
     final effAlpha = (0.92 + 0.06 * effort.clamp(0.0, 1.0)) * visRamp;
     if (primary.contains(slug)) {
-      return ExerciseDemoPalette.primary.withValues(alpha: effAlpha.clamp(0.0, 1.0));
+      return ExerciseDemoPalette.primary.withValues(
+        alpha: effAlpha.clamp(0.0, 1.0),
+      );
     }
     if (secondary.contains(slug)) {
-      return ExerciseDemoPalette.secondary.withValues(alpha: (effAlpha * 0.98).clamp(0.0, 1.0));
+      return ExerciseDemoPalette.secondary.withValues(
+        alpha: (effAlpha * 0.98).clamp(0.0, 1.0),
+      );
     }
     return null;
   }
@@ -210,7 +225,12 @@ class ExerciseDemoPainter extends CustomPainter {
         _DrawItem(upper.zMid, (c) {
           final fill = _stoneFillForDepth(upper.zMid, torsoZ);
           final pU = _limbPath(upper, bulge: 0.003);
-          _paintFused(c, [pU], fill, outlineW: _outlineForDepth(upper.zMid, torsoZ));
+          _paintFused(
+            c,
+            [pU],
+            fill,
+            outlineW: _outlineForDepth(upper.zMid, torsoZ),
+          );
           _drawClippedMuscles(c, pU, frame, uMuscles, effort);
         }),
       );
@@ -218,8 +238,16 @@ class ExerciseDemoPainter extends CustomPainter {
         _DrawItem(math.min(forearm.zMid, hand.z), (c) {
           final fill = _stoneFillForDepth(forearm.zMid, torsoZ);
           final pF = _limbPath(forearm, bulge: 0.002);
-          final pH = Path()..addOval(Rect.fromCircle(center: hand.center, radius: hand.radius));
-          _paintFused(c, [pF, pH], fill, outlineW: _outlineForDepth(forearm.zMid, torsoZ));
+          final pH = Path()
+            ..addOval(
+              Rect.fromCircle(center: hand.center, radius: hand.radius),
+            );
+          _paintFused(
+            c,
+            [pF, pH],
+            fill,
+            outlineW: _outlineForDepth(forearm.zMid, torsoZ),
+          );
           _drawClippedMuscles(c, pF, frame, fMuscles, effort);
         }),
       );
@@ -229,17 +257,31 @@ class ExerciseDemoPainter extends CustomPainter {
     final chainZ = math.min(upper.zMid, forearm.zMid);
     items.add(
       _DrawItem(chainZ, (c) {
-        final fill = _stoneFillForDepth((upper.zMid + forearm.zMid) * 0.5, torsoZ);
+        final fill = _stoneFillForDepth(
+          (upper.zMid + forearm.zMid) * 0.5,
+          torsoZ,
+        );
         final outW = _outlineForDepth(chainZ, torsoZ);
         final pU = _limbPath(upper, bulge: 0.003);
         final pF = _limbPath(forearm, bulge: 0.002);
-        final pH = Path()..addOval(Rect.fromCircle(center: hand.center, radius: hand.radius));
+        final pH = Path()
+          ..addOval(Rect.fromCircle(center: hand.center, radius: hand.radius));
 
         final foreshortenedOverlap = forearm.zMid < upper.zMid - 75.0;
         if (foreshortenedOverlap) {
-          _paintFused(c, [pU], _stoneFillForDepth(upper.zMid, torsoZ), outlineW: outW);
+          _paintFused(
+            c,
+            [pU],
+            _stoneFillForDepth(upper.zMid, torsoZ),
+            outlineW: outW,
+          );
           _drawClippedMuscles(c, pU, frame, uMuscles, effort);
-          _paintFused(c, [pF, pH], _stoneFillForDepth(forearm.zMid, torsoZ), outlineW: outW);
+          _paintFused(
+            c,
+            [pF, pH],
+            _stoneFillForDepth(forearm.zMid, torsoZ),
+            outlineW: outW,
+          );
           _drawClippedMuscles(c, pF, frame, fMuscles, effort);
         } else {
           _paintFused(c, [pU, pF, pH], fill, outlineW: outW);
@@ -279,9 +321,19 @@ class ExerciseDemoPainter extends CustomPainter {
 
         final kneeForeshortened = shin.zMid < thigh.zMid - 120.0;
         if (kneeForeshortened) {
-          _paintFused(c, [pT], _stoneFillForDepth(thigh.zMid, torsoZ), outlineW: outW);
+          _paintFused(
+            c,
+            [pT],
+            _stoneFillForDepth(thigh.zMid, torsoZ),
+            outlineW: outW,
+          );
           _drawClippedMuscles(c, pT, frame, tMuscles, effort);
-          _paintFused(c, [pS], _stoneFillForDepth(shin.zMid, torsoZ), outlineW: outW);
+          _paintFused(
+            c,
+            [pS],
+            _stoneFillForDepth(shin.zMid, torsoZ),
+            outlineW: outW,
+          );
           _drawClippedMuscles(c, pS, frame, sMuscles, effort);
         } else {
           _paintFused(c, [pT, pS], fill, outlineW: outW);
@@ -342,7 +394,9 @@ class ExerciseDemoPainter extends CustomPainter {
       canvas.drawPath(
         path,
         Paint()
-          ..color = ExerciseDemoPalette.ink.withValues(alpha: 0.56 * patch.visibility)
+          ..color = ExerciseDemoPalette.ink.withValues(
+            alpha: 0.56 * patch.visibility,
+          )
           ..style = PaintingStyle.stroke
           ..strokeWidth = 0.0032
           ..strokeJoin = StrokeJoin.round,
@@ -386,7 +440,12 @@ class ExerciseDemoPainter extends CustomPainter {
       canvas.drawCircle(shoe.heel, shoe.radius, Paint()..color = fill);
       return;
     }
-    final path = _capsulePath(shoe.heel, shoe.toe, shoe.radius * 0.78, shoe.radius * 0.60);
+    final path = _capsulePath(
+      shoe.heel,
+      shoe.toe,
+      shoe.radius * 0.78,
+      shoe.radius * 0.60,
+    );
     canvas.drawPath(
       path,
       Paint()
@@ -401,7 +460,9 @@ class ExerciseDemoPainter extends CustomPainter {
       shoe.heel + soleOffset,
       shoe.toe + soleOffset,
       Paint()
-        ..color = ExerciseDemoPalette.surface.withValues(alpha: 0.55 + 0.30 * depthT)
+        ..color = ExerciseDemoPalette.surface.withValues(
+          alpha: 0.55 + 0.30 * depthT,
+        )
         ..strokeWidth = 0.0036
         ..strokeCap = StrokeCap.round,
     );
@@ -449,7 +510,11 @@ class ExerciseDemoPainter extends CustomPainter {
             ..style = PaintingStyle.stroke
             ..strokeWidth = 0.0055,
         );
-        canvas.drawCircle(c, r * 0.35, Paint()..color = ExerciseDemoPalette.ink);
+        canvas.drawCircle(
+          c,
+          r * 0.35,
+          Paint()..color = ExerciseDemoPalette.ink,
+        );
     }
   }
 
@@ -457,9 +522,10 @@ class ExerciseDemoPainter extends CustomPainter {
     final d = dp.data;
     switch (dp.type) {
       case 'bar':
+      case 'beam':
         final a = Offset(d[0], d[1]);
         final b = Offset(d[2], d[3]);
-        final w = d[4].clamp(0.007, 0.016);
+        final w = d[4].clamp(0.007, 0.022);
         canvas.drawLine(
           a,
           b,
@@ -472,8 +538,31 @@ class ExerciseDemoPainter extends CustomPainter {
           a,
           b,
           Paint()
-            ..color = ExerciseDemoPalette.propMid
+            ..color = dp.type == 'beam'
+                ? ExerciseDemoPalette.propDark
+                : ExerciseDemoPalette.propMid
             ..strokeWidth = w
+            ..strokeCap = StrokeCap.round,
+        );
+      case 'kb':
+        _drawKettlebell(canvas, d);
+      case 'band':
+        final a = Offset(d[0], d[1]);
+        final b = Offset(d[2], d[3]);
+        canvas.drawLine(
+          a,
+          b,
+          Paint()
+            ..color = ExerciseDemoPalette.ink.withValues(alpha: 0.78)
+            ..strokeWidth = 0.0115
+            ..strokeCap = StrokeCap.round,
+        );
+        canvas.drawLine(
+          a,
+          b,
+          Paint()
+            ..color = ExerciseDemoPalette.propMid
+            ..strokeWidth = 0.0068
             ..strokeCap = StrokeCap.round,
         );
       case 'plate':
@@ -525,6 +614,70 @@ class ExerciseDemoPainter extends CustomPainter {
     }
   }
 
+  void _drawKettlebell(Canvas canvas, List<double> d) {
+    final h = Offset(d[0], d[1]);
+    final b = Offset(d[2], d[3]);
+    final r = d[4].clamp(0.014, 0.052);
+    final dir = h - b;
+    final len = dir.distance;
+    final ux = len > 1e-4 ? dir.dx / len : 0.0;
+    final uy = len > 1e-4 ? dir.dy / len : -1.0;
+    final px = -uy;
+    final py = ux;
+
+    // Arch handle from bell shoulders through grip point `h`
+    final leftBase = Offset(b.dx + px * r * 0.68, b.dy + py * r * 0.68);
+    final rightBase = Offset(b.dx - px * r * 0.68, b.dy - py * r * 0.68);
+    final handlePath = Path()
+      ..moveTo(leftBase.dx, leftBase.dy)
+      ..quadraticBezierTo(
+        h.dx + px * r * 0.72,
+        h.dy + py * r * 0.72,
+        h.dx,
+        h.dy,
+      )
+      ..quadraticBezierTo(
+        h.dx - px * r * 0.72,
+        h.dy - py * r * 0.72,
+        rightBase.dx,
+        rightBase.dy,
+      );
+    canvas.drawPath(
+      handlePath,
+      Paint()
+        ..color = ExerciseDemoPalette.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.0115
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.drawPath(
+      handlePath,
+      Paint()
+        ..color = ExerciseDemoPalette.propMid
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.0058
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    // Solid iron kettlebell body with subtle editorial highlight arc
+    canvas.drawCircle(b, r, Paint()..color = ExerciseDemoPalette.propDark);
+    canvas.drawCircle(
+      b,
+      r,
+      Paint()
+        ..color = ExerciseDemoPalette.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.0068,
+    );
+    canvas.drawCircle(
+      Offset(b.dx - r * 0.24, b.dy - r * 0.24),
+      r * 0.22,
+      Paint()..color = ExerciseDemoPalette.surface.withValues(alpha: 0.45),
+    );
+  }
+
   void _drawCutawayPlateEllipse(
     Canvas canvas,
     Offset center,
@@ -538,8 +691,15 @@ class ExerciseDemoPainter extends CustomPainter {
     canvas.translate(center.dx, center.dy);
     canvas.rotate(angleRad);
 
-    final outer = Rect.fromCenter(center: Offset.zero, width: safeRx * 2, height: safeRy * 2);
-    canvas.drawOval(outer, Paint()..color = ExerciseDemoPalette.propDark.withValues(alpha: 0.24));
+    final outer = Rect.fromCenter(
+      center: Offset.zero,
+      width: safeRx * 2,
+      height: safeRy * 2,
+    );
+    canvas.drawOval(
+      outer,
+      Paint()..color = ExerciseDemoPalette.propDark.withValues(alpha: 0.24),
+    );
     canvas.drawOval(
       outer,
       Paint()
@@ -547,7 +707,11 @@ class ExerciseDemoPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 0.0085,
     );
-    final inner = Rect.fromCenter(center: Offset.zero, width: safeRx * 1.46, height: safeRy * 1.46);
+    final inner = Rect.fromCenter(
+      center: Offset.zero,
+      width: safeRx * 1.46,
+      height: safeRy * 1.46,
+    );
     canvas.drawOval(
       inner,
       Paint()
@@ -555,7 +719,11 @@ class ExerciseDemoPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 0.0036,
     );
-    final hub = Rect.fromCenter(center: Offset.zero, width: safeRx * 0.48, height: safeRy * 0.48);
+    final hub = Rect.fromCenter(
+      center: Offset.zero,
+      width: safeRx * 0.48,
+      height: safeRy * 0.48,
+    );
     canvas.drawOval(hub, Paint()..color = ExerciseDemoPalette.surface);
     canvas.drawOval(
       hub,
@@ -565,7 +733,11 @@ class ExerciseDemoPainter extends CustomPainter {
         ..strokeWidth = 0.0044,
     );
     canvas.drawOval(
-      Rect.fromCenter(center: Offset.zero, width: safeRx * 0.18, height: safeRy * 0.18),
+      Rect.fromCenter(
+        center: Offset.zero,
+        width: safeRx * 0.18,
+        height: safeRy * 0.18,
+      ),
       Paint()..color = ExerciseDemoPalette.ink,
     );
     canvas.restore();
@@ -583,10 +755,17 @@ class ExerciseDemoPainter extends CustomPainter {
       canvas.save();
       canvas.translate(c.dx, c.dy);
       canvas.rotate(ang);
-      final rect = Rect.fromCenter(center: Offset.zero, width: sRx * 2, height: sRy * 2);
+      final rect = Rect.fromCenter(
+        center: Offset.zero,
+        width: sRx * 2,
+        height: sRy * 2,
+      );
       canvas.drawOval(
         rect,
-        Paint()..color = isNear ? ExerciseDemoPalette.propDark : ExerciseDemoPalette.propMid,
+        Paint()
+          ..color = isNear
+              ? ExerciseDemoPalette.propDark
+              : ExerciseDemoPalette.propMid,
       );
       canvas.drawOval(
         rect,
@@ -596,11 +775,22 @@ class ExerciseDemoPainter extends CustomPainter {
           ..strokeWidth = 0.0052,
       );
       canvas.drawOval(
-        Rect.fromCenter(center: Offset.zero, width: sRx * 0.72, height: sRy * 0.72),
-        Paint()..color = ExerciseDemoPalette.surface.withValues(alpha: isNear ? 0.85 : 0.55),
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: sRx * 0.72,
+          height: sRy * 0.72,
+        ),
+        Paint()
+          ..color = ExerciseDemoPalette.surface.withValues(
+            alpha: isNear ? 0.85 : 0.55,
+          ),
       );
       canvas.drawOval(
-        Rect.fromCenter(center: Offset.zero, width: sRx * 0.28, height: sRy * 0.28),
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: sRx * 0.28,
+          height: sRy * 0.28,
+        ),
         Paint()..color = ExerciseDemoPalette.ink,
       );
       canvas.restore();
@@ -642,7 +832,11 @@ class ExerciseDemoPainter extends CustomPainter {
     final cx = (x0 + x1) * 0.5;
     final span = math.max(0.24, x1 - x0);
     canvas.drawOval(
-      Rect.fromCenter(center: Offset(cx, clip.floorY + 0.012), width: span * 0.94, height: 0.042),
+      Rect.fromCenter(
+        center: Offset(cx, clip.floorY + 0.012),
+        width: span * 0.94,
+        height: 0.042,
+      ),
       Paint()..color = ExerciseDemoPalette.surface,
     );
     canvas.drawLine(
@@ -665,7 +859,8 @@ class ExerciseDemoPainter extends CustomPainter {
         ..strokeWidth = 0.0036
         ..strokeCap = StrokeCap.round,
     );
-    final dotPaint = Paint()..color = ExerciseDemoPalette.ink.withValues(alpha: 0.28);
+    final dotPaint = Paint()
+      ..color = ExerciseDemoPalette.ink.withValues(alpha: 0.28);
     for (final pts in clip.guides) {
       if (pts.length < 2) continue;
       canvas.drawCircle(pts.first, 0.0052, dotPaint);
@@ -730,15 +925,26 @@ class ExerciseDemoPainter extends CustomPainter {
     final dy = b.dy - a.dy;
     final len = math.sqrt(dx * dx + dy * dy);
     if (len < 1e-4) {
-      return Path()..addOval(Rect.fromCircle(center: a, radius: math.max(r1, r2)));
+      return Path()
+        ..addOval(Rect.fromCircle(center: a, radius: math.max(r1, r2)));
     }
     final ang = math.atan2(dy, dx);
     final midT = (r1 + r2) * 0.5 + bulge;
     final midB = (r1 + r2) * 0.5 + bulge * 0.45;
     final local = Path()
-      ..arcTo(Rect.fromCircle(center: Offset.zero, radius: r1), math.pi * 0.5, math.pi, false)
+      ..arcTo(
+        Rect.fromCircle(center: Offset.zero, radius: r1),
+        math.pi * 0.5,
+        math.pi,
+        false,
+      )
       ..cubicTo(len * 0.32, -midT, len * 0.68, -r2 * 1.03, len, -r2)
-      ..arcTo(Rect.fromCircle(center: Offset(len, 0), radius: r2), -math.pi * 0.5, math.pi, false)
+      ..arcTo(
+        Rect.fromCircle(center: Offset(len, 0), radius: r2),
+        -math.pi * 0.5,
+        math.pi,
+        false,
+      )
       ..cubicTo(len * 0.68, r2 * 1.03, len * 0.32, midB, 0, r1)
       ..close();
     final m = Matrix4.identity()
