@@ -53,6 +53,9 @@ import '../settings_screen.dart';
 import '../starting_weights_screen.dart';
 import '../swap_model.dart';
 import '../swap_sheet.dart';
+import '../flex/add_exercise_screen.dart';
+import '../flex/flex_flow.dart';
+import '../flex/own_workout_panel.dart';
 import '../view_models.dart';
 import '../voice_hold.dart';
 import '../weight_list_screen.dart';
@@ -2121,6 +2124,33 @@ eng.SessionPlan? _heroPlan(
   return plan.items.isEmpty ? null : plan;
 }
 
+/// [plan] with the lifts he keeps in it (Features.flex); as it is without.
+eng.KeptPlan _keptPlan(GymDeps deps, eng.Gym gym, eng.SessionPlan plan) {
+  final st = deps.store;
+  if (!Features.flex || st == null) {
+    return eng.KeptPlan(plan, const {}, const []);
+  }
+  return eng.planWithKept(
+    plan,
+    eng.keptFor(
+      eng.loadKeptLifts(st),
+      plan.typeId,
+      eng.coachDay(deps.nowMs(), deps.tzOffsetMin()),
+    ),
+    catalog: deps.catalog,
+    kit: gym.equipmentIds,
+    build: (k) => deps.engine
+        .plannedAdd(
+          gymId: gym.id,
+          exerciseId: k.exerciseId,
+          muscles: plan.muscles,
+          sets: k.sets,
+          openReps: true,
+        )
+        ?.item,
+  );
+}
+
 /// Opens a planned lift's stats before the workout starts (Today and the
 /// muscle picker); null with the flag off or no history to read. Read only:
 /// no session exists and none is made.
@@ -2257,7 +2287,9 @@ class _RotationHeroState extends State<RotationHero> {
     ]..sort();
     // Not the coach's answers: those change the plans in place (see
     // [_coachKeyNow]), so his own removed / swapped / added lifts survive them.
-    return '$minutes|${widget.gym.id}|${kit.join(',')}|'
+    // A "just today" lift goes at midnight.
+    final day = Features.flex ? '$_today|' : '';
+    return '$day$minutes|${widget.gym.id}|${kit.join(',')}|'
         '${_engine.counters().sessionsTotal}|$fp';
   }
 
@@ -2322,7 +2354,9 @@ class _RotationHeroState extends State<RotationHero> {
     _planKey = typeId;
     return _plans.putIfAbsent(typeId, () {
       final p = _heroPlan(widget.deps, widget.gym, typeId, minutes: minutes);
-      return p == null ? null : _withCoach(typeId, p);
+      return p == null
+          ? null
+          : _withCoach(typeId, _keptPlan(widget.deps, widget.gym, p).plan);
     });
   }
 
@@ -2359,7 +2393,12 @@ class _RotationHeroState extends State<RotationHero> {
     }
     for (final e in want) {
       if (had.any((h) => same(h.edit, e))) continue;
-      final q = eng.applyCoachEdits(p, [e], build: _coachItem);
+      final q = eng.applyCoachEdits(
+        p,
+        [e],
+        build: _coachItem,
+        kept: _keptIds(typeId),
+      );
       if (identical(q, p)) continue;
       final String? lift;
       if (e.kind == eng.CoachKind.coreFinisher) {
@@ -2459,9 +2498,12 @@ class _RotationHeroState extends State<RotationHero> {
     final ctx = _coachCtx;
     if (ctx == null || _coachBusy) return;
     final next = ctx.state.accept(s, nowMs: ctx.nowMs, day: ctx.day);
-    final after = eng.applyCoachEdits(before, [
-      next.accepted.last,
-    ], build: _coachItem);
+    final after = eng.applyCoachEdits(
+      before,
+      [next.accepted.last],
+      build: _coachItem,
+      kept: _keptIds(before.typeId),
+    );
     // Nothing would change (the lift is already in the plan): say nothing was
     // added rather than showing an empty review.
     if (identical(after, before)) {
@@ -2573,6 +2615,174 @@ class _RotationHeroState extends State<RotationHero> {
     );
   }
 
+  // ---- his own setup (Features.flex) ---------------------------------------
+
+  int get _today =>
+      eng.coachDay(widget.deps.nowMs(), widget.deps.tzOffsetMin());
+
+  /// The lifts he keeps in a plan of [typeId], by exercise id.
+  Map<String, eng.KeptLift> _kept(String? typeId) {
+    final st = widget.deps.store;
+    if (!Features.flex || st == null) return const {};
+    return {
+      for (final k in eng.keptFor(eng.loadKeptLifts(st), typeId, _today))
+        k.exerciseId: k,
+    };
+  }
+
+  Set<String> _keptIds(String? typeId) => _kept(typeId).keys.toSet();
+
+  Map<String, String> _keptTags(eng.SessionPlan plan) {
+    final kept = _kept(plan.typeId);
+    return {
+      for (final i in plan.items)
+        if (kept[i.exerciseId] case final k?) i.exerciseId: keptTag(k),
+    };
+  }
+
+  String? _keptNote(String typeId) {
+    final kit = widget.gym.equipmentIds;
+    final out = [
+      for (final k in _kept(typeId).values)
+        if (widget.deps.catalog.exercise(k.exerciseId) case final e?
+            when !e.availableWith(kit) && !k.gymIds.contains(widget.gym.id))
+          e.name,
+    ];
+    return out.isEmpty
+        ? null
+        : 'Left out: ${out.join(', ')}. The equipment is not ticked at '
+              'this gym.';
+  }
+
+  /// Writes to the store; false (and said so) when it could not.
+  bool _flexSave(void Function(eng.HistoryStore st) write) {
+    try {
+      write(widget.deps.store!);
+    } on Object {
+      _coachSay('Could not save that. Try again.');
+      return false;
+    }
+    widget.deps.persist?.call();
+    return true;
+  }
+
+  /// Plans of the other types are built again; the shown one keeps his edits.
+  void _forgetOthers() {
+    _plans.removeWhere((k, _) => k != _planKey);
+    _coachApplied.removeWhere((k, _) => k != _planKey);
+  }
+
+  Future<void> _addAny(String typeName) async {
+    final plan = _plan;
+    final st = widget.deps.store;
+    if (plan == null || st == null) return;
+    final pick = await openAddExercise(
+      context,
+      engine: _engine,
+      store: st,
+      catalog: widget.deps.catalog,
+      gymId: widget.gym.id,
+      muscles: plan.muscles,
+      place: AddPlace.plan,
+      typeName: typeName,
+      inPlan: {for (final i in plan.items) i.exerciseId},
+      onSaved: widget.deps.persist,
+    );
+    final now = _plan;
+    if (!mounted) return;
+    if (pick == null || now == null || now.typeId != plan.typeId) {
+      setState(() {}); // an own exercise may have changed
+      return;
+    }
+    final add = _engine.plannedAdd(
+      gymId: widget.gym.id,
+      exerciseId: pick.exerciseId,
+      muscles: now.muscles,
+      sets: pick.sets,
+      openReps: true,
+    );
+    if (add == null) return;
+    final saved = _flexSave(
+      (st) => eng.keepLift(
+        st,
+        eng.KeptLift(
+          exerciseId: pick.exerciseId,
+          scope: pick.scope,
+          typeId: pick.scope == eng.KeptScope.all ? null : now.typeId,
+          day: pick.scope == eng.KeptScope.today ? _today : null,
+          atStart: pick.atStart,
+          sets: pick.sets,
+          gymIds: {widget.gym.id},
+        ),
+        today: _today,
+      ),
+    );
+    if (!saved) return;
+    setState(() {
+      _plans[_planKey!] = eng.planWithPlaced(
+        now,
+        add.item,
+        atStart: pick.atStart,
+      );
+      _forgetOthers();
+    });
+  }
+
+  Future<void> _remove(String exerciseId) async {
+    final plan = _plan;
+    if (plan == null) return;
+    final k = _kept(plan.typeId)[exerciseId];
+    if (k != null) {
+      var stop = k.scope == eng.KeptScope.today;
+      if (!stop) {
+        final how = await askKeptRemoval(
+          context,
+          name: widget.deps.catalog.exercise(exerciseId)?.name ?? '',
+          tag: keptTag(k),
+        );
+        if (how == null || !mounted) return;
+        stop = how == KeptRemoval.stop;
+      }
+      if (stop && !_flexSave((st) => eng.stopKeeping(st, k.id))) return;
+    }
+    final now = _plan;
+    if (now == null) return;
+    setState(() {
+      _plans[_planKey!] = eng.planWithout(now, exerciseId);
+      if (k != null) _forgetOthers();
+    });
+  }
+
+  Future<void> _emptyWorkout() async {
+    final st = widget.deps.store;
+    if (st == null) return;
+    var plan = eng.emptyWorkout(widget.gym.id);
+    if (eng.loadSavedWorkouts(st).isNotEmpty) {
+      final pick = await pickOwnWorkout(
+        context,
+        saved: () => eng.loadSavedWorkouts(st),
+        nameOf: (id) => widget.deps.catalog.exercise(id)?.name ?? id,
+        onRemove: (id) => _flexSave((s) => eng.removeSavedWorkout(s, id)),
+      );
+      if (pick == null || !mounted) return;
+      if (pick.saved case final w?) {
+        plan = eng.savedWorkoutPlan(
+          w,
+          widget.gym.id,
+          build: (id, sets) => _engine
+              .plannedAdd(
+                gymId: widget.gym.id,
+                exerciseId: id,
+                sets: sets,
+                openReps: true,
+              )
+              ?.item,
+        );
+      }
+    }
+    await widget.onStartPlan(plan);
+  }
+
   Future<void> _addLift() async {
     final plan = _plan;
     if (plan == null) return;
@@ -2625,7 +2835,7 @@ class _RotationHeroState extends State<RotationHero> {
     final warn = shown == r.nextId
         ? c2.rotationWarning(
             upcoming: r.upcoming,
-            status: _engine.muscleStatus(gymId: widget.gym.id),
+            status: _engine.muscleStatus(gymId: widget.gym.id, forPlan: true),
             plannable: plannable,
           )
         : null;
@@ -2645,7 +2855,7 @@ class _RotationHeroState extends State<RotationHero> {
         ? null
         : eng.workoutType(warn!.suggestId!)?.name;
     // Say the rest only when nothing in this type is resting.
-    final status = _engine.muscleStatus(gymId: widget.gym.id);
+    final status = _engine.muscleStatus(gymId: widget.gym.id, forPlan: true);
     final rested = warn != null || typeResting(status, shown)
         ? null
         : daysSinceType(status, shown);
@@ -2675,16 +2885,18 @@ class _RotationHeroState extends State<RotationHero> {
             (id, eng.workoutType(id)!.name),
       ],
       onStart: () => widget.onStartPlan(plan!),
+      addAlways: Features.flex,
+      keptTags: _keptTags(plan),
+      keptNote: _keptNote(shown),
+      onEmptyWorkout: Features.flex ? _emptyWorkout : null,
       minutes: minutes,
       onMinutes: (m) => setState(() => _minutes = m),
       editing: _editing,
       onToggleEdit: () => setState(() => _editing = !_editing),
       onSwapItem: (id) =>
           _swap(id, plan!.items.firstWhere((i) => i.exerciseId == id).name),
-      onRemoveItem: (id) => setState(
-        () => _plans[_planKey!] = eng.planWithout(_plan ?? plan!, id),
-      ),
-      onAddItem: _addLift,
+      onRemoveItem: _remove,
+      onAddItem: Features.flex ? () => _addAny(t.name) : _addLift,
       onStats: _plannedStats(context, widget.deps, widget.gym.id),
       onAlternative: (id) => setState(() => _override = id),
       onPickMuscles: widget.onPickMuscles,
@@ -2815,13 +3027,17 @@ class _PickerFlowState extends State<PickerFlow> {
 
   eng.SessionPlan? _plan() {
     if (_picked.isEmpty) return null;
-    final p = _engine.suggest(
+    final suggested = _engine.suggest(
       gymId: _gym.id,
       muscleIds: _picked,
       typeId: _typeId(),
       minutes: _minutes,
       seed: _seed,
     );
+    // Nothing fits this gym: a kept lift alone is not that workout.
+    final p = suggested.items.isEmpty
+        ? suggested
+        : _keptPlan(widget.deps, _gym, suggested).plan;
     final order = _order;
     if (order == null) return p;
     // Dragged lifts first in his order, anything new after in engine order.
@@ -3424,6 +3640,99 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
     }
   }
 
+  // ---- his own setup (Features.flex) ---------------------------------------
+
+  Future<void> _addExercise() async {
+    final s = c.snapshot;
+    if (_leaving || s == null || s.finished) return;
+    final todo = pendingExercises(s);
+    final pick = await openAddExercise(
+      context,
+      engine: c.engine,
+      store: c.store,
+      catalog: widget.catalog,
+      gymId: s.gymId,
+      muscles: s.muscles,
+      place: todo.isEmpty ? AddPlace.open : AddPlace.running,
+      inPlan: {for (final i in todo) s.exercises[i].exerciseId},
+      wrap: (w) => LiveTheme(child: w),
+    );
+    final done = c.finishedUuid;
+    if (done != null && mounted) {
+      _leave(done);
+      return;
+    }
+    if (pick == null || !mounted || _leaving) return;
+    final r = await c.addLift(
+      pick.exerciseId,
+      sets: pick.sets,
+      atEnd: !pick.atStart,
+    );
+    if (r == PlanResult.failed &&
+        mounted &&
+        (c.lastError == null || c.lastError is StaleRevException)) {
+      _say('Not added: the workout changed. Try again.');
+    }
+  }
+
+  void _say(String t) =>
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(t)));
+
+  OwnWorkoutPanel _ownPanel() {
+    final s = c.snapshot!;
+    final st = c.store;
+    final next = st == null || !Features.rotation
+        ? null
+        : eng.workoutType(c2.loadRotation(st).nextId ?? '')?.name;
+    return OwnWorkoutPanel(
+      done: [
+        for (final e in s.exercises)
+          if (e.sets.any((x) => x.state == eng.SetState.done))
+            (e.name, _setsLine(e)),
+      ],
+      onAdd: _addExercise,
+      savedName: st == null ? null : eng.savedNameOf(st, s.workoutUuid),
+      onSaveToRepeat: st == null ? null : (on) => _saveToRepeat(st, s, on),
+      nextLine: next == null ? null : '$next stays next in your rotation.',
+    );
+  }
+
+  /// "6, 5, 4 reps" or "10 × 40 kg, 8 × 40 kg".
+  static String _setsLine(eng.SnapshotExercise e) {
+    final sets = [
+      for (final x in e.sets)
+        if (x.state == eng.SetState.done) x,
+    ];
+    final unit = unitOfKind(e.loadKind);
+    if (sets.every((x) => (x.loadG ?? 0) == 0 && x.block == null)) {
+      return '${sets.map((x) => x.reps ?? 0).join(', ')} '
+          '${sets.length == 1 && sets.first.reps == 1 ? 'rep' : 'reps'}';
+    }
+    return sets.map((x) => setText(x.reps ?? 0, x.loadG, unit)).join(', ');
+  }
+
+  Future<void> _saveToRepeat(
+    eng.HistoryStore st,
+    eng.SessionSnapshot s,
+    bool on,
+  ) async {
+    String? name;
+    if (on) {
+      name = await askWorkoutName(
+        context,
+        'My workout ${eng.loadSavedWorkouts(st).length + 1}',
+      );
+      if (name == null || !mounted) return;
+    }
+    try {
+      eng.setSaveToRepeat(st, s.workoutUuid, name);
+    } on Object {
+      _say('Could not save that. Try again.');
+    }
+    if (mounted) setState(() {});
+  }
+
   /// HOLD TO SAY builder for the set screen; null when voice is off, not
   /// available on this phone, or no reps set is up.
   Widget Function(bool, double)? _voiceButton() {
@@ -3511,6 +3820,12 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
                     restNextStats: _nextNeedsStats(),
                     zones: Features.zones,
                     voiceButton: _voiceButton(),
+                    onAddExercise: Features.flex && c.active
+                        ? _addExercise
+                        : null,
+                    ownWorkout: Features.flex && v.open && v.allDone
+                        ? _ownPanel()
+                        : null,
                     onAddTimer:
                         Features.timers &&
                             c.active &&

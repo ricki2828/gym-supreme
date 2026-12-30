@@ -921,7 +921,20 @@ class LiveController extends ChangeNotifier {
     return result;
   }
 
-  Future<PlanResult> _plan(String exerciseId, {required bool atEnd}) async {
+  /// "Add exercise" (flag `flex`): any lift, with the sets he asked for;
+  /// reps-only lifts go "as many as you can". One rev, like [slotNext].
+  Future<PlanResult> addLift(
+    String exerciseId, {
+    required int sets,
+    required bool atEnd,
+  }) => _plan(exerciseId, atEnd: atEnd, sets: sets, openReps: true);
+
+  Future<PlanResult> _plan(
+    String exerciseId, {
+    required bool atEnd,
+    int sets = 3,
+    bool openReps = false,
+  }) async {
     var result = PlanResult.unchanged;
     await _transition((s) {
       final pend = pendingExercises(s);
@@ -941,6 +954,8 @@ class LiveController extends ChangeNotifier {
         gymId: s.gymId,
         exerciseId: exerciseId,
         muscles: s.muscles,
+        sets: sets,
+        openReps: openReps,
       );
       if (add == null) return s;
       final next = atEnd

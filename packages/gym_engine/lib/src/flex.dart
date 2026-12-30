@@ -193,6 +193,15 @@ void stopKeeping(HistoryStore store, String id) => _saveKept(store, [
   for (final k in loadKeptLifts(store)) k.id == id ? k.turnedOff() : k,
 ]);
 
+/// A workout of [typeId] is done: its "just today" lifts are gone.
+void endTodaysKept(HistoryStore store, String? typeId) {
+  final all = loadKeptLifts(store);
+  bool ends(KeptLift k) =>
+      k.scope == KeptScope.today && k.typeId == typeId && !k.off;
+  if (!all.any(ends)) return;
+  _saveKept(store, [for (final k in all) ends(k) ? k.turnedOff() : k]);
+}
+
 void _saveKept(HistoryStore store, List<KeptLift> all) => store.saveSetting(
   flexKeptSettingKey,
   _encode([for (final k in all) k.toJson()]),
@@ -263,7 +272,8 @@ KeptPlan planWithKept(
       continue;
     }
     placed[k.exerciseId] = k;
-    (k.atStart ? start : end).add(item);
+    // The newest goes in front, as it did when he added it.
+    k.atStart ? start.insert(0, item) : end.add(item);
   }
   if (placed.isEmpty) return KeptPlan(plan, placed, missing);
   return KeptPlan(

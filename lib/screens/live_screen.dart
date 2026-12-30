@@ -15,6 +15,8 @@ import '../widgets/roll_text.dart';
 import '../widgets/plate_sleeve.dart';
 import '../widgets/rest_drain.dart';
 import '../widgets/scroll_compress.dart';
+import 'flex/add_exercise_screen.dart' show FlexOutlineRow;
+import 'flex/own_workout_panel.dart';
 import 'view_models.dart';
 import '../theme/kit_look.dart';
 import '../theme/supreme_theme.dart';
@@ -367,6 +369,7 @@ class LiveView {
     this.platesG,
     this.paused = false,
     this.allDone = false,
+    this.open = false,
     this.timerBlock = false,
     this.setId,
     this.blockTitle,
@@ -463,6 +466,10 @@ class LiveView {
 
   /// Every set is logged or skipped: only Finish is left.
   final bool allDone;
+
+  /// A workout with no plan (flag `flex`): with [allDone] there is nothing to
+  /// do yet, not nothing left to do.
+  final bool open;
 
   /// The current set is a cut-2 timer block (EMOM, AMRAP, intervals). Its
   /// controls come from the caller's setExtra (the timer panel), so the
@@ -596,7 +603,15 @@ class LiveScreen extends StatelessWidget {
     this.voiceButton,
     this.onStats,
     this.restNextStats = false,
+    this.onAddExercise,
+    this.ownWorkout,
   });
+
+  /// Flag `flex`: opens the full exercise list. Null hides every way in.
+  final VoidCallback? onAddExercise;
+
+  /// What [_AllDone] shows for a workout with no plan ([LiveView.open]).
+  final OwnWorkoutPanel? ownWorkout;
 
   final LiveView view;
 
@@ -894,6 +909,8 @@ class LiveScreen extends StatelessWidget {
         view: view,
         onFinish: onFinish == null ? null : () => _confirmFinish(context),
         onUndo: onUndo,
+        onAddExercise: onAddExercise,
+        own: view.open ? ownWorkout : null,
       );
     }
     if (view.restLeftS != null) {
@@ -1504,6 +1521,8 @@ class LiveScreen extends StatelessWidget {
           onPause?.call();
         case 'timer':
           onAddTimer?.call();
+        case 'add':
+          onAddExercise?.call();
         case 'later':
           onDoLater?.call();
         case 'finish':
@@ -1519,6 +1538,12 @@ class LiveScreen extends StatelessWidget {
         enabled: onPause != null,
         child: const Text('Pause'),
       ),
+      if (onAddExercise != null)
+        const PopupMenuItem(
+          key: Key('menu.add'),
+          value: 'add',
+          child: Text('Add exercise'),
+        ),
       if (onAddTimer != null)
         const PopupMenuItem(
           key: Key('menu.timer'),
@@ -1556,18 +1581,28 @@ class LiveScreen extends StatelessWidget {
         onDoLater != null &&
         view.queue.length > 1 &&
         !view.atExerciseEnd;
-    if (undo == null && !later) return null;
+    if (undo == null && !later && onAddExercise == null) return null;
     final skipped = undo != null && undo.startsWith('skip: ');
     return PopupMenuButton<String>(
       key: const Key('live.menu'),
       tooltip: 'Menu',
-      onSelected: (v) => v == 'undo' ? onUndo?.call() : onDoLater?.call(),
+      onSelected: (v) => switch (v) {
+        'undo' => onUndo?.call(),
+        'add' => onAddExercise?.call(),
+        _ => onDoLater?.call(),
+      },
       itemBuilder: (_) => [
         if (undo != null)
           PopupMenuItem(
             key: const Key('live.undo'),
             value: 'undo',
             child: Text(skipped ? 'Undo $undo' : 'Undo last set: $undo'),
+          ),
+        if (onAddExercise != null)
+          const PopupMenuItem(
+            key: Key('menu.add'),
+            value: 'add',
+            child: Text('Add exercise'),
           ),
         if (later)
           const PopupMenuItem(
@@ -4280,7 +4315,15 @@ class _AfterCard extends StatelessWidget {
 }
 
 class _AllDone extends StatelessWidget {
-  const _AllDone({required this.view, this.onFinish, this.onUndo});
+  const _AllDone({
+    required this.view,
+    this.onFinish,
+    this.onUndo,
+    this.onAddExercise,
+    this.own,
+  });
+  final VoidCallback? onAddExercise;
+  final OwnWorkoutPanel? own;
   final LiveView view;
   final VoidCallback? onFinish;
   final VoidCallback? onUndo;
@@ -4302,34 +4345,54 @@ class _AllDone extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _ElapsedText(view, style: _clock(14), spoken: false),
+                    if (own != null) ...[const SizedBox(height: 8), own!],
                     const Spacer(),
-                    _Hero(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'EVERY SET LOGGED',
-                            style: _num(56, Ledger.text),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Finish to save it and see what lit up.',
-                            style: _body(17, Ledger.text3, FontWeight.w600),
-                          ),
-                          const SizedBox(height: 16),
-                          _SummaryCard(view: view),
-                        ],
+                    if (own == null)
+                      _Hero(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'EVERY SET LOGGED',
+                              style: _num(56, Ledger.text),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Finish to save it and see what lit up.',
+                              style: _body(17, Ledger.text3, FontWeight.w600),
+                            ),
+                            const SizedBox(height: 16),
+                            _SummaryCard(view: view),
+                          ],
+                        ),
                       ),
-                    ),
-                    BigButton(
-                      label: 'FINISH',
-                      colour: Ledger.text,
-                      ink: Ledger.bg,
-                      height: 88,
-                      fontSize: 56,
-                      radius: SupremeShapes.rLg,
-                      onTap: onFinish,
-                    ),
+                    if (onAddExercise != null && own == null) ...[
+                      const SizedBox(height: 16),
+                      FlexOutlineRow(
+                        key: const Key('live.add'),
+                        title: 'Add exercise',
+                        icon: LaneIcons.plus,
+                        onTap: onAddExercise,
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    if (own != null && view.doneSets == 0)
+                      LedgerButton(
+                        key: const Key('own.workout.discard'),
+                        label: 'Discard workout',
+                        color: _destructive,
+                        onTap: onFinish ?? () {},
+                      )
+                    else
+                      BigButton(
+                        label: 'FINISH',
+                        colour: Ledger.text,
+                        ink: Ledger.bg,
+                        height: 88,
+                        fontSize: 56,
+                        radius: SupremeShapes.rLg,
+                        onTap: onFinish,
+                      ),
                     if (view.undoLabel != null && onUndo != null)
                       _SetLinks(
                         ink: Ledger.text3,

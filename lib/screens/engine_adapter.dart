@@ -72,6 +72,7 @@ SessionPlanView planViewOf(
         loadG: i.sets.isEmpty ? null : i.sets.first.loadG,
         unit: unitOf(i.unit),
         reason: i.reason,
+        openReps: i.openReps,
       ),
   ],
 );
@@ -92,6 +93,10 @@ String? lastTimeLine(eng.LastTime? t, LoadUnit unit) {
   final load = loads.length == 1 ? loadLabel(t.sets.first.loadG, unit) : '';
   return load.isEmpty ? 'Last time $work' : 'Last time $work · $load';
 }
+
+/// A workout with no plan behind it (flag `flex`): he adds each lift himself.
+bool isOwnWorkout(eng.SessionSnapshot s) =>
+    s.typeId == null && s.muscles.isEmpty;
 
 /// Builds the live screen's view from a snapshot. [nowMs] drives the clock
 /// and the rest countdown (wall time, as the service re-anchors its own).
@@ -175,6 +180,7 @@ LiveView? liveViewOf(
       upNext: const [],
       elapsedS: elapsedS < 0 ? 0 : elapsedS,
       allDone: true,
+      open: isOwnWorkout(s),
       undoLabel: s.finished ? null : undoLabel,
       doneSets: doneSets,
       volumeKg: volumeG / 1000,
@@ -252,6 +258,7 @@ LiveView? liveViewOf(
         s.exercises[pending[1]].sets.every((x) => x.block == null),
     doneSets: doneSets,
     leftSets: leftSets,
+    open: isOwnWorkout(s),
     timerBlock: set.block != null,
     setId: set.setId,
     blockTitle: c2.TimerSession.blockOf(s, set.setId)?.title,
@@ -546,7 +553,7 @@ List<eng.Exercise> swapCandidates(
   if (cur == null) return const [];
   final inSession = {for (final e in s.exercises) e.exerciseId};
   final out = [
-    for (final e in catalog.exercises)
+    for (final e in catalog.plannable)
       if (!inSession.contains(e.id) &&
           e.load != 'timed' &&
           e.load != 'distance' &&

@@ -1515,6 +1515,10 @@ class GymEngine implements GymApi {
       snapshotJson: snapshot.encode(),
       hr: hr,
     );
+    if (extrasLeavePlan) {
+      settleSavedWorkouts(store);
+      endTodaysKept(store, snapshot.typeId);
+    }
   }
 
   @override

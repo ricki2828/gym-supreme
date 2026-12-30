@@ -70,7 +70,11 @@ class PlanItem {
     required this.loadG,
     required this.unit,
     this.reason = '',
+    this.openReps = false,
   });
+
+  /// "As many as you can": [reps] is only where the set starts.
+  final bool openReps;
   final String exerciseId;
   final String name;
   final int sets;
@@ -148,6 +152,9 @@ String setText(int? reps, int? loadG, LoadUnit unit) => formatSet(
 
 /// "3 × 10 · 22 kg each hand", "3 × 0:45".
 String prescription(PlanItem p) {
+  if (p.openReps) {
+    return '${p.sets} ${p.sets == 1 ? 'set' : 'sets'} · as many as you can';
+  }
   final work = p.unit == LoadUnit.timed ? clock(p.reps) : '${p.reps}';
   final load = loadLabel(p.loadG, p.unit);
   return load.isEmpty ? '${p.sets} × $work' : '${p.sets} × $work · $load';

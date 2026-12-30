@@ -222,9 +222,9 @@ RestStats restStats({
     seenBefore: earlier.isNotEmpty,
     bestReps: catalog.exercise(exerciseId)?.load != bodyweight
         ? null
-        : repsProgress([...earlier, ...now], exerciseId).fold<int?>(
-            null,
-            (b, p) => b == null || p.best > b ? p.best : b,
-          ),
+        : repsProgress(
+            [...earlier, ...now],
+            exerciseId,
+          ).fold<int?>(null, (b, p) => b == null || p.best > b ? p.best : b),
   );
 }
