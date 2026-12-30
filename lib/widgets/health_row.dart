@@ -31,7 +31,7 @@ class HealthRow extends StatelessWidget {
     // An older Health Supreme sends no day: no score area at all.
     final hasScore = b.scoreDay != null;
     if (!hasScore && line == null) return const SizedBox.shrink();
-    final today = b.scoreDay == hsDayKey(now);
+    final today = b.scoreDay == hsDayKey(now.toLocal());
     final score = today ? b.score : null;
     final delta = score == null ? null : b.scoreDelta;
     final easy = hsBriefTakeItEasy(b);

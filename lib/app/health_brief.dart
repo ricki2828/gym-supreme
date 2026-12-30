@@ -38,7 +38,7 @@ class HealthBrief extends ChangeNotifier {
   /// new reply.
   void _atMidnight() {
     _midnight?.cancel();
-    final n = _now();
+    final n = _now().toLocal();
     _midnight = Timer(DateTime(n.year, n.month, n.day + 1).difference(n), () {
       notifyListeners();
       unawaited(refresh());
