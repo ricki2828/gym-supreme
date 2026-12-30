@@ -428,4 +428,77 @@ void main() {
       expect(loadKeptLifts(s), isEmpty);
     });
   });
+
+  group('review findings', () {
+    test('an extra he did on Push does not lead the next Pull plan', () {
+      List<String> pull(bool extra) {
+        final r = Rig();
+        final p = r.plan('push');
+        r.run(
+          extra ? planWithPlaced(p, r.item('hammer-curls'), atStart: true) : p,
+        );
+        r.now += 86400000;
+        return [for (final i in r.plan('pull').items) i.exerciseId];
+      }
+
+      expect(pull(true), pull(false));
+    });
+
+    test('"every Push day" takes over from "just today" at once', () {
+      final r = Rig();
+      void keep(KeptScope s, int sets, String gym) => keepLift(
+        r.store,
+        KeptLift(
+          exerciseId: 'pullups',
+          scope: s,
+          typeId: s == KeptScope.all ? null : 'push',
+          day: s == KeptScope.today ? r.today : null,
+          sets: sets,
+          gymIds: {gym},
+        ),
+        today: r.today,
+      );
+      keep(KeptScope.today, 3, 'a');
+      keep(KeptScope.type, 5, 'b');
+      final k = keptFor(loadKeptLifts(r.store), 'push', r.today).single;
+      expect((k.scope, k.sets), (KeptScope.type, 5));
+      expect(k.gymIds, {'a', 'b'});
+    });
+
+    test('flag off: an own exercise is known but never planned', () {
+      final on = Rig();
+      saveCustomExercise(
+        on.store,
+        on.catalog,
+        const CustomExercise(
+          id: 'custom-1',
+          name: 'Ring rows',
+          log: CustomLog.weight,
+          primary: ['lats'],
+          appMayPlan: true,
+        ),
+      );
+      expect(on.catalog.plannable.any((e) => e.id == 'custom-1'), isTrue);
+      final off = Rig(extras: false, store: on.store);
+      expect(off.catalog.exercise('custom-1'), isNotNull);
+      expect(off.catalog.plannable.any((e) => e.id == 'custom-1'), isFalse);
+      off.e.importBundle(on.e.export(appVersion: 't').json);
+      expect(off.catalog.plannable.any((e) => e.id == 'custom-1'), isFalse);
+    });
+
+    test('sets with added weight do not set the open reps', () {
+      final r = Rig();
+      r.run(planWithItems(emptyWorkout(r.gym), [r.item('pullups')]), reps: 12);
+      r.now += 86400000;
+      final p = r.item('pullups');
+      expect([for (final s in p.sets) s.reps], [12, 12, 12]);
+      expect(
+        planWithExtraSet(planWithItems(emptyWorkout(r.gym), [p]))
+            .items
+            .single
+            .openReps,
+        isTrue,
+      );
+    });
+  });
 }

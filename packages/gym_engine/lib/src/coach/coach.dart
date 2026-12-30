@@ -361,9 +361,13 @@ PlannedItem? _extraSetTarget(SessionPlan plan, [Set<String> skip = const {}]) {
 /// set of [exerciseId] (default: the lead lift) goes, if that lift keeps at
 /// least one. Otherwise the
 /// plan is returned as it is (same object).
-SessionPlan planWithoutExtraSet(SessionPlan plan, {String? exerciseId}) {
+SessionPlan planWithoutExtraSet(
+  SessionPlan plan, {
+  String? exerciseId,
+  Set<String> skip = const {},
+}) {
   final t = exerciseId == null
-      ? _extraSetTarget(plan)
+      ? _extraSetTarget(plan, skip)
       : plan.items.where((i) => i.exerciseId == exerciseId).firstOrNull;
   if (t == null || _working(t).length < 2) return plan;
   final at = plan.items.indexWhere((i) => i.exerciseId == t.exerciseId);
@@ -379,6 +383,7 @@ SessionPlan planWithoutExtraSet(SessionPlan plan, {String? exerciseId}) {
     reason: t.reason,
     primary: t.primary,
     loadFromStartingWeight: t.loadFromStartingWeight,
+    openReps: t.openReps,
   );
   final items = [...plan.items]..[at] = shrunk;
   return SessionPlan(
@@ -414,6 +419,7 @@ SessionPlan planWithExtraSet(SessionPlan plan, {Set<String> skip = const {}}) {
     reason: t.reason,
     primary: t.primary,
     loadFromStartingWeight: t.loadFromStartingWeight,
+    openReps: t.openReps,
   );
   final items = [...plan.items]..[at] = grown;
   return SessionPlan(

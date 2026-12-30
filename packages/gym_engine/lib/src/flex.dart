@@ -172,20 +172,39 @@ List<KeptLift> loadKeptLifts(HistoryStore store) => [
 ];
 
 /// Stores [lift]. It replaces what he chose before for the same exercise in
-/// the same place, and "every workout" replaces the per-type choices. Entries
-/// for past days are dropped.
+/// the same place; "every Push day" also replaces today's choice for Push, and
+/// "every workout" replaces them all. The gyms he said it can be done at stay.
+/// Entries for past days are dropped.
 void keepLift(HistoryStore store, KeptLift lift, {required int today}) {
   final out = <KeptLift>[];
+  final gyms = {...lift.gymIds};
+  bool replaced(KeptLift k) =>
+      k.exerciseId == lift.exerciseId &&
+      !k.off &&
+      switch (lift.scope) {
+        KeptScope.all => true,
+        KeptScope.type => k.scope == KeptScope.today && k.typeId == lift.typeId,
+        KeptScope.today => false,
+      };
   for (final k in loadKeptLifts(store)) {
+    if (k.exerciseId == lift.exerciseId && !k.off) gyms.addAll(k.gymIds);
     if (k.id == lift.id) continue;
     if (k.scope == KeptScope.today && (k.day ?? 0) < today) continue;
-    out.add(
-      k.exerciseId == lift.exerciseId && !k.off && lift.scope == KeptScope.all
-          ? k.turnedOff()
-          : k,
-    );
+    out.add(replaced(k) ? k.turnedOff() : k);
   }
-  _saveKept(store, [...out, lift]);
+  _saveKept(store, [
+    ...out,
+    KeptLift(
+      exerciseId: lift.exerciseId,
+      scope: lift.scope,
+      typeId: lift.typeId,
+      day: lift.day,
+      atStart: lift.atStart,
+      sets: lift.sets,
+      gymIds: gyms,
+      off: lift.off,
+    ),
+  ]);
 }
 
 /// Takes the lift with [id] off again.
@@ -411,13 +430,19 @@ void saveCustomExercise(
 }
 
 /// Loads his exercises into [catalog].
-void syncCustomExercises(HistoryStore store, Catalog catalog) {
+/// [mayPlan] false (flag `flex` off): known by name for his history, but
+/// never planned.
+void syncCustomExercises(
+  HistoryStore store,
+  Catalog catalog, {
+  bool mayPlan = true,
+}) {
   final all = loadCustomExercises(store, catalog);
   catalog.setCustom(
     [for (final x in all) x.toExercise()],
     plannable: {
       for (final x in all)
-        if (x.appMayPlan && !x.off) x.id,
+        if (mayPlan && x.appMayPlan && !x.off) x.id,
     },
     hidden: {
       for (final x in all)

@@ -131,7 +131,7 @@ class GymEngine implements GymApi {
   }) : _now = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch),
        _tz = tzOffsetMin ?? (() => DateTime.now().timeZoneOffset.inMinutes),
        _random = random ?? Random.secure() {
-    syncCustomExercises(store, catalog);
+    syncCustomExercises(store, catalog, mayPlan: extrasLeavePlan);
   }
 
   final Catalog catalog;
@@ -238,6 +238,21 @@ class GymEngine implements GymApi {
     return out;
   }
 
+  /// The lifts of [w] that count as history when the app picks lifts. With
+  /// [extrasLeavePlan], not the extras he added ([plannedMuscles]).
+  Set<String> _pickHistory(WorkoutRecord w) {
+    final about = extrasLeavePlan
+        ? plannedMuscles(w.typeId, w.muscles)
+        : const <String>{};
+    return {
+      for (final s in w.doneSets)
+        if (about.isEmpty ||
+            (catalog.exercise(s.exerciseId)?.primary.any(about.contains) ??
+                true))
+          s.exerciseId,
+    };
+  }
+
   /// Weighted done sets per muscle (timed blocks still light muscles, R4).
   /// [forPlan] leaves out the extras he added ([plannedMuscles]).
   Map<String, double> _weightedSets(WorkoutRecord w, {bool forPlan = false}) {
@@ -288,7 +303,7 @@ class GymEngine implements GymApi {
     final starts = startingWeights(); // S1, read once for every item
     final historyCount = <String, int>{};
     for (final w in workouts.where((w) => w.gymId == gymId)) {
-      for (final id in {for (final s in w.doneSets) s.exerciseId}) {
+      for (final id in _pickHistory(w)) {
         historyCount[id] = (historyCount[id] ?? 0) + 1;
       }
     }
@@ -1088,7 +1103,7 @@ class GymEngine implements GymApi {
     }
     final historyCount = <String, int>{};
     for (final w in workouts.where((w) => w.gymId == gymId)) {
-      for (final id in {for (final q in w.doneSets) q.exerciseId}) {
+      for (final id in _pickHistory(w)) {
         historyCount[id] = (historyCount[id] ?? 0) + 1;
       }
     }
@@ -1310,6 +1325,7 @@ class GymEngine implements GymApi {
         for (final s in w.doneSets)
           if (s.exerciseId == item.exerciseId &&
               s.kind == SetKind.reps &&
+              (s.loadG ?? 0) == 0 &&
               (s.reps ?? 0) > 0)
             s.reps!,
       ];
@@ -1350,7 +1366,7 @@ class GymEngine implements GymApi {
       for (final s in w.doneSets) {
         if (s.kind != SetKind.reps) continue;
         last[s.exerciseId] = w;
-        if ((s.loadG ?? 0) == 0) {
+        if ((s.loadG ?? 0) == 0 && (s.reps ?? 0) > 0) {
           bestReps[s.exerciseId] = max(
             bestReps[s.exerciseId] ?? 0,
             s.reps ?? 0,
@@ -1510,15 +1526,18 @@ class GymEngine implements GymApi {
       throw ArgumentError('saveFinished needs a finished snapshot');
     }
     if (store.hasWorkout(snapshot.workoutUuid)) return;
-    store.upsertWorkout(
+    void save() => store.upsertWorkout(
       snapshot.toRecord(),
       snapshotJson: snapshot.encode(),
       hr: hr,
     );
-    if (extrasLeavePlan) {
+    if (!extrasLeavePlan) return save();
+    // Together: a retry stops at the stored workout and would skip the rest.
+    store.transaction(() {
+      save();
       settleSavedWorkouts(store);
       endTodaysKept(store, snapshot.typeId);
-    }
+    });
   }
 
   @override
@@ -2009,6 +2028,7 @@ class GymEngine implements GymApi {
                 'dumbbell',
                 'stack',
                 'barbell',
+                customWeightLoad,
               }.contains(catalog.exercise(s.exerciseId)?.load)) {
             throw ArgumentError('a loaded lift needs a load > 0, got $loadG');
           }
@@ -2366,7 +2386,9 @@ class GymEngine implements GymApi {
         !_hasSetting(rotationLastSettingKey)) {
       if (write) store.saveSetting(rotationLastSettingKey, lastUuid);
     }
-    if (write) syncCustomExercises(store, catalog);
+    if (write) {
+      syncCustomExercises(store, catalog, mayPlan: extrasLeavePlan);
+    }
     return ImportCounts(
       appSettingsRestored: appRestored,
       appSettingsKept: appKept,

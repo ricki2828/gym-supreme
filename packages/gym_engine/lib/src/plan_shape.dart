@@ -70,6 +70,7 @@ SessionPlan planWithSwap(SessionPlan plan, String exerciseId, PlannedItem add) {
     reason: 'Swapped in for ${old.name}.',
     primary: add.primary,
     loadFromStartingWeight: add.loadFromStartingWeight,
+    openReps: add.openReps,
   );
   return _with(plan, [...plan.items]..[i] = swapped);
 }
