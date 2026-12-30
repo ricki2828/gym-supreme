@@ -203,6 +203,28 @@ void main() {
       }
     });
 
+    test('a prop that only changes size between frames is refused', () {
+      // Known types are cut to a fixed length, so use one the app does not know.
+      Map<String, Object?> withSizes(int Function(int frame) sizeOf) {
+        final j = clipJson('barbell-squat');
+        for (var i = 0; i < framesOf(j).length; i++) {
+          (frame(j, i)['pr']! as List<Object?>)[0] = {
+            't': 'future',
+            'd': List.filled(sizeOf(i), 1),
+          };
+        }
+        return j;
+      }
+
+      ExerciseDemoClip.fromJsonString(jsonEncode(withSizes((_) => 3)));
+      expect(
+        () => ExerciseDemoClip.fromJsonString(
+          jsonEncode(withSizes((i) => i == 5 ? 2 : 3)),
+        ),
+        throwsFormatException,
+      );
+    });
+
     test('tempo values must be positive and fit in one cycle', () {
       for (final tempo in [
         [0.5, 0.4, 0.4, 0.1],

@@ -267,6 +267,36 @@ void main() {
     expect(find.byKey(const Key('form.toggle_play')), findsNothing);
   });
 
+  testWidgets('an already loaded demo brings the play control back', (
+    tester,
+  ) async {
+    final repo = ExerciseDemoRepository(bundle: _CountingDiskBundle());
+    final known = exerciseDemoInfoById(progressCatalog, 'pullups')!;
+    await repo.load(known.exerciseId);
+    const missing = ExerciseDemoInfo(
+      exerciseId: 'not-in-the-catalog',
+      name: 'Garage lift',
+      primary: [],
+      secondary: [],
+      cue: '',
+    );
+    Future<void> show(ExerciseDemoInfo info) => tester.pumpWidget(
+      MaterialApp(
+        theme: gymAppTheme(),
+        home: Scaffold(
+          body: ExerciseFormSheet(info: info, repository: repo, onClose: () {}),
+        ),
+      ),
+    );
+    await show(missing);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('form.toggle_play')), findsNothing);
+    await show(known);
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('form.toggle_play')), findsOneWidget);
+  });
+
   group('Exercise Detail collapsible demo card', () {
     testWidgets(
       'starts collapsed (zero ticker), expands to live player, fits 320dp 1.3x',

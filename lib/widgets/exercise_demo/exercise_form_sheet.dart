@@ -164,8 +164,11 @@ class _ExerciseFormSheetState extends State<ExerciseFormSheet> {
                               info: info,
                               size: demoSize,
                               playing: _playing,
-                              onAvailable: (ok) =>
-                                  setState(() => _hasDemo = ok),
+                              onAvailable: (ok) {
+                                if (_hasDemo != ok) {
+                                  setState(() => _hasDemo = ok);
+                                }
+                              },
                               backgroundColor: ExerciseDemoPalette.canvas,
                               borderRadius: 14,
                               repository: widget.repository,

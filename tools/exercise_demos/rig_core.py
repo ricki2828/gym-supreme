@@ -548,9 +548,14 @@ def project_limb_muscle(scene, cam_obj, arm_obj, bone_name, r1, r2, t_c, t_r, ph
 
 # ---- 3D PROJECTION HELPERS FOR DYNAMIC PROPS ----
 
+# Lowest point (world z) of every held weight drawn since the last clear(); read by the QA gate.
+WEIGHT_LOW_Z = []
+
+
 def project_oriented_disc(scene, cam_obj, center: Vector, axis_normal: Vector, radius: float):
     """Project a 3D circular disc to a 2D ellipse."""
     n = axis_normal.normalized()
+    WEIGHT_LOW_Z.append(center.z - radius * math.sqrt(max(0.0, 1.0 - n.z * n.z)))
     ref = Vector((0, 0, 1)) if abs(n.z) < 0.9 else Vector((1, 0, 0))
     u = n.cross(ref).normalized()
     v = n.cross(u).normalized()
@@ -646,6 +651,7 @@ def project_kettlebell_prop(scene, cam_obj, handle_world: Vector, bell_dir: Vect
     """Project a 3D kettlebell (handle arch + spherical iron bell body)."""
     bd = bell_dir.normalized()
     bell_center = handle_world + bd * offset
+    WEIGHT_LOW_Z.append(bell_center.z - bell_r)
     hx, hy, hz = project_pt(scene, cam_obj, handle_world)
     bx, by, bz = project_pt(scene, cam_obj, bell_center)
     r_px = project_radius(scene, cam_obj, bell_center, bell_r)

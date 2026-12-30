@@ -83,7 +83,7 @@ class ExerciseDemoClip {
       throw FormatException('Clip "$id" requires 4 tempo values');
     }
     // lift + hold + lower must fit in one cycle; the rest is the bottom pause.
-    if (this.tempo.any((v) => v < 0) ||
+    if (this.tempo.any((v) => !v.isFinite || v < 0) ||
         this.tempo[0] + this.tempo[1] + this.tempo[2] > 1.0 + 1e-6) {
       throw FormatException('Clip "$id" tempo out of range: ${this.tempo}');
     }

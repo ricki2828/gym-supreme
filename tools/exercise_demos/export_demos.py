@@ -14,7 +14,8 @@ a strict non-tautological QA gate (`--python-exit-code 1` + `sys.exit(1)` on ANY
 6. Mirrored left/right symmetry consistency for bilateral symmetric exercises
 7. Live primary & secondary muscle visibility from `assets/exercises.json`
 8. Exercise-specific invariants (Wood Chop torso yaw alignment, RDL bar-to-leg proximity & mid-foot)
-9. Planted feet and hands stay planted, lockouts lock out, joints and bells stay above the floor
+9. Planted feet and hands stay planted, lockouts lock out, joints and held weights stay above the floor,
+   no limb rolls over between two keyframes
 
 Usage:
     /home/ricki28/tools/blender-4.0.2-portable/blender --background --python-exit-code 1 \
@@ -45,6 +46,7 @@ from rig_core import (
     N_KEYFRAMES,
     QUANT,
     TORSO_MUSCLE_SPECS,
+    WEIGHT_LOW_Z,
     aim_camera,
     bone_world_frame,
     build_armature,
@@ -166,6 +168,8 @@ def export_exercise(scene, arm_obj, cam_obj, spec, ex_meta, export_all_muscles=T
         "max_lr_sym_err_mm": 0.0,
         "max_planted_drift_mm": 0.0,
         "min_joint_height_mm": 9999.0,
+        "min_weight_height_mm": None,
+        "min_roll_dot": 1.0,
         "lockout_elbow_deg": None,
         "max_motion_span": 0.0,
         "min_x": 1.0,
@@ -199,9 +203,11 @@ def export_exercise(scene, arm_obj, cam_obj, spec, ex_meta, export_all_muscles=T
     first_frame_pts = None
 
     first_joints = {}
+    last_roll = {}
     max_elbow = {"L": 0.0, "R": 0.0}
     for fi in range(N_KEYFRAMES):
         p = fi / float(N_KEYFRAMES - 1)
+        WEIGHT_LOW_Z.clear()
         dyn_props, g_pts, contacts, reach_checks, extra_qa = pose_fn(scene, cam_obj, arm_obj, p, params)
 
         # 1. Real IK reach deficit
@@ -233,6 +239,19 @@ def export_exercise(scene, arm_obj, cam_obj, spec, ex_meta, export_all_muscles=T
                 qa["max_planted_drift_mm"] = max(qa["max_planted_drift_mm"], (pos - p0).length * 1000.0)
             for pos in (el, wr, kn, an):
                 qa["min_joint_height_mm"] = min(qa["min_joint_height_mm"], pos.z * 1000.0)
+
+        if WEIGHT_LOW_Z:
+            low = min(WEIGHT_LOW_Z) * 1000.0
+            prev = qa["min_weight_height_mm"]
+            qa["min_weight_height_mm"] = low if prev is None else min(prev, low)
+        for bone in ("upper_arm", "forearm", "hand", "thigh", "shin", "foot"):
+            for side in ("L", "R"):
+                name = f"{bone}.{side}"
+                roll = bone_world_frame(arm_obj, name)[2]
+                dot = roll.dot(last_roll.get(name, roll))
+                if dot < qa["min_roll_dot"]:
+                    qa["min_roll_dot"], qa["min_roll_bone"] = dot, f"{name} KF{fi}"
+                last_roll[name] = roll
 
         # 4. Mirrored left/right symmetry check for bilateral symmetric lifts
         if spec.get("bilateral_sym", False):
@@ -423,6 +442,8 @@ def export_exercise(scene, arm_obj, cam_obj, spec, ex_meta, export_all_muscles=T
     qa["symmetry_ok"] = (not spec.get("bilateral_sym", False)) or (qa["max_lr_sym_err_mm"] <= 15.0)
     qa["planted_ok"] = qa["max_planted_drift_mm"] <= 8.0
     qa["floor_ok"] = qa["min_joint_height_mm"] >= 25.0
+    qa["weights_ok"] = qa["min_weight_height_mm"] is None or qa["min_weight_height_mm"] >= -5.0
+    qa["roll_ok"] = qa["min_roll_dot"] > 0.0
     lockout_sides = LOCKOUT_ARMS.get(spec["id"], "")
     if lockout_sides:
         qa["lockout_elbow_deg"] = min(max_elbow[s] for s in lockout_sides)
@@ -451,6 +472,10 @@ def export_exercise(scene, arm_obj, cam_obj, spec, ex_meta, export_all_muscles=T
         qa["failures"].append(f"Planted foot/hand slides {qa['max_planted_drift_mm']:.1f}mm > 8mm")
     if not qa["floor_ok"]:
         qa["failures"].append(f"Joint centre {qa['min_joint_height_mm']:.0f}mm above floor < 25mm")
+    if not qa["weights_ok"]:
+        qa["failures"].append(f"Held weight goes {-qa['min_weight_height_mm']:.0f}mm into the floor")
+    if not qa["roll_ok"]:
+        qa["failures"].append(f"Limb rolls over: {qa['min_roll_bone']} (dot {qa['min_roll_dot']:.2f})")
     if not qa["lockout_ok"]:
         qa["failures"].append(f"Elbow only opens to {qa['lockout_elbow_deg']:.0f}deg < 160deg")
     if not qa["motion_ok"]:

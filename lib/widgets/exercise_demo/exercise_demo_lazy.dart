@@ -82,9 +82,15 @@ class _LazyExerciseDemoPlayerState extends State<LazyExerciseDemoPlayer> {
     final id = widget.info.exerciseId;
     final cached = _repo.peek(id);
     if (cached != null) {
-      _loadGen++;
+      final gen = ++_loadGen;
       _clip = cached;
       _loading = false;
+      if (widget.onAvailable != null) {
+        // After the frame: the host may call setState, and this runs in build.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && gen == _loadGen) widget.onAvailable?.call(true);
+        });
+      }
       return;
     }
 

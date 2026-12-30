@@ -303,8 +303,8 @@ def pose_t02_horizontal_push(scene, cam_obj, arm_obj, p, params):
         guide_pts.append(w_l.copy())
 
         sh_r = sh_base - ch_x * DIMS["shoulder_half_w"]
-        w_r = clamp_reach(sh_r, Vector((-0.54, sh_r.y + 0.16, 0.07)), MAX_ARM)
-        _solve_arm(arm_obj, "R", sh_r, w_r, Vector((-0.5, 0.6, 0.4)).normalized(), Vector((0, 0, 1)), Vector((0, 0, 1)), reach_checks)
+        w_r = clamp_reach(sh_r, sh_r + Vector((-0.38, 0.32, -0.06)), MAX_ARM)
+        _solve_arm(arm_obj, "R", sh_r, w_r, Vector((-0.45, -0.89, -0.1)).normalized(), Vector((0, 0, 1)), Vector((0, 0, 1)), reach_checks)
         return props, guide_pts, contacts, reach_checks, {}
 
     # Pushups (prone plank lowering chest toward floor)
@@ -422,7 +422,7 @@ def pose_t03_fly_raise(scene, cam_obj, arm_obj, p, params):
             w_t = sh + Vector((sgn * r_arm * math.cos(arc_ang), 0.04, 0.0)) + up_n * (r_arm * math.sin(arc_ang))
             w_t = clamp_reach(sh, w_t, MAX_ARM)
             pole = Vector((sgn * 0.85, 0.20, -0.55)).normalized()
-            _solve_arm(arm_obj, side, sh, w_t, pole, Vector((0, -0.3, 0.95)), Vector((0, 0, 1)), reach_checks, contacts)
+            _solve_arm(arm_obj, side, sh, w_t, pole, Vector((0, -0.3, 0.95)), Vector((-sgn * math.sin(arc_ang), 0.0, math.cos(arc_ang))), reach_checks, contacts)
             if variant == "flat_cable_fly":
                 props.extend(project_cable_prop(scene, cam_obj, pulleys[side], w_t))
             else:
@@ -706,7 +706,7 @@ def pose_t04_vertical_pull(scene, cam_obj, arm_obj, p, params):
             r_arm = 0.558
             w_t = clamp_reach(sh, sh + Vector((sgn * 0.02, r_arm * math.cos(ang), r_arm * math.sin(ang))), MAX_ARM)
             pole = Vector((sgn * 0.25, -0.60, -0.75)).normalized()
-            _solve_arm(arm_obj, side, sh, w_t, pole, Vector((0, 0.6, 0.8)), Vector((0, 1, 0)), reach_checks, contacts)
+            _solve_arm(arm_obj, side, sh, w_t, pole, Vector((0, 0.6, 0.8)), Vector((0, math.sin(ang), -math.cos(ang))), reach_checks, contacts)
             wrists[side] = w_t
         props.extend(project_cable_bar(scene, cam_obj, pulley, wrists["L"], wrists["R"], overhang=0.10))
         guide_pts.append(wrists["L"].lerp(wrists["R"], 0.5))
@@ -725,7 +725,7 @@ def pose_t04_vertical_pull(scene, cam_obj, arm_obj, p, params):
         r_arm = 0.558
         w_t = clamp_reach(sh, sh + Vector((sgn * 0.02, r_arm * math.cos(ang), r_arm * math.sin(ang))), MAX_ARM)
         pole = Vector((sgn * 0.28, -0.55, -0.78)).normalized()
-        _solve_arm(arm_obj, side, sh, w_t, pole, Vector((0, -0.3, 0.9)), Vector((0, 1, 0)), reach_checks, contacts)
+        _solve_arm(arm_obj, side, sh, w_t, pole, Vector((0, -0.3, 0.9)), Vector((0, math.sin(ang), -math.cos(ang))), reach_checks, contacts)
         wrists[side] = w_t
     props.extend(project_cable_bar(scene, cam_obj, pulley, wrists["L"], wrists["R"], overhang=0.08))
     guide_pts.append(wrists["L"].lerp(wrists["R"], 0.5))
@@ -1035,7 +1035,7 @@ def pose_t09_curl_forearm(scene, cam_obj, arm_obj, p, params):
             w_t = elbow + Vector((0.0, DIMS["forearm"] * math.cos(curl_ang), DIMS["forearm"] * math.sin(curl_ang)))
             w_t = clamp_reach(sh, w_t, MAX_ARM)
             pole = Vector((sgn * 0.15, -0.85, -0.50)).normalized()
-            _solve_arm(arm_obj, side, sh, w_t, pole, Vector((0, 1, 0)), Vector((0, 1, 0.2)), reach_checks, contacts)
+            _solve_arm(arm_obj, side, sh, w_t, pole, Vector((0, 1, 0)), Vector((0, -math.sin(curl_ang), math.cos(curl_ang))), reach_checks, contacts)
             props.append(project_dumbbell_prop(scene, cam_obj, w_t, Vector((1, 0, 0)), half_len=0.115, plate_r=0.055))
             guide_pts.append(w_t.copy())
         return props, guide_pts, contacts, reach_checks, {}

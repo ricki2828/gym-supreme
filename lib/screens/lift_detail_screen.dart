@@ -377,7 +377,9 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                     info: demo,
                     size: size,
                     playing: _demoPlaying,
-                    onAvailable: (ok) => setState(() => _hasDemo = ok),
+                    onAvailable: (ok) {
+                      if (_hasDemo != ok) setState(() => _hasDemo = ok);
+                    },
                     backgroundColor: ExerciseDemoPalette.canvas,
                     borderRadius: 14,
                     repository: widget.demoRepository,

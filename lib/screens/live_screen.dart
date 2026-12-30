@@ -1278,8 +1278,7 @@ class LiveScreen extends StatelessWidget {
     // where it fits.
     final squeeze =
         MediaQuery.sizeOf(context).height < 620 &&
-        (_statsOfCurrent != null || onForm != null) &&
-        !blockUi;
+        ((_statsOfCurrent != null && !blockUi) || onForm != null);
     final nameSize = view.exerciseName.length > 18
         ? (tight ? 28.0 : 32.0)
         : (tight ? 34.0 : 44.0);
