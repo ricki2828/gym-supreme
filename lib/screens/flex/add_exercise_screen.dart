@@ -60,6 +60,8 @@ class AddExerciseScreen extends StatefulWidget {
     required this.muscleNames,
     required this.place,
     this.typeName,
+    this.allowKeep,
+    this.disableInPlan = false,
     this.onMakeOwn,
     this.onOwnMenu,
     this.inPlan = const {},
@@ -72,6 +74,16 @@ class AddExerciseScreen extends StatefulWidget {
 
   /// "Push" for "Every Push day"; null hides that choice (no type).
   final String? typeName;
+
+  /// Whether "How often" (`Just today` / `Every <type> day` / `Every workout`)
+  /// is offered. Defaults to `place == AddPlace.plan`; live planned workouts
+  /// set this true so pinning an added lift works the same from Today and Live.
+  final bool? allowKeep;
+
+  /// Unified Edit exercises mode: lifts already in the workout are labelled
+  /// "In workout" and cannot be re-added (reordering happens in Edit exercises
+  /// instead of turning Add into a silent MOVE flow).
+  final bool disableInPlan;
 
   /// Makes an own exercise (the text searched for is its first name) and
   /// returns its id; null hides the row.
@@ -132,7 +144,9 @@ class _AddExerciseScreenState extends State<AddExerciseScreen> {
         muscleNames: widget.muscleNames,
         place: widget.place,
         typeName: widget.typeName,
+        allowKeep: widget.allowKeep ?? widget.place == AddPlace.plan,
         moving:
+            !widget.disableInPlan &&
             widget.place == AddPlace.running &&
             widget.inPlan.contains(o.exerciseId),
       ),
@@ -237,20 +251,24 @@ class _AddExerciseScreenState extends State<AddExerciseScreen> {
         o.kitHere ? o.equipment : '${o.equipment}, not ticked at this gym',
     ].join(' · ');
     final there = widget.inPlan.contains(o.exerciseId);
-    final last = there
+    final blocked = there && widget.disableInPlan;
+    final last = there && !widget.disableInPlan
         ? 'In the list'
         : o.bestReps != null
         ? 'Best ${o.bestReps}'
         : o.lastLine ?? 'New';
     final row = Semantics(
       container: true,
-      button: true,
-      label: '${o.name}, $sub, $last. Add',
+      button: !blocked,
+      enabled: !blocked,
+      label: blocked
+          ? '${o.name}, $sub, already in this workout'
+          : '${o.name}, $sub, $last. Add',
       excludeSemantics: true,
-      onTap: () => _once(() => _pick(o)),
+      onTap: blocked ? null : () => _once(() => _pick(o)),
       child: InkWell(
         key: Key('add.row.${o.exerciseId}'),
-        onTap: () => _once(() => _pick(o)),
+        onTap: blocked ? null : () => _once(() => _pick(o)),
         child: Container(
           constraints: const BoxConstraints(minHeight: 64),
           padding: const EdgeInsets.symmetric(vertical: 10),
@@ -265,9 +283,9 @@ class _AddExerciseScreenState extends State<AddExerciseScreen> {
                   children: [
                     Text(
                       o.name,
-                      style: LedgerType.bodyL().copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: LedgerType.bodyL(
+                        blocked ? Ledger.text3 : Ledger.text,
+                      ).copyWith(fontWeight: FontWeight.w700),
                     ),
                     Text(sub, style: LedgerType.caption(Ledger.text2)),
                     Text(last, style: LedgerType.caption(Ledger.text3)),
@@ -275,20 +293,37 @@ class _AddExerciseScreenState extends State<AddExerciseScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: Ledger.text,
-                  shape: BoxShape.circle,
+              if (blocked)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: const ShapeDecoration(
+                    color: Ledger.card2,
+                    shape: StadiumBorder(),
+                  ),
+                  child: Text(
+                    'In workout',
+                    style: LedgerType.caption(Ledger.text2)
+                        .copyWith(fontWeight: FontWeight.w700),
+                  ),
+                )
+              else
+                Container(
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: Ledger.text,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const LaneIcon(
+                    LaneIcons.plus,
+                    size: 20,
+                    color: Ledger.card,
+                  ),
                 ),
-                child: const LaneIcon(
-                  LaneIcons.plus,
-                  size: 20,
-                  color: Ledger.card,
-                ),
-              ),
             ],
           ),
         ),
@@ -351,6 +386,7 @@ class AddOptionsSheet extends StatefulWidget {
     required this.muscleNames,
     required this.place,
     this.typeName,
+    this.allowKeep,
     this.moving = false,
   });
 
@@ -360,6 +396,7 @@ class AddOptionsSheet extends StatefulWidget {
   final Map<String, String> muscleNames;
   final AddPlace place;
   final String? typeName;
+  final bool? allowKeep;
 
   @override
   State<AddOptionsSheet> createState() => _AddOptionsSheetState();
@@ -375,6 +412,7 @@ class _AddOptionsSheetState extends State<AddOptionsSheet> {
     final o = widget.option;
     final side = ledgerSide(context);
     final plan = widget.place == AddPlace.plan;
+    final keep = widget.allowKeep ?? plan;
     final reps = o.unit == eng.LoadUnit.bodyweight;
     return SafeArea(
       top: false,
@@ -404,7 +442,7 @@ class _AddOptionsSheetState extends State<AddOptionsSheet> {
                     style: LedgerType.caption(Ledger.text2),
                   ),
                   const SizedBox(height: 12),
-                  if (plan)
+                  if (keep)
                     LedgerCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

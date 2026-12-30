@@ -651,14 +651,16 @@ class Session {
     );
   }
 
-  /// Removes an exercise with nothing logged.
+  /// Removes an exercise with nothing logged. Clears any running rest if
+  /// nothing remains pending.
   static SessionSnapshot removeExercise(SessionSnapshot s, int index) {
     if (s.finished || index < 0 || index >= s.exercises.length) return s;
     if (s.exercises[index].anyLogged) return s;
-    return s.copyWith(
+    final next = s.copyWith(
       rev: s.rev + 1,
       exercises: [...s.exercises]..removeAt(index),
     );
+    return next.current == null ? next.copyWith(rest: null) : next;
   }
 
   static SessionSnapshot skipRest(SessionSnapshot s, {required int nowMs}) =>

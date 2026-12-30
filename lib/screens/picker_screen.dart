@@ -25,6 +25,7 @@ class PickerScreen extends StatelessWidget {
     this.restNote,
     this.onToggleGroup,
     this.onReorder,
+    this.onEditExercises,
     this.onStart,
     this.onClose,
     this.onGymTap,
@@ -61,6 +62,10 @@ class PickerScreen extends StatelessWidget {
 
   final ValueChanged<MuscleGroup>? onToggleGroup;
   final void Function(int from, int to)? onReorder;
+
+  /// Unified Edit exercises entry point (flag `flex`): opens `ExercisesSheet`
+  /// for the picked workout (reorder, rich Swap, remove, + Add exercise).
+  final VoidCallback? onEditExercises;
   final VoidCallback? onStart;
   final VoidCallback? onClose;
   final VoidCallback? onGymTap;
@@ -239,6 +244,7 @@ class PickerScreen extends StatelessWidget {
                   maxHeight: _availableHeight(context) * 0.7,
                 ),
                 child: _sheet(
+                  context,
                   listCap: math.min(300, _availableHeight(context) * 0.3),
                 ),
               ),
@@ -280,6 +286,7 @@ class PickerScreen extends StatelessWidget {
       // here would index a stale list. Reordering stays on the live screen.
       builder: (modal) => SingleChildScrollView(
         child: _sheet(
+          modal,
           readOnly: true,
           onStartHere: onStart == null
               ? null
@@ -366,7 +373,8 @@ class PickerScreen extends StatelessWidget {
     );
   }
 
-  Widget _sheet({
+  Widget _sheet(
+    BuildContext context, {
     bool readOnly = false,
     VoidCallback? onStartHere,
     double listCap = 300,
@@ -412,7 +420,7 @@ class PickerScreen extends StatelessWidget {
             '${p.uncovered.length == 1 ? 'it' : 'them'}. Add kit in Gyms.',
       if (_allResting) 'Or tap any resting row to train it anyway.',
       if (onStats != null) 'Tap a lift for its stats.',
-      if (readOnly) 'Reorder once you start.',
+      if (readOnly && onEditExercises == null) 'Reorder once you start.',
     ];
     final middle = <Widget>[
       ?sheetExtra,
@@ -426,7 +434,8 @@ class PickerScreen extends StatelessWidget {
       const SizedBox(height: 4),
       PlanList(
         items: p.items,
-        onReorder: readOnly ? null : onReorder,
+        onReorder: readOnly || onEditExercises != null ? null : onReorder,
+        showHandles: onEditExercises == null,
         onStats: onStats,
         dark: true,
         // Many or long lifts scroll inside the sheet instead of overflowing.
@@ -438,6 +447,28 @@ class PickerScreen extends StatelessWidget {
           child: Text(n, style: LitType.body(13, Lit.inkSecondary)),
         ),
     ];
+    final editButton = onEditExercises == null
+        ? null
+        : OutlinedButton.icon(
+            key: const Key('picker.edit'),
+            onPressed: () {
+              if (readOnly) Navigator.of(context).pop();
+              onEditExercises!();
+            },
+            icon: const LaneIcon(LaneIcons.edit, size: 16, color: Ledger.text),
+            label: Text(
+              'Edit exercises',
+              style: LitType.body(14, Ledger.text, FontWeight.w700),
+            ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Ledger.text,
+              backgroundColor: Ledger.card2,
+              minimumSize: const Size(double.infinity, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              side: BorderSide.none,
+              shape: const StadiumBorder(),
+            ),
+          );
     final start = BigButton(
       label: p.type == null ? 'START' : 'START ${p.type!.label.toUpperCase()}',
       colour: Ledger.text,
@@ -459,6 +490,7 @@ class PickerScreen extends StatelessWidget {
           else
             Flexible(child: _ScrollingMiddle(children: middle)),
           const SizedBox(height: 12),
+          if (editButton != null) ...[editButton, const SizedBox(height: 8)],
           start,
         ],
       ),

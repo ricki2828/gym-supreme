@@ -18,6 +18,8 @@ Future<AddChoice?> openAddExercise(
   required List<String> muscles,
   required AddPlace place,
   String? typeName,
+  bool? allowKeep,
+  bool disableInPlan = false,
   Set<String> inPlan = const {},
   VoidCallback? onSaved,
   Widget Function(Widget child)? wrap,
@@ -66,6 +68,8 @@ Future<AddChoice?> openAddExercise(
             muscleNames: {for (final m in catalog.muscles) m.id: m.name},
             place: place,
             typeName: typeName,
+            allowKeep: allowKeep,
+            disableInPlan: disableInPlan,
             inPlan: inPlan,
             onMakeOwn: store == null
                 ? null
@@ -145,6 +149,7 @@ Future<({eng.SavedWorkout? saved})?> pickOwnWorkout(
   required List<eng.SavedWorkout> Function() saved,
   required String Function(String exerciseId) nameOf,
   required void Function(String id) onRemove,
+  Future<void> Function(BuildContext ctx, eng.SavedWorkout workout)? onEdit,
 }) {
   var asking = false;
   return showModalBottomSheet<({eng.SavedWorkout? saved})>(
@@ -207,6 +212,29 @@ Future<({eng.SavedWorkout? saved})?> pickOwnWorkout(
                           ),
                         ),
                       ),
+                      if (onEdit != null)
+                        IconButton(
+                          key: Key('own.pick.edit.${w.id}'),
+                          tooltip: 'Edit ${w.name}',
+                          constraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 48,
+                          ),
+                          icon: const LaneIcon(
+                            LaneIcons.edit,
+                            color: Ledger.text,
+                          ),
+                          onPressed: () async {
+                            if (asking) return;
+                            asking = true;
+                            try {
+                              await onEdit(ctx, w);
+                            } finally {
+                              asking = false;
+                            }
+                            if (ctx.mounted) setLocal(() {});
+                          },
+                        ),
                       IconButton(
                         key: Key('own.pick.remove.${w.id}'),
                         tooltip: 'Remove ${w.name}',

@@ -81,3 +81,13 @@ SessionPlan planWithAdded(SessionPlan plan, PlannedItem add) =>
     plan.items.any((x) => x.exerciseId == add.exerciseId)
     ? plan
     : _with(plan, [...plan.items, add]);
+
+/// [plan] with item [from] moved to final index [to]. Out-of-range or equal
+/// indexes leave the plan as it is (same object).
+SessionPlan planWithReorder(SessionPlan plan, int from, int to) {
+  final n = plan.items.length;
+  if (from < 0 || from >= n || to < 0 || to >= n || from == to) return plan;
+  final items = [...plan.items];
+  items.insert(to, items.removeAt(from));
+  return _with(plan, items);
+}

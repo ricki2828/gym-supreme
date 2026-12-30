@@ -137,7 +137,7 @@ void main() {
       );
       expect([for (final e in snap.exercises) e.name], want);
       await leave(tester);
-    }, skip: skip);
+    }, skip: skip || Features.flex); // flex: unified Edit exercises sheet
 
     testWidgets('swap picks an alternative in the same place', (tester) async {
       await pumpRoot(tester);
@@ -170,7 +170,7 @@ void main() {
       expect(snap.exercises.first.name, title);
       expect(snap.exercises.first.sets.length, all[0].sets.length);
       await leave(tester);
-    }, skip: skip);
+    }, skip: skip || Features.flex); // flex: unified Edit exercises sheet
 
     testWidgets('+ Add exercise appends a lift of the type\'s muscles', (
       tester,
@@ -224,7 +224,7 @@ void main() {
       await tester.tap(find.byKey(const Key('today.hero.minutes.60')));
       await tester.pumpAndSettle();
       expect(shown(tester), [for (final i in suggest(60).items) i.name]);
-    }, skip: skip);
+    }, skip: skip || Features.flex); // flex: unified Edit exercises sheet
 
     testWidgets('START passes exactly the plan that is shown', (tester) async {
       await pumpRoot(tester);

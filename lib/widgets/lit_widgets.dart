@@ -277,7 +277,11 @@ class PlanList extends StatelessWidget {
     this.moveMenu = false,
     this.onMoveItem,
     this.onStats,
+    this.showHandles = true,
   });
+
+  /// Whether to draw the leading drag grip when [moveMenu] is false.
+  final bool showHandles;
 
   /// A tap on a row (not its handle or menu) opens that lift's stats. Null,
   /// and always for a timed lift (it has none): the row does nothing.
@@ -386,7 +390,7 @@ class PlanList extends StatelessWidget {
         // siblings, so the menu keeps its own tap action.
         body = Row(
           children: [
-            live ? _HandleDrag(index: i, child: handle) : handle,
+            live ? PlanHandleDrag(index: i, child: handle) : handle,
             Expanded(
               child: tappable(
                 stats == null
@@ -440,10 +444,11 @@ class PlanList extends StatelessWidget {
         body = tappable(
           Row(
             children: [
-              if (live)
-                ReorderableDragStartListener(index: i, child: handle)
-              else
-                handle,
+              if (showHandles)
+                if (live)
+                  ReorderableDragStartListener(index: i, child: handle)
+                else
+                  handle,
               Expanded(child: text),
               const SizedBox(width: 8),
               // Capped so a long load wraps instead of squeezing the name.
@@ -504,8 +509,8 @@ class PlanList extends StatelessWidget {
 
 /// The row's drag handle: a drag starts after a 120 ms hold, which beats the
 /// page's own scroll (an immediate drag lost to it, so it took several tries).
-class _HandleDrag extends ReorderableDragStartListener {
-  const _HandleDrag({required super.index, required super.child});
+class PlanHandleDrag extends ReorderableDragStartListener {
+  const PlanHandleDrag({super.key, required super.index, required super.child});
   @override
   MultiDragGestureRecognizer createRecognizer() =>
       DelayedMultiDragGestureRecognizer(

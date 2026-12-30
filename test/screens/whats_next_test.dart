@@ -486,7 +486,7 @@ void main() {
       await tapKey(tester, 'whatsnext.pick.1');
       expect(cur(), o[2]);
       await endLive(tester);
-    });
+    }, skip: Features.flex);
 
     testWidgets('a true rest of 0: the rows are inline on the set screen', (
       tester,
@@ -505,7 +505,7 @@ void main() {
       await tapKey(tester, 'whatsnext.pick.1');
       expect(cur(), o[2]);
       await endLive(tester);
-    });
+    }, skip: Features.flex);
 
     testWidgets('Change order sheet: NOW tag, Move down, Move up', (
       tester,
@@ -549,7 +549,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(sheet, findsNothing);
       await endLive(tester);
-    });
+    }, skip: Features.flex);
 
     testWidgets('long-press anywhere on a row drags it', (tester) async {
       await pumpLive(tester);
@@ -570,7 +570,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(order(), [o[1], o[0], ...o.skip(2)]);
       await endLive(tester);
-    });
+    }, skip: Features.flex);
 
     testWidgets('the handle: 48 x 48 at least, drags after a short hold', (
       tester,
@@ -598,7 +598,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(order(), [o[0], o[2], o[1], ...o.skip(3)]);
       await endLive(tester);
-    });
+    }, skip: Features.flex);
 
     testWidgets('the menu is the sure way: every row has a 48 dp one', (
       tester,
@@ -616,7 +616,7 @@ void main() {
         expect(tester.getSize(m).height, greaterThanOrEqualTo(48));
       }
       await endLive(tester);
-    });
+    }, skip: Features.flex);
 
     for (final scale in [1.0, 1.3]) {
       testWidgets('rest "What\'s next?" fits 320x580 at text x$scale', (

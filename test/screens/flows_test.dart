@@ -692,11 +692,24 @@ void main() {
       await tester.pumpAndSettle();
     }
     await tapText(tester, 'DONE');
-    final swap = find.byKey(const Key('rest.then.swap'));
-    await tester.ensureVisible(swap);
-    await tester.pumpAndSettle();
-    await tester.tap(swap);
-    await tester.pumpAndSettle();
+    if (Features.flex) {
+      await tester.tap(find.byKey(const Key('live.change_order')));
+      await tester.pumpAndSettle();
+      final s = eng.SessionSnapshot.decode((await port.readPendingJournal())!);
+      final swap = find.byKey(
+        Key('exercises.swap.${s.exercises[1].exerciseId}'),
+      );
+      await tester.ensureVisible(swap);
+      await tester.pumpAndSettle();
+      await tester.tap(swap);
+      await tester.pumpAndSettle();
+    } else {
+      final swap = find.byKey(const Key('rest.then.swap'));
+      await tester.ensureVisible(swap);
+      await tester.pumpAndSettle();
+      await tester.tap(swap);
+      await tester.pumpAndSettle();
+    }
     port.failNext['submitSnapshot'] = StaleRevException('lock screen won');
     await tester.tap(find.byKey(const Key('swap.use')));
     await tester.pump();
@@ -706,6 +719,11 @@ void main() {
       findsOneWidget,
     );
     await tester.pumpAndSettle();
+    if (Features.flex &&
+        find.byKey(const Key('exercises.done')).evaluate().isNotEmpty) {
+      await tester.tap(find.byKey(const Key('exercises.done')));
+      await tester.pumpAndSettle();
+    }
     // The clock is above the lift that follows: back to the top first.
     await tester.drag(find.byType(Scrollable).first, const Offset(0, 5000));
     await tester.pumpAndSettle();
@@ -856,7 +874,9 @@ void main() {
         await tester.tap(find.byKey(const Key('live.pause')));
         await tester.pumpAndSettle();
       },
-      skip: !Features.planner, // needs GS_FEATURES with planner (or all)
+      skip:
+          !Features.planner ||
+          Features.flex, // flex removes EVERYTHING ELSE from Rest
     );
   }
 
@@ -1001,6 +1021,8 @@ void main() {
       await tester.tap(find.byKey(const Key('live.pause')));
       await tester.pumpAndSettle();
     },
-    skip: !Features.planner, // needs GS_FEATURES with planner (or all)
+    skip:
+        !Features.planner ||
+        Features.flex, // flex removes EVERYTHING ELSE from Rest
   );
 }
