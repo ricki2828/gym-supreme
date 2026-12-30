@@ -2378,18 +2378,20 @@ class _RotationHeroState extends State<RotationHero> {
     return _plans.putIfAbsent(typeId, () {
       final p = _heroPlan(widget.deps, widget.gym, typeId, minutes: minutes);
       if (p == null) return null;
-      final baseIds = [for (final i in p.items) i.exerciseId];
-      _baseIds[typeId] = baseIds;
-      var plan = _keptPlan(widget.deps, widget.gym, p).plan;
+      _baseIds[typeId] = [for (final i in p.items) i.exerciseId];
+      final kept = _keptPlan(widget.deps, widget.gym, p);
+      final withCoach = _withCoach(typeId, kept.plan);
       final st = widget.deps.store;
-      if (Features.flex && st != null) {
+      final baseFp = _shapeFingerprint(typeId);
+      var plan = withCoach;
+      if (Features.flex && st != null && baseFp != null) {
         final shape = eng.loadTodayShape(
           st,
           today: _today,
           gymId: widget.gym.id,
           typeId: typeId,
           minutes: minutes,
-          baseIds: baseIds,
+          baseIds: baseFp,
         );
         if (shape != null) {
           final shaped = eng.applyTodayShape(
@@ -2411,7 +2413,7 @@ class _RotationHeroState extends State<RotationHero> {
           if (shaped != null) plan = shaped;
         }
       }
-      return _withCoach(typeId, plan);
+      return plan;
     });
   }
 
@@ -2739,19 +2741,33 @@ class _RotationHeroState extends State<RotationHero> {
   void _forgetOthers() {
     _plans.removeWhere((k, _) => k != _planKey);
     _coachApplied.removeWhere((k, _) => k != _planKey);
-    final st = widget.deps.store;
-    if (Features.flex && st != null) {
-      for (final t in eng.workoutTypes) {
-        if (t.id != _planKey) eng.clearTodayShape(st, t.id);
-      }
-    }
+  }
+
+  /// Fresh fingerprint for today's shape matching: base suggested lifts +
+  /// currently active kept lifts + current gym kit + active coach edits.
+  List<String>? _shapeFingerprint(String typeId) {
+    final base = _baseIds[typeId];
+    if (base == null) return null;
+    final kept = _kept(typeId).values.toList()
+      ..sort((a, b) => a.id.compareTo(b.id));
+    final kit = widget.gym.equipmentIds.toList()..sort();
+    return [
+      ...base,
+      '|kept',
+      for (final k in kept) '${k.id}:${k.sets}:${k.atStart}',
+      '|kit',
+      ...kit,
+      '|coach',
+      for (final a in _coachApplied[typeId] ?? const <_CoachApplied>[])
+        '${a.edit.id}:${a.exerciseId}:${a.sets}',
+    ];
   }
 
   void _persistTodayShape(eng.SessionPlan plan) {
     final st = widget.deps.store;
     final typeId = plan.typeId;
-    final baseIds = typeId == null ? null : _baseIds[typeId];
-    if (!Features.flex || st == null || typeId == null || baseIds == null) {
+    final baseFp = typeId == null ? null : _shapeFingerprint(typeId);
+    if (!Features.flex || st == null || typeId == null || baseFp == null) {
       return;
     }
     final minutes =
@@ -2764,7 +2780,7 @@ class _RotationHeroState extends State<RotationHero> {
           gymId: widget.gym.id,
           typeId: typeId,
           minutes: minutes,
-          baseIds: baseIds,
+          baseIds: baseFp,
           items: [
             for (final i in plan.items)
               (
@@ -2838,14 +2854,18 @@ class _RotationHeroState extends State<RotationHero> {
       },
       onSwap: (id) => _swapRich(id),
       onRemove: (id) async {
+        final before = _plan;
         await _remove(id);
+        if (!mounted) return;
         final after = _plan;
-        if (after != null) _persistTodayShape(after);
+        if (after != null && !identical(after, before)) {
+          _persistTodayShape(after);
+        }
         _sheetTick.value++;
       },
       onAdd: () async {
         await _addAny(typeName, disableInPlan: true);
-        _sheetTick.value++;
+        if (mounted) _sheetTick.value++;
       },
       onStats: stats == null ? null : (id) async => stats(id),
     );
@@ -2879,7 +2899,7 @@ class _RotationHeroState extends State<RotationHero> {
     final next = eng.planWithSwap(now, exerciseId, picked.item);
     setState(() => _plans[_planKey!] = next);
     _persistTodayShape(next);
-    _sheetTick.value++;
+    if (mounted) _sheetTick.value++;
   }
 
   Future<void> _addAny(String typeName, {bool disableInPlan = false}) async {
@@ -3101,23 +3121,34 @@ class _RotationHeroState extends State<RotationHero> {
           );
         },
         onReorder: (from, to) {
+          final visible = [for (final i in currentPlan().items) i.exerciseId];
           if (from < 0 ||
               to < 0 ||
-              from >= items.length ||
-              to >= items.length) {
+              from >= visible.length ||
+              to >= visible.length ||
+              from == to) {
             return;
           }
+          final fromIdx = items.indexWhere(
+            (x) => x.exerciseId == visible[from],
+          );
+          final toIdx = items.indexWhere((x) => x.exerciseId == visible[to]);
+          if (fromIdx < 0 || toIdx < 0 || fromIdx == toIdx) return;
           final next = [...items];
-          next.insert(to, next.removeAt(from));
+          next.insert(toIdx, next.removeAt(fromIdx));
           items = next;
           persist();
         },
         onMoveItem: (id, delta) {
-          final i = items.indexWhere((x) => x.exerciseId == id);
-          final to = i + delta;
-          if (i < 0 || to < 0 || to >= items.length) return;
+          final visible = [for (final i in currentPlan().items) i.exerciseId];
+          final vFrom = visible.indexOf(id);
+          final vTo = vFrom + delta;
+          if (vFrom < 0 || vTo < 0 || vTo >= visible.length) return;
+          final fromIdx = items.indexWhere((x) => x.exerciseId == id);
+          final toIdx = items.indexWhere((x) => x.exerciseId == visible[vTo]);
+          if (fromIdx < 0 || toIdx < 0 || fromIdx == toIdx) return;
           final next = [...items];
-          next.insert(to, next.removeAt(i));
+          next.insert(toIdx, next.removeAt(fromIdx));
           items = next;
           persist();
         },
@@ -3149,7 +3180,7 @@ class _RotationHeroState extends State<RotationHero> {
           persist();
         },
         onRemove: (id) async {
-          if (items.length <= 1) return;
+          if (currentPlan().items.length <= 1) return;
           items = [
             for (final x in items)
               if (x.exerciseId != id) x,
@@ -3422,6 +3453,7 @@ class _PickerFlowState extends State<PickerFlow> {
   /// Unified Edit exercises override for the current picker selection.
   eng.SessionPlan? _shapedPlan;
   final ValueNotifier<int> _sheetTick = ValueNotifier<int>(0);
+  bool _editOpen = false;
 
   @override
   void dispose() {
@@ -3491,121 +3523,127 @@ class _PickerFlowState extends State<PickerFlow> {
   });
 
   Future<void> _openEditExercises() async {
+    if (_editOpen) return;
     final initial = _plan();
     if (initial == null || initial.items.isEmpty) return;
+    _editOpen = true;
     _shapedPlan ??= initial;
     final stats = _plannedStats(context, widget.deps, _gym.id);
-    await showExercisesSheet(
-      context,
-      listenable: _sheetTick,
-      view: () {
-        final cur = _plan();
-        if (cur == null) return null;
-        final v = planViewOf(cur, muscleNames: const []);
-        return ExercisesSheetView(
-          accent: supremeAccent(workoutTypeOf(cur.typeId)),
-          subtitle:
-              '${v.items.length} ${v.items.length == 1 ? 'lift' : 'lifts'} '
-              '\u00b7 ${v.minutes} min \u00b7 ${_gym.name}',
-          footerNote: 'Changes apply to this workout',
-          items: [
-            for (final item in v.items)
-              ExercisesSheetItem(
-                exerciseId: item.exerciseId,
-                name: item.name,
-                prescription: prescription(item),
-                canReorder: v.items.length > 1,
-                canSwap: true,
-                canRemove: v.items.length > 1,
-                canStats: stats != null && item.unit != LoadUnit.timed,
-              ),
-          ],
-        );
-      },
-      onReorder: (from, to) {
-        final cur = _plan();
-        if (cur == null) return;
-        setState(() => _shapedPlan = eng.planWithReorder(cur, from, to));
-        _sheetTick.value++;
-      },
-      onMoveItem: (id, delta) {
-        final cur = _plan();
-        if (cur == null) return;
-        final i = cur.items.indexWhere((x) => x.exerciseId == id);
-        final to = i + delta;
-        if (i < 0 || to < 0 || to >= cur.items.length) return;
-        setState(() => _shapedPlan = eng.planWithReorder(cur, i, to));
-        _sheetTick.value++;
-      },
-      onSwap: (id) async {
-        final cur = _plan();
-        if (cur == null) return;
-        final idx = cur.items.indexWhere((x) => x.exerciseId == id);
-        if (idx < 0) return;
-        final picked = await showSwapSheet(
-          context,
-          swapViewForPlan(
-            engine: _engine,
-            catalog: widget.deps.catalog,
-            plan: cur,
-            index: idx,
-            guard: TypoGuard(
-              store: widget.deps.store,
+    try {
+      await showExercisesSheet(
+        context,
+        listenable: _sheetTick,
+        view: () {
+          final cur = _plan();
+          if (cur == null) return null;
+          final v = planViewOf(cur, muscleNames: const []);
+          return ExercisesSheetView(
+            accent: supremeAccent(workoutTypeOf(cur.typeId)),
+            subtitle:
+                '${v.items.length} ${v.items.length == 1 ? 'lift' : 'lifts'} '
+                '\u00b7 ${v.minutes} min \u00b7 ${_gym.name}',
+            footerNote: 'Changes apply to this workout',
+            items: [
+              for (final item in v.items)
+                ExercisesSheetItem(
+                  exerciseId: item.exerciseId,
+                  name: item.name,
+                  prescription: prescription(item),
+                  canReorder: v.items.length > 1,
+                  canSwap: true,
+                  canRemove: v.items.length > 1,
+                  canStats: stats != null && item.unit != LoadUnit.timed,
+                ),
+            ],
+          );
+        },
+        onReorder: (from, to) {
+          final cur = _plan();
+          if (cur == null) return;
+          setState(() => _shapedPlan = eng.planWithReorder(cur, from, to));
+          _sheetTick.value++;
+        },
+        onMoveItem: (id, delta) {
+          final cur = _plan();
+          if (cur == null) return;
+          final i = cur.items.indexWhere((x) => x.exerciseId == id);
+          final to = i + delta;
+          if (i < 0 || to < 0 || to >= cur.items.length) return;
+          setState(() => _shapedPlan = eng.planWithReorder(cur, i, to));
+          _sheetTick.value++;
+        },
+        onSwap: (id) async {
+          final cur = _plan();
+          if (cur == null) return;
+          final idx = cur.items.indexWhere((x) => x.exerciseId == id);
+          if (idx < 0) return;
+          final picked = await showSwapSheet(
+            context,
+            swapViewForPlan(
+              engine: _engine,
               catalog: widget.deps.catalog,
+              plan: cur,
+              index: idx,
+              guard: TypoGuard(
+                store: widget.deps.store,
+                catalog: widget.deps.catalog,
+                nowMs: widget.deps.nowMs(),
+              ),
               nowMs: widget.deps.nowMs(),
+              tzOffsetMin: widget.deps.tzOffsetMin(),
             ),
-            nowMs: widget.deps.nowMs(),
-            tzOffsetMin: widget.deps.tzOffsetMin(),
-          ),
-        );
-        final now = _plan();
-        if (picked == null || !mounted || now == null) return;
-        setState(() => _shapedPlan = eng.planWithSwap(now, id, picked.item));
-        _sheetTick.value++;
-      },
-      onRemove: (id) async {
-        final cur = _plan();
-        if (cur == null || cur.items.length <= 1) return;
-        setState(() => _shapedPlan = eng.planWithout(cur, id));
-        _sheetTick.value++;
-      },
-      onAdd: () async {
-        final cur = _plan();
-        if (cur == null) return;
-        final pick = await openAddExercise(
-          context,
-          engine: _engine,
-          store: widget.deps.store,
-          catalog: widget.deps.catalog,
-          gymId: _gym.id,
-          muscles: cur.muscles,
-          place: AddPlace.plan,
-          allowKeep: false,
-          disableInPlan: true,
-          inPlan: {for (final i in cur.items) i.exerciseId},
-          onSaved: widget.deps.persist,
-        );
-        final now = _plan();
-        if (pick == null || !mounted || now == null) return;
-        final add = _engine.plannedAdd(
-          gymId: _gym.id,
-          exerciseId: pick.exerciseId,
-          muscles: now.muscles,
-          sets: pick.sets,
-          openReps: true,
-        );
-        if (add == null) return;
-        setState(
-          () => _shapedPlan = eng.planWithPlaced(
-            now,
-            add.item,
-            atStart: pick.atStart,
-          ),
-        );
-        _sheetTick.value++;
-      },
-      onStats: stats == null ? null : (id) async => stats(id),
-    );
+          );
+          final now = _plan();
+          if (picked == null || !mounted || now == null) return;
+          setState(() => _shapedPlan = eng.planWithSwap(now, id, picked.item));
+          _sheetTick.value++;
+        },
+        onRemove: (id) async {
+          final cur = _plan();
+          if (cur == null || cur.items.length <= 1) return;
+          setState(() => _shapedPlan = eng.planWithout(cur, id));
+          _sheetTick.value++;
+        },
+        onAdd: () async {
+          final cur = _plan();
+          if (cur == null) return;
+          final pick = await openAddExercise(
+            context,
+            engine: _engine,
+            store: widget.deps.store,
+            catalog: widget.deps.catalog,
+            gymId: _gym.id,
+            muscles: cur.muscles,
+            place: AddPlace.plan,
+            allowKeep: false,
+            disableInPlan: true,
+            inPlan: {for (final i in cur.items) i.exerciseId},
+            onSaved: widget.deps.persist,
+          );
+          final now = _plan();
+          if (pick == null || !mounted || now == null) return;
+          final add = _engine.plannedAdd(
+            gymId: _gym.id,
+            exerciseId: pick.exerciseId,
+            muscles: now.muscles,
+            sets: pick.sets,
+            openReps: true,
+          );
+          if (add == null) return;
+          setState(
+            () => _shapedPlan = eng.planWithPlaced(
+              now,
+              add.item,
+              atStart: pick.atStart,
+            ),
+          );
+          if (mounted) _sheetTick.value++;
+        },
+        onStats: stats == null ? null : (id) async => stats(id),
+      );
+    } finally {
+      _editOpen = false;
+    }
   }
 
   void _reorder(int from, int to, List<eng.PlannedItem> shown) => setState(() {
@@ -4110,99 +4148,106 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
     onStats: c.canPreviewStats ? _openStats : null,
   );
 
+  bool _editSheetOpen = false;
+
   /// Unified "EDIT EXERCISES" sheet over the live screen (flag `flex`):
   /// drag reorder, rich Swap with demos, remove unstarted lifts, and + Add
   /// exercise (with "How often" pinning on planned workout types).
   Future<void> _openEditExercises() async {
-    if (_leaving) return;
-    await showExercisesSheet(
-      context,
-      listenable: c,
-      view: () {
-        final s = c.snapshot;
-        final v = c.view();
-        if (s == null || v == null || s.finished) return null;
-        final st = c.store;
-        final today = eng.coachDay(c.nowMs(), c.tzOffsetMin);
-        final keptMap = st == null || s.typeId == null
-            ? const <String, eng.KeptLift>{}
-            : {
-                for (final k in eng.keptFor(
-                  eng.loadKeptLifts(st),
-                  s.typeId,
-                  today,
-                ))
-                  if (!widget.catalog.isHidden(k.exerciseId)) k.exerciseId: k,
-              };
-        final done = <ExercisesDoneItem>[
-          for (final e in s.exercises)
-            if (e.anyLogged &&
-                !e.sets.any((x) => x.state == eng.SetState.pending))
-              ExercisesDoneItem(
-                exerciseId: e.exerciseId,
-                name: e.name,
-                summary: _setsLine(e),
-              ),
-        ];
-        final pend = pendingExercises(s);
-        final anyLogged = s.exercises.any((e) => e.anyLogged);
-        final gymName = c.engine.gym(s.gymId)?.name ?? '';
-        return ExercisesSheetView(
-          accent: supremeAccent(v.type),
-          subtitle: [
-            if (done.isNotEmpty) '${done.length} done',
-            '${pend.length} left',
-            if (gymName.isNotEmpty) gymName,
-          ].join(' \u00b7 '),
-          footerNote: s.typeId == null
-              ? 'Changes apply to this workout'
-              : 'Changes apply to this workout \u00b7 Pin additions for future '
-                    'days inside Add',
-          done: done,
-          items: [
-            for (var pos = 0; pos < pend.length; pos++)
-              () {
-                final ex = s.exercises[pend[pos]];
-                final item = queueItemOf(ex);
-                final lockedBlock = pos == 0 && v.timerBlock;
-                final canRemove =
-                    !ex.anyLogged &&
-                    !lockedBlock &&
-                    (s.typeId == null || anyLogged || pend.length > 1);
-                return ExercisesSheetItem(
-                  exerciseId: ex.exerciseId,
-                  name: ex.name,
-                  prescription: prescription(item),
-                  tag: keptMap[ex.exerciseId] == null
-                      ? null
-                      : keptTag(keptMap[ex.exerciseId]!),
-                  isNow: pos == 0,
-                  canReorder: !lockedBlock,
-                  canSwap: !ex.anyLogged && !lockedBlock,
-                  canRemove: canRemove,
-                  canStats:
-                      c.canPreviewStats &&
-                      unitOfKind(ex.loadKind) != LoadUnit.timed,
-                );
-              }(),
-          ],
-        );
-      },
-      onReorder: c.reorderQueue,
-      onMoveItem: c.moveQueueItem,
-      onSwap: (id) async {
-        final s = c.snapshot;
-        if (s == null || _leaving) return;
-        final i = s.exercises.indexWhere(
-          (e) => e.exerciseId == id && !e.anyLogged,
-        );
-        if (i < 0) return;
-        await _swapAt(i, current: i == s.current?.exercise);
-      },
-      onRemove: (id) => _removeExercise(id),
-      onAdd: _addExercise,
-      onStats: c.canPreviewStats ? _openStats : null,
-    );
+    if (_leaving || _editSheetOpen) return;
+    _editSheetOpen = true;
+    try {
+      await showExercisesSheet(
+        context,
+        listenable: c,
+        view: () {
+          final s = c.snapshot;
+          final v = c.view();
+          if (s == null || v == null || s.finished) return null;
+          final st = c.store;
+          final today = eng.coachDay(c.nowMs(), c.tzOffsetMin);
+          final keptMap = st == null || s.typeId == null
+              ? const <String, eng.KeptLift>{}
+              : {
+                  for (final k in eng.keptFor(
+                    eng.loadKeptLifts(st),
+                    s.typeId,
+                    today,
+                  ))
+                    if (!widget.catalog.isHidden(k.exerciseId)) k.exerciseId: k,
+                };
+          final done = <ExercisesDoneItem>[
+            for (final e in s.exercises)
+              if (e.anyLogged &&
+                  !e.sets.any((x) => x.state == eng.SetState.pending))
+                ExercisesDoneItem(
+                  exerciseId: e.exerciseId,
+                  name: e.name,
+                  summary: _setsLine(e),
+                ),
+          ];
+          final pend = pendingExercises(s);
+          final anyLogged = s.exercises.any((e) => e.anyLogged);
+          final gymName = c.engine.gym(s.gymId)?.name ?? '';
+          return ExercisesSheetView(
+            accent: supremeAccent(v.type),
+            subtitle: [
+              if (done.isNotEmpty) '${done.length} done',
+              '${pend.length} left',
+              if (gymName.isNotEmpty) gymName,
+            ].join(' \u00b7 '),
+            footerNote: s.typeId == null
+                ? 'Changes apply to this workout'
+                : 'Changes apply to this workout \u00b7 Pin additions for future '
+                      'days inside Add',
+            done: done,
+            items: [
+              for (var pos = 0; pos < pend.length; pos++)
+                () {
+                  final ex = s.exercises[pend[pos]];
+                  final item = queueItemOf(ex);
+                  final lockedBlock = pos == 0 && v.timerBlock;
+                  final canRemove =
+                      !ex.anyLogged &&
+                      !lockedBlock &&
+                      (s.typeId == null || anyLogged || pend.length > 1);
+                  return ExercisesSheetItem(
+                    exerciseId: ex.exerciseId,
+                    name: ex.name,
+                    prescription: prescription(item),
+                    tag: keptMap[ex.exerciseId] == null
+                        ? null
+                        : keptTag(keptMap[ex.exerciseId]!),
+                    isNow: pos == 0,
+                    canReorder: !lockedBlock,
+                    canSwap: !ex.anyLogged && !lockedBlock,
+                    canRemove: canRemove,
+                    canStats:
+                        c.canPreviewStats &&
+                        unitOfKind(ex.loadKind) != LoadUnit.timed,
+                  );
+                }(),
+            ],
+          );
+        },
+        onReorder: c.reorderQueue,
+        onMoveItem: c.moveQueueItem,
+        onSwap: (id) async {
+          final s = c.snapshot;
+          if (s == null || _leaving) return;
+          final i = s.exercises.indexWhere(
+            (e) => e.exerciseId == id && !e.anyLogged,
+          );
+          if (i < 0) return;
+          await _swapAt(i, current: i == s.current?.exercise);
+        },
+        onRemove: (id) => _removeExercise(id),
+        onAdd: _addExercise,
+        onStats: c.canPreviewStats ? _openStats : null,
+      );
+    } finally {
+      _editSheetOpen = false;
+    }
   }
 
   Future<void> _removeExercise(String exerciseId) async {
@@ -4242,7 +4287,16 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
         _say('Removed for today, but could not update future workouts.');
       }
     } else if (r == PlanResult.unchanged) {
-      _say('Not removed: that exercise has a set logged now.');
+      final logged =
+          c.snapshot?.exercises.any(
+            (e) => e.exerciseId == exerciseId && e.anyLogged,
+          ) ??
+          false;
+      _say(
+        logged
+            ? 'Not removed: that exercise has a set logged now.'
+            : 'Not removed: cannot remove this exercise right now.',
+      );
     } else if (r == PlanResult.failed &&
         (c.lastError == null || c.lastError is StaleRevException)) {
       _say('Not removed: the workout changed. Try again.');

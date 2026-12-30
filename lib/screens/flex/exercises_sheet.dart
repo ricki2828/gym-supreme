@@ -104,7 +104,14 @@ Future<void> showExercisesSheet(
     listenable: listenable,
     builder: (ctx, _) {
       final v = view();
-      if (v == null) return const SizedBox.shrink();
+      if (v == null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (ctx.mounted && (ModalRoute.of(ctx)?.isCurrent ?? false)) {
+            Navigator.of(ctx).pop();
+          }
+        });
+        return const SizedBox.shrink();
+      }
       return ExercisesSheet(
         view: v,
         onReorder: onReorder,

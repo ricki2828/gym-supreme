@@ -619,27 +619,36 @@ class HeroPill extends StatelessWidget {
         // widthFactor: the pill is as wide as its label, not the whole row.
         child: Center(
           widthFactor: 1,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                LaneIcon(
-                  icon!,
-                  size: 16,
-                  color: ink ?? (onPastel ? Lit.onColour : Lit.ink),
+          child: icon == null
+              ? Text(
+                  label,
+                  style: LitType.body(
+                    14,
+                    ink ?? (onPastel ? Lit.onColour : Lit.ink),
+                    FontWeight.w800,
+                  ),
+                )
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    LaneIcon(
+                      icon!,
+                      size: 16,
+                      color: ink ?? (onPastel ? Lit.onColour : Lit.ink),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        label,
+                        style: LitType.body(
+                          14,
+                          ink ?? (onPastel ? Lit.onColour : Lit.ink),
+                          FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 6),
-              ],
-              Text(
-                label,
-                style: LitType.body(
-                  14,
-                  ink ?? (onPastel ? Lit.onColour : Lit.ink),
-                  FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     ),

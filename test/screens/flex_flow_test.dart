@@ -534,5 +534,57 @@ void main() {
         expect(find.text('Ring rows'), findsNothing);
       },
     );
+
+    testWidgets(
+      'review fixes: saved workout reorder maps visible rows past unbuildable item',
+      (tester) async {
+        // First item is an unknown/deleted exercise that cannot be built;
+        // visible rows are Pullups (0) and Pushups (1). Moving Pushups up
+        // must swap Pushups ahead of Pullups, not move the unbuildable item.
+        store.saveSetting(
+          eng.flexSavedSettingKey,
+          '{"v":1,"items":[{"id":"s1","name":"Custom","items":['
+          '{"exercise_id":"custom-deleted","sets":3},'
+          '{"exercise_id":"pullups","sets":3},'
+          '{"exercise_id":"pushups","sets":3}]}]}',
+        );
+        await pumpRoot(tester);
+        await tapKey(tester, 'today.hero.empty');
+        await tapKey(tester, 'own.pick.edit.s1');
+        await tapKey(tester, 'exercises.move.1');
+        await tapKey(tester, 'exercises.up.1');
+        await closeEdit(tester);
+        final saved = eng.loadSavedWorkouts(store).single;
+        final ids = [for (final i in saved.items) i.exerciseId];
+        expect(ids.indexOf('pushups'), lessThan(ids.indexOf('pullups')));
+      },
+    );
+
+    testWidgets(
+      'review fixes: Today shape invalidates when Live pins a new kept lift',
+      (tester) async {
+        await pumpRoot(tester);
+        // Reorder Push on Today (persists TodayPlanShape).
+        await openTodayEdit(tester);
+        await tapKey(tester, 'exercises.move.1');
+        await tapKey(tester, 'exercises.up.1');
+        await closeEdit(tester);
+
+        // Start Push, pin Pullups to Every Push day from Live, then pause & discard.
+        await tapKey(tester, 'today.hero.start');
+        await tapKey(tester, 'live.change_order');
+        await tapKey(tester, 'exercises.add');
+        await add(tester, 'pull-ups', 'pullups', taps: ['add.often.type']);
+        await closeEdit(tester);
+        await tapKey(tester, 'live.menu');
+        await tapKey(tester, 'live.discard');
+        await tapKey(tester, 'discard.confirm');
+
+        // Reopen Today: newly pinned Pullups MUST appear (shape fingerprint changed!).
+        await pumpRoot(tester);
+        expect(find.text('Pullups'), findsOneWidget);
+        expect(find.text('every Push day'), findsOneWidget);
+      },
+    );
   });
 }
