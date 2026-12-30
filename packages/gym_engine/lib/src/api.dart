@@ -89,6 +89,7 @@ class PlannedItem {
     required this.reason,
     required this.primary,
     this.loadFromStartingWeight = false,
+    this.openReps = false,
   });
 
   final String exerciseId;
@@ -102,6 +103,10 @@ class PlannedItem {
   /// lock screen alike) and the one-tap rate measures engine suggestions
   /// only.
   final bool loadFromStartingWeight;
+
+  /// "As many as you can": the reps in [sets] are a starting point (last
+  /// time's), not a target.
+  final bool openReps;
   final int repLo;
   final int repHi;
   final int restS;
@@ -112,6 +117,40 @@ class PlannedItem {
   final List<String> primary;
 
   int get setCount => sets.length;
+}
+
+/// One row of the "Add an exercise" list ([GymApi.flexOptions]).
+class FlexOption {
+  const FlexOption({
+    required this.exerciseId,
+    required this.name,
+    required this.primary,
+    required this.unit,
+    required this.equipment,
+    required this.kitHere,
+    required this.todays,
+    required this.custom,
+    this.lastLine,
+    this.bestReps,
+  });
+  final String exerciseId;
+  final String name;
+  final List<String> primary;
+  final LoadUnit unit;
+
+  /// Names of the kit it uses; empty for bodyweight.
+  final String equipment;
+
+  /// The kit it needs is ticked at this gym. Shown when not, never a block.
+  final bool kitHere;
+  final bool todays;
+  final bool custom;
+
+  /// His last sets of it at any gym; null = never done.
+  final String? lastLine;
+
+  /// Most reps in one set without added weight; bodyweight lifts only.
+  final int? bestReps;
 }
 
 class SessionPlan {
@@ -469,7 +508,13 @@ abstract interface class GymApi {
   void saveSettings(Settings settings);
 
   // Picker (item 2).
-  Map<String, MuscleStatus> muscleStatus({required String gymId});
+  /// [forPlan]: as the app plans with it. A lift he added to a planned workout
+  /// that trains none of its muscles is then left out (engine built with
+  /// `extrasLeavePlan`; otherwise the same as without).
+  Map<String, MuscleStatus> muscleStatus({
+    required String gymId,
+    bool forPlan = false,
+  });
 
   // Suggested session (item 3).
   SessionPlan suggest({
@@ -539,6 +584,15 @@ abstract interface class GymApi {
   PlannedAdd? plannedAdd({
     required String gymId,
     required String exerciseId,
+    List<String> muscles = const [],
+    int sets = 3,
+    bool openReps = false,
+  });
+
+  /// Every exercise he can add himself (flag `flex`), the ones this gym's kit
+  /// can do first. [muscles]: today's, for [FlexOption.todays].
+  List<FlexOption> flexOptions({
+    required String gymId,
     List<String> muscles = const [],
   });
 

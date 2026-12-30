@@ -7,6 +7,7 @@ import 'dart:convert';
 
 import 'api.dart';
 import 'model.dart';
+import 'flex.dart' show flexSettingKeys;
 import 'per_hand_fix.dart' show perHandDismissedKey;
 import 'cut2/rotation.dart' show rotationSettingKey;
 import 'cut2/rotation_store.dart' show rotationLastSettingKey;
@@ -31,6 +32,7 @@ const List<String> exportedSettingKeys = [
   rotationSettingKey,
   rotationLastSettingKey,
   perHandDismissedKey,
+  ...flexSettingKeys,
 ];
 
 /// The newest `export_format` this build reads.
