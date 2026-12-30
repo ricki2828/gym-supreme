@@ -3527,9 +3527,9 @@ class _PickerFlowState extends State<PickerFlow> {
     final initial = _plan();
     if (initial == null || initial.items.isEmpty) return;
     _editOpen = true;
-    _shapedPlan ??= initial;
-    final stats = _plannedStats(context, widget.deps, _gym.id);
     try {
+      _shapedPlan ??= initial;
+      final stats = _plannedStats(context, widget.deps, _gym.id);
       await showExercisesSheet(
         context,
         listenable: _sheetTick,
