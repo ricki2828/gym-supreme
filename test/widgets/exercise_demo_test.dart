@@ -138,6 +138,83 @@ void main() {
         throwsFormatException,
       );
     });
+
+    // One real clip, damaged one field at a time.
+    Map<String, Object?> clipJson(String id) =>
+        jsonDecode(File('assets/exercise_demos/$id.json').readAsStringSync())
+            as Map<String, Object?>;
+    List<Object?> framesOf(Map<String, Object?> j) =>
+        j['frames']! as List<Object?>;
+    Map<String, Object?> frame(Map<String, Object?> j, int i) =>
+        framesOf(j)[i]! as Map<String, Object?>;
+
+    test('a wrong JSON type in any field is a FormatException', () {
+      expect(
+        ExerciseDemoClip.fromJsonString(jsonEncode(clipJson('pullups'))).id,
+        'pullups',
+      );
+      for (final wrong in <Object>['x', 7, true, <String, Object?>{}]) {
+        for (final key in [
+          'tempo', 'gSpan', 'guides', 'sProps', 'mMeta', 'frames', //
+        ]) {
+          final j = clipJson('pullups')..[key] = wrong;
+          expect(
+            () => ExerciseDemoClip.fromJsonString(jsonEncode(j)),
+            throwsFormatException,
+            reason: '$key = $wrong',
+          );
+        }
+        for (final key in ['t', 'n', 'h', 'l', 'hd', 'sh', 'm', 'pr']) {
+          final j = clipJson('barbell-squat');
+          frame(j, 3)[key] = wrong;
+          expect(
+            () => ExerciseDemoClip.fromJsonString(jsonEncode(j)),
+            throwsFormatException,
+            reason: 'frame.$key = $wrong',
+          );
+        }
+      }
+      final j = clipJson('pullups');
+      ((j['sProps']! as List<Object?>).first! as Map<String, Object?>)['tone'] =
+          4;
+      expect(
+        () => ExerciseDemoClip.fromJsonString(jsonEncode(j)),
+        throwsFormatException,
+      );
+    });
+
+    test('a prop that changes type or size between frames is refused', () {
+      for (final other in <Map<String, Object?>>[
+        {
+          't': 'cable',
+          'd': [1, 2, 3, 4, 5],
+        },
+        {
+          't': 'unknown',
+          'd': [1],
+        },
+      ]) {
+        final j = clipJson('barbell-squat');
+        (frame(j, 5)['pr']! as List<Object?>)[0] = other;
+        expect(
+          () => ExerciseDemoClip.fromJsonString(jsonEncode(j)),
+          throwsFormatException,
+        );
+      }
+    });
+
+    test('tempo values must be positive and fit in one cycle', () {
+      for (final tempo in [
+        [0.5, 0.4, 0.4, 0.1],
+        [-0.1, 0.4, 0.4, 0.3],
+      ]) {
+        final j = clipJson('pullups')..['tempo'] = tempo;
+        expect(
+          () => ExerciseDemoClip.fromJsonString(jsonEncode(j)),
+          throwsFormatException,
+        );
+      }
+    });
   });
 
   group('ExerciseDemoPainter dynamic highlighting, perf & safety', () {

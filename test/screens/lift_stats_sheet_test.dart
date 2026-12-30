@@ -49,6 +49,7 @@ void main() {
       onSwap: () {},
       onAddSet: () {},
       onOpenLog: () {}, // the phone's build has it
+      onForm: () {}, // so does the Form button
       onSkipRest: () {},
       onRestDelta: (_) {},
       onRestPlanDelta: (_) {},

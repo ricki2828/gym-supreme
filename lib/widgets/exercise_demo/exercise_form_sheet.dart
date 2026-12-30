@@ -59,6 +59,7 @@ class ExerciseFormSheet extends StatefulWidget {
 
 class _ExerciseFormSheetState extends State<ExerciseFormSheet> {
   bool _playing = true;
+  bool _hasDemo = true;
 
   @override
   Widget build(BuildContext context) {
@@ -110,7 +111,7 @@ class _ExerciseFormSheetState extends State<ExerciseFormSheet> {
                             ],
                           ),
                         ),
-                        if (!reducedMotion) ...[
+                        if (!reducedMotion && _hasDemo) ...[
                           const SizedBox(width: 8),
                           Semantics(
                             button: true,
@@ -163,6 +164,8 @@ class _ExerciseFormSheetState extends State<ExerciseFormSheet> {
                               info: info,
                               size: demoSize,
                               playing: _playing,
+                              onAvailable: (ok) =>
+                                  setState(() => _hasDemo = ok),
                               backgroundColor: ExerciseDemoPalette.canvas,
                               borderRadius: 14,
                               repository: widget.repository,
@@ -262,11 +265,21 @@ class ExerciseMuscleChips extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Text(label, style: LedgerType.caption(Ledger.text)),
-                  const SizedBox(width: 4),
-                  Text(
-                    role == 'Primary' ? '· Primary' : '· Secondary',
-                    style: LedgerType.caption(Ledger.text3),
+                  // One wrapping text, so a long muscle name at a large text
+                  // size breaks onto a second line instead of overflowing.
+                  Flexible(
+                    child: Text.rich(
+                      TextSpan(
+                        text: label,
+                        style: LedgerType.caption(Ledger.text),
+                        children: [
+                          TextSpan(
+                            text: ' · $role',
+                            style: LedgerType.caption(Ledger.text3),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ],
               ),

@@ -3340,13 +3340,18 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
     onStats: c.canPreviewStats ? _openStats : null,
   );
 
+  /// The current lift's demo, or null for a lift outside the catalog (no Form
+  /// button then).
+  ExerciseDemoInfo? get _formInfo {
+    final id = c.view()?.queue.firstOrNull?.exerciseId;
+    return id == null ? null : exerciseDemoInfoById(widget.catalog, id);
+  }
+
   /// A lift's form guide (animated demo, target muscles & coaching cue),
   /// opened on demand over the live screen.
   Future<void> _openForm() async {
     if (_leaving) return;
-    final id = c.view()?.queue.firstOrNull?.exerciseId;
-    if (id == null) return;
-    final info = exerciseDemoInfoById(widget.catalog, id);
+    final info = _formInfo;
     if (info == null) return;
     await showExerciseFormSheet(context, info: info);
     final done = c.finishedUuid;
@@ -3486,7 +3491,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
                     onEasier: (use) => c.easierNext(use, setId: v.setId),
                     onSwap: _swap,
                     onSwapThen: _swapThen,
-                    onForm: _openForm,
+                    onForm: _formInfo == null ? null : _openForm,
                     onAddSet: c.addSet,
                     onOpenLog: Features.sessionLog && c.active
                         ? _openLog

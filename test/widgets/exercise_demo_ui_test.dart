@@ -4,6 +4,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show CachingAssetBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
@@ -13,6 +14,7 @@ import 'package:gym_supreme/screens/progress_model.dart';
 import 'package:gym_supreme/screens/swap_model.dart';
 import 'package:gym_supreme/screens/swap_sheet.dart';
 import 'package:gym_supreme/theme/app_theme.dart';
+import 'package:gym_supreme/widgets/boundary_morph.dart';
 import 'package:gym_supreme/widgets/exercise_demo/exercise_demo_catalog.dart';
 import 'package:gym_supreme/widgets/exercise_demo/exercise_demo_painter.dart';
 import 'package:gym_supreme/widgets/exercise_demo/exercise_demo_player.dart';
@@ -237,6 +239,34 @@ void main() {
     });
   });
 
+  testWidgets('a lift without a demo says so and shows no play control', (
+    tester,
+  ) async {
+    const info = ExerciseDemoInfo(
+      exerciseId: 'not-in-the-catalog',
+      name: 'Garage lift',
+      primary: [],
+      secondary: [],
+      cue: '',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: gymAppTheme(),
+        home: Scaffold(
+          body: ExerciseFormSheet(
+            info: info,
+            repository: ExerciseDemoRepository(bundle: _CountingDiskBundle()),
+            onClose: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No demo for this lift'), findsOneWidget);
+    expect(find.bySemanticsLabel('No demo for Garage lift'), findsOneWidget);
+    expect(find.byKey(const Key('form.toggle_play')), findsNothing);
+  });
+
   group('Exercise Detail collapsible demo card', () {
     testWidgets(
       'starts collapsed (zero ticker), expands to live player, fits 320dp 1.3x',
@@ -399,5 +429,103 @@ void main() {
         expect(find.byKey(const Key('swap.sheet')), findsOneWidget);
       },
     );
+  });
+
+  group('All 103 lifts on the real screens', () {
+    testWidgets('every demo is packed in the app bundle and loads from it', (
+      tester,
+    ) async {
+      final repo = ExerciseDemoRepository(maxEntries: 4);
+      final failed = <String>[];
+      await tester.runAsync(() async {
+        for (final e in progressCatalog.exercises) {
+          if (await repo.load(e.id) == null) failed.add(e.id);
+        }
+      });
+      expect(progressCatalog.exercises.length, 103);
+      expect(failed, isEmpty);
+      expect(repo.cacheLength, 4);
+    });
+
+    for (final (width, scale) in [(360.0, 1.0), (360.0, 2.0), (320.0, 1.3)]) {
+      testWidgets('Form Sheet fits every lift at $width dp, text x$scale', (
+        tester,
+      ) async {
+        tester.view.physicalSize = Size(width, 780);
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final repo = ExerciseDemoRepository(bundle: _CountingDiskBundle());
+        final broken = <String>[];
+        for (final e in progressCatalog.exercises) {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: gymAppTheme(),
+              home: Scaffold(
+                body: ExerciseFormSheet(
+                  key: ValueKey(e.id),
+                  info: exerciseDemoInfoOf(progressCatalog, e),
+                  repository: repo,
+                  onClose: () {},
+                ),
+              ),
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 20));
+          final err = tester.takeException();
+          if (err != null) broken.add('${e.id}: $err'.split('\n').first);
+          expect(find.byType(ExerciseDemoPlayer), findsOneWidget);
+        }
+        expect(broken, isEmpty);
+      });
+    }
+
+    testWidgets('the Form button never cuts a word of a lift name in two', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final cut = <String>[];
+      for (final e in progressCatalog.exercises) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: gymLiveTheme(),
+            home: LiveScreen(
+              view: liveView(name: e.name, canSwap: true),
+              zones: true,
+              onDone: () {},
+              onSwap: () {},
+              onForm: () {},
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull, reason: e.id);
+        final upper = e.name.toUpperCase();
+        final p = tester.renderObject<RenderParagraph>(
+          find
+              .descendant(
+                of: find.widgetWithText(BoundaryMorphTarget, upper),
+                matching: find.byType(RichText),
+              )
+              .first,
+        );
+        for (final m in RegExp(r'[^\s-]+').allMatches(upper)) {
+          final boxes = p.getBoxesForSelection(
+            TextSelection(baseOffset: m.start, extentOffset: m.end),
+          );
+          if (boxes.map((b) => b.top.round()).toSet().length > 1) {
+            cut.add('${e.id}: ${m[0]}');
+          }
+        }
+      }
+      // This one word is wider than the space next to Swap, with or without
+      // the Form button (measured without it: the only cut name).
+      expect(cut, [
+        'hyperextensions-with-no-hyperextension-bench: HYPEREXTENSIONS',
+      ]);
+    });
   });
 }

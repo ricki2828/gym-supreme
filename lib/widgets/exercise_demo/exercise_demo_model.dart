@@ -82,6 +82,11 @@ class ExerciseDemoClip {
     if (this.tempo.length < 4) {
       throw FormatException('Clip "$id" requires 4 tempo values');
     }
+    // lift + hold + lower must fit in one cycle; the rest is the bottom pause.
+    if (this.tempo.any((v) => v < 0) ||
+        this.tempo[0] + this.tempo[1] + this.tempo[2] > 1.0 + 1e-6) {
+      throw FormatException('Clip "$id" tempo out of range: ${this.tempo}');
+    }
     if (frames.isEmpty) {
       throw FormatException('Clip "$id" must contain at least 1 frame');
     }
@@ -109,6 +114,15 @@ class ExerciseDemoClip {
       }
       if (f.props.length != propCount) {
         throw FormatException('Clip "$id" frame $fi has ragged prop count');
+      }
+      // Interpolation pairs prop i with prop i of the next frame.
+      for (int pi = 0; pi < propCount; pi++) {
+        if (f.props[pi].type != first.props[pi].type ||
+            f.props[pi].data.length != first.props[pi].data.length) {
+          throw FormatException(
+            'Clip "$id" frame $fi prop $pi differs from frame 0',
+          );
+        }
       }
       for (int mi = 0; mi < muscleCount; mi++) {
         if (f.muscles[mi].points.length != first.muscles[mi].points.length) {
@@ -139,7 +153,12 @@ class ExerciseDemoClip {
     String assetPath, {
     AssetBundle? bundle,
   }) async {
-    final raw = await (bundle ?? rootBundle).loadString(assetPath);
+    // The repository's LRU is the only cache: the bundle must not keep the raw
+    // JSON of every lift ever opened.
+    final raw = await (bundle ?? rootBundle).loadString(
+      assetPath,
+      cache: false,
+    );
     return ExerciseDemoClip.fromJsonString(raw);
   }
 
@@ -180,7 +199,7 @@ class ExerciseDemoClip {
       throw FormatException('Clip "$id" invalid gSpan');
     }
 
-    final guidesRaw = json['guides'] as List<Object?>? ?? const [];
+    final guidesRaw = _optionalList(json['guides'], 'guides') ?? const [];
     final guides = <List<Offset>>[
       for (final g in guidesRaw)
         () {
@@ -203,7 +222,7 @@ class ExerciseDemoClip {
           ];
         }(),
     ];
-    final sPropsRaw = json['sProps'] as List<Object?>? ?? const [];
+    final sPropsRaw = _optionalList(json['sProps'], 'sProps') ?? const [];
     final staticProps = <StaticPropSpec>[
       for (final sp in sPropsRaw)
         () {
@@ -213,7 +232,7 @@ class ExerciseDemoClip {
           return StaticPropSpec.fromJson(sp, invQ);
         }(),
     ];
-    final mMetaRaw = json['mMeta'] as List<Object?>? ?? const [];
+    final mMetaRaw = _optionalList(json['mMeta'], 'mMeta') ?? const [];
     final muscleMeta = <MuscleTrackMeta>[
       for (final m in mMetaRaw)
         () {
@@ -382,7 +401,10 @@ class StaticPropSpec {
     if (type is! String || type.isEmpty) {
       throw const FormatException('StaticPropSpec missing string "t"');
     }
-    final tone = json['tone'] as String? ?? 'dark';
+    final tone = json['tone'] ?? 'dark';
+    if (tone is! String) {
+      throw const FormatException('StaticPropSpec "tone" must be a string');
+    }
     if (type == 'poly') {
       final rawPts = json['pts'];
       if (rawPts is! List<Object?> || rawPts.length < 6) {
@@ -773,14 +795,14 @@ class ExerciseDemoFrame {
   final List<DynamicPropFrame> props;
 
   factory ExerciseDemoFrame.fromJson(Map<String, Object?> json, double invQ) {
-    final tRaw = json['t'] as List<Object?>?;
+    final tRaw = _optionalList(json['t'], 't');
     if (tRaw == null || tRaw.length < 7) {
       throw const FormatException('Invalid torso silhouette in frame');
     }
     final torsoZ = _requireDouble(tRaw[0], 'torso.z');
     final torsoPts = _parseOffsets(tRaw.sublist(1), invQ);
 
-    final nRaw = json['n'] as List<Object?>?;
+    final nRaw = _optionalList(json['n'], 'n');
     if (nRaw == null || nRaw.length < 7) {
       throw const FormatException('Invalid neck segment in frame');
     }
@@ -800,14 +822,14 @@ class ExerciseDemoFrame {
       zB: neckZ,
     );
 
-    final hRaw = json['h'] as List<Object?>?;
+    final hRaw = _optionalList(json['h'], 'h');
     if (hRaw == null || hRaw.length < 7) {
       throw const FormatException('Invalid head silhouette in frame');
     }
     final headZ = _requireDouble(hRaw[0], 'head.z');
     final headPts = _parseOffsets(hRaw.sublist(1), invQ);
 
-    final lRaw = json['l'] as List<Object?>?;
+    final lRaw = _optionalList(json['l'], 'l');
     if (lRaw == null || lRaw.length != 8) {
       throw const FormatException('Frame must contain exactly 8 limb segments');
     }
@@ -834,7 +856,7 @@ class ExerciseDemoFrame {
         }(),
     ];
 
-    final hdRaw = json['hd'] as List<Object?>?;
+    final hdRaw = _optionalList(json['hd'], 'hd');
     if (hdRaw == null || hdRaw.length != 2) {
       throw const FormatException('Frame must contain exactly 2 hands');
     }
@@ -855,7 +877,7 @@ class ExerciseDemoFrame {
         }(),
     ];
 
-    final shRaw = json['sh'] as List<Object?>?;
+    final shRaw = _optionalList(json['sh'], 'sh');
     if (shRaw == null || shRaw.length != 2) {
       throw const FormatException('Frame must contain exactly 2 shoes');
     }
@@ -880,7 +902,7 @@ class ExerciseDemoFrame {
         }(),
     ];
 
-    final mRaw = json['m'] as List<Object?>? ?? const [];
+    final mRaw = _optionalList(json['m'], 'm') ?? const [];
     final muscles = <MusclePatchFrame>[
       for (final m in mRaw)
         () {
@@ -898,7 +920,7 @@ class ExerciseDemoFrame {
         }(),
     ];
 
-    final prRaw = json['pr'] as List<Object?>? ?? const [];
+    final prRaw = _optionalList(json['pr'], 'pr') ?? const [];
     final props = <DynamicPropFrame>[
       for (final p in prRaw)
         () {
@@ -1014,6 +1036,11 @@ class ExerciseDemoFrame {
       ],
     );
   }
+}
+
+List<Object?>? _optionalList(Object? v, String name) {
+  if (v == null || v is List<Object?>) return v as List<Object?>?;
+  throw FormatException('Expected a list for "$name"');
 }
 
 int _requireInt(Object? v, String name) {

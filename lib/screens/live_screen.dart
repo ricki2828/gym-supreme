@@ -1273,11 +1273,12 @@ class LiveScreen extends StatelessWidget {
         MediaQuery.sizeOf(context).height < 620 &&
         MediaQuery.textScalerOf(context).scale(10) > 11.5;
     final slider = blockUi ? null : _loadSlider();
-    // The stats line is a 48 dp button, 14 dp more than plain text: a short
-    // phone gives that back from the padding, so DONE stays where it fits.
+    // The stats line and the Form button are 48 dp high, 14 dp more than plain
+    // text: a short phone gives that back from the padding, so DONE stays
+    // where it fits.
     final squeeze =
         MediaQuery.sizeOf(context).height < 620 &&
-        _statsOfCurrent != null &&
+        (_statsOfCurrent != null || onForm != null) &&
         !blockUi;
     final nameSize = view.exerciseName.length > 18
         ? (tight ? 28.0 : 32.0)
@@ -1327,16 +1328,6 @@ class LiveScreen extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (onForm != null) ...[
-                          const SizedBox(width: 8),
-                          _ZoneIconButton(
-                            icon: LaneIcons.help,
-                            ink: ink,
-                            onTap: onForm,
-                            buttonKey: const Key('live.form'),
-                            semantic: 'Form guide for ${view.exerciseName}',
-                          ),
-                        ],
                         if (view.canSwap && onSwap != null) ...[
                           const SizedBox(width: 8),
                           _ZoneButton(
@@ -1350,16 +1341,40 @@ class LiveScreen extends StatelessWidget {
                         ],
                       ],
                     ),
-                    if (_statsOfCurrent case final open? when !blockUi)
-                      _LastLine(lastLine, onStats: open)
-                    else ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        lastLine,
-                        style: _body(14, Ledger.text3, FontWeight.w600),
-                      ),
-                      const SizedBox(height: 10),
-                    ],
+                    // Form sits on this line, not next to Swap: there it took
+                    // 56 dp from the name and cut words like DUMBBELL in two.
+                    Row(
+                      children: [
+                        Expanded(
+                          child: switch (_statsOfCurrent) {
+                            final open? when !blockUi => _LastLine(
+                              lastLine,
+                              onStats: open,
+                            ),
+                            _ => Padding(
+                              padding: const EdgeInsets.only(
+                                top: 4,
+                                bottom: 10,
+                              ),
+                              child: Text(
+                                lastLine,
+                                style: _body(14, Ledger.text3, FontWeight.w600),
+                              ),
+                            ),
+                          },
+                        ),
+                        if (onForm != null) ...[
+                          const SizedBox(width: 8),
+                          _ZoneIconButton(
+                            icon: LaneIcons.help,
+                            ink: ink,
+                            onTap: onForm,
+                            buttonKey: const Key('live.form'),
+                            semantic: 'Form guide for ${view.exerciseName}',
+                          ),
+                        ],
+                      ],
+                    ),
                     if (blockUi) ...[
                       ?setExtra,
                       const SizedBox(height: LedgerSpace.cardGap),
@@ -1766,7 +1781,7 @@ class _ZoneButton extends StatelessWidget {
   );
 }
 
-/// A compact 48 dp circular icon pill next to Swap (e.g. Form guide `?`).
+/// A 48 dp round icon button at the end of the last-time line (Form guide `?`).
 class _ZoneIconButton extends StatelessWidget {
   const _ZoneIconButton({
     required this.icon,

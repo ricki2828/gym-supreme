@@ -24,6 +24,7 @@ class LazyExerciseDemoPlayer extends StatefulWidget {
     this.showProgressBar = true,
     this.backgroundColor = ExerciseDemoPalette.canvas,
     this.borderRadius = 16,
+    this.onAvailable,
     this.repository,
     this.assetBundle,
   });
@@ -35,6 +36,10 @@ class LazyExerciseDemoPlayer extends StatefulWidget {
   final bool showProgressBar;
   final Color backgroundColor;
   final double borderRadius;
+
+  /// Told once a load ends: false when this lift has no usable demo, so the
+  /// host can hide its play control.
+  final ValueChanged<bool>? onAvailable;
   final ExerciseDemoRepository? repository;
   final AssetBundle? assetBundle;
 
@@ -96,6 +101,7 @@ class _LazyExerciseDemoPlayerState extends State<LazyExerciseDemoPlayer> {
       _clip = loaded;
       _loading = false;
     });
+    widget.onAvailable?.call(loaded != null);
   }
 
   @override
@@ -119,10 +125,23 @@ class _LazyExerciseDemoPlayerState extends State<LazyExerciseDemoPlayer> {
                     color: Ledger.text3,
                   ),
                 )
-              : LaneIcon(
-                  LaneIcons.help,
-                  size: (widget.size * 0.32).clamp(18.0, 36.0),
-                  color: Ledger.text3,
+              : Semantics(
+                  label: 'No demo for ${widget.info.name}',
+                  excludeSemantics: true,
+                  child: widget.size < 140
+                      ? LaneIcon(
+                          LaneIcons.help,
+                          size: (widget.size * 0.32).clamp(18.0, 36.0),
+                          color: Ledger.text3,
+                        )
+                      : Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            'No demo for this lift',
+                            textAlign: TextAlign.center,
+                            style: LedgerType.caption(Ledger.text3),
+                          ),
+                        ),
                 ),
         ),
       );

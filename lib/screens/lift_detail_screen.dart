@@ -52,6 +52,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
   int _shown = 8;
   bool _demoOpen = false;
   bool _demoPlaying = true;
+  bool _hasDemo = true;
   bool _sessionsOpen = false;
   bool _warmUpsOpen = false;
 
@@ -376,6 +377,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                     info: demo,
                     size: size,
                     playing: _demoPlaying,
+                    onAvailable: (ok) => setState(() => _hasDemo = ok),
                     backgroundColor: ExerciseDemoPalette.canvas,
                     borderRadius: 14,
                     repository: widget.demoRepository,
@@ -384,7 +386,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                 );
               },
             ),
-            if (!reducedMotion) ...[
+            if (!reducedMotion && _hasDemo) ...[
               const SizedBox(height: 10),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
