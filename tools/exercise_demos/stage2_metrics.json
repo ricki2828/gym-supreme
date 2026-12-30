@@ -16,7 +16,7 @@
       "secondary": [
         "triceps"
       ],
-      "export_ms": 142.4,
+      "export_ms": 143.9,
       "raw_bytes": 24564,
       "deflated_bytes": 7116,
       "sha256_12": "ca2eec3f9281",
@@ -72,7 +72,7 @@
       "secondary": [
         "traps"
       ],
-      "export_ms": 116.7,
+      "export_ms": 115.6,
       "raw_bytes": 28586,
       "deflated_bytes": 8757,
       "sha256_12": "97861194933a",
@@ -129,10 +129,10 @@
         "front-delts",
         "triceps"
       ],
-      "export_ms": 137.7,
-      "raw_bytes": 23539,
-      "deflated_bytes": 6211,
-      "sha256_12": "c5e7b48ddef9",
+      "export_ms": 134.9,
+      "raw_bytes": 26860,
+      "deflated_bytes": 6612,
+      "sha256_12": "cc4686f77827",
       "qa": {
         "max_ik_reach_deficit_mm": 0.0,
         "max_solved_contact_err_mm": 0.0001666000468656264,
@@ -144,17 +144,17 @@
         "min_weight_height_mm": 540.0000047683716,
         "min_roll_dot": 0.469191936776042,
         "lockout_elbow_deg": null,
-        "max_motion_span": 0.15989053116959104,
-        "min_x": 0.091,
-        "max_x": 0.75,
-        "min_y": 0.14100000000000001,
-        "max_y": 0.8975035101175308,
+        "max_motion_span": 0.17316022802818676,
+        "min_x": 0.11499999999999999,
+        "max_x": 0.8230605125427246,
+        "min_y": 0.239,
+        "max_y": 0.8532130867242813,
         "primary_visible_area": {
-          "chest": 0.0032682947044104793
+          "chest": 0.0022600304285389505
         },
         "secondary_visible_area": {
-          "front-delts": 0.0007720166395124295,
-          "triceps": 0.0010933411853466524
+          "front-delts": 0.0006344620794593858,
+          "triceps": 0.0018748064304596745
         },
         "extra_checks": {},
         "failures": [],
@@ -172,7 +172,7 @@
         "motion_ok": true,
         "primary_all_visible": true,
         "secondary_all_visible": true,
-        "muscle_patches_exported": 16,
+        "muscle_patches_exported": 20,
         "passed": true
       }
     },
@@ -186,7 +186,7 @@
       "secondary": [
         "forearms"
       ],
-      "export_ms": 122.4,
+      "export_ms": 126.5,
       "raw_bytes": 22704,
       "deflated_bytes": 6241,
       "sha256_12": "fd0d2c525330",
@@ -248,7 +248,7 @@
         "traps",
         "quads"
       ],
-      "export_ms": 139.1,
+      "export_ms": 130.6,
       "raw_bytes": 27766,
       "deflated_bytes": 10573,
       "sha256_12": "d6522577081b",
@@ -311,7 +311,7 @@
         "calves",
         "hamstrings"
       ],
-      "export_ms": 123.1,
+      "export_ms": 128.0,
       "raw_bytes": 28264,
       "deflated_bytes": 9907,
       "sha256_12": "8724d59dba24",
@@ -371,7 +371,7 @@
         "hamstrings",
         "lower-back"
       ],
-      "export_ms": 131.2,
+      "export_ms": 132.5,
       "raw_bytes": 29420,
       "deflated_bytes": 11317,
       "sha256_12": "a8a989ef98c3",
@@ -431,7 +431,7 @@
         "chest",
         "front-delts"
       ],
-      "export_ms": 121.9,
+      "export_ms": 136.2,
       "raw_bytes": 25151,
       "deflated_bytes": 9020,
       "sha256_12": "bd56d7e065a9",
@@ -490,7 +490,7 @@
         "biceps",
         "rear-delts"
       ],
-      "export_ms": 142.1,
+      "export_ms": 120.6,
       "raw_bytes": 27770,
       "deflated_bytes": 5240,
       "sha256_12": "1fc17e5a83eb",
@@ -550,7 +550,7 @@
         "biceps",
         "rear-delts"
       ],
-      "export_ms": 140.9,
+      "export_ms": 138.2,
       "raw_bytes": 28765,
       "deflated_bytes": 5610,
       "sha256_12": "6840f27dc9b0",
@@ -609,7 +609,7 @@
         "glutes",
         "hamstrings"
       ],
-      "export_ms": 136.8,
+      "export_ms": 118.3,
       "raw_bytes": 27107,
       "deflated_bytes": 10683,
       "sha256_12": "b6f3469287dd",
@@ -666,7 +666,7 @@
       "secondary": [
         "hamstrings"
       ],
-      "export_ms": 128.3,
+      "export_ms": 133.3,
       "raw_bytes": 27150,
       "deflated_bytes": 8248,
       "sha256_12": "aa61f9c41732",
@@ -722,7 +722,7 @@
       "secondary": [
         "front-delts"
       ],
-      "export_ms": 121.8,
+      "export_ms": 119.9,
       "raw_bytes": 23591,
       "deflated_bytes": 7688,
       "sha256_12": "3a69fe46aec4",
@@ -776,7 +776,7 @@
         "abs"
       ],
       "secondary": [],
-      "export_ms": 136.0,
+      "export_ms": 135.3,
       "raw_bytes": 27766,
       "deflated_bytes": 8535,
       "sha256_12": "b578e81a57aa",
@@ -828,7 +828,7 @@
         "biceps"
       ],
       "secondary": [],
-      "export_ms": 119.7,
+      "export_ms": 119.1,
       "raw_bytes": 21978,
       "deflated_bytes": 5843,
       "sha256_12": "7b10ec58e7b4",
@@ -880,7 +880,7 @@
         "lats"
       ],
       "secondary": [],
-      "export_ms": 134.0,
+      "export_ms": 131.5,
       "raw_bytes": 28224,
       "deflated_bytes": 5608,
       "sha256_12": "09f02fe53608",
@@ -932,7 +932,7 @@
         "triceps"
       ],
       "secondary": [],
-      "export_ms": 121.9,
+      "export_ms": 121.1,
       "raw_bytes": 27001,
       "deflated_bytes": 4309,
       "sha256_12": "365bc27ee437",
@@ -984,7 +984,7 @@
         "rear-delts"
       ],
       "secondary": [],
-      "export_ms": 134.9,
+      "export_ms": 136.9,
       "raw_bytes": 26915,
       "deflated_bytes": 7335,
       "sha256_12": "ff17262b13a6",
@@ -1036,7 +1036,7 @@
         "triceps"
       ],
       "secondary": [],
-      "export_ms": 118.5,
+      "export_ms": 119.4,
       "raw_bytes": 27036,
       "deflated_bytes": 3922,
       "sha256_12": "bb7ab92e8b1a",
@@ -1090,7 +1090,7 @@
       "secondary": [
         "abs"
       ],
-      "export_ms": 134.9,
+      "export_ms": 131.6,
       "raw_bytes": 25649,
       "deflated_bytes": 7244,
       "sha256_12": "437baf13e7de",
@@ -1146,7 +1146,7 @@
       "secondary": [
         "traps"
       ],
-      "export_ms": 118.7,
+      "export_ms": 119.8,
       "raw_bytes": 25402,
       "deflated_bytes": 3283,
       "sha256_12": "34565a6c15c5",
@@ -1200,7 +1200,7 @@
         "traps"
       ],
       "secondary": [],
-      "export_ms": 131.9,
+      "export_ms": 134.0,
       "raw_bytes": 25735,
       "deflated_bytes": 4332,
       "sha256_12": "db04d2c4c927",
@@ -1256,7 +1256,7 @@
         "traps",
         "rear-delts"
       ],
-      "export_ms": 117.3,
+      "export_ms": 119.2,
       "raw_bytes": 28656,
       "deflated_bytes": 7998,
       "sha256_12": "91cd6ecad75f",
@@ -1314,7 +1314,7 @@
       "secondary": [
         "forearms"
       ],
-      "export_ms": 131.1,
+      "export_ms": 144.8,
       "raw_bytes": 22545,
       "deflated_bytes": 3004,
       "sha256_12": "d7cd6d7078a6",
@@ -1368,7 +1368,7 @@
         "abs"
       ],
       "secondary": [],
-      "export_ms": 115.3,
+      "export_ms": 122.3,
       "raw_bytes": 23780,
       "deflated_bytes": 7636,
       "sha256_12": "8f668a8c6a64",
@@ -1420,7 +1420,7 @@
         "abs"
       ],
       "secondary": [],
-      "export_ms": 132.5,
+      "export_ms": 135.2,
       "raw_bytes": 22932,
       "deflated_bytes": 4302,
       "sha256_12": "9e9e2032aae2",
@@ -1475,7 +1475,7 @@
         "chest",
         "front-delts"
       ],
-      "export_ms": 116.2,
+      "export_ms": 124.0,
       "raw_bytes": 26644,
       "deflated_bytes": 10271,
       "sha256_12": "5f361e50e50e",
@@ -1533,7 +1533,7 @@
         "front-delts",
         "triceps"
       ],
-      "export_ms": 139.2,
+      "export_ms": 134.8,
       "raw_bytes": 27532,
       "deflated_bytes": 6615,
       "sha256_12": "1a49818d1c74",
@@ -1590,7 +1590,7 @@
       "secondary": [
         "forearms"
       ],
-      "export_ms": 132.3,
+      "export_ms": 139.5,
       "raw_bytes": 22916,
       "deflated_bytes": 6332,
       "sha256_12": "07750c4a7153",
@@ -1644,7 +1644,7 @@
         "chest"
       ],
       "secondary": [],
-      "export_ms": 134.7,
+      "export_ms": 140.3,
       "raw_bytes": 27522,
       "deflated_bytes": 5693,
       "sha256_12": "ac03dfb78f37",
@@ -1700,7 +1700,7 @@
         "biceps",
         "rear-delts"
       ],
-      "export_ms": 136.4,
+      "export_ms": 140.3,
       "raw_bytes": 27515,
       "deflated_bytes": 5426,
       "sha256_12": "4f6073244f56",
@@ -1760,7 +1760,7 @@
         "glutes",
         "hamstrings"
       ],
-      "export_ms": 131.1,
+      "export_ms": 124.1,
       "raw_bytes": 27790,
       "deflated_bytes": 10959,
       "sha256_12": "a961c4c80390",
@@ -1820,7 +1820,7 @@
         "glutes",
         "hamstrings"
       ],
-      "export_ms": 138.0,
+      "export_ms": 141.2,
       "raw_bytes": 27783,
       "deflated_bytes": 10984,
       "sha256_12": "54aebdf1ec5a",
@@ -1876,7 +1876,7 @@
         "calves"
       ],
       "secondary": [],
-      "export_ms": 123.0,
+      "export_ms": 121.1,
       "raw_bytes": 27562,
       "deflated_bytes": 4525,
       "sha256_12": "39ef19b59d85",
@@ -1928,7 +1928,7 @@
         "traps"
       ],
       "secondary": [],
-      "export_ms": 141.9,
+      "export_ms": 140.6,
       "raw_bytes": 24645,
       "deflated_bytes": 4317,
       "sha256_12": "e20bb63a0828",
@@ -1981,7 +1981,7 @@
       "secondary": [
         "abs"
       ],
-      "export_ms": 120.4,
+      "export_ms": 128.1,
       "raw_bytes": 21278,
       "deflated_bytes": 7681,
       "sha256_12": "7ecbfebd8d7a",
@@ -2040,7 +2040,7 @@
         "hamstrings",
         "lower-back"
       ],
-      "export_ms": 162.3,
+      "export_ms": 135.7,
       "raw_bytes": 27763,
       "deflated_bytes": 10628,
       "sha256_12": "cda58bf4d8ed",
@@ -2102,7 +2102,7 @@
         "hamstrings",
         "lower-back"
       ],
-      "export_ms": 142.6,
+      "export_ms": 140.4,
       "raw_bytes": 28290,
       "deflated_bytes": 10736,
       "sha256_12": "7fc1f7fb2f04",
@@ -2163,7 +2163,7 @@
         "glutes",
         "hamstrings"
       ],
-      "export_ms": 137.8,
+      "export_ms": 127.2,
       "raw_bytes": 27997,
       "deflated_bytes": 10929,
       "sha256_12": "9a1a5ec75bba",
@@ -2221,7 +2221,7 @@
       "secondary": [
         "traps"
       ],
-      "export_ms": 142.7,
+      "export_ms": 132.5,
       "raw_bytes": 23779,
       "deflated_bytes": 6287,
       "sha256_12": "f30515fe5737",
@@ -2275,7 +2275,7 @@
         "chest"
       ],
       "secondary": [],
-      "export_ms": 130.1,
+      "export_ms": 118.1,
       "raw_bytes": 25659,
       "deflated_bytes": 5304,
       "sha256_12": "507a8d8df481",
@@ -2327,7 +2327,7 @@
         "front-delts"
       ],
       "secondary": [],
-      "export_ms": 136.8,
+      "export_ms": 143.4,
       "raw_bytes": 24480,
       "deflated_bytes": 3839,
       "sha256_12": "7cb5a9bb77f2",
@@ -2384,7 +2384,7 @@
         "hamstrings",
         "front-delts"
       ],
-      "export_ms": 119.2,
+      "export_ms": 117.3,
       "raw_bytes": 27522,
       "deflated_bytes": 10787,
       "sha256_12": "c437b0efb9b2",
@@ -2441,7 +2441,7 @@
         "biceps"
       ],
       "secondary": [],
-      "export_ms": 143.2,
+      "export_ms": 141.4,
       "raw_bytes": 22908,
       "deflated_bytes": 6399,
       "sha256_12": "943d45cc9e4a",
@@ -2493,7 +2493,7 @@
         "abs"
       ],
       "secondary": [],
-      "export_ms": 115.5,
+      "export_ms": 116.7,
       "raw_bytes": 23922,
       "deflated_bytes": 6478,
       "sha256_12": "376258cc0172",
@@ -2545,7 +2545,7 @@
         "biceps"
       ],
       "secondary": [],
-      "export_ms": 129.2,
+      "export_ms": 133.9,
       "raw_bytes": 21051,
       "deflated_bytes": 3466,
       "sha256_12": "5287c71b6758",
@@ -2599,7 +2599,7 @@
       "secondary": [
         "hamstrings"
       ],
-      "export_ms": 136.6,
+      "export_ms": 135.1,
       "raw_bytes": 25348,
       "deflated_bytes": 3092,
       "sha256_12": "03df448fd5b9",
@@ -2656,7 +2656,7 @@
         "glutes",
         "hamstrings"
       ],
-      "export_ms": 130.3,
+      "export_ms": 138.0,
       "raw_bytes": 28002,
       "deflated_bytes": 11042,
       "sha256_12": "bfe9cc4cb7b2",
@@ -2711,7 +2711,7 @@
         "biceps"
       ],
       "secondary": [],
-      "export_ms": 131.6,
+      "export_ms": 129.4,
       "raw_bytes": 24596,
       "deflated_bytes": 4569,
       "sha256_12": "b68aacbf6b2e",
@@ -2765,7 +2765,7 @@
       "secondary": [
         "front-delts"
       ],
-      "export_ms": 141.8,
+      "export_ms": 139.6,
       "raw_bytes": 24587,
       "deflated_bytes": 5619,
       "sha256_12": "c8daee25e453",
@@ -2822,7 +2822,7 @@
         "front-delts",
         "triceps"
       ],
-      "export_ms": 139.6,
+      "export_ms": 139.1,
       "raw_bytes": 26204,
       "deflated_bytes": 6683,
       "sha256_12": "84fea7a5fb66",
@@ -2880,7 +2880,7 @@
         "front-delts",
         "abs"
       ],
-      "export_ms": 125.5,
+      "export_ms": 118.7,
       "raw_bytes": 24233,
       "deflated_bytes": 3983,
       "sha256_12": "e4d06891930f",
@@ -2935,7 +2935,7 @@
         "side-delts"
       ],
       "secondary": [],
-      "export_ms": 133.0,
+      "export_ms": 129.6,
       "raw_bytes": 21501,
       "deflated_bytes": 4392,
       "sha256_12": "16df9e011ce9",
@@ -2987,7 +2987,7 @@
         "quads"
       ],
       "secondary": [],
-      "export_ms": 120.3,
+      "export_ms": 126.1,
       "raw_bytes": 27364,
       "deflated_bytes": 3160,
       "sha256_12": "3a6c51c1bd8b",
@@ -3043,7 +3043,7 @@
         "glutes",
         "hamstrings"
       ],
-      "export_ms": 129.0,
+      "export_ms": 133.2,
       "raw_bytes": 27871,
       "deflated_bytes": 4766,
       "sha256_12": "a39ae2488016",
@@ -3101,7 +3101,7 @@
       "secondary": [
         "lats"
       ],
-      "export_ms": 120.4,
+      "export_ms": 120.0,
       "raw_bytes": 29208,
       "deflated_bytes": 5079,
       "sha256_12": "3c895b3600fc",
@@ -3158,7 +3158,7 @@
         "biceps",
         "traps"
       ],
-      "export_ms": 131.3,
+      "export_ms": 134.7,
       "raw_bytes": 30852,
       "deflated_bytes": 5710,
       "sha256_12": "4c4010881862",
@@ -3216,7 +3216,7 @@
         "chest",
         "front-delts"
       ],
-      "export_ms": 126.9,
+      "export_ms": 131.8,
       "raw_bytes": 26772,
       "deflated_bytes": 4875,
       "sha256_12": "ccbdfcd5f31f",
@@ -3271,7 +3271,7 @@
         "hamstrings"
       ],
       "secondary": [],
-      "export_ms": 138.1,
+      "export_ms": 131.7,
       "raw_bytes": 23879,
       "deflated_bytes": 3006,
       "sha256_12": "985bbe9d9ec5",
@@ -3326,7 +3326,7 @@
         "front-delts",
         "triceps"
       ],
-      "export_ms": 118.7,
+      "export_ms": 119.6,
       "raw_bytes": 23755,
       "deflated_bytes": 4363,
       "sha256_12": "51344bfd941f",
@@ -3383,7 +3383,7 @@
       "secondary": [
         "triceps"
       ],
-      "export_ms": 130.0,
+      "export_ms": 136.7,
       "raw_bytes": 25420,
       "deflated_bytes": 5344,
       "sha256_12": "f5720e444801",
@@ -3499,7 +3499,7 @@
       "secondary": [
         "triceps"
       ],
-      "export_ms": 131.5,
+      "export_ms": 134.9,
       "raw_bytes": 26719,
       "deflated_bytes": 3819,
       "sha256_12": "1011c01218ae",
@@ -3556,7 +3556,7 @@
         "biceps",
         "lats"
       ],
-      "export_ms": 117.5,
+      "export_ms": 163.7,
       "raw_bytes": 24766,
       "deflated_bytes": 3827,
       "sha256_12": "aed114e0b9f7",
@@ -3614,7 +3614,7 @@
         "biceps",
         "traps"
       ],
-      "export_ms": 131.8,
+      "export_ms": 139.8,
       "raw_bytes": 26177,
       "deflated_bytes": 7125,
       "sha256_12": "ba0f66482a12",
@@ -3671,7 +3671,7 @@
       "secondary": [
         "hamstrings"
       ],
-      "export_ms": 118.8,
+      "export_ms": 143.6,
       "raw_bytes": 25283,
       "deflated_bytes": 3073,
       "sha256_12": "a9441379e06e",
@@ -3727,7 +3727,7 @@
       "secondary": [
         "abs"
       ],
-      "export_ms": 127.3,
+      "export_ms": 131.4,
       "raw_bytes": 23197,
       "deflated_bytes": 4487,
       "sha256_12": "cf632acc6cb6",
@@ -3781,7 +3781,7 @@
         "forearms"
       ],
       "secondary": [],
-      "export_ms": 126.1,
+      "export_ms": 158.6,
       "raw_bytes": 23451,
       "deflated_bytes": 3312,
       "sha256_12": "53bb6934db09",
@@ -3833,7 +3833,7 @@
         "forearms"
       ],
       "secondary": [],
-      "export_ms": 139.1,
+      "export_ms": 150.1,
       "raw_bytes": 24292,
       "deflated_bytes": 3726,
       "sha256_12": "4ff2d9ae3366",
@@ -3885,7 +3885,7 @@
         "abs"
       ],
       "secondary": [],
-      "export_ms": 113.9,
+      "export_ms": 131.7,
       "raw_bytes": 25364,
       "deflated_bytes": 8237,
       "sha256_12": "9910f3f618b5",
@@ -3940,7 +3940,7 @@
         "hamstrings",
         "lower-back"
       ],
-      "export_ms": 131.1,
+      "export_ms": 137.2,
       "raw_bytes": 27820,
       "deflated_bytes": 10410,
       "sha256_12": "99ee78844766",
@@ -3998,7 +3998,7 @@
         "biceps",
         "traps"
       ],
-      "export_ms": 115.6,
+      "export_ms": 136.8,
       "raw_bytes": 25674,
       "deflated_bytes": 9869,
       "sha256_12": "97e4765b0c72",
@@ -4056,7 +4056,7 @@
         "front-delts",
         "triceps"
       ],
-      "export_ms": 128.7,
+      "export_ms": 139.0,
       "raw_bytes": 28769,
       "deflated_bytes": 10798,
       "sha256_12": "6a74ad4f9f82",
@@ -4111,7 +4111,7 @@
         "abs"
       ],
       "secondary": [],
-      "export_ms": 114.8,
+      "export_ms": 125.6,
       "raw_bytes": 24638,
       "deflated_bytes": 9219,
       "sha256_12": "49c0c9048939",
@@ -4163,7 +4163,7 @@
         "rear-delts"
       ],
       "secondary": [],
-      "export_ms": 139.0,
+      "export_ms": 152.5,
       "raw_bytes": 23778,
       "deflated_bytes": 4025,
       "sha256_12": "78177e7c0ba5",
@@ -4219,7 +4219,7 @@
         "glutes",
         "lower-back"
       ],
-      "export_ms": 132.6,
+      "export_ms": 123.2,
       "raw_bytes": 27757,
       "deflated_bytes": 10687,
       "sha256_12": "b781f29ebbda",
@@ -4278,7 +4278,7 @@
         "rear-delts"
       ],
       "secondary": [],
-      "export_ms": 138.5,
+      "export_ms": 152.9,
       "raw_bytes": 25131,
       "deflated_bytes": 4227,
       "sha256_12": "6c482b67ad50",
@@ -4334,7 +4334,7 @@
         "biceps",
         "rear-delts"
       ],
-      "export_ms": 127.2,
+      "export_ms": 132.6,
       "raw_bytes": 30357,
       "deflated_bytes": 9040,
       "sha256_12": "6b6d6f365351",
@@ -4392,7 +4392,7 @@
       "secondary": [
         "triceps"
       ],
-      "export_ms": 131.7,
+      "export_ms": 137.7,
       "raw_bytes": 24593,
       "deflated_bytes": 5499,
       "sha256_12": "c449d45f8bf0",
@@ -4450,7 +4450,7 @@
         "biceps",
         "rear-delts"
       ],
-      "export_ms": 134.3,
+      "export_ms": 136.8,
       "raw_bytes": 28711,
       "deflated_bytes": 8442,
       "sha256_12": "60f2778c1418",
@@ -4506,7 +4506,7 @@
         "side-delts"
       ],
       "secondary": [],
-      "export_ms": 126.8,
+      "export_ms": 138.1,
       "raw_bytes": 23500,
       "deflated_bytes": 5239,
       "sha256_12": "43660b84b09a",
@@ -4560,7 +4560,7 @@
       "secondary": [
         "triceps"
       ],
-      "export_ms": 138.2,
+      "export_ms": 138.9,
       "raw_bytes": 23115,
       "deflated_bytes": 6524,
       "sha256_12": "2ac21de56dc4",
@@ -4617,7 +4617,7 @@
         "abs",
         "side-delts"
       ],
-      "export_ms": 122.0,
+      "export_ms": 119.6,
       "raw_bytes": 20421,
       "deflated_bytes": 6687,
       "sha256_12": "940e714e4743",
@@ -4672,7 +4672,7 @@
         "side-delts"
       ],
       "secondary": [],
-      "export_ms": 135.7,
+      "export_ms": 153.4,
       "raw_bytes": 22150,
       "deflated_bytes": 4773,
       "sha256_12": "44be131ad0c2",
@@ -4726,7 +4726,7 @@
       "secondary": [
         "hamstrings"
       ],
-      "export_ms": 117.9,
+      "export_ms": 118.5,
       "raw_bytes": 27143,
       "deflated_bytes": 8396,
       "sha256_12": "4e5cc0fbd181",
@@ -4780,7 +4780,7 @@
         "quads"
       ],
       "secondary": [],
-      "export_ms": 137.5,
+      "export_ms": 135.5,
       "raw_bytes": 26552,
       "deflated_bytes": 2595,
       "sha256_12": "755386f8ba75",
@@ -4835,7 +4835,7 @@
         "glutes",
         "hamstrings"
       ],
-      "export_ms": 129.5,
+      "export_ms": 136.2,
       "raw_bytes": 27790,
       "deflated_bytes": 10698,
       "sha256_12": "74eb8fc8f759",
@@ -4890,7 +4890,7 @@
         "biceps"
       ],
       "secondary": [],
-      "export_ms": 133.1,
+      "export_ms": 129.7,
       "raw_bytes": 21538,
       "deflated_bytes": 5852,
       "sha256_12": "eb94ada3e9d7",
@@ -4945,7 +4945,7 @@
         "front-delts",
         "triceps"
       ],
-      "export_ms": 117.7,
+      "export_ms": 129.5,
       "raw_bytes": 27781,
       "deflated_bytes": 5812,
       "sha256_12": "be0f55cc56ed",
@@ -5003,7 +5003,7 @@
         "abs",
         "front-delts"
       ],
-      "export_ms": 137.1,
+      "export_ms": 130.1,
       "raw_bytes": 27312,
       "deflated_bytes": 9949,
       "sha256_12": "ee120effbdba",
@@ -5061,7 +5061,7 @@
         "calves"
       ],
       "secondary": [],
-      "export_ms": 129.8,
+      "export_ms": 143.6,
       "raw_bytes": 25327,
       "deflated_bytes": 8597,
       "sha256_12": "29bd21ffb079",
@@ -5115,7 +5115,7 @@
       "secondary": [
         "triceps"
       ],
-      "export_ms": 136.2,
+      "export_ms": 131.7,
       "raw_bytes": 23744,
       "deflated_bytes": 6974,
       "sha256_12": "1a4d71b8d631",
@@ -5169,7 +5169,7 @@
         "triceps"
       ],
       "secondary": [],
-      "export_ms": 129.1,
+      "export_ms": 140.9,
       "raw_bytes": 27096,
       "deflated_bytes": 4289,
       "sha256_12": "86d70924dcbd",
@@ -5224,7 +5224,7 @@
         "biceps",
         "side-delts"
       ],
-      "export_ms": 128.0,
+      "export_ms": 129.4,
       "raw_bytes": 27163,
       "deflated_bytes": 5216,
       "sha256_12": "8dc8d35b98e6",
@@ -5282,7 +5282,7 @@
         "glutes",
         "lower-back"
       ],
-      "export_ms": 144.1,
+      "export_ms": 145.2,
       "raw_bytes": 27858,
       "deflated_bytes": 10723,
       "sha256_12": "bcc8185bdf2c",
@@ -5340,7 +5340,7 @@
         "lats"
       ],
       "secondary": [],
-      "export_ms": 120.8,
+      "export_ms": 123.2,
       "raw_bytes": 29015,
       "deflated_bytes": 5668,
       "sha256_12": "b4d0b8075977",
@@ -5395,7 +5395,7 @@
         "glutes",
         "hamstrings"
       ],
-      "export_ms": 131.5,
+      "export_ms": 143.8,
       "raw_bytes": 30035,
       "deflated_bytes": 11147,
       "sha256_12": "a337b9a14c2d",
@@ -5450,7 +5450,7 @@
         "triceps"
       ],
       "secondary": [],
-      "export_ms": 120.4,
+      "export_ms": 136.2,
       "raw_bytes": 26250,
       "deflated_bytes": 3400,
       "sha256_12": "39bc1a8763a6",
@@ -5502,7 +5502,7 @@
         "triceps"
       ],
       "secondary": [],
-      "export_ms": 133.6,
+      "export_ms": 126.5,
       "raw_bytes": 24890,
       "deflated_bytes": 3932,
       "sha256_12": "c628322dc90a",
@@ -5554,7 +5554,7 @@
         "triceps"
       ],
       "secondary": [],
-      "export_ms": 117.9,
+      "export_ms": 133.8,
       "raw_bytes": 25353,
       "deflated_bytes": 3870,
       "sha256_12": "d048d2eb1f7b",
@@ -5608,7 +5608,7 @@
       "secondary": [
         "triceps"
       ],
-      "export_ms": 131.4,
+      "export_ms": 122.8,
       "raw_bytes": 22322,
       "deflated_bytes": 6383,
       "sha256_12": "9751133f2d35",
@@ -5666,7 +5666,7 @@
         "traps",
         "rear-delts"
       ],
-      "export_ms": 116.1,
+      "export_ms": 129.3,
       "raw_bytes": 30347,
       "deflated_bytes": 8633,
       "sha256_12": "5948cac98e90",
@@ -5726,7 +5726,7 @@
         "traps",
         "rear-delts"
       ],
-      "export_ms": 135.3,
+      "export_ms": 124.6,
       "raw_bytes": 27846,
       "deflated_bytes": 7857,
       "sha256_12": "9ad80eeb94ab",
@@ -5775,14 +5775,14 @@
       }
     }
   },
-  "total_export_ms": 13713.3,
-  "total_raw_bytes": 2668232,
-  "total_deflated_bytes": 680288,
-  "total_raw_kib": 2605.7,
-  "total_deflated_kib": 664.34,
-  "avg_per_lift_raw_bytes": 25905.2,
-  "avg_per_lift_deflated_bytes": 6604.7,
-  "combined_sha256": "91f1ffc2ee32ee3685c96e1201a18748810b428e2d6470d676e9203aabb7e2ae",
+  "total_export_ms": 14008.0,
+  "total_raw_bytes": 2671553,
+  "total_deflated_bytes": 680689,
+  "total_raw_kib": 2608.94,
+  "total_deflated_kib": 664.74,
+  "avg_per_lift_raw_bytes": 25937.4,
+  "avg_per_lift_deflated_bytes": 6608.6,
+  "combined_sha256": "1e0b0592deea30ddbf8994566c2cf48228789add5243d2cfc92a03d337c78161",
   "qa_passed_count": 103,
   "qa_failed_count": 0,
   "orphan_files": [],
