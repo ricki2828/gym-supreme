@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:supreme_kit/supreme_kit.dart'
     show LaneIcon, LaneIconData, LaneIcons;
@@ -6,7 +5,7 @@ import 'package:supreme_ui/supreme_ui.dart';
 
 import '../../theme/supreme_theme.dart';
 import '../../widgets/ledger/ledger_widgets.dart';
-import '../../widgets/lit_widgets.dart' show liftProxy;
+import '../../widgets/lit_widgets.dart' show PlanHandleDrag, liftProxy;
 import 'add_exercise_screen.dart' show FlexBigButton;
 
 /// One completed exercise shown locked at the top of [ExercisesSheet].
@@ -427,7 +426,7 @@ class _ExercisesSheetState extends State<ExercisesSheet> {
       ),
     );
     if (item.canReorder && count > 1) {
-      handle = _DelayedHandleDrag(index: i, child: handle);
+      handle = PlanHandleDrag(index: i, child: handle);
     }
 
     final textBlock = Padding(
@@ -618,14 +617,4 @@ class _ActionIcon extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _DelayedHandleDrag extends ReorderableDragStartListener {
-  const _DelayedHandleDrag({required super.index, required super.child});
-  @override
-  MultiDragGestureRecognizer createRecognizer() =>
-      DelayedMultiDragGestureRecognizer(
-        delay: const Duration(milliseconds: 120),
-        debugOwner: this,
-      );
 }

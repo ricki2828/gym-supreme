@@ -390,7 +390,7 @@ class PlanList extends StatelessWidget {
         // siblings, so the menu keeps its own tap action.
         body = Row(
           children: [
-            live ? _HandleDrag(index: i, child: handle) : handle,
+            live ? PlanHandleDrag(index: i, child: handle) : handle,
             Expanded(
               child: tappable(
                 stats == null
@@ -509,8 +509,8 @@ class PlanList extends StatelessWidget {
 
 /// The row's drag handle: a drag starts after a 120 ms hold, which beats the
 /// page's own scroll (an immediate drag lost to it, so it took several tries).
-class _HandleDrag extends ReorderableDragStartListener {
-  const _HandleDrag({required super.index, required super.child});
+class PlanHandleDrag extends ReorderableDragStartListener {
+  const PlanHandleDrag({super.key, required super.index, required super.child});
   @override
   MultiDragGestureRecognizer createRecognizer() =>
       DelayedMultiDragGestureRecognizer(
