@@ -47,6 +47,7 @@ flutter:
     - assets/art/gym_mascot_flex.webp
     - assets/exercises.json
     - assets/exercises_taxonomy.json
+    - assets/exercise_demos/
     - assets/fonts/OFL-BarlowCondensed.txt
     - assets/fonts/OFL-PlusJakartaSans.txt
     - assets/fonts/OFL-JetBrainsMono.txt

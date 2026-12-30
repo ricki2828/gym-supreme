@@ -60,6 +60,7 @@ void main() {
             rebuild?.call();
           },
           onAddTimer: timers ? () => timer++ : null,
+          onForm: () {},
         );
       },
     ),

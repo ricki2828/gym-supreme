@@ -4,27 +4,37 @@ import 'package:supreme_ui/supreme_ui.dart';
 
 import '../theme/supreme_theme.dart';
 import '../theme/supreme_widgets.dart';
+import '../widgets/exercise_demo/exercise_demo_lazy.dart';
+import '../widgets/exercise_demo/exercise_demo_painter.dart';
+import '../widgets/exercise_demo/exercise_demo_repository.dart';
+import '../widgets/exercise_demo/exercise_form_sheet.dart';
 import '../widgets/ledger/ledger_widgets.dart';
 import '../widgets/lit_widgets.dart' show BigButton;
 import 'swap_model.dart';
 import 'view_models.dart';
 
 /// Pick a replacement for one lift; null when he cancels.
-Future<SwapOffer?> showSwapSheet(BuildContext context, SwapView view) =>
-    showModalBottomSheet<SwapOffer>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Ledger.bg,
-      builder: (ctx) => FractionallySizedBox(
-        heightFactor: 0.96,
-        child: SwapSheet(
-          view: view,
-          onCancel: () => Navigator.of(ctx).pop(),
-          onUse: (o) => Navigator.of(ctx).pop(o),
-        ),
-      ),
-    );
+Future<SwapOffer?> showSwapSheet(
+  BuildContext context,
+  SwapView view, {
+  ExerciseDemoRepository? demoRepository,
+  AssetBundle? demoAssetBundle,
+}) => showModalBottomSheet<SwapOffer>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  backgroundColor: Ledger.bg,
+  builder: (ctx) => FractionallySizedBox(
+    heightFactor: 0.96,
+    child: SwapSheet(
+      view: view,
+      demoRepository: demoRepository,
+      demoAssetBundle: demoAssetBundle,
+      onCancel: () => Navigator.of(ctx).pop(),
+      onUse: (o) => Navigator.of(ctx).pop(o),
+    ),
+  ),
+);
 
 /// The lift being replaced, the best matches with what each works and the
 /// weight he would start with, and one button for the chosen one.
@@ -34,10 +44,14 @@ class SwapSheet extends StatefulWidget {
     required this.view,
     required this.onCancel,
     required this.onUse,
+    this.demoRepository,
+    this.demoAssetBundle,
   });
   final SwapView view;
   final VoidCallback onCancel;
   final ValueChanged<SwapOffer> onUse;
+  final ExerciseDemoRepository? demoRepository;
+  final AssetBundle? demoAssetBundle;
 
   /// Shown at once; the rest are behind "Show more".
   static const int first = 3;
@@ -82,10 +96,21 @@ class _SwapSheetState extends State<SwapSheet> {
                   for (var i = 0; i < shown.length; i++)
                     _OfferCard(
                       key: Key('swap.offer.$i'),
+                      index: i,
                       offer: shown[i],
                       best: i == 0,
                       picked: i == _picked,
+                      demoRepository: widget.demoRepository,
+                      demoAssetBundle: widget.demoAssetBundle,
                       onTap: () => setState(() => _picked = i),
+                      onPreviewForm: shown[i].demo == null
+                          ? null
+                          : () => showExerciseFormSheet(
+                              context,
+                              info: shown[i].demo!,
+                              repository: widget.demoRepository,
+                              assetBundle: widget.demoAssetBundle,
+                            ),
                     ),
                   if (more > 0)
                     Padding(
@@ -130,18 +155,40 @@ class _SwapSheetState extends State<SwapSheet> {
   Widget _replacing(SwapView v) => SupremeHeroCard(
     key: const Key('swap.replacing'),
     accent: supremeAccent(v.type),
-    child: Column(
+    child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const LedgerKicker('REPLACING', color: Ledger.text2),
-        const SizedBox(height: 4),
-        Text(v.replacing.name, style: LedgerType.bodyL()),
-        Text(prescription(v.replacing), style: LedgerType.bodyText()),
-        if (v.targets.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(
-            'Works ${_list(v.targets)}',
-            style: LedgerType.caption(Ledger.text2),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const LedgerKicker('REPLACING', color: Ledger.text2),
+              const SizedBox(height: 4),
+              Text(v.replacing.name, style: LedgerType.bodyL()),
+              Text(prescription(v.replacing), style: LedgerType.bodyText()),
+              if (v.targets.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Works ${_list(v.targets)}',
+                  style: LedgerType.caption(Ledger.text2),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (v.replacingDemo case final demo?) ...[
+          const SizedBox(width: 12),
+          _SwapDemoThumb(
+            buttonKey: const Key('swap.replacing.demo'),
+            info: demo,
+            repository: widget.demoRepository,
+            assetBundle: widget.demoAssetBundle,
+            onTap: () => showExerciseFormSheet(
+              context,
+              info: demo,
+              repository: widget.demoRepository,
+              assetBundle: widget.demoAssetBundle,
+            ),
           ),
         ],
       ],
@@ -182,15 +229,23 @@ String _spoken(SwapOffer o) => [
 class _OfferCard extends StatelessWidget {
   const _OfferCard({
     super.key,
+    required this.index,
     required this.offer,
     required this.best,
     required this.picked,
     required this.onTap,
+    this.onPreviewForm,
+    this.demoRepository,
+    this.demoAssetBundle,
   });
+  final int index;
   final SwapOffer offer;
   final bool best;
   final bool picked;
   final VoidCallback onTap;
+  final VoidCallback? onPreviewForm;
+  final ExerciseDemoRepository? demoRepository;
+  final AssetBundle? demoAssetBundle;
 
   @override
   Widget build(BuildContext context) {
@@ -199,6 +254,7 @@ class _OfferCard extends StatelessWidget {
     final match = full
         ? 'Full match: ${_list(o.covers)}'
         : 'Works ${_list(o.covers)}. Skips ${_list(o.skips)}.';
+    final demo = o.demo;
     return Semantics(
       container: true,
       inMutuallyExclusiveGroup: true,
@@ -211,7 +267,7 @@ class _OfferCard extends StatelessWidget {
         o.kit,
         o.note,
       ].join('. '),
-      excludeSemantics: true,
+      excludeSemantics: demo == null,
       onTap: onTap,
       child: Container(
         margin: const EdgeInsets.only(bottom: LedgerSpace.cardGap),
@@ -228,64 +284,163 @@ class _OfferCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _Radio(on: picked),
-              const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(o.item.name, style: LedgerType.bodyL()),
-                    Text(
-                      [if (best) 'Best match', o.kit].join(' · '),
-                      style: LedgerType.caption(Ledger.text2),
-                    ),
-                    const SizedBox(height: 6),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        [
-                          o.load == null ? '${o.work} reps' : o.work,
-                          ?o.load,
-                        ].join(' · '),
-                        style: LedgerType.displayS(),
-                      ),
-                    ),
-                    if (o.estimate)
-                      Text(
-                        'Estimate',
-                        key: const Key('swap.estimate'),
-                        style: LedgerType.caption(Ledger.warning)
-                            .copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    Text(o.note, style: LedgerType.caption(Ledger.text2)),
-                    const SizedBox(height: 8),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        LaneIcon(
-                          full ? LaneIcons.checkCircle : LaneIcons.alertCircle,
-                          size: 18,
-                          color: full ? Ledger.success : Ledger.warning,
+                child: ExcludeSemantics(
+                  excluding: demo != null,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _Radio(on: picked),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(o.item.name, style: LedgerType.bodyL()),
+                            Text(
+                              [if (best) 'Best match', o.kit].join(' · '),
+                              style: LedgerType.caption(Ledger.text2),
+                            ),
+                            const SizedBox(height: 6),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                [
+                                  o.load == null ? '${o.work} reps' : o.work,
+                                  ?o.load,
+                                ].join(' · '),
+                                style: LedgerType.displayS(),
+                              ),
+                            ),
+                            if (o.estimate)
+                              Text(
+                                'Estimate',
+                                key: const Key('swap.estimate'),
+                                style: LedgerType.caption(Ledger.warning)
+                                    .copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            Text(
+                              o.note,
+                              style: LedgerType.caption(Ledger.text2),
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                LaneIcon(
+                                  full
+                                      ? LaneIcons.checkCircle
+                                      : LaneIcons.alertCircle,
+                                  size: 18,
+                                  color: full ? Ledger.success : Ledger.warning,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    match,
+                                    style: LedgerType.caption(Ledger.text),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            match,
-                            style: LedgerType.caption(Ledger.text),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
+              if (demo != null && onPreviewForm != null) ...[
+                const SizedBox(width: 8),
+                _SwapDemoThumb(
+                  buttonKey: Key('swap.offer.$index.demo'),
+                  info: demo,
+                  repository: demoRepository,
+                  assetBundle: demoAssetBundle,
+                  onTap: onPreviewForm!,
+                ),
+              ],
             ],
           ),
         ),
       ),
     );
   }
+}
+
+/// Compact 56×56 lazy static-keyframe preview on Swap Sheet rows (zero active
+/// tickers while scrolling; tapping opens the full animated Form Sheet).
+class _SwapDemoThumb extends StatelessWidget {
+  const _SwapDemoThumb({
+    required this.buttonKey,
+    required this.info,
+    required this.onTap,
+    this.repository,
+    this.assetBundle,
+  });
+
+  final Key buttonKey;
+  final ExerciseDemoInfo info;
+  final VoidCallback onTap;
+  final ExerciseDemoRepository? repository;
+  final AssetBundle? assetBundle;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'See form for ${info.name}',
+    excludeSemantics: true,
+    onTap: onTap,
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: buttonKey,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Ledger.divider),
+              ),
+              child: LazyExerciseDemoPlayer(
+                info: info,
+                size: 56,
+                staticAtPeak: true,
+                showProgressBar: false,
+                backgroundColor: ExerciseDemoPalette.canvas,
+                borderRadius: 11,
+                repository: repository,
+                assetBundle: assetBundle,
+              ),
+            ),
+            Positioned(
+              right: -3,
+              bottom: -3,
+              child: Container(
+                width: 20,
+                height: 20,
+                decoration: BoxDecoration(
+                  color: Ledger.text,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Ledger.card, width: 1.5),
+                ),
+                alignment: Alignment.center,
+                child: const LaneIcon(
+                  LaneIcons.play,
+                  size: 10,
+                  color: Ledger.card,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _Radio extends StatelessWidget {

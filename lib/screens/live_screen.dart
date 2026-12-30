@@ -581,6 +581,7 @@ class LiveScreen extends StatelessWidget {
     this.onEasier,
     this.onSwap,
     this.onSwapThen,
+    this.onForm,
     this.onAddSet,
     this.onOpenLog,
     this.setExtra,
@@ -705,6 +706,9 @@ class LiveScreen extends StatelessWidget {
 
   /// Swap the lift that follows this one (its id), from the rest screen.
   final void Function(String exerciseId)? onSwapThen;
+
+  /// Opens the 1-tap Ledger Form Sheet for the current exercise.
+  final VoidCallback? onForm;
 
   /// One more set on the current exercise.
   final VoidCallback? onAddSet;
@@ -1084,6 +1088,7 @@ class LiveScreen extends StatelessWidget {
                 ink: Ledger.text3,
                 undoLabel: view.undoLabel,
                 onUndo: onUndo,
+                onForm: onForm,
                 onSwap: view.canSwap ? onSwap : null,
                 onAddSet: onAddSet,
                 onSkipSet: onSkipSet,
@@ -1268,12 +1273,12 @@ class LiveScreen extends StatelessWidget {
         MediaQuery.sizeOf(context).height < 620 &&
         MediaQuery.textScalerOf(context).scale(10) > 11.5;
     final slider = blockUi ? null : _loadSlider();
-    // The stats line is a 48 dp button, 14 dp more than plain text: a short
-    // phone gives that back from the padding, so DONE stays where it fits.
+    // The stats line and the Form button are 48 dp high, 14 dp more than plain
+    // text: a short phone gives that back from the padding, so DONE stays
+    // where it fits.
     final squeeze =
         MediaQuery.sizeOf(context).height < 620 &&
-        _statsOfCurrent != null &&
-        !blockUi;
+        ((_statsOfCurrent != null && !blockUi) || onForm != null);
     final nameSize = view.exerciseName.length > 18
         ? (tight ? 28.0 : 32.0)
         : (tight ? 34.0 : 44.0);
@@ -1335,16 +1340,40 @@ class LiveScreen extends StatelessWidget {
                         ],
                       ],
                     ),
-                    if (_statsOfCurrent case final open? when !blockUi)
-                      _LastLine(lastLine, onStats: open)
-                    else ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        lastLine,
-                        style: _body(14, Ledger.text3, FontWeight.w600),
-                      ),
-                      const SizedBox(height: 10),
-                    ],
+                    // Form sits on this line, not next to Swap: there it took
+                    // 56 dp from the name and cut words like DUMBBELL in two.
+                    Row(
+                      children: [
+                        Expanded(
+                          child: switch (_statsOfCurrent) {
+                            final open? when !blockUi => _LastLine(
+                              lastLine,
+                              onStats: open,
+                            ),
+                            _ => Padding(
+                              padding: const EdgeInsets.only(
+                                top: 4,
+                                bottom: 10,
+                              ),
+                              child: Text(
+                                lastLine,
+                                style: _body(14, Ledger.text3, FontWeight.w600),
+                              ),
+                            ),
+                          },
+                        ),
+                        if (onForm != null) ...[
+                          const SizedBox(width: 8),
+                          _ZoneIconButton(
+                            icon: LaneIcons.help,
+                            ink: ink,
+                            onTap: onForm,
+                            buttonKey: const Key('live.form'),
+                            semantic: 'Form guide for ${view.exerciseName}',
+                          ),
+                        ],
+                      ],
+                    ),
                     if (blockUi) ...[
                       ?setExtra,
                       const SizedBox(height: LedgerSpace.cardGap),
@@ -1751,6 +1780,44 @@ class _ZoneButton extends StatelessWidget {
   );
 }
 
+/// A 48 dp round icon button at the end of the last-time line (Form guide `?`).
+class _ZoneIconButton extends StatelessWidget {
+  const _ZoneIconButton({
+    required this.icon,
+    required this.ink,
+    required this.onTap,
+    required this.buttonKey,
+    required this.semantic,
+  });
+  final LaneIconData icon;
+  final Color ink;
+  final VoidCallback? onTap;
+  final Key buttonKey;
+  final String semantic;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    enabled: onTap != null,
+    label: semantic,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: IconButton(
+      key: buttonKey,
+      onPressed: onTap,
+      tooltip: semantic,
+      icon: LaneIcon(icon, size: 20, color: ink),
+      style: IconButton.styleFrom(
+        foregroundColor: ink,
+        backgroundColor: Ledger.card2,
+        minimumSize: const Size(48, 48),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(SupremeShapes.rPill),
+        ),
+      ),
+    ),
+  );
+}
+
 /// "Rest 1:30": the planned rest after this set; tap for -15 / +15. The
 /// sheet reads the value through [_seconds], which follows the screen's view
 /// (so it shows what the controller saved, not a local guess).
@@ -2121,6 +2188,7 @@ class _SetLinks extends StatelessWidget {
     required this.ink,
     this.undoLabel,
     this.onUndo,
+    this.onForm,
     this.onSwap,
     this.onAddSet,
     this.onSkipSet,
@@ -2128,6 +2196,7 @@ class _SetLinks extends StatelessWidget {
   final Color ink;
   final String? undoLabel;
   final VoidCallback? onUndo;
+  final VoidCallback? onForm;
   final VoidCallback? onSwap;
   final VoidCallback? onAddSet;
   final VoidCallback? onSkipSet;
@@ -2168,6 +2237,14 @@ class _SetLinks extends StatelessWidget {
           semantic: undoLabel!.startsWith('skip: ')
               ? 'Undo ${undoLabel!}'
               : 'Undo last set: $undoLabel',
+        ),
+      if (onForm != null)
+        _link(
+          'Form',
+          LaneIcons.help,
+          onForm!,
+          key: const Key('live.form'),
+          semantic: 'Form guide for this exercise',
         ),
       if (onSwap != null)
         _link(
