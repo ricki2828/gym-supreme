@@ -392,7 +392,7 @@ class WorkoutService : Service() {
         if (status.mode != MODE_SESSION || stopping) return
         sessionView = view
         view.workoutUuid?.let { fired?.bind(it) }
-        update { it.copy(title = view.current?.exerciseName ?: "All sets logged", fired = view.setsDone, total = view.setsTotal) }
+        update { it.copy(title = view.current?.exerciseName ?: if (view.setsTotal == 0) "No exercise yet" else "All sets logged", fired = view.setsDone, total = view.setsTotal) }
         applyBlocks(view)
         val t = tracker ?: return
         val action = if (view.paused) t.clear() else t.onSnapshot(view.rest, System.currentTimeMillis(), SystemClock.elapsedRealtime())
@@ -738,6 +738,7 @@ class WorkoutService : Service() {
         val restEndWall = restArmedAt?.let { System.currentTimeMillis() + (it - SystemClock.elapsedRealtime()) }
         val title = when {
             v == null -> "Workout"
+            c == null && v.setsTotal == 0 -> "Add an exercise in the app"
             c == null -> "All sets logged: finish in the app"
             restEndWall != null -> "Rest · next ${c.exerciseName}"
             else -> c.exerciseName

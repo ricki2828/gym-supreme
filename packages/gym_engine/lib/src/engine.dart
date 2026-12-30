@@ -15,6 +15,7 @@ import 'cut2/rotation.dart';
 import 'cut2/rotation_store.dart';
 import 'import.dart';
 import 'lift_best.dart';
+import 'flex.dart';
 import 'model.dart';
 import 'per_hand_fix.dart' show perHandDismissedKey;
 import 'plan_next.dart';
@@ -33,6 +34,12 @@ import 'summary/session_insights.dart';
 /// Weighted sets a muscle needs in one workout to count as "trained hard"
 /// (primary 1.0, secondary 0.5). Tunable; covered by tests.
 const double hardSetThreshold = 2.0;
+
+/// Reps shown on the first ever set of a lift done "as many as you can".
+const int openRepsFirst = 5;
+
+/// Weights offered for an own exercise with a weight: 2.5 kg steps to 200 kg.
+final List<int> customWeightsG = [for (var g = 2500; g <= 200000; g += 2500) g];
 
 /// Under this, a muscle shows as resting (plan 5.2: under 2 days).
 const int restingMs = 48 * 3600 * 1000;
@@ -120,12 +127,18 @@ class GymEngine implements GymApi {
     int Function()? nowMs,
     int Function()? tzOffsetMin,
     Random? random,
+    this.extrasLeavePlan = false,
   }) : _now = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch),
        _tz = tzOffsetMin ?? (() => DateTime.now().timeZoneOffset.inMinutes),
-       _random = random ?? Random.secure();
+       _random = random ?? Random.secure() {
+    syncCustomExercises(store, catalog, mayPlan: extrasLeavePlan);
+  }
 
   final Catalog catalog;
   final HistoryStore store;
+
+  /// Flag `flex`: lifts he added himself do not change what is suggested.
+  final bool extrasLeavePlan;
   final int Function() _now;
   final int Function() _tz;
   final Random _random;
@@ -172,10 +185,16 @@ class GymEngine implements GymApi {
   // ------------------------------------------------------------ days-since
 
   @override
-  Map<String, MuscleStatus> muscleStatus({required String gymId}) {
+  Map<String, MuscleStatus> muscleStatus({
+    required String gymId,
+    bool forPlan = false,
+  }) {
     final g = store.gym(gymId);
     final kit = g?.equipmentIds ?? const <String>{};
-    final last = _lastTrained(store.workouts());
+    final last = _lastTrained(
+      store.workouts(),
+      forPlan: forPlan && extrasLeavePlan,
+    );
     final now = _now();
     final tz = _tz();
     return {
@@ -191,7 +210,7 @@ class GymEngine implements GymApi {
               now - last[m.id]! >= 0 &&
               now - last[m.id]! < restingMs,
           // Same pool as suggest (timed moves are not suggested).
-          uncoveredAtGym: !catalog.exercises.any(
+          uncoveredAtGym: !catalog.plannable.any(
             (e) =>
                 e.primary.contains(m.id) &&
                 e.load != 'timed' &&
@@ -202,10 +221,13 @@ class GymEngine implements GymApi {
   }
 
   /// Muscle id → end time of the last workout that trained it hard.
-  Map<String, int> _lastTrained(List<WorkoutRecord> workouts) {
+  Map<String, int> _lastTrained(
+    List<WorkoutRecord> workouts, {
+    bool forPlan = false,
+  }) {
     final out = <String, int>{};
     for (final w in workouts) {
-      final load = _weightedSets(w);
+      final load = _weightedSets(w, forPlan: forPlan);
       for (final e in load.entries) {
         if (e.value >= hardSetThreshold) {
           final prev = out[e.key];
@@ -216,12 +238,30 @@ class GymEngine implements GymApi {
     return out;
   }
 
+  /// The lifts of [w] that count as history when the app picks lifts. With
+  /// [extrasLeavePlan], not the extras he added ([plannedMuscles]).
+  Set<String> _pickHistory(WorkoutRecord w) {
+    final about = extrasLeavePlan
+        ? plannedMuscles(w.typeId, w.muscles)
+        : const <String>{};
+    return {
+      for (final s in w.doneSets)
+        if (about.isEmpty ||
+            (catalog.exercise(s.exerciseId)?.primary.any(about.contains) ??
+                true))
+          s.exerciseId,
+    };
+  }
+
   /// Weighted done sets per muscle (timed blocks still light muscles, R4).
-  Map<String, double> _weightedSets(WorkoutRecord w) {
+  /// [forPlan] leaves out the extras he added ([plannedMuscles]).
+  Map<String, double> _weightedSets(WorkoutRecord w, {bool forPlan = false}) {
+    final about = forPlan ? plannedMuscles(w.typeId, w.muscles) : <String>{};
     final out = <String, double>{};
     for (final s in w.doneSets) {
       final ex = catalog.exercise(s.exerciseId);
       if (ex == null) continue;
+      if (about.isNotEmpty && !ex.primary.any(about.contains)) continue;
       for (final m in ex.primary) {
         out[m] = (out[m] ?? 0) + 1.0;
       }
@@ -258,18 +298,18 @@ class GymEngine implements GymApi {
       for (final m in {...muscleIds})
         if (catalog.muscles.any((x) => x.id == m)) m,
     ];
-    final status = muscleStatus(gymId: gymId);
+    final status = muscleStatus(gymId: gymId, forPlan: true);
     final workouts = store.workouts();
     final starts = startingWeights(); // S1, read once for every item
     final historyCount = <String, int>{};
     for (final w in workouts.where((w) => w.gymId == gymId)) {
-      for (final id in {for (final s in w.doneSets) s.exerciseId}) {
+      for (final id in _pickHistory(w)) {
         historyCount[id] = (historyCount[id] ?? 0) + 1;
       }
     }
 
     final available = [
-      for (final e in catalog.exercises)
+      for (final e in catalog.plannable)
         if (e.availableWith(kit) && e.load != 'timed') e,
     ];
     final uncovered = [
@@ -823,6 +863,13 @@ class GymEngine implements GymApi {
         loads.addAll(w.isNotEmpty ? w : defaultWeightsFor(id, eq.load));
       }
     }
+    if (loads.isEmpty && e.load == customWeightLoad) {
+      loads.addAll(customWeightsG);
+    }
+    // An own exercise names no kit: the dumbbells this gym has, if listed.
+    if (loads.isEmpty && e.load == 'dumbbell') {
+      loads.addAll(g?.kit['dumbbells']?.weightsG ?? const []);
+    }
     if (loads.isEmpty) loads.addAll(defaultWeightsG[e.load] ?? const []);
     return LoadSteps(unit, loads.toList()..sort());
   }
@@ -997,7 +1044,7 @@ class GymEngine implements GymApi {
     final kit = store.gym(gymId)?.equipmentIds ?? const <String>{};
     final have = {...kit, bodyweight};
     final unlocked = <String>{};
-    for (final e in catalog.exercises) {
+    for (final e in catalog.plannable) {
       if (!_plannable(e, kit)) continue;
       for (final set in e.equipmentSets) {
         if (have.containsAll(set)) unlocked.addAll(set);
@@ -1016,7 +1063,7 @@ class GymEngine implements GymApi {
     PlanNextFilter filter = const PlanNextFilter(),
   }) {
     final kit = store.gym(gymId)?.equipmentIds ?? const <String>{};
-    final status = muscleStatus(gymId: gymId);
+    final status = muscleStatus(gymId: gymId, forPlan: true);
     final workouts = store.workouts();
     final today = session.muscles.toSet();
     final pending = <String>{};
@@ -1041,7 +1088,7 @@ class GymEngine implements GymApi {
     }
 
     final rows = <(Exercise, bool)>[];
-    for (final e in catalog.exercises) {
+    for (final e in catalog.plannable) {
       if (!_plannable(e, kit) || !equipmentOk(e)) continue;
       final inSession = pending.contains(e.id) || logged.contains(e.id);
       if (inSession && !filter.includePlanned) continue;
@@ -1056,7 +1103,7 @@ class GymEngine implements GymApi {
     }
     final historyCount = <String, int>{};
     for (final w in workouts.where((w) => w.gymId == gymId)) {
-      for (final id in {for (final q in w.doneSets) q.exerciseId}) {
+      for (final id in _pickHistory(w)) {
         historyCount[id] = (historyCount[id] ?? 0) + 1;
       }
     }
@@ -1244,21 +1291,127 @@ class GymEngine implements GymApi {
     required String gymId,
     required String exerciseId,
     List<String> muscles = const [],
+    int sets = 3,
+    bool openReps = false,
   }) {
     final e = catalog.exercise(exerciseId);
     if (e == null || e.load == 'timed' || e.load == 'distance') return null;
     final settings = store.settings();
-    final item = _plannedItem(
+    var item = _plannedItem(
       e,
       gymId: gymId,
-      sets: 3,
+      sets: sets,
       restS: e.isCompound ? settings.restCompoundS : settings.restIsolationS,
       status: muscleStatus(gymId: gymId),
       picked: muscles,
       starts: startingWeights(),
       workouts: store.workouts(),
     );
-    return PlannedAdd(item, e.load);
+    if (openReps && item.unit == LoadUnit.bodyweight) {
+      item = _openReps(item, gymId);
+    }
+    // A session knows no own weights: a kg lift is a `stack` there.
+    return PlannedAdd(item, e.load == customWeightLoad ? 'stack' : e.load);
+  }
+
+  /// [item] as "as many as you can": no target to reach, so each set starts on
+  /// the reps of the same set last time (at any gym: a bodyweight set is the
+  /// same everywhere). It still holds a number, because the lock screen can
+  /// only log a set that has one.
+  PlannedItem _openReps(PlannedItem item, String gymId) {
+    List<int> last = const [];
+    for (final w in store.workouts().reversed) {
+      last = [
+        for (final s in w.doneSets)
+          if (s.exerciseId == item.exerciseId &&
+              s.kind == SetKind.reps &&
+              (s.loadG ?? 0) == 0 &&
+              (s.reps ?? 0) > 0)
+            s.reps!,
+      ];
+      if (last.isNotEmpty) break;
+    }
+    return PlannedItem(
+      exerciseId: item.exerciseId,
+      name: item.name,
+      unit: item.unit,
+      sets: [
+        for (var i = 0; i < item.sets.length; i++)
+          PlannedSet(
+            loadG: null,
+            reps: last.isEmpty ? openRepsFirst : last[min(i, last.length - 1)],
+          ),
+      ],
+      repLo: item.repLo,
+      repHi: item.repHi,
+      restS: item.restS,
+      reason: last.isEmpty
+          ? 'You added this. As many as you can.'
+          : 'You added this. As many as you can; last time '
+                '${last.join(', ')}.',
+      primary: item.primary,
+      openReps: true,
+    );
+  }
+
+  @override
+  List<FlexOption> flexOptions({
+    required String gymId,
+    List<String> muscles = const [],
+  }) {
+    final kit = store.gym(gymId)?.equipmentIds ?? const <String>{};
+    final last = <String, WorkoutRecord>{};
+    final bestReps = <String, int>{};
+    for (final w in store.workouts()) {
+      for (final s in w.doneSets) {
+        if (s.kind != SetKind.reps) continue;
+        last[s.exerciseId] = w;
+        if ((s.loadG ?? 0) == 0 && (s.reps ?? 0) > 0) {
+          bestReps[s.exerciseId] = max(
+            bestReps[s.exerciseId] ?? 0,
+            s.reps ?? 0,
+          );
+        }
+      }
+    }
+    final out = [
+      for (final e in catalog.exercises)
+        if (e.load != 'timed' &&
+            e.load != 'distance' &&
+            !catalog.isHidden(e.id))
+          FlexOption(
+            exerciseId: e.id,
+            name: e.name,
+            primary: e.primary,
+            unit: unitFor(e),
+            equipment: [
+              for (final id
+                  in e.availableWith(kit)
+                      ? _usedKit(e, kit)
+                      : e.equipmentSets.first)
+                if (id != bodyweight) catalog.equipmentById(id)?.name ?? id,
+            ].join(' + '),
+            kitHere: e.availableWith(kit),
+            todays: e.primary.any(muscles.contains),
+            custom: catalog.isCustom(e.id),
+            lastLine: last[e.id] == null
+                ? null
+                : _lastLine([
+                    for (final s in last[e.id]!.doneSets)
+                      if (s.exerciseId == e.id && s.kind == SetKind.reps)
+                        PlannedSet(loadG: s.loadG, reps: s.reps ?? 0),
+                  ], unitFor(e)),
+            bestReps: unitFor(e) == LoadUnit.bodyweight ? bestReps[e.id] : null,
+          ),
+    ];
+    // What this gym can do first, then what he has done before, then by name.
+    out.sort((a, b) {
+      if (a.kitHere != b.kitHere) return a.kitHere ? -1 : 1;
+      final ha = a.lastLine != null, hb = b.lastLine != null;
+      if (ha != hb) return ha ? -1 : 1;
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+    return out;
   }
 
   @override
@@ -1350,6 +1503,8 @@ class GymEngine implements GymApi {
     final rest = [
       for (final e in catalog.exercises)
         if (!seen.contains(e.id) &&
+            !catalog.isHidden(e.id) &&
+            (extrasLeavePlan || !catalog.isCustom(e.id)) &&
             (stored.containsKey(e.id) ||
                 (e.availableWith(kit) &&
                     (unitFor(e) == LoadUnit.kg || unitFor(e) == LoadUnit.ea))))
@@ -1372,11 +1527,18 @@ class GymEngine implements GymApi {
       throw ArgumentError('saveFinished needs a finished snapshot');
     }
     if (store.hasWorkout(snapshot.workoutUuid)) return;
-    store.upsertWorkout(
+    void save() => store.upsertWorkout(
       snapshot.toRecord(),
       snapshotJson: snapshot.encode(),
       hr: hr,
     );
+    if (!extrasLeavePlan) return save();
+    // Together: a retry stops at the stored workout and would skip the rest.
+    store.transaction(() {
+      save();
+      settleSavedWorkouts(store);
+      endTodaysKept(store, snapshot.typeId);
+    });
   }
 
   @override
@@ -1867,6 +2029,7 @@ class GymEngine implements GymApi {
                 'dumbbell',
                 'stack',
                 'barbell',
+                customWeightLoad,
               }.contains(catalog.exercise(s.exerciseId)?.load)) {
             throw ArgumentError('a loaded lift needs a load > 0, got $loadG');
           }
@@ -2198,6 +2361,14 @@ class GymEngine implements GymApi {
             appRestored++;
             if (write) store.saveSetting(e.key, merged);
           }
+        case flexKeptSettingKey:
+        case flexCustomSettingKey:
+        case flexSavedSettingKey:
+          final merged = mergeFlexSetting(own, e.value);
+          if (merged != null) {
+            appRestored++;
+            if (write) store.saveSetting(e.key, merged);
+          }
         case rotationLastSettingKey:
           break; // below, after rotation
         default:
@@ -2215,6 +2386,9 @@ class GymEngine implements GymApi {
         lastUuid != null &&
         !_hasSetting(rotationLastSettingKey)) {
       if (write) store.saveSetting(rotationLastSettingKey, lastUuid);
+    }
+    if (write) {
+      syncCustomExercises(store, catalog, mayPlan: extrasLeavePlan);
     }
     return ImportCounts(
       appSettingsRestored: appRestored,

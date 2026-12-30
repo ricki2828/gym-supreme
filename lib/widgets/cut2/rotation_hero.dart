@@ -14,6 +14,10 @@ import '../lit_widgets.dart';
 class RotationHeroCard extends StatelessWidget {
   const RotationHeroCard({
     super.key,
+    this.addAlways = false,
+    this.keptTags = const {},
+    this.keptNote,
+    this.onEmptyWorkout,
     required this.type,
     required this.title,
     required this.dayLine,
@@ -60,6 +64,18 @@ class RotationHeroCard extends StatelessWidget {
   final void Function(String exerciseId)? onSwapItem;
   final void Function(String exerciseId)? onRemoveItem;
   final VoidCallback? onAddItem;
+
+  /// Flag `flex`: "+ Add exercise" also shows while not shaping.
+  final bool addAlways;
+
+  /// Exercise id -> "every workout": the lifts he keeps in this plan.
+  final Map<String, String> keptTags;
+
+  /// Said under the lifts when one he keeps cannot be done at this gym.
+  final String? keptNote;
+
+  /// Starts a workout with no plan (or picks a saved one); null hides it.
+  final VoidCallback? onEmptyWorkout;
 
   final WorkoutType type;
 
@@ -237,6 +253,7 @@ class RotationHeroCard extends StatelessWidget {
                             item: plan.items[i],
                             first: i == 0,
                             ink: ink,
+                            tag: keptTags[plan.items[i].exerciseId],
                             onStats:
                                 editing ||
                                     onStats == null ||
@@ -272,7 +289,7 @@ class RotationHeroCard extends StatelessWidget {
                                 ),
                             ],
                           ),
-                        if (editing && onAddItem != null)
+                        if ((editing || addAlways) && onAddItem != null)
                           Container(
                             width: double.infinity,
                             decoration: BoxDecoration(
@@ -307,6 +324,15 @@ class RotationHeroCard extends StatelessWidget {
                           ),
                       ],
                     ),
+                    if (keptNote != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6, bottom: 4),
+                        child: Text(
+                          keptNote!,
+                          key: const Key('today.hero.keptNote'),
+                          style: LitType.body(13, ink, FontWeight.w700),
+                        ),
+                      ),
                     if (plan.uncovered.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 6, bottom: 4),
@@ -327,7 +353,11 @@ class RotationHeroCard extends StatelessWidget {
                           if (onToggleEdit != null)
                             HeroPill(
                               key: const Key('today.hero.shape'),
-                              label: editing ? 'Done shaping' : 'Swap a lift',
+                              label: editing
+                                  ? 'Done shaping'
+                                  : addAlways
+                                  ? 'Swap or remove'
+                                  : 'Swap a lift',
                               onTap: onToggleEdit!,
                               onPastel: true,
                               ink: ink,
@@ -360,6 +390,15 @@ class RotationHeroCard extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
+            if (onEmptyWorkout != null)
+              HeroPill(
+                key: const Key('today.hero.empty'),
+                label: '+ Empty workout',
+                onTap: onEmptyWorkout!,
+                fill: Ledger.text,
+                ink: Ledger.card,
+                edge: Ledger.text,
+              ),
             for (final (id, label) in alternatives)
               HeroPill(
                 key: Key('today.hero.alt.$id'),
@@ -413,7 +452,11 @@ class _LiftRow extends StatelessWidget {
     required this.ink,
     this.trailing = const [],
     this.onStats,
+    this.tag,
   });
+
+  /// "every workout": he keeps this lift here.
+  final String? tag;
   final VoidCallback? onStats;
   final PlanItem item;
   final bool first;
@@ -436,10 +479,38 @@ class _LiftRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    item.name,
-                    style: LitType.body(15, ink, FontWeight.w800),
-                  ),
+                  if (tag == null)
+                    Text(
+                      item.name,
+                      style: LitType.body(15, ink, FontWeight.w800),
+                    )
+                  else
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          item.name,
+                          style: LitType.body(15, ink, FontWeight.w800),
+                        ),
+                        Container(
+                          key: Key('today.hero.tag.${item.exerciseId}'),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: const ShapeDecoration(
+                            color: Ledger.card2,
+                            shape: StadiumBorder(),
+                          ),
+                          child: Text(
+                            tag!,
+                            style: LitType.body(12, ink, FontWeight.w700),
+                          ),
+                        ),
+                      ],
+                    ),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
@@ -464,7 +535,7 @@ class _LiftRow extends StatelessWidget {
     if (onStats == null) return row;
     return Semantics(
       button: true,
-      label: '${item.name}, ${prescription(item)}. See stats',
+      label: [item.name, ?tag, '${prescription(item)}. See stats'].join(', '),
       excludeSemantics: true,
       onTap: onStats,
       child: Material(

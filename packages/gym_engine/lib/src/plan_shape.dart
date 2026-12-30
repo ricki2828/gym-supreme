@@ -28,6 +28,10 @@ SessionPlan _with(SessionPlan p, List<PlannedItem> items) => SessionPlan(
   timeCapped: p.timeCapped,
 );
 
+/// [plan] with [items] in place of its lifts.
+SessionPlan planWithItems(SessionPlan plan, List<PlannedItem> items) =>
+    _with(plan, items);
+
 /// [plan] without [exerciseId]. The last lift stays (a plan needs one); an
 /// unknown id leaves the plan as it is (same object).
 SessionPlan planWithout(SessionPlan plan, String exerciseId) {
@@ -66,6 +70,7 @@ SessionPlan planWithSwap(SessionPlan plan, String exerciseId, PlannedItem add) {
     reason: 'Swapped in for ${old.name}.',
     primary: add.primary,
     loadFromStartingWeight: add.loadFromStartingWeight,
+    openReps: add.openReps,
   );
   return _with(plan, [...plan.items]..[i] = swapped);
 }

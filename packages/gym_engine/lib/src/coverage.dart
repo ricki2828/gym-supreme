@@ -21,7 +21,7 @@ class CoverageReport {
 /// every muscle as covered or uncovered. Muscle order follows the catalog.
 CoverageReport coverageFor(Catalog catalog, Set<String> kit) {
   final ok = [
-    for (final e in catalog.exercises)
+    for (final e in catalog.plannable)
       if (e.availableWith(kit)) e,
   ];
   return CoverageReport({

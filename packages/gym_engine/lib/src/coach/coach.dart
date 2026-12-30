@@ -207,7 +207,7 @@ CoachSuggestion? coreFinisherSuggestion({
   if (history.setsInWindow >= coreLowSets) return null;
   final inPlan = {for (final i in plan.items) i.exerciseId};
   final candidates = [
-    for (final e in catalog.exercises)
+    for (final e in catalog.plannable)
       if (e.primary.any(coreMuscles.contains) &&
           e.load != 'timed' &&
           e.load != 'distance' &&
@@ -349,8 +349,9 @@ List<PlannedSet> _working(PlannedItem i) => [
 
 /// The lift an extra set goes on: the first with a working set and no timed
 /// block (a plan's lead lift).
-PlannedItem? _extraSetTarget(SessionPlan plan) {
+PlannedItem? _extraSetTarget(SessionPlan plan, [Set<String> skip = const {}]) {
   for (final i in plan.items) {
+    if (skip.contains(i.exerciseId)) continue;
     if (i.unit != LoadUnit.timed && _working(i).isNotEmpty) return i;
   }
   return null;
@@ -360,9 +361,13 @@ PlannedItem? _extraSetTarget(SessionPlan plan) {
 /// set of [exerciseId] (default: the lead lift) goes, if that lift keeps at
 /// least one. Otherwise the
 /// plan is returned as it is (same object).
-SessionPlan planWithoutExtraSet(SessionPlan plan, {String? exerciseId}) {
+SessionPlan planWithoutExtraSet(
+  SessionPlan plan, {
+  String? exerciseId,
+  Set<String> skip = const {},
+}) {
   final t = exerciseId == null
-      ? _extraSetTarget(plan)
+      ? _extraSetTarget(plan, skip)
       : plan.items.where((i) => i.exerciseId == exerciseId).firstOrNull;
   if (t == null || _working(t).length < 2) return plan;
   final at = plan.items.indexWhere((i) => i.exerciseId == t.exerciseId);
@@ -378,6 +383,7 @@ SessionPlan planWithoutExtraSet(SessionPlan plan, {String? exerciseId}) {
     reason: t.reason,
     primary: t.primary,
     loadFromStartingWeight: t.loadFromStartingWeight,
+    openReps: t.openReps,
   );
   final items = [...plan.items]..[at] = shrunk;
   return SessionPlan(
@@ -393,9 +399,9 @@ SessionPlan planWithoutExtraSet(SessionPlan plan, {String? exerciseId}) {
 
 /// [plan] with one more working set on its lead lift (a copy of that lift's
 /// last working set). A plan with no such lift is returned as it is (same
-/// object).
-SessionPlan planWithExtraSet(SessionPlan plan) {
-  final t = _extraSetTarget(plan);
+/// object). [skip]: lifts he added himself, which are never the lead lift.
+SessionPlan planWithExtraSet(SessionPlan plan, {Set<String> skip = const {}}) {
+  final t = _extraSetTarget(plan, skip);
   if (t == null) return plan;
   final at = plan.items.indexWhere((i) => i.exerciseId == t.exerciseId);
   final last = _working(t).last;
@@ -413,6 +419,7 @@ SessionPlan planWithExtraSet(SessionPlan plan) {
     reason: t.reason,
     primary: t.primary,
     loadFromStartingWeight: t.loadFromStartingWeight,
+    openReps: t.openReps,
   );
   final items = [...plan.items]..[at] = grown;
   return SessionPlan(
@@ -630,6 +637,7 @@ SessionPlan applyCoachEdits(
   SessionPlan plan,
   List<CoachEdit> edits, {
   required PlannedItem? Function(String exerciseId) build,
+  Set<String> kept = const {},
 }) {
   var p = plan;
   for (final e in edits) {
@@ -644,7 +652,7 @@ SessionPlan applyCoachEdits(
         }
       case CoachKind.extraSet:
         if (e.typeId != null && e.typeId == p.typeId) {
-          p = planWithExtraSet(p);
+          p = planWithExtraSet(p, skip: kept);
         }
     }
   }

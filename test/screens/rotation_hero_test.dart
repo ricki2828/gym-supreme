@@ -349,11 +349,15 @@ void main() {
       tester,
     ) async {
       await pumpRoot(tester);
+      await tester.ensureVisible(find.byKey(const Key('today.hero.alt.pull')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('today.hero.alt.pull')));
       await tester.pumpAndSettle();
       expect(find.text('PULL DAY'), findsOneWidget);
       expect(find.text('START PULL'), findsOneWidget);
       expect(c2.loadRotation(store).nextId, 'push', reason: 'not skipped');
+      await tester.ensureVisible(find.byKey(const Key('today.hero.start')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('today.hero.start')));
       await tester.pumpAndSettle();
       expect(find.byType(LiveScreen), findsOneWidget);

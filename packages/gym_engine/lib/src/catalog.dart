@@ -68,13 +68,17 @@ class Exercise {
 
 const String bodyweight = 'bodyweight';
 
+/// The load of an own exercise logged with a weight: kg, on no known machine,
+/// so its numbers count the same at every gym (a `stack` belongs to one gym).
+const String customWeightLoad = 'plates';
+
 class Catalog {
   Catalog({
     required this.muscles,
     required this.equipment,
     required this.presets,
-    required this.exercises,
-  });
+    required List<Exercise> exercises,
+  }) : _builtIn = exercises;
 
   /// Parses the two asset files (`exercises_taxonomy.json`, `exercises.json`).
   /// Throws [FormatException] on an unknown muscle or equipment id.
@@ -136,11 +140,50 @@ class Catalog {
   final List<Muscle> muscles;
   final List<Equipment> equipment;
   final List<Preset> presets;
-  final List<Exercise> exercises;
+  final List<Exercise> _builtIn;
+  List<Exercise> _custom = const [];
+  Set<String> _customPlannable = const {};
+  Set<String> _hidden = const {};
+
+  /// Every exercise: the shipped ones, then his own (flex.dart).
+  late List<Exercise> exercises = _builtIn;
+
+  /// What the app may put in a plan or offer as a swap: the shipped exercises
+  /// and the own ones he switched on.
+  late List<Exercise> plannable = _builtIn;
+
+  bool isCustom(String id) => _custom.any((e) => e.id == id);
+
+  /// An own exercise he took off the list: known, never offered.
+  bool isHidden(String id) => _hidden.contains(id);
+
+  /// Replaces his own exercises. The catalog is one object shared by the
+  /// engine and every screen, so all of them know the change at once.
+  void setCustom(
+    List<Exercise> custom, {
+    Set<String> plannable = const {},
+    Set<String> hidden = const {},
+  }) {
+    if (custom.isEmpty && _custom.isEmpty) return;
+    final shipped = {for (final e in _builtIn) e.id};
+    _custom = [
+      for (final e in custom)
+        if (!shipped.contains(e.id)) e,
+    ];
+    _customPlannable = plannable;
+    _hidden = hidden;
+    exercises = [..._builtIn, ..._custom];
+    this.plannable = [
+      ..._builtIn,
+      for (final e in _custom)
+        if (_customPlannable.contains(e.id)) e,
+    ];
+    _byId = {for (final e in exercises) e.id: e};
+  }
 
   Preset preset(String id) => presets.firstWhere((p) => p.id == id);
 
-  late final Map<String, Exercise> _byId = {for (final e in exercises) e.id: e};
+  late Map<String, Exercise> _byId = {for (final e in exercises) e.id: e};
   late final Map<String, Equipment> _equipById = {
     for (final e in equipment) e.id: e,
   };

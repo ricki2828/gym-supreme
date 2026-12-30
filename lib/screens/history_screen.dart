@@ -256,6 +256,7 @@ class ResumeCard extends StatelessWidget {
     required this.set,
     required this.pausedWhen,
     this.finishedUnsaved = false,
+    this.addNext = false,
     this.onResume,
     this.onDiscard,
   });
@@ -267,6 +268,9 @@ class ResumeCard extends StatelessWidget {
 
   /// Finished (e.g. from the lock screen) but not saved yet: Resume saves it.
   final bool finishedUnsaved;
+
+  /// His own workout, paused with nothing left to do: he adds a lift next.
+  final bool addNext;
   final VoidCallback? onResume;
 
   /// Throws the workout away (the caller confirms first).
@@ -299,7 +303,9 @@ class ResumeCard extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '$name, LIFT $lift OF $lifts',
+                    addNext
+                        ? 'YOUR OWN WORKOUT'
+                        : '$name, LIFT $lift OF $lifts',
                     style: LitType.display(40, Ledger.card),
                   ),
                 ),
@@ -317,10 +323,12 @@ class ResumeCard extends StatelessWidget {
                       Text(
                         finishedUnsaved
                             ? 'Finished but not saved yet. Resume to save it.'
+                            : addNext
+                            ? 'Paused $pausedWhen. Add your next exercise.'
                             : 'Paused $pausedWhen. Pick it up at set $set.',
                         style: LitType.body(15, ink, FontWeight.w700),
                       ),
-                      if (lifts > 1 && !finishedUnsaved) ...[
+                      if (lifts > 1 && !finishedUnsaved && !addNext) ...[
                         const SizedBox(height: 10),
                         ExcludeSemantics(
                           child: Row(

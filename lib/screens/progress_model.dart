@@ -412,6 +412,47 @@ Set<String> flagsInForce(
   };
 }
 
+/// One session of a reps-only lift, for the two lines on its page.
+class RepsSession {
+  const RepsSession({
+    required this.ms,
+    required this.date,
+    required this.best,
+    required this.total,
+    required this.line,
+  });
+  final int ms;
+  final String date;
+  final int best;
+  final int total;
+
+  /// "8, 6, 5 reps".
+  final String line;
+}
+
+/// Progress of a lift logged in reps only (flag `flex`): what takes the place
+/// of the e1RM figures.
+class LiftReps {
+  LiftReps(this.sessions) : assert(sessions.isNotEmpty);
+
+  /// All time, oldest first.
+  final List<RepsSession> sessions;
+
+  RepsSession get first => sessions.first;
+
+  /// The session of the best set: the first time he got there.
+  late final RepsSession top = sessions.reduce(
+    (a, b) => b.best > a.best ? b : a,
+  );
+
+  /// The session with the most reps in all.
+  late final RepsSession most = sessions.reduce(
+    (a, b) => b.total > a.total ? b : a,
+  );
+}
+
+String repsText(int n) => '$n ${n == 1 ? 'rep' : 'reps'}';
+
 /// One lift on the Strength list.
 class LiftCard {
   const LiftCard({
@@ -430,7 +471,11 @@ class LiftCard {
     this.firstAtGym = false,
     this.sessions = 0,
     this.muscle,
+    this.reps,
   });
+
+  /// Set for a reps-only lift with a set done (flag `flex`).
+  final LiftReps? reps;
 
   /// `exerciseId` or `exerciseId@gymId` for a stack lift.
   final String key;
@@ -733,6 +778,7 @@ ProgressView buildProgress({
   List<Confirmation> confirmed = const [],
   List<Confirmation> ignoredFlags = const [],
   Set<String>? coachTypes,
+  bool repsLifts = false,
 }) {
   final today = todayIso(nowMs, tzOffsetMin);
   final bw = profile.bodyweight(today, legacyG: legacyBodyweightG);
@@ -824,9 +870,15 @@ ProgressView buildProgress({
     final (ex, gym) = lifts[k]!;
     final es = analysis.bestFor(ex, gymId: gym);
     final verdicts = verdictsByKey[k]!;
+    final reps = !repsLifts || catalog.exercise(ex)?.load != eng.bodyweight
+        ? const <eng.RepsPoint>[]
+        : eng.repsProgress(workouts, ex);
     final ignored = [
       for (final v in verdicts.reversed)
-        if (v.rejected) ignoredOf(v),
+        // A reps-only set is not left out of anything: its page counts it.
+        if (v.rejected &&
+            !(reps.isNotEmpty && v.reason == eng.RejectReason.noLoad))
+          ignoredOf(v),
     ];
     for (final i in ignored) {
       if (i.toCheck) {
@@ -876,6 +928,23 @@ ProgressView buildProgress({
             verdicts.any((v) => v.reason == eng.RejectReason.coldStart),
         sessions: sessions,
         muscle: primaryOf(ex),
+        reps: reps.isEmpty
+            ? null
+            : LiftReps([
+                for (final p in reps)
+                  RepsSession(
+                    ms: p.atMs,
+                    date: dateLabel(
+                      todayIso(p.atMs, p.tzOffsetMin),
+                      today: today,
+                    ),
+                    best: p.best,
+                    total: p.total,
+                    line:
+                        '${p.reps.join(', ')} '
+                        '${p.reps.length == 1 && p.reps.first == 1 ? 'rep' : 'reps'}',
+                  ),
+              ]),
       ),
     );
   }
@@ -1085,7 +1154,11 @@ class ProgressInput {
     this.confirmed = const [],
     this.ignoredFlags = const [],
     this.coachTypes,
+    this.repsLifts = false,
   });
+
+  /// Flag `flex`: best set and all reps for lifts logged in reps only.
+  final bool repsLifts;
 
   /// The workout types the coach may propose an extra set for; null = coach
   /// off.
@@ -1112,6 +1185,7 @@ ProgressView buildProgressFrom(ProgressInput i) => buildProgress(
   confirmed: i.confirmed,
   ignoredFlags: i.ignoredFlags,
   coachTypes: i.coachTypes,
+  repsLifts: i.repsLifts,
 );
 
 /// How the tab runs the analysis: on a background isolate. Tests swap in
@@ -1489,6 +1563,7 @@ LiftDetailView? buildLiftDetailFrom(LiftDetailInput inp) {
     legacyBodyweightG: i.legacyBodyweightG,
     confirmed: i.confirmed,
     ignoredFlags: i.ignoredFlags,
+    repsLifts: i.repsLifts,
   );
   final card = view.cards.where((c) => c.key == inp.key).firstOrNull;
   if (card == null) return null;

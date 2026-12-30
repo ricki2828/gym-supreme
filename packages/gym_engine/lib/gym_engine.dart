@@ -10,6 +10,7 @@ export 'src/coach/nl.dart';
 export 'src/coverage.dart';
 export 'src/easier_next.dart';
 export 'src/engine.dart';
+export 'src/flex.dart';
 export 'src/import.dart'
     show
         ImportCounts,

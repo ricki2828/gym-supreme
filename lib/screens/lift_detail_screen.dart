@@ -158,14 +158,152 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
                 ),
               ),
             const SizedBox(height: 16),
-            _hero(),
+            if (_reps case final reps?) _repsHero(reps) else _hero(),
             if (widget.demo case final demo?) _demoCard(demo),
-            _statsCard(),
-            _chartCard(),
-            _bests(),
+            if (_reps case final reps?) ...[
+              _repsChart(reps, total: false),
+              _repsChart(reps, total: true),
+            ] else ...[
+              _statsCard(),
+              _chartCard(),
+              _bests(),
+            ],
             _folded(),
           ],
         ),
+      ),
+    );
+  }
+
+  /// A lift logged in reps only, unless a set with added weight has counted.
+  LiftReps? get _reps => v.bestKg == null ? v.card.reps : null;
+
+  /// Reps only: the best set, and the most reps in one session.
+  Widget _repsHero(LiftReps r) {
+    String up(int now, int was) =>
+        now > was && r.sessions.length > 1 ? ', up ${now - was}' : '';
+    final lines = [
+      '${r.top.date}${up(r.top.best, r.first.best)}'
+          '${r.top.best > r.first.best ? ' since ${r.first.date}' : ''}',
+      'Most in a session: ${repsText(r.most.total)} · ${r.most.date}'
+          '${up(r.most.total, r.first.total)}',
+    ];
+    final value = repsText(r.top.best).toUpperCase();
+    return SupremeHeroCard(
+      key: const Key('lift.hero'),
+      accent: supremeAccent(_type),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            key: const Key('lift.kpi.reps'),
+            container: true,
+            label: 'BEST SET: ${[value, ...lines].join(', ')}',
+            excludeSemantics: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const LedgerKicker('BEST SET', color: Ledger.text2),
+                const SizedBox(height: 6),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(value, style: LedgerType.displayL(Ledger.text)),
+                ),
+                for (final l in lines)
+                  Text(l, style: LedgerType.caption(Ledger.text2)),
+              ],
+            ),
+          ),
+          if (widget.target != null) ...[
+            const SizedBox(height: 12),
+            Container(height: 1, color: Ledger.text.withValues(alpha: 0.12)),
+            const SizedBox(height: 12),
+            _next(widget.target!),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Best set, or every rep of a session, over time.
+  Widget _repsChart(LiftReps r, {required bool total}) {
+    final from = switch (_range) {
+      _Range.m1 => v.nowMs - 30 * 86400000,
+      _Range.m3 => v.nowMs - 90 * 86400000,
+      _Range.all => 0,
+    };
+    final pts = [
+      for (final s in r.sessions)
+        if (s.ms >= from)
+          LiftPoint(
+            ms: s.ms,
+            date: s.date,
+            kg: (total ? s.total : s.best).toDouble(),
+            reps: s.best,
+            loadKg: 0,
+            set: s.line,
+          ),
+    ];
+    final name = total ? 'total' : 'best';
+    final scaler = MediaQuery.textScalerOf(context);
+    return LedgerCard(
+      key: Key('lift.reps.$name'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LedgerKicker(total ? 'ALL REPS IN A SESSION' : 'BEST SET, REPS'),
+          if (!total) ...[const SizedBox(height: 10), _ranges()],
+          const SizedBox(height: 12),
+          if (pts.length < 2)
+            Text(
+              pts.isEmpty
+                  ? 'No session in this range.'
+                  : 'One session so far: ${repsText(pts.first.kg.round())} on '
+                        '${pts.first.date}. A line needs two.',
+              key: Key('lift.reps.$name.empty'),
+              style: LedgerType.bodyText(Ledger.text2),
+            )
+          else ...[
+            Semantics(
+              label:
+                  '${total ? 'All reps in a session' : 'Best set'} over '
+                  '${pts.length} sessions, from ${pts.first.kg.round()} to '
+                  '${repsText(pts.last.kg.round())}',
+              container: true,
+              excludeSemantics: true,
+              child: SizedBox(
+                height: 150,
+                width: double.infinity,
+                child: CustomPaint(
+                  key: Key('lift.reps.$name.paint'),
+                  painter: TrendPainter(
+                    pts,
+                    pts.length - 1,
+                    colour: supremeAccent(_type),
+                    scaler: scaler,
+                    unit: '',
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.only(left: TrendPainter.gutterOf(scaler)),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (final p in [pts.first, pts.last])
+                    Flexible(
+                      child: Text(
+                        p.date,
+                        style: LedgerType.caption(Ledger.text2),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -523,33 +661,7 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
             style: LedgerType.caption(Ledger.text2),
           ),
           const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: Ledger.card2,
-              borderRadius: BorderRadius.circular(SupremeShapes.rPill),
-            ),
-            child: Row(
-              children: [
-                for (final (r, label, key) in const [
-                  (_Range.m1, '1M', 'lift.range.1m'),
-                  (_Range.m3, '3M', 'lift.range.3m'),
-                  (_Range.all, 'ALL', 'lift.range.all'),
-                ])
-                  Expanded(
-                    child: _RangeChip(
-                      key: Key(key),
-                      label: label,
-                      on: _range == r,
-                      onTap: () => setState(() {
-                        _range = r;
-                        _picked = null;
-                      }),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+          _ranges(),
           const SizedBox(height: 12),
           if (pts.length < 2)
             Padding(
@@ -651,6 +763,35 @@ class _LiftDetailScreenState extends State<LiftDetailScreen> {
       ),
     );
   }
+
+  /// 1M / 3M / ALL.
+  Widget _ranges() => Container(
+    padding: const EdgeInsets.all(4),
+    decoration: BoxDecoration(
+      color: Ledger.card2,
+      borderRadius: BorderRadius.circular(SupremeShapes.rPill),
+    ),
+    child: Row(
+      children: [
+        for (final (r, label, key) in const [
+          (_Range.m1, '1M', 'lift.range.1m'),
+          (_Range.m3, '3M', 'lift.range.3m'),
+          (_Range.all, 'ALL', 'lift.range.all'),
+        ])
+          Expanded(
+            child: _RangeChip(
+              key: Key(key),
+              label: label,
+              on: _range == r,
+              onTap: () => setState(() {
+                _range = r;
+                _picked = null;
+              }),
+            ),
+          ),
+      ],
+    ),
+  );
 
   static int _nearest(
     List<LiftPoint> pts,
@@ -953,7 +1094,11 @@ class TrendPainter extends CustomPainter {
     this.rise = 1,
     this.colour = Ledger.text2,
     this.scaler = TextScaler.noScaling,
+    this.unit = ' kg',
   });
+
+  /// Said on the top grid line.
+  final String unit;
   final List<LiftPoint> pts;
   final int sel;
   final Color colour;
@@ -1014,7 +1159,7 @@ class TrendPainter extends CustomPainter {
       canvas.drawLine(Offset(gutter, gy), Offset(size.width, gy), rule);
       final label = TextPainter(
         text: TextSpan(
-          text: '${kgText(kg)}${kg == grid.last ? ' kg' : ''}',
+          text: '${kgText(kg)}${kg == grid.last ? unit : ''}',
           style: LedgerType.caption(Ledger.text2),
         ),
         textDirection: TextDirection.ltr,

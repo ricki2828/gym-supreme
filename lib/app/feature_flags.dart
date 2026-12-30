@@ -83,6 +83,12 @@ abstract final class Features {
   static bool _named(String flag) =>
       _features.split(',').map((s) => s.trim()).contains(flag);
 
+  /// His own workout setup: add any exercise at the start or end of a workout
+  /// and keep it there, empty and saved workouts, his own exercises, and best
+  /// set / all reps for reps-only lifts. With it on, lifts he adds do not
+  /// change what the app suggests next. Opt-in only: `all` does not turn it on.
+  static bool get flex => _named('flex');
+
   /// F4 set screen in zones (top bar, stage, NEXT strip; Finish in the menu).
   /// Opt-in only: `all` does not turn it on, because the set screen loses its
   /// pinned Finish bar and name it in GS_FEATURES (e.g. `...,zones`).

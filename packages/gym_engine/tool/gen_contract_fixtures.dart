@@ -103,7 +103,42 @@ Map<String, SessionSnapshot> cases() {
     reps: 8,
     source: SetSource.lockscreen,
   );
+  // His own workout (flag `flex`): it starts with no exercise at all, then he
+  // adds an own exercise with a weight and a reps-only lift. Same keys as ever.
+  final ownEmpty = Session.start(
+    emptyWorkout('b9e1d2c3-0000-4000-8000-00000000c0d0'),
+    nowMs: t0,
+    tzOffsetMin: tz,
+    appVersion: '0.1.0+1',
+    workoutUuid: uuid,
+  );
+  PlannedItem own(String id, String name, LoadUnit unit, int? loadG) =>
+      PlannedItem(
+        exerciseId: id,
+        name: name,
+        unit: unit,
+        sets: [for (var i = 0; i < 2; i++) PlannedSet(loadG: loadG, reps: 5)],
+        repLo: 5,
+        repHi: 8,
+        restS: 120,
+        reason: '',
+        primary: const ['lats'],
+        openReps: loadG == null,
+      );
+  final ownFirst = Session.insertNext(
+    ownEmpty,
+    own('custom-7d1f', 'Band pull-ups', LoadUnit.kg, 20000),
+    loadKind: 'stack',
+  );
+  final ownSecond = Session.queueEnd(
+    ownFirst,
+    own('pullups', 'Pullups', LoadUnit.bodyweight, null),
+    loadKind: 'bodyweight',
+  );
   return {
+    'snapshot_v1_own_empty': ownEmpty,
+    'snapshot_v1_own_first': ownFirst,
+    'snapshot_v1_own_second': ownSecond,
     'snapshot_v1_fresh': fresh,
     'snapshot_v1_resting': resting,
     'snapshot_v1_mid_set': midSet,
