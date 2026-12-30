@@ -257,6 +257,30 @@ void main() {
     testWidgets('Skip does not undo his removed lift', (tester) async {
       seedLifting();
       await pumpRoot(tester);
+      if (Features.flex) {
+        await tester.ensureVisible(find.byKey(const Key('today.hero.edit')));
+        await tester.tap(find.byKey(const Key('today.hero.edit')));
+        await tester.pumpAndSettle();
+        bool isRemove(Widget w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('exercises.remove.');
+        final first = find.byWidgetPredicate(isRemove).first;
+        final id = (tester.widget(first).key! as ValueKey<String>).value
+            .substring('exercises.remove.'.length);
+        await tester.tap(first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('exercises.done')));
+        await tester.pumpAndSettle();
+        final name = catalog.exercise(id)!.name;
+        expect(find.text(name), findsNothing);
+        await tapCoach(tester, 'coach.skip');
+        expect(
+          find.text(name),
+          findsNothing,
+          reason: 'the coach answer must not rebuild the plan he shaped',
+        );
+        return;
+      }
       await tester.tap(find.byKey(const Key('today.hero.shape')));
       await tester.pumpAndSettle();
       bool isRemove(Widget w) =>
@@ -303,12 +327,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('coach.added')), findsOneWidget);
       final lift = eng.loadCoach(store).accepted.single.exerciseId!;
-      await tester.tap(find.byKey(const Key('today.hero.shape')));
-      await tester.pumpAndSettle();
-      final rm = find.byKey(Key('today.hero.remove.$lift'));
-      await tester.ensureVisible(rm);
-      await tester.tap(rm);
-      await tester.pumpAndSettle();
+      if (Features.flex) {
+        await tester.ensureVisible(find.byKey(const Key('today.hero.edit')));
+        await tester.tap(find.byKey(const Key('today.hero.edit')));
+        await tester.pumpAndSettle();
+        final rm = find.byKey(Key('exercises.remove.$lift'));
+        await tester.ensureVisible(rm);
+        await tester.tap(rm);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('exercises.done')));
+        await tester.pumpAndSettle();
+      } else {
+        await tester.tap(find.byKey(const Key('today.hero.shape')));
+        await tester.pumpAndSettle();
+        final rm = find.byKey(Key('today.hero.remove.$lift'));
+        await tester.ensureVisible(rm);
+        await tester.tap(rm);
+        await tester.pumpAndSettle();
+      }
       expect(find.byKey(const Key('coach.added')), findsNothing);
       expect(find.byKey(const Key('coach.chip')), findsNothing);
     }, skip: skip);

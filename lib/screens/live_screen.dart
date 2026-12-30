@@ -605,7 +605,14 @@ class LiveScreen extends StatelessWidget {
     this.restNextStats = false,
     this.onAddExercise,
     this.ownWorkout,
+    this.unifiedEdit = false,
   });
+
+  /// Flag `flex`: unified "Edit exercises" framework — one "Edit exercises"
+  /// button on Live set and Rest (always visible), no "Everything else" on
+  /// Rest, no "What's next?" card, no duplicate Add/Do-later in menus, and
+  /// 1-tap Swap kept on the current lift.
+  final bool unifiedEdit;
 
   /// Flag `flex`: opens the full exercise list. Null hides every way in.
   final VoidCallback? onAddExercise;
@@ -801,7 +808,7 @@ class LiveScreen extends StatelessWidget {
 
   /// Finish, pinned to the bottom of the rest screen. The set screens have it
   /// in the menu, away from the thumb that taps DONE.
-  /// [onOrder] puts Change order beside it.
+  /// [onOrder] puts Edit exercises (or Change order) beside it.
   Widget _finishBar(BuildContext context, {VoidCallback? onOrder}) {
     final finish = _barButton(
       'Finish workout',
@@ -824,13 +831,16 @@ class LiveScreen extends StatelessWidget {
                   Expanded(
                     child: Semantics(
                       button: true,
-                      label: 'Change order of the exercises still to do',
+                      label: unifiedEdit
+                          ? 'Edit exercises: reorder, swap, remove or add'
+                          : 'Change order of the exercises still to do',
                       excludeSemantics: true,
                       onTap: onOrder,
                       child: _barButton(
-                        'Change order',
+                        unifiedEdit ? 'Edit exercises' : 'Change order',
                         key: const Key('live.change_order'),
-                        icon: LaneIcons.reorder,
+                        icon: unifiedEdit ? LaneIcons.edit : LaneIcons.reorder,
+                        filled: unifiedEdit,
                         onTap: onOrder,
                       ),
                     ),
@@ -848,12 +858,13 @@ class LiveScreen extends StatelessWidget {
     required Key key,
     required VoidCallback? onTap,
     LaneIconData? icon,
+    bool filled = false,
   }) => OutlinedButton(
     key: key,
     onPressed: onTap,
     style: OutlinedButton.styleFrom(
-      foregroundColor: Ledger.text,
-      backgroundColor: Ledger.card2,
+      foregroundColor: filled ? Ledger.card : Ledger.text,
+      backgroundColor: filled ? Ledger.text : Ledger.card2,
       minimumSize: const Size.fromHeight(LedgerSpace.secondaryButtonMin),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       side: BorderSide.none,
@@ -867,10 +878,17 @@ class LiveScreen extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            LaneIcon(icon, size: 18),
+            LaneIcon(icon, size: 18, color: filled ? Ledger.card : Ledger.text),
             const SizedBox(width: 6),
           ],
-          Text(label, style: _body(17, Ledger.text, FontWeight.w700)),
+          Text(
+            label,
+            style: _body(
+              17,
+              filled ? Ledger.card : Ledger.text,
+              FontWeight.w700,
+            ),
+          ),
         ],
       ),
     ),
@@ -916,13 +934,14 @@ class LiveScreen extends StatelessWidget {
     if (view.restLeftS != null) {
       return _RestScreen(
         view: view,
+        unifiedEdit: unifiedEdit,
         onRestDelta: onRestDelta,
         onSkipRest: onSkipRest,
-        onPickNext: onPickNext,
+        onPickNext: unifiedEdit ? null : onPickNext,
         onEasier: onEasier,
-        onSwapThen: view.canSwapThen ? onSwapThen : null,
+        onSwapThen: !unifiedEdit && view.canSwapThen ? onSwapThen : null,
         menu: _restMenu(),
-        planner: restPlanner,
+        planner: unifiedEdit ? null : restPlanner,
         onNextStats: restNextStats ? _statsOfCurrent : null,
         stats: restStats,
         statsFull: restStatsFull,
@@ -955,7 +974,9 @@ class LiveScreen extends StatelessWidget {
               ),
         finishBar: _finishBar(
           context,
-          onOrder: view.queue.length > 1 ? onChangeOrder : null,
+          onOrder: (unifiedEdit || view.queue.length > 1)
+              ? onChangeOrder
+              : null,
         ),
       );
     }
@@ -1303,6 +1324,7 @@ class LiveScreen extends StatelessWidget {
       backgroundColor: Ledger.bg,
       bottomNavigationBar: _NextStrip(
         view: view,
+        unifiedEdit: unifiedEdit,
         onChangeOrder: onChangeOrder,
         onStats: onStats,
       ),
@@ -1489,7 +1511,9 @@ class LiveScreen extends StatelessWidget {
                       freshKey: view.setId,
                       slim: true,
                     ),
-                    if (view.atExerciseEnd && onPickNext != null) ...[
+                    if (!unifiedEdit &&
+                        view.atExerciseEnd &&
+                        onPickNext != null) ...[
                       const SizedBox(height: 12),
                       _WhatsNext(view: view, ink: ink, onPick: onPickNext),
                     ],
@@ -1538,7 +1562,7 @@ class LiveScreen extends StatelessWidget {
         enabled: onPause != null,
         child: const Text('Pause'),
       ),
-      if (onAddExercise != null)
+      if (!unifiedEdit && onAddExercise != null)
         const PopupMenuItem(
           key: Key('menu.add'),
           value: 'add',
@@ -1550,7 +1574,10 @@ class LiveScreen extends StatelessWidget {
           value: 'timer',
           child: Text('Add timer'),
         ),
-      if (view.canDoLater && onDoLater != null && view.queue.length > 1)
+      if (!unifiedEdit &&
+          view.canDoLater &&
+          onDoLater != null &&
+          view.queue.length > 1)
         const PopupMenuItem(
           key: Key('live.do_later'),
           value: 'later',
@@ -1576,6 +1603,16 @@ class LiveScreen extends StatelessWidget {
   /// the plan list are the choice there.
   Widget? _restMenu() {
     final undo = onUndo == null ? null : view.undoLabel;
+    if (unifiedEdit) {
+      if (undo == null) return null;
+      final skipped = undo.startsWith('skip: ');
+      return _PillButton(
+        'Undo set',
+        onUndo!,
+        key: const Key('live.undo'),
+        semantic: skipped ? 'Undo $undo' : 'Undo last set: $undo',
+      );
+    }
     final later =
         view.canDoLater &&
         onDoLater != null &&
@@ -1979,8 +2016,14 @@ class _RestSheet extends StatelessWidget {
 /// One segment per set: done filled, current thick outline, pending thin.
 /// The pinned NEXT strip: the lift after this one, and the order sheet.
 class _NextStrip extends StatelessWidget {
-  const _NextStrip({required this.view, this.onChangeOrder, this.onStats});
+  const _NextStrip({
+    required this.view,
+    this.unifiedEdit = false,
+    this.onChangeOrder,
+    this.onStats,
+  });
   final LiveView view;
+  final bool unifiedEdit;
 
   /// A tap on the next lift opens its stats.
   final ValueChanged<String>? onStats;
@@ -2062,20 +2105,23 @@ class _NextStrip extends StatelessWidget {
                   ),
                 ),
               ),
-              if (next != null && onChangeOrder != null) ...[
+              if ((unifiedEdit || next != null) && onChangeOrder != null) ...[
                 const SizedBox(width: 8),
                 Semantics(
                   button: true,
-                  label: 'Change order of the exercises still to do',
+                  label: unifiedEdit
+                      ? 'Edit exercises: reorder, swap, remove or add'
+                      : 'Change order of the exercises still to do',
                   excludeSemantics: true,
                   onTap: onChangeOrder,
                   child: OutlinedButton(
                     key: const Key('live.change_order'),
                     onPressed: onChangeOrder,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Ledger.text,
-                      backgroundColor: Ledger.card2,
+                      foregroundColor: unifiedEdit ? Ledger.card : Ledger.text,
+                      backgroundColor: unifiedEdit ? Ledger.text : Ledger.card2,
                       minimumSize: const Size(0, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
                       side: BorderSide.none,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(
@@ -2083,10 +2129,26 @@ class _NextStrip extends StatelessWidget {
                         ),
                       ),
                     ),
-                    child: Text(
-                      'Order \u00b7 ${view.queue.length - 1} left',
-                      style: _body(14, Ledger.text, FontWeight.w800),
-                    ),
+                    child: unifiedEdit
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const LaneIcon(
+                                LaneIcons.edit,
+                                size: 16,
+                                color: Ledger.card,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Edit exercises',
+                                style: _body(14, Ledger.card, FontWeight.w800),
+                              ),
+                            ],
+                          )
+                        : Text(
+                            'Order \u00b7 ${view.queue.length - 1} left',
+                            style: _body(14, Ledger.text, FontWeight.w800),
+                          ),
                   ),
                 ),
               ],
@@ -3249,6 +3311,7 @@ class _PillButton extends StatelessWidget {
 class _RestScreen extends StatelessWidget {
   const _RestScreen({
     required this.view,
+    this.unifiedEdit = false,
     this.onRestDelta,
     this.onSkipRest,
     this.onPickNext,
@@ -3264,6 +3327,10 @@ class _RestScreen extends StatelessWidget {
     this.onStatsOpen,
     this.onNextStats,
   });
+
+  /// Unified Edit exercises mode: uses the modern PLAN/STATS layout without
+  /// the inline "EVERYTHING ELSE" planner.
+  final bool unifiedEdit;
 
   /// The NEXT lift's stats, when STATS is about another one.
   final VoidCallback? onNextStats;
@@ -3553,7 +3620,7 @@ class _RestScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final choose = view.atExerciseEnd && onPickNext != null;
-    if (planner != null) return _plannerLayout(context);
+    if (planner != null || unifiedEdit) return _plannerLayout(context);
     final side = ledgerSide(context);
     final small = _small(context);
     return Scaffold(
@@ -3645,7 +3712,7 @@ class _RestScreen extends StatelessWidget {
           ),
           _AfterCard(view: view, onSwap: onSwapThen),
           ?stats,
-          planner!,
+          ?planner,
         ],
       ],
     );

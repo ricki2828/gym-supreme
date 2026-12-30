@@ -180,6 +180,40 @@ SwapView swapViewOf({
   );
 }
 
+/// What can replace exercise [index] of [plan] before a workout starts, using
+/// the exact same rules, weight basis and form demos as the live swap sheet.
+SwapView swapViewForPlan({
+  required eng.GymApi engine,
+  required eng.Catalog catalog,
+  required eng.SessionPlan plan,
+  required int index,
+  required TypoGuard guard,
+  required int nowMs,
+  required int tzOffsetMin,
+}) {
+  final loadKinds = <String, String>{
+    for (final i in plan.items)
+      if (i.unit == eng.LoadUnit.kg &&
+          engine.barSetup(gymId: plan.gymId, exerciseId: i.exerciseId) != null)
+        i.exerciseId: 'barbell',
+  };
+  final transient = eng.Session.start(
+    plan,
+    loadKinds: loadKinds,
+    nowMs: nowMs,
+    tzOffsetMin: tzOffsetMin,
+  );
+  return swapViewOf(
+    engine: engine,
+    catalog: catalog,
+    s: transient,
+    index: index,
+    guard: guard,
+    nowMs: nowMs,
+    tzOffsetMin: tzOffsetMin,
+  );
+}
+
 /// What [newId] gets in the place of [replaceId]: the same offer as on the
 /// swap screen, for the planner's "Swap in". Null for a lift that is not
 /// there.

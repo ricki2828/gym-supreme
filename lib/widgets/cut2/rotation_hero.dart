@@ -33,6 +33,7 @@ class RotationHeroCard extends StatelessWidget {
     this.onMinutes,
     this.editing = false,
     this.onToggleEdit,
+    this.onEditExercises,
     this.onSwapItem,
     this.onRemoveItem,
     this.onAddItem,
@@ -61,6 +62,11 @@ class RotationHeroCard extends StatelessWidget {
   final ValueChanged<int>? onMinutes;
   final bool editing;
   final VoidCallback? onToggleEdit;
+
+  /// Unified Edit exercises entry point (flag `flex`): opens the single
+  /// `ExercisesSheet` (reorder, rich Swap, remove, + Add exercise) instead of
+  /// toggling inline row icons.
+  final VoidCallback? onEditExercises;
   final void Function(String exerciseId)? onSwapItem;
   final void Function(String exerciseId)? onRemoveItem;
   final VoidCallback? onAddItem;
@@ -342,7 +348,9 @@ class RotationHeroCard extends StatelessWidget {
                           style: LitType.body(13, ink, FontWeight.w700),
                         ),
                       ),
-                    if (onToggleEdit != null || onMinutes != null) ...[
+                    if (onEditExercises != null ||
+                        onToggleEdit != null ||
+                        onMinutes != null) ...[
                       const SizedBox(height: 6),
                       Wrap(
                         alignment: WrapAlignment.spaceBetween,
@@ -350,7 +358,17 @@ class RotationHeroCard extends StatelessWidget {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          if (onToggleEdit != null)
+                          if (onEditExercises != null)
+                            HeroPill(
+                              key: const Key('today.hero.edit'),
+                              label: 'Edit exercises',
+                              icon: LaneIcons.edit,
+                              onTap: onEditExercises!,
+                              fill: Ledger.text,
+                              ink: Ledger.card,
+                              edge: Ledger.text,
+                            )
+                          else if (onToggleEdit != null)
                             HeroPill(
                               key: const Key('today.hero.shape'),
                               label: editing
@@ -556,6 +574,7 @@ class HeroPill extends StatelessWidget {
     super.key,
     required this.label,
     required this.onTap,
+    this.icon,
     this.onPastel = false,
     this.ink,
     this.fill,
@@ -563,6 +582,7 @@ class HeroPill extends StatelessWidget {
   });
   final String label;
   final VoidCallback onTap;
+  final LaneIconData? icon;
 
   /// On a pastel tile (dark ink) rather than on the dark canvas.
   final bool onPastel;
@@ -599,13 +619,26 @@ class HeroPill extends StatelessWidget {
         // widthFactor: the pill is as wide as its label, not the whole row.
         child: Center(
           widthFactor: 1,
-          child: Text(
-            label,
-            style: LitType.body(
-              14,
-              ink ?? (onPastel ? Lit.onColour : Lit.ink),
-              FontWeight.w800,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                LaneIcon(
+                  icon!,
+                  size: 16,
+                  color: ink ?? (onPastel ? Lit.onColour : Lit.ink),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                label,
+                style: LitType.body(
+                  14,
+                  ink ?? (onPastel ? Lit.onColour : Lit.ink),
+                  FontWeight.w800,
+                ),
+              ),
+            ],
           ),
         ),
       ),

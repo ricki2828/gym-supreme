@@ -82,9 +82,10 @@ void main() {
     // The first lift, before its first set.
     await tap(t, find.byKey(const Key('today.hero.start')));
     final journal = await port.readPendingJournal();
-    final names = [
-      for (final e in (jsonDecode(journal!) as Map)['exercises'] as List)
-        (e as Map)['name'] as String,
+    final exercises = (jsonDecode(journal!) as Map)['exercises'] as List;
+    final names = [for (final e in exercises) (e as Map)['name'] as String];
+    final ids = [
+      for (final e in exercises) (e as Map)['exercise_id'] as String,
     ];
     final rev = port.rev;
     Finder title(int i) =>
@@ -99,12 +100,22 @@ void main() {
     await systemBack(t);
     expect(sheet, findsNothing);
 
-    // The last one, from the order sheet.
+    // The last one, from the order / Edit exercises sheet.
     await tap(t, find.byKey(const Key('live.change_order')));
-    await tap(t, find.byKey(Key('plan.stats.${names.length - 1}')));
+    await tap(
+      t,
+      find.byKey(
+        Features.flex
+            ? Key('exercises.stats.${ids.last}')
+            : Key('plan.stats.${names.length - 1}'),
+      ),
+    );
     expect(title(names.length - 1), findsOneWidget);
     await tap(t, find.byKey(const Key('liftstats.close')));
-    await tap(t, find.byKey(const Key('order.close')));
+    await tap(
+      t,
+      find.byKey(Key(Features.flex ? 'exercises.done' : 'order.close')),
+    );
 
     expect(port.rev, rev);
     expect(await port.readPendingJournal(), journal);
@@ -187,7 +198,14 @@ void main() {
     port.foreignWrite(s.encode());
     await t.pumpAndSettle();
     await tap(t, find.byKey(const Key('live.change_order')));
-    await tap(t, find.byKey(const Key('plan.stats.1')));
+    await tap(
+      t,
+      find.byKey(
+        Features.flex
+            ? Key('exercises.stats.${s.exercises[1].exerciseId}')
+            : const Key('plan.stats.1'),
+      ),
+    );
     expect(sheet, findsOneWidget);
     port.foreignWrite(eng.Session.finish(s, nowMs: now += 1000).encode());
     await t.pumpAndSettle();

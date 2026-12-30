@@ -19,6 +19,12 @@ const String flexKeptSettingKey = 'flex_kept';
 const String flexCustomSettingKey = 'flex_custom';
 const String flexSavedSettingKey = 'flex_saved';
 
+/// Today-only plan edits (reorders, swaps, removals before Start) so "Just
+/// today" survives closing and reopening the app until workout finish or
+/// midnight. Transient per-day state; intentionally not in [flexSettingKeys]
+/// export.
+const String flexTodayShapeKey = 'flex_today_shape';
+
 const List<String> flexSettingKeys = [
   flexKeptSettingKey,
   flexCustomSettingKey,
@@ -238,13 +244,175 @@ void stopKeepingIn(
         : k,
 ]);
 
-/// A workout of [typeId] is done: its "just today" lifts are gone.
+/// A workout of [typeId] is done: its "just today" lifts and today's shaped
+/// plan edits are gone.
 void endTodaysKept(HistoryStore store, String? typeId) {
+  clearTodayShape(store, typeId);
   final all = loadKeptLifts(store);
   bool ends(KeptLift k) =>
       k.scope == KeptScope.today && k.typeId == typeId && !k.off;
   if (!all.any(ends)) return;
   _saveKept(store, [for (final k in all) ends(k) ? k.turnedOff() : k]);
+}
+
+/// Today-only edits (order, swaps, removals) saved for one planned day so
+/// restarting the app before Start keeps them. Drops at midnight, on workout
+/// finish, or when the gym, time budget or underlying suggested lifts change.
+class TodayPlanShape {
+  const TodayPlanShape({
+    required this.day,
+    required this.gymId,
+    required this.typeId,
+    required this.minutes,
+    required this.baseIds,
+    required this.items,
+  });
+
+  final int day;
+  final String gymId;
+  final String typeId;
+  final int minutes;
+
+  /// Exercise ids of the suggested base plan (before kept lifts); if the
+  /// engine suggests a different base (new history, kit change), the shape no
+  /// longer applies.
+  final List<String> baseIds;
+
+  /// Shaped lifts in exact order.
+  final List<({String exerciseId, int sets, bool openReps})> items;
+
+  String get key => '$gymId|$typeId';
+
+  Map<String, Object?> toJson() => {
+    'id': key,
+    'day': day,
+    'gym_id': gymId,
+    'type_id': typeId,
+    'minutes': minutes,
+    'base_ids': baseIds,
+    'items': [
+      for (final i in items)
+        {'exercise_id': i.exerciseId, 'sets': i.sets, 'open_reps': i.openReps},
+    ],
+  };
+
+  static TodayPlanShape? tryParse(Map<String, Object?> j) {
+    final day = j['day'], gymId = j['gym_id'], typeId = j['type_id'];
+    final minutes = j['minutes'], rawItems = j['items'];
+    if (day is! int ||
+        gymId is! String ||
+        typeId is! String ||
+        minutes is! int ||
+        rawItems is! List) {
+      return null;
+    }
+    final items = <({String exerciseId, int sets, bool openReps})>[
+      for (final x in rawItems)
+        if (x is Map && x['exercise_id'] is String && x['sets'] is int)
+          (
+            exerciseId: x['exercise_id'] as String,
+            sets: (x['sets'] as int).clamp(1, flexMaxSets),
+            openReps: x['open_reps'] == true,
+          ),
+    ];
+    if (items.isEmpty) return null;
+    return TodayPlanShape(
+      day: day,
+      gymId: gymId,
+      typeId: typeId,
+      minutes: minutes,
+      baseIds: _strings(j['base_ids']),
+      items: items,
+    );
+  }
+}
+
+List<TodayPlanShape> _loadTodayShapes(HistoryStore store) => [
+  for (final x in _items(store.setting(flexTodayShapeKey)))
+    ?TodayPlanShape.tryParse(x),
+];
+
+void _saveTodayShapes(HistoryStore store, List<TodayPlanShape> shapes) =>
+    store.saveSetting(
+      flexTodayShapeKey,
+      _encode([for (final s in shapes) s.toJson()]),
+    );
+
+/// Saves today's shaped plan for `(gymId, typeId)` on [shape.day], pruning
+/// entries from earlier days.
+void saveTodayShape(HistoryStore store, TodayPlanShape shape) {
+  final keep = [
+    for (final s in _loadTodayShapes(store))
+      if (s.day >= shape.day && s.key != shape.key) s,
+    shape,
+  ];
+  _saveTodayShapes(store, keep);
+}
+
+/// Loads today's shaped plan when day, gym, type, minutes and suggested base
+/// all match; null otherwise.
+TodayPlanShape? loadTodayShape(
+  HistoryStore store, {
+  required int today,
+  required String gymId,
+  required String typeId,
+  required int minutes,
+  required List<String> baseIds,
+}) {
+  for (final s in _loadTodayShapes(store)) {
+    if (s.day == today &&
+        s.gymId == gymId &&
+        s.typeId == typeId &&
+        s.minutes == minutes &&
+        s.baseIds.length == baseIds.length) {
+      var same = true;
+      for (var i = 0; i < baseIds.length; i++) {
+        if (s.baseIds[i] != baseIds[i]) {
+          same = false;
+          break;
+        }
+      }
+      if (same) return s;
+    }
+  }
+  return null;
+}
+
+/// Clears today's shaped plan for [typeId] (e.g. after finishing that workout).
+/// When [typeId] is null, nothing is cleared.
+void clearTodayShape(HistoryStore store, String? typeId) {
+  if (typeId == null) return;
+  final all = _loadTodayShapes(store);
+  final next = [
+    for (final s in all)
+      if (s.typeId != typeId) s,
+  ];
+  if (next.length == all.length) return;
+  _saveTodayShapes(store, next);
+}
+
+/// Rebuilds [base] in [shape]'s order and lifts, reusing [base]'s planned items
+/// where present and calling [build] for swapped-in or added lifts. Returns
+/// null when nothing buildable remains.
+SessionPlan? applyTodayShape(
+  SessionPlan base,
+  TodayPlanShape shape, {
+  required PlannedItem? Function(String exerciseId, int sets, bool openReps)
+  build,
+}) {
+  final byId = {for (final i in base.items) i.exerciseId: i};
+  final seen = <String>{};
+  final items = <PlannedItem>[];
+  for (final s in shape.items) {
+    if (!seen.add(s.exerciseId)) continue;
+    final existing = byId[s.exerciseId];
+    if (existing != null && existing.sets.length == s.sets) {
+      items.add(existing);
+    } else if (build(s.exerciseId, s.sets, s.openReps) case final built?) {
+      items.add(built);
+    }
+  }
+  return items.isEmpty ? null : planWithItems(base, items);
 }
 
 void _saveKept(HistoryStore store, List<KeptLift> all) => store.saveSetting(
@@ -562,6 +730,27 @@ void removeSavedWorkout(HistoryStore store, String id) => _writeSaved(store, [
   for (final x in _loadSaved(store))
     x.id == id
         ? SavedWorkout(id: x.id, name: x.name, items: x.items, off: true)
+        : x,
+]);
+
+/// Replaces the exercise list of saved workout [id] (after Edit exercises).
+void updateSavedWorkout(
+  HistoryStore store,
+  String id,
+  List<({String exerciseId, int sets})> items,
+) => _writeSaved(store, [
+  for (final x in _loadSaved(store))
+    x.id == id
+        ? SavedWorkout(
+            id: x.id,
+            name: x.name,
+            items: [
+              for (final i in items)
+                (exerciseId: i.exerciseId, sets: i.sets.clamp(1, flexMaxSets)),
+            ],
+            open: x.open,
+            off: x.off,
+          )
         : x,
 ]);
 

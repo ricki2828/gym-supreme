@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/app/workout_port.dart';
 import 'package:gym_supreme/screens/engine_adapter.dart';
+import 'package:gym_supreme/app/feature_flags.dart';
+import 'package:gym_supreme/screens/flex/exercises_sheet.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/live_controller.dart';
 import 'package:gym_supreme/screens/live_screen.dart';
@@ -406,11 +408,14 @@ void main() {
       'leads to the summary', (tester) async {
     await liveWithOneSet(tester);
     await tapKey(tester, 'live.change_order');
-    expect(find.byType(ReorderSheet), findsOneWidget);
+    final sheet = Features.flex
+        ? find.byType(ExercisesSheet)
+        : find.byType(ReorderSheet);
+    expect(sheet, findsOneWidget);
     final h = await head();
     port.foreignWrite(eng.Session.finish(h, nowMs: now += 1000).encode());
     await tester.pumpAndSettle();
-    expect(find.byType(ReorderSheet), findsNothing);
+    expect(sheet, findsNothing);
     expect(find.byType(LiveScreen), findsNothing);
     expect(postWorkoutFinder(), findsOneWidget);
     expect(engine.history(), hasLength(1));

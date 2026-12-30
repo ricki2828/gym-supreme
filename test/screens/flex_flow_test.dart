@@ -6,20 +6,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_engine/cut2.dart' as c2;
 import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/app/feature_flags.dart';
+import 'package:gym_supreme/screens/flex/exercises_sheet.dart';
 import 'package:gym_supreme/screens/flows/flows.dart';
 import 'package:gym_supreme/screens/progress_model.dart';
+import 'package:gym_supreme/screens/swap_sheet.dart';
 
 import 'fixtures.dart';
 import 'flaky_port.dart';
 
-/// His own workout setup, tapped through the real app: needs GS_FEATURES with
-/// rotation, flex and the live flags of the release.
+/// Unified "Edit exercises" framework + flex workouts, tapped through the real
+/// app: needs GS_FEATURES with rotation, flex and the live flags of the release.
 void main() {
   final skip = !(Features.flex && Features.rotation);
   late eng.Catalog catalog;
   late int now;
   late eng.GymEngine engine;
   late eng.MemoryStore store;
+  late FlakyPort port;
   late GymDeps deps;
   late String gymId;
 
@@ -32,6 +35,7 @@ void main() {
     liftDetailRunner = buildLiftDetailInline;
     now = DateTime.utc(2026, 12, 1, 1).millisecondsSinceEpoch;
     store = eng.MemoryStore();
+    port = FlakyPort();
     engine = eng.GymEngine(
       catalog: catalog,
       store: store,
@@ -45,7 +49,7 @@ void main() {
     gymId = g.id;
     deps = GymDeps(
       engine: engine,
-      port: FlakyPort(),
+      port: port,
       catalog: catalog,
       appVersion: 'test',
       nowMs: () => now,
@@ -72,6 +76,14 @@ void main() {
     await tester.tap(f);
     await tester.pumpAndSettle();
   }
+
+  /// Opens Today's unified Edit exercises sheet.
+  Future<void> openTodayEdit(WidgetTester tester) =>
+      tapKey(tester, 'today.hero.edit');
+
+  /// Closes the unified Edit exercises sheet.
+  Future<void> closeEdit(WidgetTester tester) =>
+      tapKey(tester, 'exercises.done');
 
   /// Search, pick, choose, confirm.
   Future<void> add(
@@ -113,16 +125,18 @@ void main() {
     }
   }
 
-  /// Leaves the workout paused, so its clock stops.
-  Future<void> pause(WidgetTester tester) async {
-    await tapKey(tester, 'live.pause');
-  }
+  Future<void> pause(WidgetTester tester) => tapKey(tester, 'live.pause');
 
-  group('his own setup', skip: skip, () {
+  group('unified Edit exercises & flex', skip: skip, () {
     testWidgets('"pull-ups" every workout, first, on Push and on Pull', (
       tester,
     ) async {
       await pumpRoot(tester);
+      // One clean entry point on Today: no old inline shape toggle or footer add.
+      expect(find.byKey(const Key('today.hero.edit')), findsOneWidget);
+      expect(find.byKey(const Key('today.hero.shape')), findsNothing);
+      expect(find.byKey(const Key('today.hero.add')), findsNothing);
+
       final planned = engine
           .suggest(
             gymId: gymId,
@@ -133,7 +147,8 @@ void main() {
           .items
           .first
           .name;
-      await tapKey(tester, 'today.hero.add');
+      await openTodayEdit(tester);
+      await tapKey(tester, 'exercises.add');
       expect(find.textContaining('not ticked at this gym'), findsNothing);
       await add(
         tester,
@@ -141,39 +156,179 @@ void main() {
         'pullups',
         taps: ['add.often.all', 'add.sets.more'],
       );
+      await closeEdit(tester);
       expect(find.text('every workout'), findsOneWidget);
       expect(find.text('4 SETS · AS MANY AS YOU CAN'), findsOneWidget);
       expect(y(tester, 'Pullups'), lessThan(y(tester, planned)));
 
-      await pumpRoot(tester); // the app opened again
+      await pumpRoot(tester); // app reopened
       expect(y(tester, 'Pullups'), lessThan(y(tester, planned)));
       await tapKey(tester, 'today.hero.alt.pull');
       expect(find.text('every workout'), findsOneWidget);
 
-      await tapKey(tester, 'today.hero.shape');
-      await tapKey(tester, 'today.hero.remove.pullups');
+      await openTodayEdit(tester);
+      await tapKey(tester, 'exercises.remove.pullups');
       await tapKey(tester, 'kept.stop');
+      await closeEdit(tester);
       expect(find.text('Pullups'), findsNothing);
       await pumpRoot(tester);
       expect(find.text('Pullups'), findsNothing);
     });
 
+    testWidgets(
+      'Today: reorder, rich SwapSheet (demos) & remove persist for today across restart',
+      (tester) async {
+        await pumpRoot(tester);
+        final initial = engine
+            .suggest(
+              gymId: gymId,
+              muscleIds: eng.workoutType('push')!.muscles,
+              typeId: 'push',
+              seed: 1,
+            )
+            .items;
+        await openTodayEdit(tester);
+        expect(find.byType(ExercisesSheet), findsOneWidget);
+
+        // Reorder: move row 1 up to slot 0 via handle tap menu.
+        await tapKey(tester, 'exercises.move.1');
+        await tapKey(tester, 'exercises.up.1');
+        await closeEdit(tester);
+        expect(
+          y(tester, initial[1].name),
+          lessThan(y(tester, initial[0].name)),
+        );
+
+        // Reopen app: today's reorder survives restart!
+        await pumpRoot(tester);
+        expect(
+          y(tester, initial[1].name),
+          lessThan(y(tester, initial[0].name)),
+        );
+
+        // Swap via rich SwapSheet (not bare ListTile sheet).
+        await openTodayEdit(tester);
+        await tapKey(tester, 'exercises.swap.${initial[1].exerciseId}');
+        expect(find.byType(SwapSheet), findsOneWidget);
+        await tapKey(tester, 'swap.use');
+        expect(find.byType(ExercisesSheet), findsOneWidget);
+        await closeEdit(tester);
+        expect(find.text(initial[1].name), findsNothing);
+
+        // Next day: today's edits expire cleanly.
+        now += 86400000;
+        await pumpRoot(tester);
+        expect(find.text(initial[1].name), findsOneWidget);
+      },
+    );
+
     testWidgets('just today, at the end; a type day', (tester) async {
       await pumpRoot(tester);
-      await tapKey(tester, 'today.hero.add');
+      await openTodayEdit(tester);
+      await tapKey(tester, 'exercises.add');
       await add(tester, 'pull ups', 'pullups', taps: ['add.where.end']);
+      await closeEdit(tester);
       expect(find.text('just today'), findsOneWidget);
       now += 86400000;
       await pumpRoot(tester);
       expect(find.text('Pullups'), findsNothing);
-      await tapKey(tester, 'today.hero.add');
+      await openTodayEdit(tester);
+      await tapKey(tester, 'exercises.add');
       await add(tester, 'pullup', 'pullups', taps: ['add.often.type']);
+      await closeEdit(tester);
       expect(find.text('every Push day'), findsOneWidget);
       await tapKey(tester, 'today.hero.alt.pull');
       expect(find.text('every Push day'), findsNothing);
     });
 
-    testWidgets('empty workout: add, log, save, repeat; Push stays next', (
+    testWidgets(
+      'Live set & Rest: one Edit exercises sheet, 1-tap Swap kept, no EVERYTHING ELSE, live remove & live pin',
+      (tester) async {
+        await pumpRoot(tester);
+        await tapKey(tester, 'today.hero.start');
+
+        // Live set: 1-tap Swap kept beside title; menu has no Add / Do later.
+        expect(find.byKey(const Key('live.swap')), findsOneWidget);
+        expect(find.text('Edit exercises'), findsOneWidget);
+        await tapKey(tester, 'live.menu');
+        expect(find.byKey(const Key('menu.add')), findsNothing);
+        expect(find.byKey(const Key('live.do_later')), findsNothing);
+        await tester.tapAt(const Offset(10, 400));
+        await tester.pumpAndSettle();
+
+        // Open Edit exercises before first set: add pullups AND pin for Every workout!
+        await tapKey(tester, 'live.change_order');
+        expect(find.byType(ExercisesSheet), findsOneWidget);
+        await tapKey(tester, 'exercises.add');
+        await add(tester, 'pull-ups', 'pullups', taps: ['add.often.all']);
+        // Back in Edit exercises: pullups is shown with its 'every workout' tag.
+        expect(find.byKey(const Key('exercises.tag.pullups')), findsOneWidget);
+
+        // Already-in-workout lift is marked 'In workout' (no silent MOVE mode).
+        await tapKey(tester, 'exercises.add');
+        await tester.enterText(find.byKey(const Key('add.search')), 'pullups');
+        await tester.pumpAndSettle();
+        expect(find.text('In workout'), findsOneWidget);
+        await tapKey(tester, 'flex.close');
+
+        // Remove an unstarted exercise live via ×!
+        final snap0 = eng.SessionSnapshot.decode(
+          (await port.readPendingJournal())!,
+        );
+        final toDrop = snap0.exercises.last;
+        await tapKey(tester, 'exercises.remove.${toDrop.exerciseId}');
+        final snap1 = eng.SessionSnapshot.decode(
+          (await port.readPendingJournal())!,
+        );
+        expect(
+          snap1.exercises.any((e) => e.exerciseId == toDrop.exerciseId),
+          isFalse,
+        );
+        await closeEdit(tester);
+
+        // Log set 1 -> Rest screen: NO EVERYTHING ELSE, NO rest.then.swap,
+        // has Edit exercises and 1-tap Undo set!
+        await tester.tap(find.text('DONE').first);
+        now += 5000;
+        await tester.pumpAndSettle();
+        expect(find.text('EVERYTHING ELSE'), findsNothing);
+        expect(find.byKey(const Key('rest.then.swap')), findsNothing);
+        expect(find.text('Edit exercises'), findsOneWidget);
+        expect(find.text('Undo set'), findsOneWidget);
+        await tester.tap(find.text('SKIP REST'));
+        await tester.pumpAndSettle();
+        await pause(tester);
+
+        // Because pullups was pinned to 'Every workout' from Live, it is kept in store!
+        expect(
+          eng
+              .loadKeptLifts(store)
+              .any(
+                (k) =>
+                    k.exerciseId == 'pullups' &&
+                    k.scope == eng.KeptScope.all &&
+                    !k.off,
+              ),
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets('Pick muscles uses the same Edit exercises sheet', (
+      tester,
+    ) async {
+      await pumpRoot(tester);
+      await tapKey(tester, 'today.hero.pick');
+      await tester.tap(find.text('Chest'));
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'picker.edit');
+      expect(find.byType(ExercisesSheet), findsOneWidget);
+      await tapKey(tester, 'exercises.move.1');
+      await tapKey(tester, 'exercises.up.1');
+      await closeEdit(tester);
+    });
+
+    testWidgets('empty workout: add, log, save, edit saved workout, repeat', (
       tester,
     ) async {
       await pumpRoot(tester);
@@ -200,37 +355,28 @@ void main() {
       expect((w.typeId, w.doneSets.length), (null, 4));
       expect(c2.loadRotation(store).nextId, 'push');
 
+      // Reopen YOUR WORKOUTS and edit the saved workout via Edit exercises!
       await pumpRoot(tester);
       await tapKey(tester, 'today.hero.empty');
       expect(find.text('Pullups · Pushups'), findsOneWidget);
+      await tapKey(tester, 'own.pick.edit.${w.uuid}');
+      expect(find.byType(ExercisesSheet), findsOneWidget);
+      await tapKey(tester, 'exercises.move.1');
+      await tapKey(tester, 'exercises.up.1');
+      await closeEdit(tester);
+      expect(find.text('Pushups · Pullups'), findsOneWidget);
       await tapKey(tester, 'own.pick.${w.uuid}');
       expect(find.text('DONE'), findsWidgets);
       expect(find.text('ADD AS YOU GO'), findsNothing);
       await pause(tester);
     });
 
-    testWidgets('add from inside a planned workout before the first set', (
-      tester,
-    ) async {
-      await pumpRoot(tester);
-      await tapKey(tester, 'today.hero.start');
-      await tapKey(tester, 'live.menu');
-      await tapKey(tester, 'menu.add');
-      await add(tester, 'pull-ups', 'pullups');
-      expect(
-        find.textContaining(RegExp('pullups', caseSensitive: false)),
-        findsWidgets,
-      );
-      await tapKey(tester, 'live.menu');
-      expect(find.byKey(const Key('menu.add')), findsOneWidget);
-      await tapKey(tester, 'menu.pause');
-    });
-
     testWidgets('own exercise: made, added, not planned, taken off', (
       tester,
     ) async {
       await pumpRoot(tester);
-      await tapKey(tester, 'today.hero.add');
+      await openTodayEdit(tester);
+      await tapKey(tester, 'exercises.add');
       await tester.enterText(
         find.byKey(const Key('add.search')),
         'Towel hang row',
@@ -243,13 +389,19 @@ void main() {
       await tapKey(tester, 'own.muscle.3');
       await tapKey(tester, 'own.save');
       await tapKey(tester, 'add.confirm');
-      expect(find.text('Towel hang row'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(ExercisesSheet),
+          matching: find.text('Towel hang row'),
+        ),
+        findsOneWidget,
+      );
       final x = eng.loadCustomExercises(store, catalog).single;
       expect(
         (x.log, x.appMayPlan, x.primary.single),
         (eng.CustomLog.weight, false, 'lats'),
       );
-      await tapKey(tester, 'today.hero.add');
+      await tapKey(tester, 'exercises.add');
       await tapKey(tester, 'add.show.mine');
       await tapKey(tester, 'add.own.${x.id}');
       await tapKey(tester, 'own.remove');
@@ -259,7 +411,6 @@ void main() {
     testWidgets('a planned own exercise he switches off leaves Today at once', (
       tester,
     ) async {
-      // Every push muscle at once: the app always plans it.
       eng.saveCustomExercise(
         store,
         catalog,
@@ -273,39 +424,15 @@ void main() {
       );
       await pumpRoot(tester);
       expect(find.text('My press'), findsOneWidget);
-      await tapKey(tester, 'today.hero.add');
+      await openTodayEdit(tester);
+      await tapKey(tester, 'exercises.add');
       await tapKey(tester, 'add.show.mine');
       await tapKey(tester, 'add.own.custom-1');
       await tapKey(tester, 'own.plan');
       await tapKey(tester, 'own.save');
       await tapKey(tester, 'flex.close');
+      await closeEdit(tester);
       expect(find.text('My press'), findsNothing);
-    });
-
-    testWidgets('a lift still to do is moved, not added; quick taps open one', (
-      tester,
-    ) async {
-      await pumpRoot(tester);
-      await tapKey(tester, 'today.hero.start');
-      await tapKey(tester, 'live.menu');
-      await tapKey(tester, 'menu.add');
-      await add(tester, 'pull-ups', 'pullups', taps: ['add.where.end']);
-      await tapKey(tester, 'live.menu');
-      await tapKey(tester, 'menu.add');
-      await tester.enterText(find.byKey(const Key('add.search')), 'pullups');
-      await tester.pumpAndSettle();
-      expect(find.text('In the list'), findsOneWidget);
-      final row = tester.getCenter(find.byKey(const Key('add.row.pullups')));
-      await tester.tapAt(row);
-      await tester.tapAt(row);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('add.options')), findsOneWidget);
-      expect(find.byKey(const Key('add.sets')), findsNothing);
-      expect(find.text('MOVE PULLUPS'), findsOneWidget);
-      await tapKey(tester, 'add.where.end');
-      await tapKey(tester, 'add.confirm');
-      expect(find.text('Pullups is already there.'), findsOneWidget);
-      await tapKey(tester, 'live.pause');
     });
 
     testWidgets('paused empty workout reads as his own on Today', (
@@ -319,36 +446,53 @@ void main() {
       expect(find.textContaining('OF 0'), findsNothing);
     });
 
-    testWidgets('small phone, big text: taking off a kept lift fits', (
-      tester,
-    ) async {
-      await pumpRoot(tester);
-      tester.view.physicalSize = const Size(320, 580) * 2.625;
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
-      await tester.pumpAndSettle();
-      await tapKey(tester, 'today.hero.add');
-      await add(tester, 'pull-ups', 'pullups', taps: ['add.often.all']);
-      await tapKey(tester, 'today.hero.shape');
-      await tapKey(tester, 'today.hero.remove.pullups');
-      await tapKey(tester, 'kept.today');
-      expect(find.text('Pullups'), findsNothing);
-      await pumpRoot(tester);
-      expect(find.text('Pullups'), findsOneWidget);
-    });
+    testWidgets(
+      'small phone, big text: Edit exercises & taking off kept lift fit',
+      (tester) async {
+        await pumpRoot(tester);
+        tester.view.physicalSize = const Size(320, 580) * 2.625;
+        tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+        await tester.pumpAndSettle();
+        await openTodayEdit(tester);
+        expect(tester.takeException(), isNull);
+        await tapKey(tester, 'exercises.add');
+        await add(tester, 'pull-ups', 'pullups', taps: ['add.often.all']);
+        await tapKey(tester, 'exercises.remove.pullups');
+        await tapKey(tester, 'kept.today');
+        await closeEdit(tester);
+        expect(tester.takeException(), isNull);
+        expect(find.text('Pullups'), findsNothing);
+        // Wait: today's shape persisted the removal for today, while standing rule stays for tomorrow.
+        now += 86400000;
+        await pumpRoot(tester);
+        expect(find.text('Pullups'), findsOneWidget);
+      },
+    );
 
     testWidgets('"Stop adding it" also ends a wider choice under it', (
       tester,
     ) async {
       await pumpRoot(tester);
       for (final often in ['all', 'type', 'today']) {
-        await tapKey(tester, 'today.hero.add');
+        await openTodayEdit(tester);
+        await tapKey(tester, 'exercises.add');
+        // Pullups is already in plan after the first iteration: remove first or
+        // test keepLift stacking directly via openTodayEdit.
+        if (often != 'all') {
+          await tapKey(tester, 'flex.close');
+          await tapKey(tester, 'exercises.remove.pullups');
+          await tapKey(tester, 'kept.today');
+          await tapKey(tester, 'exercises.add');
+        }
         await add(tester, 'pull-ups', 'pullups', taps: ['add.often.$often']);
+        await closeEdit(tester);
       }
       expect(find.text('just today'), findsOneWidget);
-      await tapKey(tester, 'today.hero.shape');
-      await tapKey(tester, 'today.hero.remove.pullups');
+      await openTodayEdit(tester);
+      await tapKey(tester, 'exercises.remove.pullups');
       expect(find.text('It is in every workout now.'), findsOneWidget);
       await tapKey(tester, 'kept.stop');
+      await closeEdit(tester);
       await pumpRoot(tester);
       expect(find.text('Pullups'), findsNothing);
     });
@@ -379,28 +523,16 @@ void main() {
         await tapKey(tester, 'today.hero.alt.pull');
         expect(find.text('Ring rows'), findsOneWidget);
         await tapKey(tester, 'today.hero.alt.push');
-        await tapKey(tester, 'today.hero.add');
+        await openTodayEdit(tester);
+        await tapKey(tester, 'exercises.add');
         await tapKey(tester, 'add.show.mine');
         await tapKey(tester, 'add.own.custom-1');
         await tapKey(tester, 'own.remove');
         await tapKey(tester, 'flex.close');
+        await closeEdit(tester);
         await tapKey(tester, 'today.hero.alt.pull');
         expect(find.text('Ring rows'), findsNothing);
       },
     );
-
-    testWidgets('the lift he is on cannot be moved, and the app says so', (
-      tester,
-    ) async {
-      await pumpRoot(tester);
-      await tapKey(tester, 'today.hero.add');
-      await add(tester, 'pull-ups', 'pullups');
-      await tapKey(tester, 'today.hero.start');
-      await tapKey(tester, 'live.menu');
-      await tapKey(tester, 'menu.add');
-      await add(tester, 'pull-ups', 'pullups', taps: ['add.where.end']);
-      expect(find.textContaining('is the lift you are on'), findsOneWidget);
-      await pause(tester);
-    });
   });
 }

@@ -929,6 +929,31 @@ class LiveController extends ChangeNotifier {
     required bool atEnd,
   }) => _plan(exerciseId, atEnd: atEnd, sets: sets, openReps: true);
 
+  /// Removes an unstarted exercise from the running workout by id (resolved
+  /// inside the transition so a racing lock-screen Done can never remove the
+  /// wrong lift). Refuses if any set of it is logged, if a timer block runs on
+  /// it, or if removing it would leave a planned workout with zero lifts and
+  /// nothing logged.
+  Future<PlanResult> removeExercise(String exerciseId) async {
+    var result = PlanResult.unchanged;
+    await _transition((s) {
+      final i = s.exercises.indexWhere(
+        (e) => e.exerciseId == exerciseId && !e.anyLogged,
+      );
+      if (i < 0) return s;
+      if (i == s.current?.exercise && _currentHasBlock(s)) return s;
+      // Keep at least one lift in a planned workout when nothing is logged.
+      final anyDone = s.exercises.any((e) => e.anyLogged);
+      if (s.typeId != null && !anyDone && s.exercises.length <= 1) return s;
+      final next = eng.Session.removeExercise(s, i);
+      if (!identical(next, s)) result = PlanResult.moved;
+      return next;
+    });
+    if (result == PlanResult.unchanged) return result;
+    if (_caughtUp || lastError != null) return PlanResult.failed;
+    return result;
+  }
+
   Future<PlanResult> _plan(
     String exerciseId, {
     required bool atEnd,

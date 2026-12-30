@@ -558,4 +558,141 @@ void main() {
       }
     });
   });
+
+  group('unified Edit exercises helpers', () {
+    test('planWithReorder moves a lift cleanly and ignores bad bounds', () {
+      final r = Rig();
+      final p = r.plan('push');
+      expect(p.items.length, greaterThanOrEqualTo(3));
+      final moved = planWithReorder(p, 2, 0);
+      expect(ids(moved), [ids(p)[2], ids(p)[0], ids(p)[1], ...ids(p).skip(3)]);
+      expect(identical(planWithReorder(p, 1, 1), p), isTrue);
+      expect(identical(planWithReorder(p, -1, 0), p), isTrue);
+      expect(identical(planWithReorder(p, 0, 99), p), isTrue);
+    });
+
+    test(
+      'TodayPlanShape persists for today, drops at midnight & on finish',
+      () {
+        final r = Rig();
+        final base = r.plan('push');
+        final baseIds = ids(base);
+        final reordered = planWithReorder(base, 1, 0);
+        saveTodayShape(
+          r.store,
+          TodayPlanShape(
+            day: r.today,
+            gymId: r.gym,
+            typeId: 'push',
+            minutes: 45,
+            baseIds: baseIds,
+            items: [
+              for (final i in reordered.items)
+                (
+                  exerciseId: i.exerciseId,
+                  sets: i.sets.length,
+                  openReps: false,
+                ),
+            ],
+          ),
+        );
+        final got = loadTodayShape(
+          r.store,
+          today: r.today,
+          gymId: r.gym,
+          typeId: 'push',
+          minutes: 45,
+          baseIds: baseIds,
+        );
+        expect(got, isNotNull);
+        final rebuilt = applyTodayShape(
+          base,
+          got!,
+          build: (id, sets, open) => r.item(id, sets: sets, open: open),
+        )!;
+        expect(ids(rebuilt), ids(reordered));
+
+        // Different budget or next day does not match.
+        expect(
+          loadTodayShape(
+            r.store,
+            today: r.today,
+            gymId: r.gym,
+            typeId: 'push',
+            minutes: 60,
+            baseIds: baseIds,
+          ),
+          isNull,
+        );
+        expect(
+          loadTodayShape(
+            r.store,
+            today: r.today + 1,
+            gymId: r.gym,
+            typeId: 'push',
+            minutes: 45,
+            baseIds: baseIds,
+          ),
+          isNull,
+        );
+
+        // Finishing Push clears today's shape.
+        endTodaysKept(r.store, 'push');
+        expect(
+          loadTodayShape(
+            r.store,
+            today: r.today,
+            gymId: r.gym,
+            typeId: 'push',
+            minutes: 45,
+            baseIds: baseIds,
+          ),
+          isNull,
+        );
+      },
+    );
+
+    test('updateSavedWorkout replaces its exercise list', () {
+      final r = Rig();
+      final p = planWithItems(emptyWorkout(r.gym), [
+        r.item('pullups', sets: 2),
+        r.item('pushups', sets: 2),
+      ]);
+      setSaveToRepeat(r.store, 'w1', 'Upper');
+      r.run(p, uuid: 'w1');
+      settleSavedWorkouts(r.store);
+      expect(loadSavedWorkouts(r.store).single.items.map((x) => x.exerciseId), [
+        'pullups',
+        'pushups',
+      ]);
+      updateSavedWorkout(r.store, 'w1', [
+        (exerciseId: 'pushups', sets: 3),
+        (exerciseId: 'pullups', sets: 4),
+      ]);
+      final updated = loadSavedWorkouts(r.store).single;
+      expect(updated.items.map((x) => (x.exerciseId, x.sets)), [
+        ('pushups', 3),
+        ('pullups', 4),
+      ]);
+    });
+
+    test(
+      'Session.removeExercise clears running rest when nothing stays pending',
+      () {
+        final r = Rig();
+        final p = planWithItems(emptyWorkout(r.gym), [
+          r.item('pullups', sets: 1),
+          r.item('pushups', sets: 1),
+        ]);
+        var s = Session.start(p, nowMs: r.now, tzOffsetMin: 0);
+        s = Session.done(s, s.currentSet!.setId, nowMs: r.now + 1000, reps: 5);
+        expect(s.rest, isNotNull);
+        expect(s.current?.exercise, 1);
+        final after = Session.removeExercise(s, 1);
+        expect(after.exercises, hasLength(1));
+        expect(after.current, isNull);
+        expect(after.rest, isNull);
+      },
+    );
+  });
 }
