@@ -58,6 +58,7 @@ import '../voice_hold.dart';
 import '../weight_list_screen.dart';
 import '../workout_detail_screen.dart';
 import '../../widgets/exercise_demo/exercise_demo_catalog.dart';
+import '../../widgets/exercise_demo/exercise_demo_repository.dart';
 import '../../widgets/exercise_demo/exercise_form_sheet.dart';
 import '../../widgets/health_row.dart';
 import '../../widgets/home_stats.dart';
