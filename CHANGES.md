@@ -3,6 +3,17 @@
 Dogfood releases. The version label is `version:` in pubspec.yaml; API and contract changes are in
 packages/gym_engine/API_CHANGES.md and contracts/CHANGES.md.
 
+## Unreleased
+
+Health Supreme on the same phone.
+
+- Today shows one Health row when Health Supreme has a fresh summary: today's score (a dash when
+  there is none today), the change against last week, and recovery, HRV and sleep. It never changes
+  the suggested workout. Read on the phone only; Gym still has no internet permission for it.
+- Tap the strain on a finished workout to open that session in Health Supreme.
+- `gymsupreme://today` and `gymsupreme://workout/{id}` open those screens. They never start or
+  change anything, and are ignored during a live workout.
+
 ## 0.5.0
 
 Voice logging: say your set instead of tapping.

@@ -523,4 +523,24 @@ if [ "$sdk" -eq 34 ]; then
   grep -q '"restore_failed":0' <<< "$h" && grep -q '"restore_pending":false' <<< "$h" || { echo "::error::restore drill: restore flagged failure/pending: $h" >&2; exit 1; }
   fatal_check "$PKG" "restore drill"
 fi
+# gymsupreme:// links (LinkActivity): cold, warm and refused ones each leave exactly one
+# MainActivity, never a second copy of the app.
+link_check() {
+  local n
+  adb shell am start -W -a android.intent.action.VIEW -d "$1" "$PKG" > /dev/null
+  sleep 8
+  adb shell pidof "$PKG" > /dev/null || { echo "::error::link ($2): the app is not running" >&2; exit 1; }
+  n="$(adb shell dumpsys activity activities | grep -cE "Hist +#[0-9]+: ActivityRecord\{.* $PKG/(app\.gymsupreme)?\.MainActivity" || true)"
+  [ "$n" = 1 ] || { echo "::error::link ($2): $n MainActivity records" >&2; adb shell dumpsys activity activities | grep -E "Hist|$PKG" >&2; exit 1; }
+  fatal_check "$PKG" "link ($2)"
+  echo "link ($2): one MainActivity"
+}
+adb shell am force-stop "$PKG"
+adb logcat -c || true
+link_check gymsupreme://today cold
+adb shell input keyevent KEYCODE_HOME
+sleep 2
+link_check gymsupreme://workout/nothing-here-0001 warm
+link_check gymsupreme://today "already in front"
+link_check "gymsupreme://workout/$(printf 'a%.0s' $(seq 1 300))" refused
 echo "smoke ok on API $sdk"

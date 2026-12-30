@@ -11,6 +11,7 @@ import '../widgets/lit_widgets.dart';
 import '../widgets/pb_moment.dart';
 import 'post_workout_screen.dart' show PbView;
 import 'session_summary_view.dart';
+import '../app/session_strain.dart' show SessionStrain;
 import '../widgets/strain_chip.dart' show strainSpoken;
 import 'view_models.dart';
 
@@ -60,6 +61,7 @@ class SessionSummaryScreen extends StatelessWidget {
     this.onDone,
     this.onShare,
     this.ghostTotal,
+    this.onOpenStrain,
   });
   final SessionSummaryView view;
   final VoidCallback? onDone;
@@ -69,6 +71,9 @@ class SessionSummaryScreen extends StatelessWidget {
 
   /// Ghost session-total line slot (same as PostWorkoutScreen.totalExtra).
   final Widget? ghostTotal;
+
+  /// A tap on the strain under TIME.
+  final VoidCallback? onOpenStrain;
 
   @override
   Widget build(BuildContext context) {
@@ -183,7 +188,11 @@ class SessionSummaryScreen extends StatelessWidget {
                     const SizedBox(height: 14),
                     StackIn(
                       id: 'stats',
-                      child: _StatsCard(view: view, delta: delta),
+                      child: _StrainTap(
+                        strain: view.strain,
+                        onTap: onOpenStrain,
+                        child: _StatsCard(view: view, delta: delta),
+                      ),
                     ),
                     ?ghostTotal,
                     const SizedBox(height: 12),
@@ -345,6 +354,54 @@ class _Card extends StatelessWidget {
       child: child,
     ),
   );
+}
+
+/// Lays a target over the lower TIME column, where the strain is written, so
+/// the three columns stay exactly as they are.
+class _StrainTap extends StatelessWidget {
+  const _StrainTap({
+    required this.strain,
+    required this.onTap,
+    required this.child,
+  });
+  final SessionStrain? strain;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = strain;
+    final open = onTap;
+    if (s == null || open == null) return child;
+    return Stack(
+      children: [
+        child,
+        Positioned.fill(
+          child: Align(
+            alignment: Alignment.bottomLeft,
+            child: FractionallySizedBox(
+              widthFactor: 1 / 3,
+              child: Semantics(
+                button: true,
+                container: true,
+                label: 'Strain ${strainSpoken(s)}. Opens Health Supreme',
+                onTap: open,
+                excludeSemantics: true,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    key: const Key('summary.strain.open'),
+                    onTap: open,
+                    child: const SizedBox(height: 56, width: double.infinity),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _StatsCard extends StatelessWidget {

@@ -38,9 +38,29 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- Links come through LinkActivity and Dart checks them; Flutter's own route push
+                 would open an unknown route. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <!-- gymsupreme://today and gymsupreme://workout/{id}: open a screen, nothing else. Any app
+             may send one; Dart accepts only those two forms (lib/platform/deep_links.dart). -->
+        <activity
+            android:name=".LinkActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="gymsupreme" />
+                <data android:host="today" />
+                <data android:host="workout" />
             </intent-filter>
         </activity>
         <!-- The only door for the CI extras (gym_selftest*, gym_e2e): DUMP is held by adb shell
