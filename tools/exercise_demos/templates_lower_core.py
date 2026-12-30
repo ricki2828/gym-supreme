@@ -35,7 +35,8 @@ from rig_core import (
     solve_ik_3d,
 )
 
-MAX_ARM = (DIMS["upper_arm"] + DIMS["forearm"]) * 0.945
+# 0.992 of full length = about 166 deg at the elbow: reads as a straight arm without a singular IK.
+MAX_ARM = (DIMS["upper_arm"] + DIMS["forearm"]) * 0.992
 
 
 def _solve_arm(arm_obj, side, sh, target, pole, ua_front, fa_front, reach_checks,
@@ -99,9 +100,10 @@ def pose_t06_hip_hinge(scene, cam_obj, arm_obj, p, params):
     if variant in ("rdl", "stiff_leg_db"):
         # Exact Stage-1 proven RDL analytical thigh/shin-grazing solver!
         is_db = variant == "stiff_leg_db"
-        a_shin = math.radians(lerp(86.0, 96.0, p))
-        a_thigh = math.radians(lerp(94.0, 129.0, p))
-        a_torso = math.radians(lerp(87.0, 23.0, p))
+        # Soft knees only: about 24 deg of bend at the bottom of the RDL, 15 deg stiff-legged.
+        a_shin = math.radians(lerp(87.0, 92.0 if is_db else 94.0, p))
+        a_thigh = math.radians(lerp(93.0, 107.0 if is_db else 118.0, p))
+        a_torso = math.radians(lerp(87.0, 20.0, p))
         a_head = math.radians(lerp(87.0, 21.0, p))
         ankle_y, ankle_z = 0.00, 0.060
         knee_y = ankle_y + DIMS["shin"] * math.cos(a_shin)
@@ -133,7 +135,7 @@ def pose_t06_hip_hinge(scene, cam_obj, arm_obj, p, params):
         sh_y = sh_c.y - 0.02 * math.cos(a_torso)
         sh_z = sh_c.z - 0.02 * math.sin(a_torso)
         grip_x = 0.255
-        arm_target_len = (DIMS["upper_arm"] + DIMS["forearm"]) * 0.965
+        arm_target_len = (DIMS["upper_arm"] + DIMS["forearm"]) * 0.992
         dx_arm = grip_x - DIMS["shoulder_half_w"]
 
         def leg_front_at_z(z_val):
@@ -194,7 +196,7 @@ def pose_t06_hip_hinge(scene, cam_obj, arm_obj, p, params):
         sh_z = sh_c.z - 0.02 * math.sin(a_torso)
         grip_x = 0.33 if is_trap else 0.27
         bar_y = 0.04 if is_trap else lerp(0.145, 0.105, p)
-        arm_len = (DIMS["upper_arm"] + DIMS["forearm"]) * 0.96
+        arm_len = (DIMS["upper_arm"] + DIMS["forearm"]) * 0.99
         dx = grip_x - DIMS["shoulder_half_w"]
         dy = bar_y - sh_y
         dz = math.sqrt(max(0.05, arm_len * arm_len - dx * dx - dy * dy))
@@ -277,7 +279,7 @@ def pose_t07_squat_lunge(scene, cam_obj, arm_obj, p, params):
             set_pose_bone_world(arm_obj, bn, h, t, back_n)
 
         sled_dir = Vector((0.0, math.cos(math.radians(42.0)), math.sin(math.radians(42.0))))
-        sled_dist = lerp(0.46, 0.80, p)
+        sled_dist = lerp(0.30, 0.68, p)  # 0.68 keeps the feet on the plate at full extension
         foot_c = Vector((0.0, 0.16, 0.36)) + sled_dir * sled_dist
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             hip = pelvis_h + Vector((sgn * DIMS["hip_half_w"], 0, 0))
@@ -305,18 +307,24 @@ def pose_t07_squat_lunge(scene, cam_obj, arm_obj, p, params):
 
     if variant in ("split_squat", "forward_lunge", "rear_lunge"):
         # Unilateral lunge / split squat: left leg forward (+Y), right leg back (-Y)
+        # Rear foot pivots on its ball (heel lifts as the knee drops); a stepping foot arcs off the floor.
+        step = 0.07 * math.sin(math.pi * p)
         if variant == "split_squat":
             l_ank = Vector((0.15, 0.36, 0.06))
-            r_ank = Vector((-0.15, -0.40, 0.06))
-            pelvis_pos = Vector((0.0, lerp(-0.02, 0.02, p), lerp(0.84, 0.54, p)))
+            r_ball = Vector((-0.15, -0.33, 0.03))
+            heel = math.radians(lerp(30.0, 50.0, p))
+            pelvis_pos = Vector((0.0, -0.02, lerp(0.77, 0.54, p)))
         elif variant == "forward_lunge":
-            l_ank = Vector((0.15, lerp(0.02, 0.44, p), 0.06))
-            r_ank = Vector((-0.15, -0.06, 0.06))
-            pelvis_pos = Vector((0.0, lerp(0.0, 0.20, p), lerp(0.89, 0.54, p)))
+            l_ank = Vector((0.15, lerp(0.02, 0.80, p), 0.06 + step))
+            r_ball = Vector((-0.15, 0.115, 0.03))
+            heel = math.radians(lerp(10.0, 50.0, p))
+            pelvis_pos = Vector((0.0, lerp(0.0, 0.40, p), lerp(0.89, 0.54, p)))
         else:  # rear_lunge
             l_ank = Vector((0.15, 0.06, 0.06))
-            r_ank = Vector((-0.15, lerp(-0.02, -0.46, p), 0.06))
-            pelvis_pos = Vector((0.0, lerp(0.0, -0.18, p), lerp(0.89, 0.54, p)))
+            r_ball = Vector((-0.15, lerp(0.15, -0.63, p), 0.03 + step))
+            heel = math.radians(lerp(10.0, 50.0, p))
+            pelvis_pos = Vector((0.0, lerp(0.02, -0.34, p), lerp(0.89, 0.54, p)))
+        r_ank = r_ball + Vector((0.0, -math.cos(heel), math.sin(heel))) * DIMS["foot_len"]
 
         pose_standing_spine(arm_obj, pelvis_pos, math.radians(lerp(4.0, 12.0, p)))
         _, _, px_a, _, _, _ = bone_world_frame(arm_obj, "pelvis")
@@ -327,13 +335,13 @@ def pose_t07_squat_lunge(scene, cam_obj, arm_obj, p, params):
             reach_checks.append((f"leg.{side}", def_m))
             set_pose_bone_world(arm_obj, f"thigh.{side}", hip, kn, Vector((0, 1, 0)))
             set_pose_bone_world(arm_obj, f"shin.{side}", kn, an_s, Vector((0, 1, 0)))
-            set_pose_bone_world(arm_obj, f"foot.{side}", an_s, an_s + Vector((0, DIMS["foot_len"], 0)), Vector((0, 0, 1)))
+            set_pose_bone_world(arm_obj, f"foot.{side}", an_s, (an_s + Vector((0, DIMS["foot_len"], 0))) if side == "L" else r_ball, Vector((0, 0, 1)))
 
         _, ch_t, ch_x, ch_y, _, _ = bone_world_frame(arm_obj, "chest")
         sh_base = ch_t - ch_y * 0.032
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
-            w_t = clamp_reach(sh, sh + Vector((sgn * 0.06, 0.02, -0.52)), MAX_ARM)
+            w_t = clamp_reach(sh, sh + Vector((sgn * 0.06, 0.02, -0.553)), MAX_ARM)
             _solve_arm(arm_obj, side, sh, w_t, Vector((sgn * 0.3, -0.9, 0.0)).normalized(), Vector((0, 1, 0)), Vector((0, 1, 0)), reach_checks, contacts)
             props.append(project_dumbbell_prop(scene, cam_obj, w_t, Vector((0, 1, 0)), half_len=0.118, plate_r=0.056))
         guide_pts.append(pelvis_pos.copy())
@@ -343,7 +351,9 @@ def pose_t07_squat_lunge(scene, cam_obj, arm_obj, p, params):
         # Left foot planted on box (y=0.34, z=0.44); drive up from bottom (p=0) to standing tall on box (p=1)
         box_h = 0.42
         l_ank = Vector((0.14, 0.34, box_h + 0.06))
-        r_ank = Vector((-0.14, lerp(-0.14, 0.28, p), lerp(0.06, box_h + 0.06, smoothstep(0.15, 1.0, p))))
+        # Trailing foot clears the box edge first, then travels over it.
+        foot_up = lerp(0.06, box_h + 0.12, smoothstep(0.0, 0.55, p)) - 0.06 * smoothstep(0.75, 1.0, p)
+        r_ank = Vector((-0.14, lerp(-0.18, 0.28, smoothstep(0.40, 1.0, p)), foot_up))
         pelvis_pos = Vector((0.0, lerp(-0.04, 0.30, p), lerp(0.84, box_h + 0.89, p)))
         pose_standing_spine(arm_obj, pelvis_pos, math.radians(lerp(18.0, 4.0, p)))
         _, _, px_a, _, _, _ = bone_world_frame(arm_obj, "pelvis")
@@ -359,7 +369,7 @@ def pose_t07_squat_lunge(scene, cam_obj, arm_obj, p, params):
         sh_base = ch_t - ch_y * 0.032
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
-            w_t = clamp_reach(sh, sh + Vector((sgn * 0.06, 0.0, -0.52)), MAX_ARM)
+            w_t = clamp_reach(sh, sh + Vector((sgn * 0.06, 0.0, -0.553)), MAX_ARM)
             _solve_arm(arm_obj, side, sh, w_t, Vector((sgn * 0.3, -0.9, 0.0)).normalized(), Vector((0, 1, 0)), Vector((0, 1, 0)), reach_checks, contacts)
             props.append(project_dumbbell_prop(scene, cam_obj, w_t, Vector((0, 1, 0)), half_len=0.118, plate_r=0.056))
         guide_pts.append(pelvis_pos.copy())
@@ -377,7 +387,7 @@ def pose_t07_squat_lunge(scene, cam_obj, arm_obj, p, params):
     hip_y = knee_y + DIMS["thigh"] * math.cos(a_thigh)
     hip_z = knee_z + DIMS["thigh"] * math.sin(a_thigh)
     pelvis_pos = Vector((0.0, hip_y, hip_z))
-    pose_standing_spine(arm_obj, pelvis_pos, torso_lean, head_pitch=math.radians(-torso_lean * 0.35))
+    pose_standing_spine(arm_obj, pelvis_pos, torso_lean, head_pitch=-torso_lean * 0.35)
     for side, sgn in (("L", 1.0), ("R", -1.0)):
         hx = sgn * 0.165
         kn_x = sgn * lerp(0.165, 0.215, p)
@@ -389,7 +399,7 @@ def pose_t07_squat_lunge(scene, cam_obj, arm_obj, p, params):
     sh_base = ch_t - ch_y * 0.032
 
     if variant == "barbell_squat":
-        bar_c = sh_base + ch_z * 0.075 + Vector((0, 0, 0.045))
+        bar_c = sh_base + ch_z * 0.105 - ch_y * 0.015  # across the upper back, below the neck
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
             grip = clamp_reach(sh, bar_c + Vector((sgn * 0.36, 0.0, 0.0)), MAX_ARM)
@@ -419,7 +429,7 @@ def pose_t07_squat_lunge(scene, cam_obj, arm_obj, p, params):
     # db_squat & db_bench_squat
     for side, sgn in (("L", 1.0), ("R", -1.0)):
         sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
-        w_t = clamp_reach(sh, Vector((sgn * 0.275, sh.y + 0.04, max(0.18, sh.z - 0.51))), MAX_ARM)
+        w_t = clamp_reach(sh, Vector((sgn * 0.275, sh.y + 0.04, max(0.18, sh.z - 0.553))), MAX_ARM)
         _solve_arm(arm_obj, side, sh, w_t, Vector((sgn * 0.3, -0.85, 0.0)).normalized(), Vector((0, 1, 0)), Vector((0, 1, 0)), reach_checks, contacts)
         props.append(project_dumbbell_prop(scene, cam_obj, w_t, Vector((0, 1, 0)), half_len=0.118, plate_r=0.056))
     guide_pts.append(pelvis_pos.copy())
@@ -480,7 +490,7 @@ def pose_t08_lower_isolation(scene, cam_obj, arm_obj, p, params):
                 set_pose_bone_world(arm_obj, f"shin.{side}", kn, an, Vector((0, 0, 1)))
                 set_pose_bone_world(arm_obj, f"foot.{side}", an, an + Vector((0, 0.12, -0.10)), Vector((0, 1, 0)))
             else:
-                ankle = Vector((sgn * 0.15, hip_y + 0.44, 0.06))
+                ankle = Vector((sgn * 0.15, 0.58 if is_thrust else 0.54, 0.06))  # planted for the whole rep
                 kn, an_s, def_m = solve_ik_3d(hip, ankle, DIMS["thigh"], DIMS["shin"], Vector((sgn * 0.08, 0.25, 1.0)).normalized())
                 reach_checks.append((f"leg.{side}", def_m))
                 set_pose_bone_world(arm_obj, f"thigh.{side}", hip, kn, Vector((0, 0, 1)))
@@ -488,7 +498,7 @@ def pose_t08_lower_isolation(scene, cam_obj, arm_obj, p, params):
                 set_pose_bone_world(arm_obj, f"foot.{side}", an_s, an_s + Vector((0, DIMS["foot_len"], 0)), Vector((0, 0, 1)))
 
         if is_thrust:
-            bar_c = pelvis_h + Vector((0, 0.08, 0.12))
+            bar_c = pelvis_h + Vector((0, 0.03, 0.135))  # hip crease
             for side, sgn in (("L", 1.0), ("R", -1.0)):
                 sh = sh_c - t_dir * 0.03 + Vector((sgn * DIMS["shoulder_half_w"], 0, 0))
                 grip = clamp_reach(sh, bar_c + Vector((sgn * 0.26, 0, 0)), MAX_ARM)
@@ -498,8 +508,8 @@ def pose_t08_lower_isolation(scene, cam_obj, arm_obj, p, params):
         else:
             for side, sgn in (("L", 1.0), ("R", -1.0)):
                 sh = sh_c - t_dir * 0.03 + Vector((sgn * DIMS["shoulder_half_w"], 0, 0))
-                w_t = clamp_reach(sh, Vector((sgn * 0.28, hip_y - 0.04, 0.06)), MAX_ARM)
-                _solve_arm(arm_obj, side, sh, w_t, Vector((sgn * 0.5, 0, -0.85)).normalized(), Vector((0, 0, 1)), Vector((0, 0, 1)), reach_checks)
+                w_t = clamp_reach(sh, Vector((sgn * 0.30, 0.21, 0.055)), MAX_ARM)  # palms stay flat on the floor
+                _solve_arm(arm_obj, side, sh, w_t, Vector((sgn * 1.0, 0, 0.15)).normalized(), Vector((0, 0, 1)), Vector((0, 0, 1)), reach_checks)
             guide_pts.append(pelvis_h.copy())
         return props, guide_pts, contacts, reach_checks, {}
 
@@ -520,7 +530,7 @@ def pose_t08_lower_isolation(scene, cam_obj, arm_obj, p, params):
             toe_dir = Vector((0, -math.sin(shin_ang), math.cos(shin_ang)))
             set_pose_bone_world(arm_obj, f"foot.{side}", an, an + toe_dir * DIMS["foot_len"], Vector((0, 0, 1)))
             if side == "L":
-                roller_pt = kn.lerp(an, 0.85) + Vector((0, 0.04, 0.03))
+                roller_pt = kn.lerp(an, 0.85) + toe_dir * 0.05  # front of the shin
         _, ch_t, ch_x, ch_y, _, _ = bone_world_frame(arm_obj, "chest")
         sh_base = ch_t - ch_y * 0.032
         for side, sgn in (("L", 1.0), ("R", -1.0)):
@@ -556,9 +566,12 @@ def pose_t08_lower_isolation(scene, cam_obj, arm_obj, p, params):
             an = kn + Vector((0, -DIMS["shin"] * math.cos(curl_ang), DIMS["shin"] * math.sin(curl_ang)))
             set_pose_bone_world(arm_obj, f"thigh.{side}", hip, kn, Vector((0, 0, -1)))
             set_pose_bone_world(arm_obj, f"shin.{side}", kn, an, Vector((0, -math.sin(curl_ang), -math.cos(curl_ang))))
-            set_pose_bone_world(arm_obj, f"foot.{side}", an, an + Vector((0, -0.10, -0.12)), Vector((0, 1, 0)))
+            # Foot turns with the shin (toes slightly pointed); the pad sits behind the ankle.
+            shin_front = Vector((0, -math.sin(curl_ang), -math.cos(curl_ang)))
+            foot_dir = (shin_front + (an - kn).normalized() * 0.45).normalized()
+            set_pose_bone_world(arm_obj, f"foot.{side}", an, an + foot_dir * DIMS["foot_len"], Vector((0, 1, 0)))
             if side == "L":
-                roller_pt = kn.lerp(an, 0.85) + Vector((0, 0, 0.05))
+                roller_pt = kn.lerp(an, 0.85) - shin_front * 0.05
             sh = sh_c - t_dir * 0.03 + Vector((sgn * DIMS["shoulder_half_w"], 0, 0))
             grip = clamp_reach(sh, Vector((sgn * 0.24, sh.y + 0.14, z_pad - 0.14)), MAX_ARM)
             _solve_arm(arm_obj, side, sh, grip, Vector((sgn * 0.5, 0.3, -0.8)).normalized(), Vector((0, 0, -1)), Vector((0, 0, -1)), reach_checks)
@@ -625,7 +638,7 @@ def pose_t08_lower_isolation(scene, cam_obj, arm_obj, p, params):
         sh_base = ch_t - ch_y * 0.032
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
-            w_t = clamp_reach(sh, sh + Vector((sgn * 0.06, 0.0, -0.52)), MAX_ARM)
+            w_t = clamp_reach(sh, sh + Vector((sgn * 0.06, 0.0, -0.553)), MAX_ARM)
             _solve_arm(arm_obj, side, sh, w_t, Vector((sgn * 0.3, -0.9, 0.0)).normalized(), Vector((0, 1, 0)), Vector((0, 1, 0)), reach_checks, contacts)
             props.append(project_dumbbell_prop(scene, cam_obj, w_t, Vector((0, 1, 0)), half_len=0.120, plate_r=0.058))
         guide_pts.append(Vector((0.145, 0.0, 0.065 + lift)))
@@ -671,6 +684,14 @@ def static_props_t08(scene, cam_obj, params):
         return build_static_props_machine_seat(scene, cam_obj, seat_z=0.48, back_angle_deg=80.0, rear_frame=True)
     if v == "lying_leg_curl":
         return build_static_props_flat_bench(scene, cam_obj, with_rack=False, y0=-0.46, y1=0.72, z_pad=0.46, half_w=0.17)
+    if v == "standing_kickback" and params.get("prop") == "band":
+        # Rack: hands on the upper crossbar, band looped round the low one. No pulley.
+        out = []
+        for sgn in (-1.0, 1.0):
+            out.append(proj_beam(scene, cam_obj, (sgn * 0.42, 0.62, 0.02), (sgn * 0.42, 0.62, 1.50), 0.024, "mid"))
+        for z in (0.14, 1.24):
+            out.append(proj_beam(scene, cam_obj, (-0.42, 0.62, z), (0.42, 0.62, z), 0.018, "dark"))
+        return out
     if v == "standing_kickback":
         return build_static_props_cable_tower(scene, cam_obj, [(0.0, 0.62, 0.14)])
     if v == "seated_one_leg_calf_raise":
@@ -748,7 +769,7 @@ def pose_t11_rotational_core(scene, cam_obj, arm_obj, p, params):
         spine_yaw = math.radians(lerp(-34.0, 38.0, p))
         chest_yaw = math.radians(lerp(-54.0, 56.0, p))
         head_yaw = math.radians(lerp(-42.0, 44.0, p))
-        pose_standing_spine(arm_obj, pelvis_pos, math.radians(-24.0), 0.0, spine_yaw, chest_yaw, head_yaw)
+        pose_standing_spine(arm_obj, pelvis_pos, math.radians(-14.0), 0.0, spine_yaw, chest_yaw, head_yaw)
         _, _, px_a, _, _, _ = bone_world_frame(arm_obj, "pelvis")
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             hip = pelvis_pos + px_a * (sgn * DIMS["hip_half_w"])
@@ -790,15 +811,11 @@ def pose_t11_rotational_core(scene, cam_obj, arm_obj, p, params):
         sh_L = sh_base + ch_x * DIMS["shoulder_half_w"]
         sh_R = sh_base - ch_x * DIMS["shoulder_half_w"]
         pulley = Vector((-1.02, 0.14, 1.24))
-        handle = Vector((0.0, lerp(0.18, 0.50, p), 1.24))
-        for _ in range(3):
-            for sh_pt in (sh_L, sh_R):
-                d = handle - sh_pt
-                if d.length > MAX_ARM * 0.95:
-                    handle = sh_pt + d.normalized() * (MAX_ARM * 0.95)
+        reach = math.sqrt((MAX_ARM - 0.002) ** 2 - DIMS["shoulder_half_w"] ** 2 - (abs(sh_base.z - 1.24) + 0.003) ** 2)
+        handle = Vector((0.0, lerp(0.17, sh_base.y + reach, p), 1.24))  # chest -> straight arms
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             sh = sh_L if side == "L" else sh_R
-            w_t = handle + Vector((0, 0, 0.012 if side == "L" else -0.012))
+            w_t = handle + Vector((0, 0, 0.003 if side == "L" else -0.003))
             pole = Vector((sgn * 0.85, -0.35, -0.45)).normalized()
             _solve_arm(arm_obj, side, sh, w_t, pole, Vector((0, 1, 0)), Vector((0, 1, 0)), reach_checks, contacts)
         props = project_cable_prop(scene, cam_obj, pulley, handle)
@@ -813,7 +830,7 @@ def pose_t11_rotational_core(scene, cam_obj, arm_obj, p, params):
     sh_base = ch_t - ch_y * 0.032
     # Left arm hangs vertically down with DB; right hand rests on hip/behind head
     sh_l = sh_base + ch_x * DIMS["shoulder_half_w"]
-    w_l = clamp_reach(sh_l, sh_l + Vector((0.04, 0.0, -0.52)), MAX_ARM)
+    w_l = clamp_reach(sh_l, sh_l + Vector((0.04, 0.0, -0.553)), MAX_ARM)
     _solve_arm(arm_obj, "L", sh_l, w_l, Vector((0.3, -0.9, 0.0)).normalized(), Vector((0, 1, 0)), Vector((0, 1, 0)), reach_checks, contacts)
     props.append(project_dumbbell_prop(scene, cam_obj, w_l, Vector((0, 1, 0)), half_len=0.122, plate_r=0.060))
     guide_pts.append(w_l.copy())
@@ -935,11 +952,11 @@ def pose_t12_core_flexion(scene, cam_obj, arm_obj, p, params):
                 set_pose_bone_world(arm_obj, f"foot.{side}", an, an + Vector((0, 0.14, 0.06)), Vector((0, 0, 1)))
                 sh = sh_c2 + Vector((sgn * DIMS["shoulder_half_w"], 0.03, 0))
                 w_t = clamp_reach(sh, Vector((sgn * 0.28, 0.08, 0.06)), MAX_ARM)
-                _solve_arm(arm_obj, side, sh, w_t, Vector((sgn * 0.6, 0, -0.8)).normalized(), Vector((0, 0, 1)), Vector((0, 0, 1)), reach_checks)
+                _solve_arm(arm_obj, side, sh, w_t, Vector((sgn * 1.0, 0, 0.15)).normalized(), Vector((0, 0, 1)), Vector((0, 0, 1)), reach_checks)
             guide_pts.append(pelvis_h.copy())
             return props, guide_pts, contacts, reach_checks, {}
 
-        # dead_bug: supine flat back, arms vertical, knees 90 deg -> extend LEFT leg & RIGHT arm out low!
+        # dead_bug: supine flat back, arms vertical, knees 90 deg -> extend the far leg & the near arm (opposite sides) out low!
         pelvis_h = Vector((0.0, 0.10, 0.115))
         waist = pelvis_h + Vector((0, -DIMS["pelvis_h"], 0))
         mid = waist + Vector((0, -DIMS["spine_h"], 0))
@@ -950,7 +967,7 @@ def pose_t12_core_flexion(scene, cam_obj, arm_obj, p, params):
             set_pose_bone_world(arm_obj, bname, h, t, Vector((0, 0, -1)))
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             hip = pelvis_h + Vector((sgn * DIMS["hip_half_w"], 0, 0))
-            if side == "L":
+            if side == "R":
                 # Extends straight out low!
                 t_a = math.radians(lerp(88.0, 14.0, p))
                 s_a = math.radians(lerp(2.0, 10.0, p))
@@ -964,10 +981,10 @@ def pose_t12_core_flexion(scene, cam_obj, arm_obj, p, params):
             set_pose_bone_world(arm_obj, f"foot.{side}", an, an + Vector((0, 0.04, 0.16)), Vector((0, -1, 0)))
 
             sh = sh_c + Vector((sgn * DIMS["shoulder_half_w"], 0.03, 0.02))
-            arm_ang = math.radians(lerp(90.0, 166.0, p)) if side == "R" else math.radians(90.0)
-            w_t = clamp_reach(sh, sh + Vector((0, 0.52 * math.cos(arm_ang), 0.52 * math.sin(arm_ang))), MAX_ARM)
+            arm_ang = math.radians(lerp(90.0, 166.0, p)) if side == "L" else math.radians(90.0)
+            w_t = clamp_reach(sh, sh + Vector((0, 0.555 * math.cos(arm_ang), 0.555 * math.sin(arm_ang))), MAX_ARM)
             _solve_arm(arm_obj, side, sh, w_t, Vector((sgn * 0.25, -0.3, -0.9)).normalized(), Vector((0, 0, 1)), Vector((0, 0, 1)), reach_checks)
-            if side == "L":
+            if side == "R":
                 guide_pts.append(an.copy())
         return props, guide_pts, contacts, reach_checks, {}
 
@@ -1025,13 +1042,17 @@ def pose_t12_core_flexion(scene, cam_obj, arm_obj, p, params):
             set_pose_bone_world(arm_obj, f"hand.{side}", wrist, wrist + Vector((0, DIMS["hand"], 0)), Vector((0, 0, 1)))
         return props, [], contacts, reach_checks, {}
 
-    # side_bridge: lateral forearm side plank! Athlete lies on RIGHT side facing +Y camera,
-    # body extending from ankles at (-0.78, 0, 0.08) up to shoulders at (+0.48, 0, 0.42)!
-    hip_lift = lerp(0.24, 0.36, p)
-    ank_pt = Vector((-0.78, 0.0, 0.07))
-    sh_pt = Vector((0.46, 0.0, 0.44))
-    pelvis_h = Vector((-0.08, 0.0, hip_lift))
-    # Spine runs from pelvis_h toward sh_pt; front of torso faces +Y (so back_n = -Y!)
+    # side_bridge: forearm side plank, front of the body to the +Y camera, head toward +X.
+    # In this orientation the chest's local +X (side "L") points DOWN, so "L" is the support side.
+    leg_len = DIMS["thigh"] + DIMS["shin"]
+    torso_len = DIMS["pelvis_h"] + DIMS["spine_h"] + DIMS["chest_h"]
+    line = math.radians(19.7)  # ankle-to-shoulder line that puts the planted elbow on the floor
+    ank_pt = Vector((-0.78, 0.0, 0.115))
+    sh_top = ank_pt + Vector((math.cos(line), 0.0, math.sin(line))) * (leg_len + torso_len)
+    # Hips sag about 13 cm at p=0 and reach a straight line at p=1; elbow and feet stay planted.
+    sh_pt = sh_top - Vector((0.03 * (1.0 - p) ** 2 + 2e-4, 0.0, 0.0))
+    pelvis_h, sh_pt, def_b = solve_ik_3d(ank_pt, sh_pt, leg_len, torso_len, Vector((0.0, 0.0, -1.0)))
+    reach_checks.append(("body", def_b))
     t_dir = (sh_pt - pelvis_h).normalized()
     back_n = Vector((0.0, -1.0, 0.0))
     waist = pelvis_h + t_dir * DIMS["pelvis_h"]
@@ -1042,9 +1063,9 @@ def pose_t12_core_flexion(scene, cam_obj, arm_obj, p, params):
     for bn, h, t in (("pelvis", pelvis_h, waist), ("spine", waist, mid), ("chest", mid, sh_c), ("neck", sh_c, neck_t), ("head", neck_t, head_t)):
         set_pose_bone_world(arm_obj, bn, h, t, back_n)
 
-    # Stacked legs from pelvis_h to ank_pt (left/top leg slightly offset in +Z, right/bottom in -Z)
+    # Stacked legs, support side underneath
     l_dir = (ank_pt - pelvis_h).normalized()
-    for side, zoff in (("L", 0.055), ("R", -0.055)):
+    for side, zoff in (("L", -0.055), ("R", 0.055)):
         hip = pelvis_h + Vector((0, 0, zoff))
         kn = hip + l_dir * DIMS["thigh"]
         an = kn + l_dir * DIMS["shin"]
@@ -1052,20 +1073,20 @@ def pose_t12_core_flexion(scene, cam_obj, arm_obj, p, params):
         set_pose_bone_world(arm_obj, f"shin.{side}", kn, an, Vector((0, 1, 0)))
         set_pose_bone_world(arm_obj, f"foot.{side}", an, an + Vector((0, 0.16, 0.02)), Vector((0, 0, 1)))
 
-    # Right (bottom) forearm props body up on floor directly under shoulder!
     _, ch_t, ch_x, ch_y, _, _ = bone_world_frame(arm_obj, "chest")
     sh_base = ch_t - ch_y * 0.032
-    sh_r = sh_base - ch_x * DIMS["shoulder_half_w"]  # lower shoulder
-    el_r = Vector((sh_r.x + 0.04, 0.0, 0.065))
-    el_r = sh_r + (el_r - sh_r).normalized() * DIMS["upper_arm"]
-    wr_r = el_r + Vector((0.0, DIMS["forearm"], 0.0))
-    set_pose_bone_world(arm_obj, "upper_arm.R", sh_r, el_r, Vector((0, 1, 0)))
-    set_pose_bone_world(arm_obj, "forearm.R", el_r, wr_r, Vector((0, 0, 1)))
-    set_pose_bone_world(arm_obj, "hand.R", wr_r, wr_r + Vector((0, DIMS["hand"], 0)), Vector((0, 0, 1)))
-    # Left (top) hand rests on top hip or reaches skyward
-    sh_l = sh_base + ch_x * DIMS["shoulder_half_w"]
-    w_l = clamp_reach(sh_l, pelvis_h + Vector((0.04, 0.04, 0.18)), MAX_ARM)
-    _solve_arm(arm_obj, "L", sh_l, w_l, Vector((0.2, -0.3, 0.92)).normalized(), Vector((0, 1, 0)), Vector((0, 1, 0)), reach_checks)
+    sh_low = sh_base + ch_x * DIMS["shoulder_half_w"]
+    ln = Vector((math.cos(line), 0.0, math.sin(line)))
+    low_top = sh_top - ln * 0.032 + Vector((ln.z, 0.0, -ln.x)) * DIMS["shoulder_half_w"]
+    el_low = Vector((low_top.x, 0.0, low_top.z - DIMS["upper_arm"]))  # straight under the shoulder
+    wr_low = el_low + Vector((0.0, DIMS["forearm"], 0.0))
+    set_pose_bone_world(arm_obj, "upper_arm.L", sh_low, el_low, Vector((0, 1, 0)))
+    set_pose_bone_world(arm_obj, "forearm.L", el_low, wr_low, Vector((0, 0, 1)))
+    set_pose_bone_world(arm_obj, "hand.L", wr_low, wr_low + Vector((0, DIMS["hand"], 0)), Vector((0, 0, 1)))
+    # Top hand rests on the top hip
+    sh_up = sh_base - ch_x * DIMS["shoulder_half_w"]
+    w_up = clamp_reach(sh_up, pelvis_h + Vector((0.05, 0.03, 0.17)), MAX_ARM)
+    _solve_arm(arm_obj, "R", sh_up, w_up, Vector((0.1, -0.2, 0.95)).normalized(), Vector((0, 1, 0)), Vector((0, 1, 0)), reach_checks)
     guide_pts.append(pelvis_h.copy())
     return props, guide_pts, contacts, reach_checks, {}
 

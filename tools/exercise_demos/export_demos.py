@@ -14,6 +14,7 @@ a strict non-tautological QA gate (`--python-exit-code 1` + `sys.exit(1)` on ANY
 6. Mirrored left/right symmetry consistency for bilateral symmetric exercises
 7. Live primary & secondary muscle visibility from `assets/exercises.json`
 8. Exercise-specific invariants (Wood Chop torso yaw alignment, RDL bar-to-leg proximity & mid-foot)
+9. Planted feet and hands stay planted, lockouts lock out, joints and bells stay above the floor
 
 Usage:
     /home/ricki28/tools/blender-4.0.2-portable/blender --background --python-exit-code 1 \
@@ -59,6 +60,35 @@ from rig_core import (
     wrap_pi,
 )
 from templates import TEMPLATES
+
+
+# Feet that legitimately move during the rep. Every other foot must stay put.
+MOVING_FEET = {
+    "standing-dumbbell-calf-raise": "LR", "dumbbell-seated-one-leg-calf-raise": "L",
+    "dumbbell-lunges": "LR", "dumbbell-rear-lunge": "R", "split-squat-with-dumbbells": "R",
+    "dumbbell-step-ups": "R", "leg-press": "LR", "leg-extensions": "LR", "single-leg-leg-extension": "L",
+    "lying-leg-curls": "LR", "one-legged-cable-kickback": "L", "hip-extension-with-bands": "L",
+    "single-leg-glute-bridge": "L", "hyperextensions-with-no-hyperextension-bench": "LR",
+    "reverse-crunch": "LR", "dead-bug": "R", "hanging-leg-raise": "LR", "pullups": "LR",
+    "dips-triceps-version": "LR",
+}
+# Hands fixed to the floor, a bar or a bench for the whole rep.
+PLANTED_HANDS = {
+    "pushups": "LR", "pullups": "LR", "dips-triceps-version": "LR", "bench-dips": "LR",
+    "hanging-leg-raise": "LR", "side-bridge": "L", "butt-lift-bridge": "LR", "single-leg-glute-bridge": "LR",
+}
+# Working elbow must open to at least 160 deg somewhere in the rep.
+LOCKOUT_ARMS = {
+    "standing-dumbbell-press": "LR", "seated-dumbbell-press": "LR", "two-arm-kettlebell-military-press": "LR",
+    "shoulder-press-with-bands": "LR", "dumbbell-bench-press": "LR", "one-arm-kettlebell-floor-press": "L",
+    "pushups": "LR", "front-dumbbell-raise": "L", "straight-arm-pulldown": "LR", "cable-incline-pushdown": "LR",
+    "bent-over-barbell-row": "LR", "bent-over-two-dumbbell-row": "LR", "one-arm-dumbbell-row": "L",
+    "one-arm-kettlebell-row": "L", "triceps-pushdown": "LR", "triceps-pushdown-rope-attachment": "LR",
+    "cable-rope-overhead-triceps-extension": "LR", "standing-dumbbell-triceps-extension": "LR",
+    "kettlebell-overhead-triceps-extension": "LR", "lying-dumbbell-tricep-extension": "LR",
+    "cable-lying-triceps-extension": "LR", "tricep-dumbbell-kickback": "L", "dips-triceps-version": "LR",
+    "pallof-press": "L", "romanian-deadlift": "LR", "stiff-legged-dumbbell-deadlift": "LR", "barbell-deadlift": "LR",
+}
 
 
 def _joint_angle_deg(a: Vector, mid: Vector, b: Vector) -> float:
@@ -134,6 +164,9 @@ def export_exercise(scene, arm_obj, cam_obj, spec, ex_meta, export_all_muscles=T
         "min_elbow_deg": 180.0,
         "min_knee_deg": 180.0,
         "max_lr_sym_err_mm": 0.0,
+        "max_planted_drift_mm": 0.0,
+        "min_joint_height_mm": 9999.0,
+        "lockout_elbow_deg": None,
         "max_motion_span": 0.0,
         "min_x": 1.0,
         "max_x": 0.0,
@@ -165,6 +198,8 @@ def export_exercise(scene, arm_obj, cam_obj, spec, ex_meta, export_all_muscles=T
     per_frame_muscles = []
     first_frame_pts = None
 
+    first_joints = {}
+    max_elbow = {"L": 0.0, "R": 0.0}
     for fi in range(N_KEYFRAMES):
         p = fi / float(N_KEYFRAMES - 1)
         dyn_props, g_pts, contacts, reach_checks, extra_qa = pose_fn(scene, cam_obj, arm_obj, p, params)
@@ -187,6 +222,17 @@ def export_exercise(scene, arm_obj, cam_obj, spec, ex_meta, export_all_muscles=T
             _, an, _, _, _, _ = bone_world_frame(arm_obj, f"shin.{side}")
             qa["min_elbow_deg"] = min(qa["min_elbow_deg"], _joint_angle_deg(sh, el, wr))
             qa["min_knee_deg"] = min(qa["min_knee_deg"], _joint_angle_deg(hp, kn, an))
+            max_elbow[side] = max(max_elbow[side], _joint_angle_deg(sh, el, wr))
+            planted = []
+            if side not in MOVING_FEET.get(spec["id"], ""):
+                planted.append(("ankle", an))
+            if side in PLANTED_HANDS.get(spec["id"], ""):
+                planted.append(("wrist", wr))
+            for name, pos in planted:
+                p0 = first_joints.setdefault(name + side, pos.copy())
+                qa["max_planted_drift_mm"] = max(qa["max_planted_drift_mm"], (pos - p0).length * 1000.0)
+            for pos in (el, wr, kn, an):
+                qa["min_joint_height_mm"] = min(qa["min_joint_height_mm"], pos.z * 1000.0)
 
         # 4. Mirrored left/right symmetry check for bilateral symmetric lifts
         if spec.get("bilateral_sym", False):
@@ -375,6 +421,12 @@ def export_exercise(scene, arm_obj, cam_obj, spec, ex_meta, export_all_muscles=T
     qa["contact_ok"] = qa["max_solved_contact_err_mm"] <= 3.0
     qa["joint_angle_ok"] = qa["min_elbow_deg"] >= 12.0 and qa["min_knee_deg"] >= 15.0
     qa["symmetry_ok"] = (not spec.get("bilateral_sym", False)) or (qa["max_lr_sym_err_mm"] <= 15.0)
+    qa["planted_ok"] = qa["max_planted_drift_mm"] <= 8.0
+    qa["floor_ok"] = qa["min_joint_height_mm"] >= 25.0
+    lockout_sides = LOCKOUT_ARMS.get(spec["id"], "")
+    if lockout_sides:
+        qa["lockout_elbow_deg"] = min(max_elbow[s] for s in lockout_sides)
+    qa["lockout_ok"] = qa["lockout_elbow_deg"] is None or qa["lockout_elbow_deg"] >= 160.0
     qa["motion_ok"] = spec.get("isometric", False) or (qa["max_motion_span"] >= 0.012)
     qa["primary_all_visible"] = all(v > 0.0005 for v in qa["primary_visible_area"].values())
     qa["secondary_all_visible"] = all(v > 0.0002 for v in qa["secondary_visible_area"].values())
@@ -395,6 +447,12 @@ def export_exercise(scene, arm_obj, cam_obj, spec, ex_meta, export_all_muscles=T
         )
     if not qa["symmetry_ok"]:
         qa["failures"].append(f"Bilateral symmetry error {qa['max_lr_sym_err_mm']:.2f}mm > 15.0mm")
+    if not qa["planted_ok"]:
+        qa["failures"].append(f"Planted foot/hand slides {qa['max_planted_drift_mm']:.1f}mm > 8mm")
+    if not qa["floor_ok"]:
+        qa["failures"].append(f"Joint centre {qa['min_joint_height_mm']:.0f}mm above floor < 25mm")
+    if not qa["lockout_ok"]:
+        qa["failures"].append(f"Elbow only opens to {qa['lockout_elbow_deg']:.0f}deg < 160deg")
     if not qa["motion_ok"]:
         qa["failures"].append(f"Motion span {qa['max_motion_span']:.4f} < 0.012 on dynamic lift")
     if not qa["primary_all_visible"]:

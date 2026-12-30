@@ -39,7 +39,8 @@ from rig_core import (
     solve_ik_3d,
 )
 
-MAX_ARM = (DIMS["upper_arm"] + DIMS["forearm"]) * 0.945
+# 0.992 of full length = about 166 deg at the elbow: reads as a straight arm without a singular IK.
+MAX_ARM = (DIMS["upper_arm"] + DIMS["forearm"]) * 0.992
 
 
 def _solve_arm(arm_obj, side, sh, target, pole, ua_front, fa_front, reach_checks,
@@ -91,8 +92,8 @@ def pose_t01_overhead_press(scene, cam_obj, arm_obj, p, params):
             sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
             wx = sgn * (0.215 + 0.205 * math.sin(p * math.pi * 0.84) + 0.015 * press_smooth)
             wy = lerp(0.265, 0.045, open_t) + 0.055 * math.sin(p * math.pi)
-            wz = lerp(1.375, 1.965, 0.20 * open_t + 0.80 * press_smooth)
-            w_t = Vector((wx, wy, wz))
+            wz = lerp(1.375, 2.03, 0.20 * open_t + 0.80 * press_smooth)
+            w_t = clamp_reach(sh, Vector((wx, wy, wz)), MAX_ARM)
             pole = Vector((sgn * lerp(0.26, 0.92, open_t), lerp(0.84, 0.28, open_t), lerp(-0.54, -0.32, press_smooth))).normalized()
             ua_front = Vector((sgn * lerp(0.18, 0.46, open_t), lerp(0.86, 0.38, open_t), lerp(0.46, 0.76, open_t))).normalized()
             fa_front = Vector((sgn * lerp(-0.30, 0.20, open_t), 0.92, 0.20)).normalized()
@@ -110,15 +111,15 @@ def pose_t01_overhead_press(scene, cam_obj, arm_obj, p, params):
         if variant == "kettlebell":
             wx = sgn * lerp(0.22, 0.24, p)
             wy = lerp(0.14, 0.04, p)
-            wz = base_z + lerp(0.04, 0.505, p)
+            wz = base_z + lerp(0.04, 0.555, p)
         elif variant == "machine":
             wx = sgn * lerp(0.32, 0.27, p)
             wy = lerp(0.08, 0.02, p)
-            wz = base_z + lerp(0.05, 0.485, p)
+            wz = base_z + lerp(0.05, 0.535, p)
         else:
             wx = sgn * lerp(0.31, 0.245, p)
             wy = lerp(0.08, 0.03, p)
-            wz = base_z + lerp(0.04, 0.505, p)
+            wz = base_z + lerp(0.04, 0.555, p)
         w_t = clamp_reach(sh, Vector((wx, wy, wz)), MAX_ARM)
         pole = Vector((sgn * 0.88, 0.34, lerp(-0.55, -0.25, p))).normalized()
         ua_front = Vector((-sgn * 0.36, 0.32, 0.88)).normalized()
@@ -210,7 +211,7 @@ def pose_t02_horizontal_push(scene, cam_obj, arm_obj, p, params):
         arch = 0.028 * p
         sh_c, _, _ = _pose_supine_on_bench(arm_obj, z_pad, arch, 0.0, reach_checks=reach_checks)
         bar_y = lerp(-0.28, -0.15, p) + 0.018 * math.sin(p * math.pi)
-        bar_z = lerp(1.09, 0.745, p)
+        bar_z = lerp(1.115, 0.745, p)
         bar_center = Vector((0.0, bar_y, bar_z))
         grip_x = 0.34
         for side, sgn in (("L", 1.0), ("R", -1.0)):
@@ -233,7 +234,7 @@ def pose_t02_horizontal_push(scene, cam_obj, arm_obj, p, params):
             sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
             # p=0 bottom (chest stretch), p=1 top lockout
             lat = sgn * lerp(0.36, 0.18, p)
-            h_press = lerp(0.18, 0.505, p)
+            h_press = lerp(0.18, 0.559, p)
             fwd_shift = lerp(0.05, -0.02, p)
             w_t = sh_base + Vector((lat, fwd_shift, 0.0)) + press_up * h_press
             w_t = clamp_reach(sh, w_t, MAX_ARM)
@@ -252,7 +253,7 @@ def pose_t02_horizontal_push(scene, cam_obj, arm_obj, p, params):
         sh_base = ch_t - ch_y * 0.032
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
-            w_t = Vector((sgn * lerp(0.32, 0.21, p), lerp(0.14, 0.51, p), sh.z - 0.06))
+            w_t = Vector((sgn * lerp(0.32, 0.21, p), lerp(0.14, sh.y + 0.53, p), sh.z - 0.06))
             w_t = clamp_reach(sh, w_t, MAX_ARM)
             pole = Vector((sgn * 0.88, -0.35, -0.38)).normalized()
             ua_front = Vector((sgn * 0.30, 0.80, 0.50)).normalized()
@@ -274,7 +275,7 @@ def pose_t02_horizontal_push(scene, cam_obj, arm_obj, p, params):
         pulley = Vector((0.28, -0.82, 1.24))
         # Left arm (closer to +X camera) performs unilateral press; right arm braces on hip/guard
         sh_l = sh_base + ch_x * DIMS["shoulder_half_w"]
-        w_l = clamp_reach(sh_l, Vector((lerp(0.28, 0.14, p), lerp(0.10, 0.54, p), sh_l.z - 0.08)), MAX_ARM)
+        w_l = clamp_reach(sh_l, Vector((lerp(0.28, 0.16, p), lerp(0.10, sh_l.y + 0.53, p), sh_l.z - 0.08)), MAX_ARM)
         pole_l = Vector((0.88, -0.35, -0.45)).normalized()
         _solve_arm(arm_obj, "L", sh_l, w_l, pole_l, Vector((0.3, 0.8, 0.5)), Vector((0, 0.4, 0.9)), reach_checks, contacts)
         props.extend(project_cable_prop(scene, cam_obj, pulley, w_l, split_segments=True))
@@ -291,21 +292,25 @@ def pose_t02_horizontal_push(scene, cam_obj, arm_obj, p, params):
         sh_base = ch_t - ch_y * 0.032
         # Active left arm presses kettlebell straight up; right arm stabilizes out on floor
         sh_l = sh_base + ch_x * DIMS["shoulder_half_w"]
-        w_l = clamp_reach(sh_l, Vector((lerp(0.32, 0.16, p), lerp(-0.18, -0.24, p), lerp(0.34, 0.68, p))), MAX_ARM)
-        pole_l = Vector((0.78, 0.45, -0.80)).normalized()
+        # p=0: upper arm rests on the floor at 45 deg to the body, forearm vertical.
+        drop = sh_l.z - 0.055
+        out = math.sqrt(DIMS["upper_arm"] ** 2 - drop * drop) * math.sqrt(0.5)
+        w0 = sh_l + Vector((out, out, DIMS["forearm"] - drop))
+        w_l = clamp_reach(sh_l, w0.lerp(sh_l + Vector((-0.04, 0.0, 0.60)), p), MAX_ARM)
+        pole_l = Vector((1.0, 1.0, -0.90)).normalized()
         _solve_arm(arm_obj, "L", sh_l, w_l, pole_l, Vector((-0.2, -0.4, 0.9)), Vector((0, 0, 1)), reach_checks, contacts, hand_dir=Vector((0, 0, 1)))
         props.append(project_kettlebell_prop(scene, cam_obj, w_l, Vector((0.32, 0.52, -0.78)), offset=0.105, bell_r=0.082))
         guide_pts.append(w_l.copy())
 
         sh_r = sh_base - ch_x * DIMS["shoulder_half_w"]
         w_r = clamp_reach(sh_r, Vector((-0.54, sh_r.y + 0.16, 0.07)), MAX_ARM)
-        _solve_arm(arm_obj, "R", sh_r, w_r, Vector((-0.5, 0.6, -0.6)).normalized(), Vector((0, 0, 1)), Vector((0, 0, 1)), reach_checks)
+        _solve_arm(arm_obj, "R", sh_r, w_r, Vector((-0.5, 0.6, 0.4)).normalized(), Vector((0, 0, 1)), Vector((0, 0, 1)), reach_checks)
         return props, guide_pts, contacts, reach_checks, {}
 
     # Pushups (prone plank lowering chest toward floor)
     # p=0 top plank, p=1 bottom (chest near floor)
     # Feet anchored at y=-0.82, z=0.06; hands planted at y=+0.36, z=0.04
-    body_ang = math.radians(lerp(22.0, 7.5, p))
+    body_ang = math.radians(lerp(22.4, 6.5, p))
     ankle_y, ankle_z = -0.80, 0.065
     leg_dir = Vector((0.0, math.cos(body_ang), math.sin(body_ang)))
     up_n = Vector((0.0, -math.sin(body_ang), math.cos(body_ang)))  # Back faces UP!
@@ -333,8 +338,7 @@ def pose_t02_horizontal_push(scene, cam_obj, arm_obj, p, params):
         set_pose_bone_world(arm_obj, f"foot.{side}", an, toe, Vector((0, 1, 0)))
 
         sh = sh_c - leg_dir * 0.032 + Vector((sgn * DIMS["shoulder_half_w"], 0, 0))
-        hand_pt = Vector((sgn * 0.285, sh.y + 0.02, 0.045))
-        hand_pt = clamp_reach(sh, hand_pt, MAX_ARM)
+        hand_pt = Vector((sgn * 0.30, 0.43, 0.045))  # planted: never moves with the shoulders
         pole = Vector((sgn * 0.72, -0.70, 0.45)).normalized()
         ua_front = Vector((sgn * 0.35, 0.50, -0.78)).normalized()
         _solve_arm(arm_obj, side, sh, hand_pt, pole, ua_front, Vector((0, 1, 0)), reach_checks, contacts, hand_dir=Vector((0, 1, 0)))
@@ -408,13 +412,13 @@ def pose_t03_fly_raise(scene, cam_obj, arm_obj, p, params):
         _pose_supine_on_bench(arm_obj, 0.44, 0.01, ang_deg, hinge_y=0.06, reach_checks=reach_checks)
         _, ch_t, ch_x, ch_y, ch_z, _ = bone_world_frame(arm_obj, "chest")
         sh_base = ch_t - ch_y * 0.032
-        up_n = Vector((0, 0, 1)) if ang_deg == 0.0 else Vector((0, math.sin(math.radians(ang_deg)), math.cos(math.radians(ang_deg)))).normalized()
+        up_n = Vector((0, 0, 1)) if ang_deg == 0.0 else Vector((0.0, 0.16, 0.987)).normalized()
         pulleys = {"L": Vector((1.05, -0.18, 0.22)), "R": Vector((-1.05, -0.18, 0.22))}
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
             # Wide open arc (p=0) -> hugged together overhead/over-chest (p=1)
-            arc_ang = lerp(math.radians(14.0), math.radians(82.0), p)
-            r_arm = 0.495
+            arc_ang = lerp(math.radians(6.0), math.radians(104.5), p)  # past vertical: hands meet over the chest
+            r_arm = 0.54
             w_t = sh + Vector((sgn * r_arm * math.cos(arc_ang), 0.04, 0.0)) + up_n * (r_arm * math.sin(arc_ang))
             w_t = clamp_reach(sh, w_t, MAX_ARM)
             pole = Vector((sgn * 0.85, 0.20, -0.55)).normalized()
@@ -439,7 +443,7 @@ def pose_t03_fly_raise(scene, cam_obj, arm_obj, p, params):
 
         _, ch_t, ch_x, ch_y, _, _ = bone_world_frame(arm_obj, "chest")
         sh_base = ch_t - ch_y * 0.032
-        pulley = Vector((-0.92, -0.18, 0.22))
+        pulley = Vector((-0.92, -0.42, 0.22))
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
             if variant == "cable_seated_lateral" and side == "R":
@@ -448,11 +452,12 @@ def pose_t03_fly_raise(scene, cam_obj, arm_obj, p, params):
                 _solve_arm(arm_obj, side, sh, w_t, Vector((-0.6, -0.6, -0.4)).normalized(), Vector((0, 1, 0)), Vector((0, 1, 0)), reach_checks)
                 continue
             ang = lerp(math.radians(-76.0), math.radians(2.0), p)
-            r_arm = 0.515
+            r_arm = 0.545
             w_t = sh + Vector((sgn * r_arm * math.cos(ang), 0.12 + 0.06 * math.sin(p * math.pi), r_arm * math.sin(ang)))
             if variant == "cable_seated_lateral":
-                # Start slightly across thighs in front, sweep out to left shoulder height
-                w_t = sh + Vector((lerp(-0.14, 0.50, p), lerp(0.24, 0.12, p), lerp(-0.44, 0.01, p)))
+                # Hand starts behind the lower back, then sweeps out to shoulder height (cable stays behind)
+                sweep = lerp(math.radians(-108.0), math.radians(1.0), p)
+                w_t = sh + Vector((0.535 * math.cos(sweep), lerp(-0.17, 0.04, p), 0.535 * math.sin(sweep)))
             w_t = clamp_reach(sh, w_t, MAX_ARM)
             pole = Vector((sgn * 0.55, -0.65, 0.52)).normalized()
             ua_front = Vector((0.0, 0.98, -0.18)).normalized()
@@ -475,8 +480,8 @@ def pose_t03_fly_raise(scene, cam_obj, arm_obj, p, params):
         # Left arm (closer to front-left camera) raises to eye level; right arm stays down with dumbbell
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
-            ang = lerp(math.radians(-78.0), math.radians(8.0), p) if side == "L" else math.radians(-80.0)
-            r_arm = 0.52
+            ang = lerp(math.radians(-78.0), math.radians(20.0), p) if side == "L" else math.radians(-80.0)
+            r_arm = 0.560
             w_t = sh + Vector((sgn * 0.02, r_arm * math.cos(ang), r_arm * math.sin(ang)))
             w_t = clamp_reach(sh, w_t, MAX_ARM)
             pole = Vector((sgn * 0.25, -0.35, -0.90)).normalized()
@@ -516,7 +521,7 @@ def pose_t03_fly_raise(scene, cam_obj, arm_obj, p, params):
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
             ang = lerp(math.radians(-80.0), math.radians(2.0), p)
-            r_arm = 0.505
+            r_arm = 0.545
             w_t = sh + Vector((sgn * r_arm * math.cos(ang), lerp(-0.02, -0.08, p), r_arm * math.sin(ang)))
             w_t = clamp_reach(sh, w_t, MAX_ARM)
             pole = Vector((sgn * 0.5, -0.6, 0.6)).normalized()
@@ -538,9 +543,9 @@ def pose_t03_fly_raise(scene, cam_obj, arm_obj, p, params):
         wrists = {}
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
-            ang = lerp(math.radians(78.0), math.radians(8.0), p)  # front -> wide T
-            r_arm = 0.515
-            w_t = clamp_reach(sh, sh + Vector((sgn * r_arm * math.cos(ang), r_arm * math.sin(ang), -0.04)), MAX_ARM)
+            ang = lerp(math.radians(80.0), math.radians(15.0), p)  # front -> wide T, band just off the chest
+            r_arm = 0.54
+            w_t = clamp_reach(sh, sh + Vector((sgn * r_arm * math.cos(ang), r_arm * math.sin(ang), -0.13)), MAX_ARM)
             pole = Vector((sgn * 0.65, -0.60, -0.45)).normalized()
             _solve_arm(arm_obj, side, sh, w_t, pole, Vector((sgn * 0.2, 0.6, 0.78)), Vector((0, 0.6, 0.8)), reach_checks, contacts)
             wrists[side] = w_t
@@ -553,8 +558,8 @@ def pose_t03_fly_raise(scene, cam_obj, arm_obj, p, params):
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
             # Hands start crossed in front -> pull wide to sides at shoulder height
-            wx = lerp(-sgn * 0.08, sgn * 0.66, p)
-            wy = lerp(0.45, 0.06, p)
+            wx = lerp(-sgn * 0.08, sgn * 0.73, p)
+            wy = lerp(0.45, 0.10, p)
             wz = sh.z + lerp(-0.04, 0.02, p)
             w_t = clamp_reach(sh, Vector((wx, wy, wz)), MAX_ARM)
             pole = Vector((sgn * 0.70, -0.55, -0.40)).normalized()
@@ -569,8 +574,8 @@ def pose_t03_fly_raise(scene, cam_obj, arm_obj, p, params):
     for side, sgn in (("L", 1.0), ("R", -1.0)):
         sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
         wx = sgn * lerp(0.11, 0.34, p)
-        wy = lerp(0.48, 0.10, p)
-        wz = sh.z + lerp(0.06, 0.14, p)
+        wy = lerp(0.52, 0.15, p)
+        wz = sh.z + lerp(0.08, 0.20, p)
         w_t = clamp_reach(sh, Vector((wx, wy, wz)), MAX_ARM)
         pole = Vector((sgn * 0.95, -0.25, 0.32)).normalized()
         _solve_arm(arm_obj, side, sh, w_t, pole, Vector((0.0, 0.92, -0.35)).normalized(), Vector((0, 0.5, 0.85)), reach_checks, contacts)
@@ -593,7 +598,7 @@ def static_props_t03(scene, cam_obj, params):
     if v in ("seated_lateral", "seated_rear_delt"):
         return build_static_props_flat_bench(scene, cam_obj, with_rack=False, y0=-0.26, y1=0.30)
     if v == "cable_seated_lateral":
-        return build_static_props_flat_bench(scene, cam_obj, with_rack=False, y0=-0.26, y1=0.30) + build_static_props_cable_tower(scene, cam_obj, [(-0.92, -0.18, 0.22)])
+        return build_static_props_flat_bench(scene, cam_obj, with_rack=False, y0=-0.26, y1=0.30) + build_static_props_cable_tower(scene, cam_obj, [(-0.92, -0.42, 0.22)])
     if v == "cable_rear_delt":
         return build_static_props_cable_tower(scene, cam_obj, [(-0.62, 1.08, 1.48), (0.62, 1.08, 1.48)])
     if v == "face_pull":
@@ -664,7 +669,7 @@ def pose_t04_vertical_pull(scene, cam_obj, arm_obj, p, params):
             # Left arm pulls single handle down & in toward hip; right hand braces on thigh
             sh_l = sh_base + ch_x * DIMS["shoulder_half_w"]
             w_l = clamp_reach(sh_l, Vector((lerp(0.24, 0.22, p), lerp(0.10, 0.14, p), lerp(1.62, 1.06, p))), MAX_ARM)
-            _solve_arm(arm_obj, "L", sh_l, w_l, Vector((0.88, 0.25, -0.45)).normalized(), Vector((-0.3, -0.3, 0.9)), Vector((0, 1, 0)), reach_checks, contacts)
+            _solve_arm(arm_obj, "L", sh_l, w_l, Vector((0.25, -0.35, -0.90)).normalized(), Vector((-0.3, -0.3, 0.9)), Vector((0, 1, 0)), reach_checks, contacts)
             props.extend(project_cable_prop(scene, cam_obj, pulley, w_l))
             guide_pts.append(w_l.copy())
             sh_r = sh_base - ch_x * DIMS["shoulder_half_w"]
@@ -676,11 +681,12 @@ def pose_t04_vertical_pull(scene, cam_obj, arm_obj, p, params):
         wrists = {}
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
-            w_t = Vector((sgn * gx, lerp(0.10, 0.18, p), lerp(1.60, 1.08, p)))
+            w_t = Vector((sgn * gx, lerp(0.10, 0.13, p), lerp(1.62, 1.08, p)))
             w_t = clamp_reach(sh, w_t, MAX_ARM)
             pole = Vector((sgn * (0.92 if grip == "wide" else 0.50), 0.35 if grip == "wide" else 0.78, -0.45)).normalized()
             ua_front = Vector((-sgn * 0.35, -0.35, 0.85)).normalized()
-            _solve_arm(arm_obj, side, sh, w_t, pole, ua_front, Vector((0, 1, 0)), reach_checks, contacts)
+            palm = Vector((0, -1, 0)) if grip == "underhand" else Vector((0, 1, 0))
+            _solve_arm(arm_obj, side, sh, w_t, pole, ua_front, palm, reach_checks, contacts)
             wrists[side] = w_t
         props.extend(project_cable_bar(scene, cam_obj, pulley, wrists["L"], wrists["R"], overhang=0.12 if grip == "wide" else 0.06))
         guide_pts.append(wrists["L"].lerp(wrists["R"], 0.5))
@@ -697,7 +703,7 @@ def pose_t04_vertical_pull(scene, cam_obj, arm_obj, p, params):
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
             ang = lerp(math.radians(32.0), math.radians(-78.0), p)
-            r_arm = 0.52
+            r_arm = 0.558
             w_t = clamp_reach(sh, sh + Vector((sgn * 0.02, r_arm * math.cos(ang), r_arm * math.sin(ang))), MAX_ARM)
             pole = Vector((sgn * 0.25, -0.60, -0.75)).normalized()
             _solve_arm(arm_obj, side, sh, w_t, pole, Vector((0, 0.6, 0.8)), Vector((0, 1, 0)), reach_checks, contacts)
@@ -716,7 +722,7 @@ def pose_t04_vertical_pull(scene, cam_obj, arm_obj, p, params):
         sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
         # Sweep from overhead toward thighs
         ang = lerp(math.radians(102.0), math.radians(-16.0), p)
-        r_arm = 0.515
+        r_arm = 0.558
         w_t = clamp_reach(sh, sh + Vector((sgn * 0.02, r_arm * math.cos(ang), r_arm * math.sin(ang))), MAX_ARM)
         pole = Vector((sgn * 0.28, -0.55, -0.78)).normalized()
         _solve_arm(arm_obj, side, sh, w_t, pole, Vector((0, -0.3, 0.9)), Vector((0, 1, 0)), reach_checks, contacts)
@@ -759,7 +765,7 @@ def pose_t05_horizontal_row_shrug(scene, cam_obj, arm_obj, p, params):
         hip_y = knee_y + DIMS["thigh"] * math.cos(a_thigh)
         hip_z = knee_z + DIMS["thigh"] * math.sin(a_thigh)
         pelvis_pos = Vector((0.0, hip_y, hip_z))
-        pose_standing_spine(arm_obj, pelvis_pos, math.radians(64.0), head_pitch=math.radians(-14.0))
+        pose_standing_spine(arm_obj, pelvis_pos, math.radians(70.0), head_pitch=math.radians(-14.0))
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             hx = sgn * 0.145
             hip = Vector((hx, hip_y, hip_z))
@@ -768,12 +774,13 @@ def pose_t05_horizontal_row_shrug(scene, cam_obj, arm_obj, p, params):
             set_pose_bone_world(arm_obj, f"thigh.{side}", hip, kn, Vector((0, 1, 0)))
             set_pose_bone_world(arm_obj, f"shin.{side}", kn, an, Vector((0, 1, 0)))
             set_pose_bone_world(arm_obj, f"foot.{side}", an, an + Vector((0, DIMS["foot_len"], 0)), Vector((0, 0, 1)))
-        _, ch_t, ch_x, ch_y, _, _ = bone_world_frame(arm_obj, "chest")
+        rib, ch_t, ch_x, ch_y, ch_z, _ = bone_world_frame(arm_obj, "chest")
         sh_base = ch_t - ch_y * 0.032
 
         if variant == "bent_over_bb":
-            bar_y = lerp(sh_base.y + 0.05, hip_y + 0.22, p)
-            bar_z = lerp(sh_base.z - 0.50, hip_z - 0.05, p)
+            bar_top = rib - ch_z * 0.135  # bar touches the lower ribs
+            bar_y = lerp(sh_base.y + 0.03, bar_top.y, p)
+            bar_z = lerp(sh_base.z - 0.550, bar_top.z, p)
             bar_c = Vector((0.0, bar_y, bar_z))
             grip_x = 0.29
             for side, sgn in (("L", 1.0), ("R", -1.0)):
@@ -787,7 +794,8 @@ def pose_t05_horizontal_row_shrug(scene, cam_obj, arm_obj, p, params):
 
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
-            w_t = clamp_reach(sh, Vector((sgn * 0.24, lerp(sh_base.y + 0.04, hip_y + 0.22, p), lerp(sh_base.z - 0.49, hip_z - 0.06, p))), MAX_ARM)
+            db_top = rib - ch_z * 0.03  # beside the lower ribs
+            w_t = clamp_reach(sh, Vector((sgn * lerp(0.24, 0.285, p), lerp(sh_base.y + 0.02, db_top.y, p), lerp(sh_base.z - 0.557, db_top.z, p))), MAX_ARM)
             pole = Vector((sgn * 0.45, -0.45, 0.85)).normalized()
             _solve_arm(arm_obj, side, sh, w_t, pole, Vector((sgn * 0.25, -0.4, 0.85)), Vector((0, 1, 0)), reach_checks, contacts)
             props.append(project_dumbbell_prop(scene, cam_obj, w_t, Vector((0, 1, 0)), half_len=0.118, plate_r=0.058))
@@ -819,7 +827,7 @@ def pose_t05_horizontal_row_shrug(scene, cam_obj, arm_obj, p, params):
         sh_base = ch_t - ch_y * 0.032
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
-            w_t = clamp_reach(sh, Vector((sgn * lerp(0.24, 0.28, p), lerp(sh.y + 0.05, sh.y - 0.16, p), lerp(sh.z - 0.49, sh.z - 0.16, p))), MAX_ARM)
+            w_t = clamp_reach(sh, Vector((sgn * lerp(0.24, 0.28, p), lerp(sh.y + 0.05, sh.y - 0.16, p), lerp(sh.z - 0.550, sh.z - 0.16, p))), MAX_ARM)
             pole = Vector((sgn * 0.45, -0.45, 0.85)).normalized()
             _solve_arm(arm_obj, side, sh, w_t, pole, Vector((sgn * 0.3, -0.4, 0.85)), Vector((0, 1, 0)), reach_checks, contacts)
             props.append(project_dumbbell_prop(scene, cam_obj, w_t, Vector((0, 1, 0)), half_len=0.118, plate_r=0.058))
@@ -857,7 +865,9 @@ def pose_t05_horizontal_row_shrug(scene, cam_obj, arm_obj, p, params):
         _solve_arm(arm_obj, "R", sh_r, w_r, Vector((-0.3, -0.8, 0.5)).normalized(), Vector((0, 1, 0)), Vector((0, 1, 0)), reach_checks)
         # Left arm rows DB or KB straight up to hip
         sh_l = sh_base + ch_x * DIMS["shoulder_half_w"]
-        w_l = clamp_reach(sh_l, Vector((0.26, lerp(sh_l.y + 0.04, pelvis_h.y + 0.24, p), lerp(sh_l.z - 0.50, pelvis_h.z - 0.08, p))), MAX_ARM)
+        rib, _, _, _, ch_z, _ = bone_world_frame(arm_obj, "chest")
+        db_top = rib - ch_z * 0.02 - ch_y * 0.05  # beside the waist, elbow past the back
+        w_l = clamp_reach(sh_l, Vector((lerp(0.26, 0.285, p), lerp(sh_l.y + 0.02, db_top.y, p), lerp(sh_l.z - 0.557, db_top.z, p))), MAX_ARM)
         _solve_arm(arm_obj, "L", sh_l, w_l, Vector((0.40, -0.50, 0.80)).normalized(), Vector((0.35, -0.45, 0.82)), Vector((0, 1, 0)), reach_checks, contacts)
         if use_kb:
             props.append(project_kettlebell_prop(scene, cam_obj, w_l, Vector((0.0, 0.0, -1.0)), offset=0.125, bell_r=0.088))
@@ -887,7 +897,7 @@ def pose_t05_horizontal_row_shrug(scene, cam_obj, arm_obj, p, params):
         pulley = Vector((0.0, 0.96, 0.62))
         if unilateral:
             sh_l = sh_base + ch_x * DIMS["shoulder_half_w"]
-            w_l = clamp_reach(sh_l, Vector((lerp(0.10, 0.22, p), lerp(0.46, 0.02, p), lerp(0.78, 0.72, p))), MAX_ARM)
+            w_l = clamp_reach(sh_l, Vector((lerp(0.10, 0.22, p), lerp(0.52, 0.02, p), lerp(0.78, 0.72, p))), MAX_ARM)
             _solve_arm(arm_obj, "L", sh_l, w_l, Vector((0.55, -0.75, -0.35)).normalized(), Vector((0.3, -0.4, 0.85)), Vector((0, 1, 0)), reach_checks, contacts)
             props.extend(project_cable_prop(scene, cam_obj, pulley, w_l))
             guide_pts.append(w_l.copy())
@@ -899,7 +909,7 @@ def pose_t05_horizontal_row_shrug(scene, cam_obj, arm_obj, p, params):
         wrists = {}
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
-            w_t = clamp_reach(sh, Vector((sgn * lerp(0.09, 0.14, p), lerp(0.46, 0.04, p), lerp(0.78, 0.70, p))), MAX_ARM)
+            w_t = clamp_reach(sh, Vector((sgn * lerp(0.09, 0.14, p), lerp(0.52, 0.04, p), lerp(0.78, 0.70, p))), MAX_ARM)
             _solve_arm(arm_obj, side, sh, w_t, Vector((sgn * 0.48, -0.80, -0.35)).normalized(), Vector((sgn * 0.25, -0.4, 0.85)), Vector((0, 1, 0)), reach_checks, contacts)
             wrists[side] = w_t
         props.extend(project_cable_bar(scene, cam_obj, pulley, wrists["L"], wrists["R"], overhang=0.05))
@@ -917,7 +927,7 @@ def pose_t05_horizontal_row_shrug(scene, cam_obj, arm_obj, p, params):
             sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
             z0 = sh.z + (0.28 if high else -0.02)
             z1 = sh.z + (-0.06 if high else -0.18)
-            w_t = clamp_reach(sh, Vector((sgn * lerp(0.24, 0.28, p), lerp(0.50, 0.14, p), lerp(z0, z1, p))), MAX_ARM)
+            w_t = clamp_reach(sh, Vector((sgn * lerp(0.24, 0.28, p), lerp(0.60 if high else 0.66, 0.14, p), lerp(z0, z1, p))), MAX_ARM)
             pole = Vector((sgn * (0.75 if high else 0.50), -0.75, -0.20 if high else -0.45)).normalized()
             _solve_arm(arm_obj, side, sh, w_t, pole, Vector((sgn * 0.3, -0.45, 0.82)), Vector((0, 1, 0)), reach_checks, contacts)
             pivot = Vector((sgn * 0.28, 0.72, 1.48 if high else 0.88))
@@ -933,8 +943,8 @@ def pose_t05_horizontal_row_shrug(scene, cam_obj, arm_obj, p, params):
         sh_base = ch_t - ch_y * 0.032
         for side, sgn in (("L", 1.0), ("R", -1.0)):
             sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
-            w_t = clamp_reach(sh, Vector((sgn * lerp(0.15, 0.19, p), lerp(0.16, 0.20, p), lerp(0.92, 1.32, p))), MAX_ARM)
-            pole = Vector((sgn * 0.92, 0.15, lerp(-0.20, 0.85, p))).normalized()
+            w_t = clamp_reach(sh, Vector((sgn * lerp(0.15, 0.17, p), lerp(0.15, 0.17, p), lerp(sh.z - 0.54, sh.z - 0.17, p))), MAX_ARM)
+            pole = Vector((sgn * 1.0, -0.10, 0.10)).normalized()  # elbows lead but stay under the shoulders
             _solve_arm(arm_obj, side, sh, w_t, pole, Vector((sgn * 0.4, 0.55, 0.70)), Vector((0, 1, 0)), reach_checks, contacts)
             props.append(project_dumbbell_prop(scene, cam_obj, w_t, Vector((1, 0, 0)), half_len=0.112, plate_r=0.055))
             guide_pts.append(w_t.copy())
@@ -955,7 +965,7 @@ def pose_t05_horizontal_row_shrug(scene, cam_obj, arm_obj, p, params):
         sh = sh_base + ch_x * (sgn * DIMS["shoulder_half_w"])
         wx = sgn * (0.20 if is_cable else 0.265)
         wy = 0.18 if is_cable else 0.03
-        wz = sh.z - 0.525
+        wz = sh.z - (0.525 if is_cable else 0.553)
         w_t = clamp_reach(sh, Vector((wx, wy, wz)), MAX_ARM)
         pole = Vector((sgn * 0.45, -0.85, 0.0)).normalized()
         _solve_arm(arm_obj, side, sh, w_t, pole, Vector((sgn * 0.2, 0.7, 0.7)), Vector((0, 1, 0)), reach_checks, contacts)
@@ -1080,10 +1090,11 @@ def pose_t09_curl_forearm(scene, cam_obj, arm_obj, p, params):
             # Forearms resting horizontally on thighs/bench, wrists flexing up & down!
             wrist = clamp_reach(sh, Vector((sgn * 0.16, 0.44, 0.56 + lerp(-0.02, 0.035, p))), MAX_ARM)
             pole = Vector((sgn * 0.25, -0.35, -0.90)).normalized()
-            h_ang = lerp(math.radians(-38.0), math.radians(44.0), p) if palms_up else lerp(math.radians(-36.0), math.radians(40.0), p)
+            h_ang = lerp(math.radians(-50.0), math.radians(44.0), p) if palms_up else lerp(math.radians(-44.0), math.radians(36.0), p)
             h_dir = Vector((0.0, math.cos(h_ang), math.sin(h_ang)))
-            _solve_arm(arm_obj, side, sh, wrist, pole, Vector((0, 1, 0)), Vector((sgn * 0.25, 0.25, 0.94)).normalized(), reach_checks, contacts, hand_dir=h_dir)
-            db_pos = wrist + h_dir * 0.055
+            _solve_arm(arm_obj, side, sh, wrist, pole, Vector((0, 1, 0)), (Vector((0.0, 0.25, 0.94)) if palms_up else Vector((sgn * 0.85, 0.10, -0.45))).normalized(), reach_checks, contacts, hand_dir=h_dir)
+            # Palms up: the bell rests on the palm. Palms down: it hangs under the knuckles.
+            db_pos = wrist + h_dir * 0.055 + Vector((0.0, 0.0, 0.034 if palms_up else -0.034))
             props.append(project_dumbbell_prop(scene, cam_obj, db_pos, Vector((1, 0, 0)), half_len=0.095, plate_r=0.046))
             guide_pts.append(db_pos.copy())
         return props, guide_pts, contacts, reach_checks, {}
@@ -1189,9 +1200,9 @@ def pose_t10_triceps_dips(scene, cam_obj, arm_obj, p, params):
             # Upper arms fixed vertically beside ears; forearms hinge from behind head -> full overhead extension!
             elbow = sh + Vector((-sgn * 0.05, 0.08 if is_cable else 0.02, DIMS["upper_arm"] * 0.96))
             if is_cable:
-                ang = lerp(math.radians(-128.0), math.radians(32.0), p)
+                ang = lerp(math.radians(215.0), math.radians(58.0), p)  # behind the head, never past the face
             else:
-                ang = lerp(math.radians(-118.0), math.radians(82.0), p)
+                ang = lerp(math.radians(212.0), math.radians(82.0), p)  # behind the head, never past the face
             lat = sgn * (0.04 + 0.06 * p) if is_cable else (-sgn * 0.07)
             w_t = clamp_reach(sh, elbow + Vector((lat, DIMS["forearm"] * math.cos(ang), DIMS["forearm"] * math.sin(ang))), MAX_ARM)
             pole = Vector((sgn * 0.18, 0.72, 0.65)).normalized()
@@ -1259,11 +1270,11 @@ def pose_t10_triceps_dips(scene, cam_obj, arm_obj, p, params):
         sh_base = ch_t - ch_y * 0.032
         # Active left arm: upper arm pinned horizontal parallel to torso, forearm kicks back from -90 deg -> 0 deg!
         sh_l = sh_base + ch_x * DIMS["shoulder_half_w"]
-        elbow_l = sh_l + Vector((0.04, -DIMS["upper_arm"] * 0.96, 0.02))
+        elbow_l = sh_l + Vector((0.03, -DIMS["upper_arm"] * 0.99, 0.015))
         ang = lerp(math.radians(-92.0), math.radians(-8.0), p)
         w_l = clamp_reach(sh_l, elbow_l + Vector((0.0, -DIMS["forearm"] * math.cos(ang), DIMS["forearm"] * math.sin(ang))), MAX_ARM)
         _solve_arm(arm_obj, "L", sh_l, w_l, Vector((0.25, -0.25, 0.92)).normalized(), Vector((0.2, 0.1, -0.95)), Vector((0, 0, -1)), reach_checks, contacts)
-        props.append(project_dumbbell_prop(scene, cam_obj, w_l, Vector((0, 1, 0)), half_len=0.112, plate_r=0.054))
+        props.append(project_dumbbell_prop(scene, cam_obj, w_l, Vector((0.0, math.sin(ang), math.cos(ang))), half_len=0.112, plate_r=0.054))  # square to the forearm
         guide_pts.append(w_l.copy())
         # Right hand braces on right knee/thigh
         sh_r = sh_base - ch_x * DIMS["shoulder_half_w"]
@@ -1275,7 +1286,7 @@ def pose_t10_triceps_dips(scene, cam_obj, arm_obj, p, params):
         bar_z = 1.34
         half_w = 0.295
         # Upright torso lowering between parallel bars (p=0 top lockout, p=1 bottom upper arms level!)
-        sh_z = lerp(1.86, 1.56, p)
+        sh_z = lerp(1.925, 1.56, p)
         lean = math.radians(lerp(5.0, 12.0, p))
         torso_len = DIMS["pelvis_h"] + DIMS["spine_h"] + DIMS["chest_h"]
         pelvis_pos = Vector((0.0, -math.sin(lean) * torso_len, sh_z - math.cos(lean) * torso_len))
@@ -1298,12 +1309,12 @@ def pose_t10_triceps_dips(scene, cam_obj, arm_obj, p, params):
     # bench_dip: hands on front edge of bench (y=0.16, z=0.45), legs extended forward, hips lower down
     bench_edge_y = 0.16
     bench_z = 0.45
-    pelvis_pos = Vector((0.0, lerp(0.32, 0.35, p), lerp(0.50, 0.22, p)))
+    pelvis_pos = Vector((0.0, lerp(0.27, 0.30, p), lerp(0.43, 0.22, p)))
     pose_standing_spine(arm_obj, pelvis_pos, math.radians(lerp(4.0, 9.0, p)))
     _, _, px_a, _, _, _ = bone_world_frame(arm_obj, "pelvis")
     for side, sgn in (("L", 1.0), ("R", -1.0)):
         hip = pelvis_pos + px_a * (sgn * DIMS["hip_half_w"])
-        ankle = Vector((sgn * 0.14, 1.04, 0.06))
+        ankle = Vector((sgn * 0.14, 1.00, 0.06))
         kn, an_s, def_m = solve_ik_3d(hip, ankle, DIMS["thigh"], DIMS["shin"], Vector((0, 0.2, 1.0)).normalized())
         reach_checks.append((f"leg.{side}", def_m))
         set_pose_bone_world(arm_obj, f"thigh.{side}", hip, kn, Vector((0, 0, 1)))
