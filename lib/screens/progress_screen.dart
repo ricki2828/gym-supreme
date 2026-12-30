@@ -375,6 +375,8 @@ class _LiftRow extends StatelessWidget {
       label: [
         c.name,
         if (kg != null) 'best estimated one rep max ${kgText(kg)} kilograms',
+        if (kg == null && c.reps != null)
+          'best set ${repsText(c.reps!.top.best)}, ${c.reps!.top.date}',
         if (c.rough) 'rough estimate',
         if (c.ratio != null) '${c.ratio!.toStringAsFixed(2)} times bodyweight',
         if (mover case final m?) 'up ${kgText(m.deltaKg)} kilograms',
@@ -439,7 +441,53 @@ class _LiftRow extends StatelessWidget {
                     ],
                   ),
                 ],
-                if (kg == null)
+                if (kg == null && c.reps != null) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Text.rich(
+                        key: Key('progress.liftReps.${c.key}'),
+                        TextSpan(
+                          text: '${c.reps!.top.best}',
+                          style: LedgerType.displayS(),
+                          children: [
+                            TextSpan(
+                              text: c.reps!.top.best == 1 ? ' rep' : ' reps',
+                              style: LedgerType.bodyL(Ledger.text2),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: c.reps!.sessions.length >= 2
+                            ? Align(
+                                alignment: Alignment.centerRight,
+                                child: SizedBox(
+                                  width: 64,
+                                  height: 28,
+                                  child: LedgerSparkline(
+                                    values: [
+                                      for (final s in c.reps!.sessions.skip(
+                                        c.reps!.sessions.length > trendWeeks
+                                            ? c.reps!.sessions.length -
+                                                  trendWeeks
+                                            : 0,
+                                      ))
+                                        s.best.toDouble(),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            : const SizedBox(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Best set · ${c.reps!.top.date}',
+                    style: LedgerType.caption(Ledger.text2),
+                  ),
+                ] else if (kg == null)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(

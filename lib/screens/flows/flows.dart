@@ -1478,6 +1478,7 @@ ProgressInput progressInputOf(GymDeps d) {
     legacyBodyweightG: d.engine.settings().bodyweightG,
     confirmed: loadConfirmed(st),
     ignoredFlags: loadIgnored(st),
+    repsLifts: Features.flex,
     // null = coach off: the lane check is not even run.
     coachTypes: !Features.coach
         ? null
@@ -2156,6 +2157,7 @@ ValueChanged<String>? _plannedStats(
     unawaited(
       showLiftStatsSheet(
         context,
+        repsBest: Features.flex,
         nowMs: deps.nowMs,
         tzOffsetMin: tz,
         view: () => (name: ex.name, unit: unitOfKind(ex.load), stats: stats),
@@ -3158,6 +3160,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
 
   Widget? _restStatsFull() => _statsOf(
     (stats, name, unit) => RestStatsFull(
+      repsBest: Features.flex,
       stats: stats,
       name: name,
       unit: unit,
@@ -3368,6 +3371,7 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
     if (ex == null || _leaving) return;
     await showLiftStatsSheet(
       context,
+      repsBest: Features.flex,
       listenable: c,
       nowMs: c.nowMs,
       tzOffsetMin: c.tzOffsetMin,

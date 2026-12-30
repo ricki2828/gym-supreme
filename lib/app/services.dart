@@ -262,7 +262,11 @@ Future<AppServices> bootstrap() async {
   return AppServices(
     catalog: catalog,
     store: store,
-    engine: eng.GymEngine(catalog: catalog, store: store),
+    engine: eng.GymEngine(
+      catalog: catalog,
+      store: store,
+      extrasLeavePlan: Features.flex,
+    ),
     port: PigeonWorkoutPort(),
     // Label from pubspec (CI) + the installed versionCode from the device
     // (split APKs add 1000 * ABI, so it differs from pubspec's +N).

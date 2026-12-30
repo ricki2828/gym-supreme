@@ -19,6 +19,7 @@ Future<void> showLiftStatsSheet(
   required int Function() nowMs,
   required int tzOffsetMin,
   Listenable? listenable,
+  bool repsBest = false,
 }) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
@@ -33,6 +34,7 @@ Future<void> showLiftStatsSheet(
         stats: v.stats,
         nowMs: nowMs(),
         tzOffsetMin: tzOffsetMin,
+        repsBest: repsBest,
       );
     }
 
@@ -50,7 +52,9 @@ class LiftStatsSheet extends StatelessWidget {
     required this.stats,
     required this.nowMs,
     required this.tzOffsetMin,
+    this.repsBest = false,
   });
+  final bool repsBest;
   final String name;
   final LoadUnit unit;
   final eng.RestStats? stats;
@@ -106,6 +110,7 @@ class LiftStatsSheet extends StatelessWidget {
                       ),
                     )
                   : RestStatsFull(
+                      repsBest: repsBest,
                       stats: s,
                       name: name,
                       unit: unit,

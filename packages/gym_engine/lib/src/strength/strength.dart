@@ -6,4 +6,5 @@ export 'analysis.dart';
 export 'e1rm.dart';
 export 'lift_detail.dart';
 export 'consistency.dart';
+export 'reps_progress.dart';
 export 'rest_stats.dart';

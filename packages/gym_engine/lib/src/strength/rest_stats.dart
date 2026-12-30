@@ -5,6 +5,7 @@ library;
 import '../catalog.dart';
 import '../model.dart';
 import 'analysis.dart';
+import 'reps_progress.dart';
 
 /// The rep counts of the "heaviest for at least" ladder.
 const List<int> restRepMaxLadder = [5, 8, 10, 12];
@@ -60,6 +61,7 @@ class RestStats {
     this.lastAtMs,
     this.lastTzOffsetMin = 0,
     this.seenBefore = false,
+    this.bestReps,
   });
 
   final String exerciseId;
@@ -87,6 +89,10 @@ class RestStats {
 
   /// An earlier session, at any gym, holds this lift.
   final bool seenBefore;
+
+  /// Most reps in one set without added weight, today counted; bodyweight
+  /// lifts only.
+  final int? bestReps;
 
   /// No earlier session has an est. 1RM to draw a trend from.
   bool get firstTrend => !points.any((p) => !p.today);
@@ -214,5 +220,11 @@ RestStats restStats({
     lastAtMs: last?.startedAtMs,
     lastTzOffsetMin: last?.tzOffsetMin ?? 0,
     seenBefore: earlier.isNotEmpty,
+    bestReps: catalog.exercise(exerciseId)?.load != bodyweight
+        ? null
+        : repsProgress([...earlier, ...now], exerciseId).fold<int?>(
+            null,
+            (b, p) => b == null || p.best > b ? p.best : b,
+          ),
   );
 }

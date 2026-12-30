@@ -16,7 +16,11 @@ class RestStatsFull extends StatelessWidget {
     required this.unit,
     required this.nowMs,
     required this.tzOffsetMin,
+    this.repsBest = false,
   });
+
+  /// Flag `flex`: a reps-only lift shows its best set.
+  final bool repsBest;
 
   final eng.RestStats stats;
   final String name;
@@ -45,7 +49,15 @@ class RestStatsFull extends StatelessWidget {
             children: [
               Text(name.toUpperCase(), style: kicker),
               const SizedBox(height: 4),
-              if (!stats.firstTrend) ...[
+              if (repsBest && stats.bestReps != null) ...[
+                Text(
+                  '${stats.bestReps} ${stats.bestReps == 1 ? 'REP' : 'REPS'}',
+                  key: const Key('reststats.full.bestReps'),
+                  style: LedgerType.displayXL(Ledger.text)
+                      .copyWith(fontSize: 48),
+                ),
+                Text('Your best set', style: muted),
+              ] else if (!stats.firstTrend) ...[
                 ..._trend(kicker, muted),
                 if (_ahead && stats.lastSets.isEmpty)
                   Text('Nothing to compare at this gym yet.', style: muted),
