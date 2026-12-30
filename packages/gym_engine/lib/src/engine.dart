@@ -1504,6 +1504,7 @@ class GymEngine implements GymApi {
       for (final e in catalog.exercises)
         if (!seen.contains(e.id) &&
             !catalog.isHidden(e.id) &&
+            (extrasLeavePlan || !catalog.isCustom(e.id)) &&
             (stored.containsKey(e.id) ||
                 (e.availableWith(kit) &&
                     (unitFor(e) == LoadUnit.kg || unitFor(e) == LoadUnit.ea))))

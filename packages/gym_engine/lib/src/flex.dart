@@ -212,6 +212,20 @@ void stopKeeping(HistoryStore store, String id) => _saveKept(store, [
   for (final k in loadKeptLifts(store)) k.id == id ? k.turnedOff() : k,
 ]);
 
+/// Takes [exerciseId] out of plans of [typeId] for good: every choice that puts
+/// it there, so a wider one does not bring it back.
+void stopKeepingIn(
+  HistoryStore store,
+  String exerciseId,
+  String? typeId, {
+  required int today,
+}) => _saveKept(store, [
+  for (final k in loadKeptLifts(store))
+    k.exerciseId == exerciseId && k.appliesTo(typeId, today)
+        ? k.turnedOff()
+        : k,
+]);
+
 /// A workout of [typeId] is done: its "just today" lifts are gone.
 void endTodaysKept(HistoryStore store, String? typeId) {
   final all = loadKeptLifts(store);

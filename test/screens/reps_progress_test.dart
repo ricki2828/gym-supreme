@@ -4,6 +4,8 @@ import 'package:gym_engine/gym_engine.dart' as eng;
 import 'package:gym_supreme/screens/lift_detail_screen.dart';
 import 'package:gym_supreme/screens/progress_model.dart';
 import 'package:gym_supreme/screens/progress_screen.dart';
+import 'package:gym_supreme/screens/view_models.dart';
+import 'package:gym_supreme/widgets/rest_stats_full.dart';
 
 import 'fixtures.dart';
 import 'progress_fixtures.dart';
@@ -83,5 +85,44 @@ void main() {
     await tester.ensureVisible(row);
     await tester.pumpAndSettle();
     expect(row, findsOneWidget);
+  });
+
+  testWidgets('a lift with a weight trend keeps it in the stats sheet', (
+    tester,
+  ) async {
+    Future<void> pump(List<eng.RestPoint> points) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: RestStatsFull(
+              repsBest: true,
+              name: 'Pullups',
+              unit: LoadUnit.kg,
+              nowMs: progressNow,
+              tzOffsetMin: 0,
+              stats: eng.RestStats(
+                exerciseId: 'pullups',
+                points: points,
+                newBest: false,
+                bestReps: 7,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final best = find.byKey(const Key('reststats.full.bestReps'));
+    await pump(const []);
+    expect(best, findsOneWidget);
+    await pump([
+      for (final (d, g) in [(9, 90000.0), (2, 95000.0)])
+        eng.RestPoint(
+          atMs: progressNow - d * dayMs,
+          tzOffsetMin: 0,
+          e1rmG: g,
+          today: false,
+        ),
+    ]);
+    expect(best, findsNothing);
   });
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 import 'package:gym_engine/cut2.dart' as c2;
 import 'package:gym_engine/gym_engine.dart' as eng;
@@ -1816,14 +1817,24 @@ class _ProgressTabState extends State<ProgressTab> {
       return;
     }
     // What Today would show: his other accepted edits are already in it.
-    final before = eng.applyCoachEdits(base, [
-      for (final e in _coach.accepted)
-        if (e.id != s.id) e,
-    ], build: (id) => _coachItemFor(d, gym.id, id));
+    final withKept = _keptPlan(d, gym, base);
+    final kept = withKept.placed.keys.toSet();
+    final before = eng.applyCoachEdits(
+      withKept.plan,
+      [
+        for (final e in _coach.accepted)
+          if (e.id != s.id) e,
+      ],
+      build: (id) => _coachItemFor(d, gym.id, id),
+      kept: kept,
+    );
     final next = _coach.accept(s, nowMs: d.nowMs(), day: _coachDay);
-    final after = eng.applyCoachEdits(before, [
-      next.accepted.last,
-    ], build: (id) => _coachItemFor(d, gym.id, id));
+    final after = eng.applyCoachEdits(
+      before,
+      [next.accepted.last],
+      build: (id) => _coachItemFor(d, gym.id, id),
+      kept: kept,
+    );
     if (identical(after, before)) {
       _say('Nothing there to add a set to.');
       return;
@@ -2606,6 +2617,7 @@ class _RotationHeroState extends State<RotationHero> {
     );
     final now = _plan;
     if (picked == null || !mounted || now == null) return;
+    if (now.typeId != plan.typeId) return;
     final add = _engine.plannedAdd(
       gymId: widget.gym.id,
       exerciseId: picked.exerciseId,
@@ -2692,8 +2704,12 @@ class _RotationHeroState extends State<RotationHero> {
     final st = widget.deps.store;
     if (plan == null || st == null) return;
     final catalog = widget.deps.catalog;
+    Set<String> usable() => {
+      for (final e in catalog.exercises)
+        if (!catalog.isHidden(e.id)) e.id,
+    };
     Set<String> plannable() => {for (final e in catalog.plannable) e.id};
-    final before = plannable();
+    final before = plannable(), listed = usable();
     final pick = await openAddExercise(
       context,
       engine: _engine,
@@ -2707,13 +2723,18 @@ class _RotationHeroState extends State<RotationHero> {
       onSaved: widget.deps.persist,
     );
     if (!mounted) return;
-    _ownChanged(before, plannable());
+    _ownChanged(
+      gone: before.difference(plannable()),
+      changed: !setEquals(before, plannable()) || !setEquals(listed, usable()),
+    );
+    // Null when what he took away was the whole plan: it is built again, with
+    // this lift in it.
     final now = _plan;
-    if (pick == null || now == null || now.typeId != plan.typeId) return;
+    if (pick == null || now != null && now.typeId != plan.typeId) return;
     final add = _engine.plannedAdd(
       gymId: widget.gym.id,
       exerciseId: pick.exerciseId,
-      muscles: now.muscles,
+      muscles: plan.muscles,
       sets: pick.sets,
       openReps: true,
     );
@@ -2724,7 +2745,7 @@ class _RotationHeroState extends State<RotationHero> {
         eng.KeptLift(
           exerciseId: pick.exerciseId,
           scope: pick.scope,
-          typeId: pick.scope == eng.KeptScope.all ? null : now.typeId,
+          typeId: pick.scope == eng.KeptScope.all ? null : plan.typeId,
           day: pick.scope == eng.KeptScope.today ? _today : null,
           atStart: pick.atStart,
           sets: pick.sets,
@@ -2735,11 +2756,13 @@ class _RotationHeroState extends State<RotationHero> {
     );
     if (!saved) return;
     setState(() {
-      _plans[_planKey!] = eng.planWithPlaced(
-        now,
-        add.item,
-        atStart: pick.atStart,
-      );
+      if (now != null) {
+        _plans[_planKey!] = eng.planWithPlaced(
+          now,
+          add.item,
+          atStart: pick.atStart,
+        );
+      }
       _forgetOthers();
     });
   }
@@ -2747,27 +2770,28 @@ class _RotationHeroState extends State<RotationHero> {
   /// He switched planning on or off for an own exercise, or took it off the
   /// list: plans not shown are built again; the shown one keeps his edits and
   /// loses only what he took away.
-  void _ownChanged(Set<String> before, Set<String> after) {
+  void _ownChanged({required Set<String> gone, required bool changed}) {
+    if (!changed) return;
     final catalog = widget.deps.catalog;
-    final gone = before.difference(after);
     final kept = _keptIds(_plan?.typeId);
     setState(() {
-      if (gone.isNotEmpty || after.difference(before).isNotEmpty) {
-        _forgetOthers();
-      }
+      _forgetOthers();
       final plan = _plan;
       if (plan == null) return;
-      var next = plan;
-      for (final i in plan.items) {
-        if (catalog.isHidden(i.exerciseId) ||
-            gone.contains(i.exerciseId) && !kept.contains(i.exerciseId)) {
-          next = eng.planWithout(next, i.exerciseId);
-        }
+      final out = [
+        for (final i in plan.items)
+          if (catalog.isHidden(i.exerciseId) ||
+              gone.contains(i.exerciseId) && !kept.contains(i.exerciseId))
+            i.exerciseId,
+      ];
+      if (out.isEmpty) return;
+      if (out.length == plan.items.length) {
+        // Nothing of it is left: build it again.
+        _plans.remove(_planKey);
+        _coachApplied.remove(_planKey);
+        return;
       }
-      if (!identical(next, plan)) {
-        _plans[_planKey!] = next;
-        _forgetOthers();
-      }
+      _plans[_planKey!] = out.fold<eng.SessionPlan>(plan, eng.planWithout);
     });
   }
 
@@ -2776,17 +2800,38 @@ class _RotationHeroState extends State<RotationHero> {
     if (plan == null) return;
     final k = _kept(plan.typeId)[exerciseId];
     if (k != null) {
-      var stop = k.scope == eng.KeptScope.today;
-      if (!stop) {
+      // Below "just today" there can be a wider choice that would bring it
+      // back: ask about that one.
+      final wider = eng
+          .keptFor(
+            [
+              for (final x in eng.loadKeptLifts(widget.deps.store!))
+                if (x.exerciseId == exerciseId &&
+                    x.scope != eng.KeptScope.today)
+                  x,
+            ],
+            plan.typeId,
+            _today,
+          )
+          .firstOrNull;
+      var stop = wider == null;
+      if (wider != null) {
         final how = await askKeptRemoval(
           context,
           name: widget.deps.catalog.exercise(exerciseId)?.name ?? '',
-          tag: keptTag(k),
+          tag: keptTag(wider),
         );
         if (how == null || !mounted) return;
         stop = how == KeptRemoval.stop;
       }
-      if (stop && !_flexSave((st) => eng.stopKeeping(st, k.id))) return;
+      final saved = _flexSave(
+        (st) => stop
+            ? eng.stopKeepingIn(st, exerciseId, plan.typeId, today: _today)
+            : k.scope == eng.KeptScope.today
+            ? eng.stopKeeping(st, k.id)
+            : null,
+      );
+      if (!saved) return;
     }
     final now = _plan;
     if (now == null || now.typeId != plan.typeId) return;
@@ -2936,8 +2981,9 @@ class _RotationHeroState extends State<RotationHero> {
       onMinutes: (m) => setState(() => _minutes = m),
       editing: _editing,
       onToggleEdit: () => setState(() => _editing = !_editing),
-      onSwapItem: (id) =>
-          _swap(id, plan!.items.firstWhere((i) => i.exerciseId == id).name),
+      onSwapItem: (id) => _once(
+        () => _swap(id, plan!.items.firstWhere((i) => i.exerciseId == id).name),
+      ),
       onRemoveItem: (id) => _once(() => _remove(id)),
       onAddItem: Features.flex ? () => _once(() => _addAny(t.name)) : _addLift,
       onStats: _plannedStats(context, widget.deps, widget.gym.id),
@@ -3736,7 +3782,14 @@ class _LiveFlowState extends State<LiveFlow> with WidgetsBindingObserver {
     if (!mounted || _over) return;
     if (r == PlanResult.unchanged) {
       final name = widget.catalog.exercise(pick.exerciseId)?.name ?? '';
-      _say('$name is already there.');
+      final now = c.snapshot;
+      final i = now?.current?.exercise;
+      _say(
+        i != null && now!.exercises[i].exerciseId == pick.exerciseId
+            ? '$name is the lift you are on. To leave it for later: menu, '
+                  '"Do this lift later".'
+            : '$name is already there.',
+      );
     } else if (r == PlanResult.failed &&
         (c.lastError == null || c.lastError is StaleRevException)) {
       _say('Not added: the workout changed. Try again.');

@@ -335,5 +335,72 @@ void main() {
       await pumpRoot(tester);
       expect(find.text('Pullups'), findsOneWidget);
     });
+
+    testWidgets('"Stop adding it" also ends a wider choice under it', (
+      tester,
+    ) async {
+      await pumpRoot(tester);
+      for (final often in ['all', 'type', 'today']) {
+        await tapKey(tester, 'today.hero.add');
+        await add(tester, 'pull-ups', 'pullups', taps: ['add.often.$often']);
+      }
+      expect(find.text('just today'), findsOneWidget);
+      await tapKey(tester, 'today.hero.shape');
+      await tapKey(tester, 'today.hero.remove.pullups');
+      expect(find.text('It is in every Push day now.'), findsOneWidget);
+      await tapKey(tester, 'kept.stop');
+      await pumpRoot(tester);
+      expect(find.text('Pullups'), findsNothing);
+    });
+
+    testWidgets(
+      'an own exercise taken off the list leaves the other days too',
+      (tester) async {
+        eng.saveCustomExercise(
+          store,
+          catalog,
+          const eng.CustomExercise(
+            id: 'custom-1',
+            name: 'Ring rows',
+            log: eng.CustomLog.reps,
+            primary: ['lats'],
+          ),
+        );
+        eng.keepLift(
+          store,
+          const eng.KeptLift(
+            exerciseId: 'custom-1',
+            scope: eng.KeptScope.type,
+            typeId: 'pull',
+          ),
+          today: 0,
+        );
+        await pumpRoot(tester);
+        await tapKey(tester, 'today.hero.alt.pull');
+        expect(find.text('Ring rows'), findsOneWidget);
+        await tapKey(tester, 'today.hero.alt.push');
+        await tapKey(tester, 'today.hero.add');
+        await tapKey(tester, 'add.show.mine');
+        await tapKey(tester, 'add.own.custom-1');
+        await tapKey(tester, 'own.remove');
+        await tapKey(tester, 'flex.close');
+        await tapKey(tester, 'today.hero.alt.pull');
+        expect(find.text('Ring rows'), findsNothing);
+      },
+    );
+
+    testWidgets('the lift he is on cannot be moved, and the app says so', (
+      tester,
+    ) async {
+      await pumpRoot(tester);
+      await tapKey(tester, 'today.hero.add');
+      await add(tester, 'pull-ups', 'pullups');
+      await tapKey(tester, 'today.hero.start');
+      await tapKey(tester, 'live.menu');
+      await tapKey(tester, 'menu.add');
+      await add(tester, 'pull-ups', 'pullups', taps: ['add.where.end']);
+      expect(find.textContaining('is the lift you are on'), findsOneWidget);
+      await pause(tester);
+    });
   });
 }
