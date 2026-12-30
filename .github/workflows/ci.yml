@@ -224,6 +224,11 @@ jobs:
         run: >
           flutter test --dart-define=GS_FEATURES=ghost,rotation,lockdone,plates,health,timers,planner,sessionlog,liftpage,zones,summary,coach,reststats
           --dart-define=REQUIRE_LIFT_STATS=true test/screens/lift_stats_flow_test.dart
+      - name: Own setup (any exercise, empty and saved workouts, own exercises) with the flags the phone runs (opt-in flag)
+        if: ${{ matrix.suite == 'flags-variants' && !cancelled() }}
+        run: >
+          flutter test --dart-define=GS_FEATURES=ghost,rotation,lockdone,plates,health,timers,planner,sessionlog,liftpage,zones,summary,coach,reststats,coach_sync,best_sync,flex
+          test/screens/flex_flow_test.dart test/screens/reps_progress_test.dart test/app/feature_flags_test.dart
       # Goldens: the Linux runner is the reference renderer (the aarch64 host cannot match it).
       # When a golden test fails, the fresh PNGs are published to a short-lived release.
       - name: Render goldens on failure
